@@ -907,8 +907,8 @@
     <string name="appearance_density_compact">Ықшам</string>
     <string name="bottom_nav_home">Басты</string>
     <string name="bottom_nav_search">Іздеу</string>
-    <string name="bottom_nav_updates">Жаңарту</string>
-    <string name="bottom_nav_library">Менің</string>
+    <string name="bottom_nav_updates">Жаңартулар</string>
+    <string name="bottom_nav_library">Қолданбалар</string>
     <string name="bottom_nav_settings">Баптау</string>
     <string name="queue_previous_attempt_failed">Алдыңғы әрекет: %1$s</string>
     <string name="queue_error_network_timeout">Сервер уақытында жауап бермеді. Қосылымды тексеріңіз немесе басқа желіні қолданып көріңіз. VPN қосулы болса, оны өшіріп немесе серверін ауыстырып, қайталап көріңіз.</string>

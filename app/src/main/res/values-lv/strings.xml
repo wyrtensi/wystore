@@ -907,7 +907,7 @@
     <string name="appearance_density_compact">Kompakts</string>
     <string name="bottom_nav_home">Sākums</string>
     <string name="bottom_nav_search">Meklēt</string>
-    <string name="bottom_nav_updates">Atjaunināt</string>
+    <string name="bottom_nav_updates">Atjauninājumi</string>
     <string name="bottom_nav_library">Lietotnes</string>
     <string name="bottom_nav_settings">Opcijas</string>
     <string name="queue_previous_attempt_failed">Iepriekšējais mēģinājums: %1$s</string>

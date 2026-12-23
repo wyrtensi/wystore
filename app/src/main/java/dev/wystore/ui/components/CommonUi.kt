@@ -1,6 +1,13 @@
 package dev.wystore.ui.components
 
 import android.icu.text.CompactDecimalFormat
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
 import android.content.res.Resources
@@ -20,13 +27,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -294,16 +301,38 @@ fun OperationProgress(
     onShowInstallDialog: ((String) -> Unit)? = null,
     onCancelInstall: ((String) -> Unit)? = null
 ) {
-    WyCard(
-        modifier = Modifier.fillMaxWidth(),
-        containerColor = if (item.status == InstallQueueStatus.FAILED) {
+    val pauseReason = if (item.status == InstallQueueStatus.PAUSED) {
+        item.pauseReason ?: dev.wystore.updates.QueuePauseReasonPolicy.decode(item.detail)
+    } else {
+        null
+    }
+    val containerColor by animateColorAsState(
+        targetValue = if (item.status == InstallQueueStatus.FAILED) {
             MaterialTheme.colorScheme.errorContainer
         } else {
             MaterialTheme.colorScheme.surfaceContainerHigh
-        }
+        },
+        animationSpec = tween(durationMillis = 220),
+        label = "operationProgressContainer"
+    )
+    WyCard(
+        modifier = Modifier.fillMaxWidth(),
+        containerColor = containerColor
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(queueStatusLabel(item), style = MaterialTheme.typography.titleSmall)
+        Column(
+            Modifier
+                .padding(14.dp)
+                .animateContentSize(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val statusText = queueStatusLabel(item)
+            AnimatedContent(
+                targetState = Triple(item.status, item.awaitingConfirmation, pauseReason),
+                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                label = "operationStatusLabel"
+            ) {
+                Text(statusText, style = MaterialTheme.typography.titleSmall)
+            }
             QueueRetryError(item)
             val progress = item.progress
             if (item.status == InstallQueueStatus.FAILED) {
@@ -335,10 +364,18 @@ fun OperationProgress(
                 if (item.errorCode != QueueErrorCode.UPDATE_OWNERSHIP_UNCONFIRMED) {
                     Text(stringResource(if (item.requiresUpdateOwnership) R.string.ownership_transfer_confirmed else R.string.queue_status_install_complete), style = MaterialTheme.typography.bodySmall)
                 }
+            } else if (item.status == InstallQueueStatus.PAUSED) {
+                TransferProgress(
+                    progress = progress?.takeIf { it.totalBytes > 0 }?.fraction,
+                    transferInfo = null,
+                    paused = true,
+                    pauseReason = pauseReason
+                )
             } else if (progress != null && progress.totalBytes > 0) {
-                LinearProgressIndicator(
-                    progress = { progress.fraction.coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.extraSmall)
+                TransferProgress(
+                    progress = progress.fraction,
+                    transferInfo = null,
+                    paused = false
                 )
                 TransferProgressText(progress)
             } else {
@@ -415,7 +452,15 @@ fun queueStatusLabel(item: InstallQueueItem): String = when (item.status) {
     InstallQueueStatus.RESOLVING -> stringResource(R.string.queue_status_preparing)
     InstallQueueStatus.QUEUED -> stringResource(R.string.queue_status_queued)
     InstallQueueStatus.DOWNLOADING -> stringResource(R.string.queue_status_downloading)
-    InstallQueueStatus.PAUSED -> stringResource(R.string.queue_status_paused)
+    InstallQueueStatus.PAUSED -> {
+        val reason = item.pauseReason ?: dev.wystore.updates.QueuePauseReasonPolicy.decode(item.detail)
+        when (reason) {
+            dev.wystore.updates.QueuePauseReason.USER -> stringResource(R.string.queue_status_paused)
+            dev.wystore.updates.QueuePauseReason.WAITING_WIFI -> stringResource(R.string.status_paused_waiting_wifi)
+            dev.wystore.updates.QueuePauseReason.WAITING_NETWORK -> stringResource(R.string.status_paused_waiting_network)
+            dev.wystore.updates.QueuePauseReason.METERED_NETWORK -> stringResource(R.string.status_paused_metered)
+        }
+    }
     InstallQueueStatus.VERIFYING -> stringResource(R.string.queue_status_verifying)
     InstallQueueStatus.READY -> stringResource(R.string.queue_status_ready)
     InstallQueueStatus.INSTALLING ->

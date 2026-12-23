@@ -907,7 +907,7 @@
     <string name="appearance_density_compact">Ixcham</string>
     <string name="bottom_nav_home">Asosiy</string>
     <string name="bottom_nav_search">Qidiruv</string>
-    <string name="bottom_nav_updates">Yangilash</string>
+    <string name="bottom_nav_updates">Yangilanishlar</string>
     <string name="bottom_nav_library">Ilovalar</string>
     <string name="bottom_nav_settings">Sozlamalar</string>
     <string name="queue_previous_attempt_failed">Oldingi urinish: %1$s</string>

@@ -1,8 +1,11 @@
 package dev.wystore.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -131,11 +135,13 @@ fun AppIcon(
             dev.wystore.data.InstalledPackageLookup.icon(context.packageManager, fallbackPackageName)
         }
     }
+    val iconShape = if (size <= 44.dp) RoundedCornerShape(size * 0.27f) else MaterialTheme.shapes.medium
     Box(
         modifier = modifier
             .size(size)
-            .clip(MaterialTheme.shapes.medium)
+            .clip(iconShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), iconShape)
     ) {
         (model ?: installedIcon)?.let {
             AsyncImage(
@@ -159,19 +165,24 @@ fun WyCard(
     onLongClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+    val hub = dev.wystore.ui.theme.LocalHubStyle.current
+    val isDark = colors.surface.luminance() < 0.5f
+    val shape = MaterialTheme.shapes.large
     Surface(
         modifier = when {
             onClick != null && onLongClick != null ->
-                modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            onClick != null -> modifier.clickable(onClick = onClick)
+                modifier.clip(shape).combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            onClick != null -> modifier.clip(shape).clickable(onClick = onClick)
             else -> modifier
         },
-        shape = MaterialTheme.shapes.large,
+        shape = shape,
         color = containerColor,
+        // Gentle elevation on light surfaces lets white cards lift softly off the ambient gradient
+        // without needing heavy dark outlines.
+        shadowElevation = if (!isDark && hub) 1.5.dp else 0.dp,
         // Wy Hub's cards stand off the page by a hairline, not by a lighter fill.
-        border = if (dev.wystore.ui.theme.LocalHubStyle.current) {
-            androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        } else null,
+        border = if (hub) BorderStroke(1.dp, colors.outlineVariant) else null,
         content = content
     )
 }

@@ -1,11 +1,18 @@
 package dev.wystore.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -21,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -30,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -163,18 +172,28 @@ fun HubPanel(
 ) {
     val colors = MaterialTheme.colorScheme
     val hub = LocalHubStyle.current
+    val isDark = colors.surface.luminance() < 0.5f
     val shape = RoundedCornerShape(PanelRadius)
+    val panelGradient = if (isDark) {
+        listOf(colors.surfaceContainerHigh, colors.surfaceContainerLow)
+    } else {
+        // Keep light panels airy and lit from above instead of inverting into a dark top edge.
+        listOf(
+            colors.surfaceContainerLowest,
+            androidx.compose.ui.graphics.lerp(colors.surfaceContainerLow, colors.surfaceContainer, 0.25f)
+        )
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(colors.surfaceContainerHigh, colors.surfaceContainerLow)))
+            .background(Brush.verticalGradient(panelGradient))
             // The concept's panels catch a little of their meaning's colour low in one corner - a
             // wash, not a fill: stronger, it read as a brown card.
             .drawWithContent {
                 drawRect(
                     Brush.radialGradient(
-                        listOf(tint.copy(alpha = if (!hub) 0.08f else if (colors.surface.luminance() < 0.5f) 0.15f else 0.09f), Color.Transparent),
+                        listOf(tint.copy(alpha = if (!hub) 0.08f else if (isDark) 0.15f else 0.09f), Color.Transparent),
                         center = androidx.compose.ui.geometry.Offset(0f, size.height),
                         radius = size.width * 0.75f
                     )
@@ -255,6 +274,11 @@ fun HubGroupRow(
     val shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
     val line = colors.outlineVariant
     val minimumHeight = androidx.compose.material3.LocalMinimumInteractiveComponentSize.current
+    val highlightTint by animateColorAsState(
+        targetValue = if (highlighted) colors.primary.copy(alpha = 0.12f) else Color.Transparent,
+        animationSpec = tween(durationMillis = 180),
+        label = "hubGroupRowHighlight"
+    )
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -288,7 +312,7 @@ fun HubGroupRow(
             }
             .clip(shape)
             .background(colors.surfaceContainerLow)
-            .then(if (highlighted) Modifier.background(colors.primary.copy(alpha = 0.12f)) else Modifier)
+            .background(highlightTint)
             .then(
                 when {
                     onClick != null && onLongClick != null ->
@@ -551,13 +575,23 @@ fun HubChoiceChip(
     trailingIcon: (@Composable () -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) colors.primary else colors.secondaryContainer,
+        animationSpec = tween(durationMillis = 180),
+        label = "hubChoiceChipContainer"
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) colors.onPrimary else colors.onSecondaryContainer,
+        animationSpec = tween(durationMillis = 180),
+        label = "hubChoiceChipContent"
+    )
     Surface(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = 38.dp),
         shape = RoundedCornerShape(percent = 50),
-        color = if (selected) colors.primary else colors.secondaryContainer,
-        contentColor = if (selected) colors.onPrimary else colors.onSecondaryContainer,
+        color = containerColor,
+        contentColor = contentColor,
         border = if (selected) null else hairline()
     ) {
         Row(
@@ -608,23 +642,72 @@ fun HubNote(
  * a fact that is a state, as the concept's status pills are.
  */
 @Composable
-fun HubTag(text: String, modifier: Modifier = Modifier, tint: Color? = null) {
+fun HubTag(
+    text: String,
+    modifier: Modifier = Modifier,
+    tint: Color? = null,
+    leadingDot: Boolean = false,
+    pulsing: Boolean = false
+) {
     val colors = MaterialTheme.colorScheme
     val dark = colors.surface.luminance() < 0.5f
-    Text(
-        text,
-        modifier = modifier
-            .clip(RoundedCornerShape(7.dp))
-            .background(
-                tint?.copy(alpha = if (dark) 0.16f else 0.12f)
-                    ?: colors.onSurface.copy(alpha = if (dark) 0.07f else 0.05f)
+    val targetBg = tint?.copy(alpha = if (dark) 0.16f else 0.12f)
+        ?: colors.onSurface.copy(alpha = if (dark) 0.07f else 0.05f)
+    val targetFg = tint ?: colors.onSurfaceVariant
+    val bgColor by animateColorAsState(targetValue = targetBg, animationSpec = tween(200), label = "hubTagBg")
+    val fgColor by animateColorAsState(targetValue = targetFg, animationSpec = tween(200), label = "hubTagFg")
+
+    if (leadingDot || pulsing) {
+        val dotAlpha = if (pulsing) {
+            val transition = rememberInfiniteTransition(label = "hubTagPulse")
+            val animated by transition.animateFloat(
+                initialValue = 0.38f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 1050, easing = FastOutSlowInEasing),
+                    repeatMode = RepeatMode.Reverse
+                ),
+                label = "hubTagPulseAlpha"
             )
-            .padding(horizontal = 7.dp, vertical = 2.dp),
-        style = MaterialTheme.typography.labelMedium,
-        color = tint ?: colors.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
-    )
+            animated
+        } else {
+            0.9f
+        }
+        Row(
+            modifier = modifier
+                .clip(RoundedCornerShape(7.dp))
+                .background(bgColor)
+                .padding(horizontal = 7.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .background(fgColor.copy(alpha = dotAlpha), CircleShape)
+            )
+            Text(
+                text,
+                modifier = Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.labelMedium,
+                color = fgColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    } else {
+        Text(
+            text,
+            modifier = modifier
+                .clip(RoundedCornerShape(7.dp))
+                .background(bgColor)
+                .padding(horizontal = 7.dp, vertical = 2.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = fgColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }
 
 /**
@@ -671,8 +754,13 @@ fun HubRing(
     Box(contentAlignment = Alignment.Center, modifier = modifier.size(size)) {
         val stroke = if (size < 48.dp) 4.dp else 5.dp
         if (total > 0) {
+            val animatedProgress by animateFloatAsState(
+                targetValue = (done.toFloat() / total).coerceIn(0f, 1f),
+                animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
+                label = "hubRingProgress"
+            )
             androidx.compose.material3.CircularProgressIndicator(
-                progress = { (done.toFloat() / total).coerceIn(0f, 1f) },
+                progress = { animatedProgress },
                 modifier = Modifier.matchParentSize(),
                 strokeWidth = stroke,
                 strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,

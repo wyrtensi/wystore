@@ -12,8 +12,10 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -36,7 +38,8 @@ fun WySpinner(
     modifier: Modifier = Modifier,
     size: Dp = 24.dp,
     strokeWidth: Dp = 3.dp,
-    color: Color = MaterialTheme.colorScheme.primary
+    color: Color = MaterialTheme.colorScheme.primary,
+    trackColor: Color = color.copy(alpha = 0.16f)
 ) {
     var rotation by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(Unit) {
@@ -53,6 +56,18 @@ fun WySpinner(
         val stroke = strokeWidth.toPx()
         val inset = stroke / 2f
         val diameter = minOf(this.size.width, this.size.height) - stroke
+        if (diameter <= 0f) return@Canvas
+        if (trackColor.alpha > 0f) {
+            drawArc(
+                color = trackColor,
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = Offset(inset, inset),
+                size = Size(diameter, diameter),
+                style = Stroke(width = stroke)
+            )
+        }
         drawArc(
             color = color,
             startAngle = rotation - 90f,
@@ -87,20 +102,28 @@ fun WyIndeterminateBar(
         }
     }
     Canvas(modifier = modifier.height(height)) {
-        drawRect(color = trackColor, size = this.size)
+        val radius = CornerRadius(this.size.height / 2f, this.size.height / 2f)
+        drawRoundRect(color = trackColor, size = this.size, cornerRadius = radius)
         val width = this.size.width
         val segment = width * SWEEP_FRACTION
         // Travels a full width past the right edge and back in, so the segment enters and leaves
         // instead of jumping back to the start.
         val start = phase * (width + segment) - segment
-        drawRect(
-            color = color,
-            topLeft = Offset(start.coerceAtLeast(0f), 0f),
-            size = Size(
-                width = (start + segment).coerceAtMost(width) - start.coerceAtLeast(0f),
-                height = this.size.height
+        val clippedStart = start.coerceAtLeast(0f)
+        val clippedEnd = (start + segment).coerceAtMost(width)
+        val segWidth = clippedEnd - clippedStart
+        if (segWidth > 0.5f) {
+            drawRoundRect(
+                brush = Brush.horizontalGradient(
+                    colors = listOf(color.copy(alpha = 0.65f), color, color.copy(alpha = 0.78f)),
+                    startX = clippedStart,
+                    endX = clippedEnd
+                ),
+                topLeft = Offset(clippedStart, 0f),
+                size = Size(width = segWidth, height = this.size.height),
+                cornerRadius = radius
             )
-        )
+        }
     }
 }
 

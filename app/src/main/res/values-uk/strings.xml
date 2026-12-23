@@ -907,8 +907,8 @@
     <string name="appearance_density_compact">Компактна</string>
     <string name="bottom_nav_home">Додому</string>
     <string name="bottom_nav_search">Пошук</string>
-    <string name="bottom_nav_updates">Оновити</string>
-    <string name="bottom_nav_library">Мої</string>
+    <string name="bottom_nav_updates">Оновлення</string>
+    <string name="bottom_nav_library">Застосунки</string>
     <string name="bottom_nav_settings">Опції</string>
     <string name="queue_previous_attempt_failed">Попередня спроба: %1$s</string>
     <string name="queue_error_network_timeout">Сервер не відповів вчасно. Перевірте з’єднання або спробуйте іншу мережу. Якщо ввімкнено VPN, спробуйте вимкнути його або змінити сервер і повторіть.</string>

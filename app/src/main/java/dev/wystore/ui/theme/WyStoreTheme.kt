@@ -77,8 +77,17 @@ fun WyStoreTheme(
         settings.layoutDensity, configuration.screenWidthDp.toFloat(), configuration.fontScale, tv
     )
     val hub = !useDynamic
+    val backgroundTokens = remember(colorScheme.surface, colorScheme.primary, isDark, hub) {
+        WyStoreBackgroundTokens.resolve(
+            surface = colorScheme.surface,
+            accent = colorScheme.primary,
+            isDark = isDark,
+            hubStyle = hub
+        )
+    }
     CompositionLocalProvider(
         LocalHubStyle provides hub,
+        LocalWyStoreBackground provides backgroundTokens,
         dev.wystore.ui.components.LocalCompactLayout provides compact,
         LocalUiScaleApplied provides true,
         androidx.compose.ui.platform.LocalDensity provides uiDensity,

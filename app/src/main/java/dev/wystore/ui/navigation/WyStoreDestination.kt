@@ -37,6 +37,7 @@ sealed class WyStoreDestination(val route: String) {
             route == Library.route -> Library
             route == Settings.route -> Settings
             route == GitHub.route -> GitHub
+            route == Categories.route -> Categories
             route.startsWith("catalog/") -> Category(route.removePrefix("catalog/"))
             route.startsWith("app/") -> AppDetails(route.removePrefix("app/"))
             else -> Home

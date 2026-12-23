@@ -2,7 +2,23 @@
 
 package dev.wystore.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -21,8 +38,10 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -31,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.wystore.R
 import dev.wystore.localization.StatusTextResolver
+import dev.wystore.updates.QueuePauseReason
 
 /**
  * One app in a list.
@@ -85,7 +105,14 @@ private fun AppRowContent(
 ) {
     run {
         Column(
-            modifier = Modifier.padding(if (LocalCompactLayout.current) 9.dp else 14.dp),
+            modifier = Modifier
+                .padding(if (LocalCompactLayout.current) 9.dp else 14.dp)
+                .animateContentSize(
+                    animationSpec = spring(
+                        dampingRatio = 0.86f,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                ),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
@@ -152,34 +179,56 @@ private fun AppRowContent(
 
                 if (state.primaryAction != PrimaryAction.None) {
                     Spacer(Modifier.width(10.dp))
-                    PrimaryActionButton(
+                    AnimatedPrimaryActionButton(
                         action = state.primaryAction,
                         onClick = onPrimaryActionClick
                     )
                 }
             }
 
-            // What is happening to this app, in words. The reducer has always produced this and
-            // the resolver has always been able to render it; nothing ever displayed it.
-            if (state.status.code in REPORTED_STATES) {
-                Text(
-                    text = StatusTextResolver.resolve(LocalContext.current, state.status),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = StatusTones.of(state.status.code).color() ?: MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+            // What is happening to this app, in words. Keyed on status code + pause reason so live
+            // percent ticks update in place while state transitions animate smoothly.
+            val statusReported = state.status.code in REPORTED_STATES
+            val statusText = if (statusReported) StatusTextResolver.resolve(LocalContext.current, state.status) else null
+            AnimatedContent(
+                targetState = if (statusReported) StatusTransitionKey(state.status.code, state.pauseReason) else null,
+                transitionSpec = {
+                    fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                },
+                label = "appRowStatusLine"
+            ) { statusKey ->
+                if (statusKey != null && statusText != null) {
+                    val tint = statusTint(statusKey.code, statusKey.pauseReason)
+                        ?: MaterialTheme.colorScheme.onSurfaceVariant
+                    val showDot = TransferVisualPolicy.showsStatusDot(statusKey.code)
+                    val pulsing = TransferVisualPolicy.isPulsingStatus(statusKey.code)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        if (showDot) {
+                            StatusIndicatorDot(color = tint, pulsing = pulsing)
+                        }
+                        Text(
+                            text = statusText,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = tint,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
 
             // Same for a row: until the download reports a size there is no fraction to draw,
             // and the row showed a percentage that never moved.
-            if (state.progress != null ||
-                state.transferInfo != null ||
-                state.status.code == StatusCode.DOWNLOADING
-            ) {
+            if (TransferVisualPolicy.showsBar(state.status.code, state.progress, state.transferInfo)) {
                 TransferProgress(
                     progress = state.progress,
-                    transferInfo = state.transferInfo
+                    transferInfo = state.transferInfo,
+                    paused = state.status.code == StatusCode.PAUSED,
+                    pauseReason = state.pauseReason,
+                    visualMode = TransferVisualPolicy.modeFor(state.status.code, state.pauseReason)
                 )
             }
 
@@ -235,7 +284,17 @@ private fun AppGroupRowContent(
     onWhatsNew: (() -> Unit)?
 ) {
     val compact = LocalCompactLayout.current
-    Column(Modifier.padding(horizontal = if (compact) 8.dp else 12.dp, vertical = if (compact) 4.dp else 9.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp)) {
+    Column(
+        Modifier
+            .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = if (compact) 4.dp else 9.dp)
+            .animateContentSize(
+                animationSpec = spring(
+                    dampingRatio = 0.86f,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            ),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AppIcon(
                 model = state.iconUrl,
@@ -295,7 +354,22 @@ private fun AppGroupRowContent(
                 )
                 // A third line for the state, when there is one. Squeezed into the line of facts it
                 // and the section cut each other down to "Готово к..." and "Р...".
-                statusText?.let { HubTag(it, tint = StatusTones.of(state.status.code).color()) }
+                AnimatedContent(
+                    targetState = if (statusText != null) StatusTransitionKey(state.status.code, state.pauseReason) else null,
+                    transitionSpec = {
+                        fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                    },
+                    label = "appGroupRowStatusTag"
+                ) { statusKey ->
+                    if (statusKey != null && statusText != null) {
+                        HubTag(
+                            text = statusText,
+                            tint = statusTint(statusKey.code, statusKey.pauseReason),
+                            leadingDot = TransferVisualPolicy.showsStatusDot(statusKey.code),
+                            pulsing = TransferVisualPolicy.isPulsingStatus(statusKey.code)
+                        )
+                    }
+                }
             }
             // Quiet: an icon in the grey of the text beside it, the way the concept keeps
             // secondary actions out of the row's way.
@@ -311,7 +385,7 @@ private fun AppGroupRowContent(
             }
             if (state.primaryAction != PrimaryAction.None) {
                 Spacer(Modifier.width(4.dp))
-                PrimaryActionButton(action = state.primaryAction, onClick = onPrimaryActionClick)
+                AnimatedPrimaryActionButton(action = state.primaryAction, onClick = onPrimaryActionClick)
             }
         }
         if (state.status.code in FAILURE_STATES) {
@@ -323,8 +397,14 @@ private fun AppGroupRowContent(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        if (state.progress != null || state.transferInfo != null || state.status.code == StatusCode.DOWNLOADING) {
-            TransferProgress(progress = state.progress, transferInfo = state.transferInfo)
+        if (TransferVisualPolicy.showsBar(state.status.code, state.progress, state.transferInfo)) {
+            TransferProgress(
+                progress = state.progress,
+                transferInfo = state.transferInfo,
+                paused = state.status.code == StatusCode.PAUSED,
+                pauseReason = state.pauseReason,
+                visualMode = TransferVisualPolicy.modeFor(state.status.code, state.pauseReason)
+            )
         }
     }
 }
@@ -396,6 +476,56 @@ private fun PrimaryActionButton(action: PrimaryAction, onClick: () -> Unit) {
     }
 }
 
+@Composable
+private fun AnimatedPrimaryActionButton(action: PrimaryAction, onClick: () -> Unit) {
+    AnimatedContent(
+        targetState = action,
+        transitionSpec = {
+            (fadeIn(tween(180)) + scaleIn(initialScale = 0.94f, animationSpec = tween(180))) togetherWith
+                fadeOut(tween(120))
+        },
+        label = "primaryActionButton"
+    ) { currentAction ->
+        PrimaryActionButton(action = currentAction, onClick = onClick)
+    }
+}
+
+@Composable
+private fun StatusIndicatorDot(color: Color, pulsing: Boolean) {
+    val alpha = if (pulsing) {
+        val transition = rememberInfiniteTransition(label = "statusDotPulse")
+        val animated by transition.animateFloat(
+            initialValue = 0.38f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1050, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "statusDotPulseAlpha"
+        )
+        animated
+    } else {
+        0.9f
+    }
+    Box(
+        modifier = Modifier
+            .size(6.dp)
+            .background(color.copy(alpha = alpha), CircleShape)
+    )
+}
+
+@Composable
+private fun statusTint(code: StatusCode, pauseReason: QueuePauseReason?): Color? = when {
+    code == StatusCode.PAUSED && pauseReason != null && pauseReason != QueuePauseReason.USER ->
+        StatusTone.ASKING.color()
+    else -> StatusTones.of(code).color()
+}
+
+private data class StatusTransitionKey(
+    val code: StatusCode,
+    val pauseReason: QueuePauseReason?
+)
+
 /**
  * States worth a line of their own. "Installed" and the idle states say nothing the row does not
  * already show through its action button.
@@ -404,6 +534,7 @@ private val REPORTED_STATES = setOf(
     StatusCode.CHECKING,
     StatusCode.QUEUED,
     StatusCode.DOWNLOADING,
+    StatusCode.PAUSED,
     StatusCode.VERIFYING,
     StatusCode.READY_TO_INSTALL,
     StatusCode.AWAITING_UNKNOWN_SOURCES_PERMISSION,

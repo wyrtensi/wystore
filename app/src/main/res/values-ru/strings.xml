@@ -2,7 +2,7 @@
     <string name="app_name">Wy Store</string>
     <string name="nav_home">Главная</string>
     <string name="nav_search">Поиск</string>
-    <string name="nav_updates">Апдейты</string>
+    <string name="nav_updates">Обновления</string>
     <string name="nav_library">Приложения</string>
     <string name="nav_settings">Настройки</string>
 
@@ -907,8 +907,8 @@
     <string name="appearance_density_compact">Компактная</string>
     <string name="bottom_nav_home">Домой</string>
     <string name="bottom_nav_search">Поиск</string>
-    <string name="bottom_nav_updates">Апдейты</string>
-    <string name="bottom_nav_library">Мои</string>
+    <string name="bottom_nav_updates">Обновления</string>
+    <string name="bottom_nav_library">Приложения</string>
     <string name="bottom_nav_settings">Опции</string>
     <string name="queue_previous_attempt_failed">Предыдущая попытка: %1$s</string>
     <string name="queue_error_network_timeout">Сервер не ответил вовремя. Проверьте подключение или попробуйте другую сеть. Если включён VPN, попробуйте выключить его или сменить сервер и повторите.</string>
