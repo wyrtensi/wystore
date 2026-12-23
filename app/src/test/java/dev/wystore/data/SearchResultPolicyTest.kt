@@ -86,6 +86,52 @@ class SearchResultPolicyTest {
         assertFalse(SearchResultPolicy.isExhausted(page("a.one", "a.two", total = 5)))
         assertTrue(SearchResultPolicy.isExhausted(page("a.one", "a.two", total = 2)))
     }
+
+    @Test
+    fun primaryResultsLeadOverGitHubForBroadQueriesInAllSearch() {
+        val primary = listOf(app("ru.yandex.music").copy(name = "Яндекс Музыка"))
+        val github = GitHubCatalog.search("музыка")
+        assertTrue(github.size > 5)
+
+        assertEquals(
+            SearchSectionOrder.PRIMARY_FIRST,
+            SearchResultPolicy.sectionOrder("музыка", SearchSources.ALL, primary, github)
+        )
+        assertEquals(
+            SearchSectionOrder.GITHUB_FIRST,
+            SearchResultPolicy.sectionOrder("музыка", SearchSources.GITHUB, primary, github)
+        )
+        assertEquals(
+            SearchSectionOrder.GITHUB_FIRST,
+            SearchResultPolicy.sectionOrder("OxygenCobalt/Auxio", SearchSources.ALL, primary, GitHubCatalog.search("OxygenCobalt/Auxio"))
+        )
+        assertEquals(
+            SearchSectionOrder.GITHUB_FIRST,
+            SearchResultPolicy.sectionOrder("Auxio", SearchSources.ALL, primary, GitHubCatalog.search("Auxio"))
+        )
+    }
+
+    @Test
+    fun filterGitHubForAllSearchDeduplicatesAndCapsLooseMatches() {
+        val primary = listOf(app("org.oxycblt.auxio").copy(name = "Auxio"))
+        val github = GitHubCatalog.search("музыка")
+        val filtered = SearchResultPolicy.filterGitHubForAllSearch("музыка", github, primary, maxWhenPrimaryPresent = 4)
+
+        assertTrue(filtered.size <= 4)
+        assertTrue(filtered.none { it.packageName == "org.oxycblt.auxio" })
+    }
+
+    @Test
+    fun rankCombinedResultsMergesDuplicatesAndKeepsPrimarySourcePrecedence() {
+        val github = app("org.example.music").copy(name = "Music Player", source = ManagedSource.GITHUB)
+        val rustore = app("org.example.music").copy(name = "Music Player", source = ManagedSource.RUSTORE)
+        val other = app("org.example.other").copy(name = "Other Music", source = ManagedSource.WY_STORE)
+
+        val ranked = SearchResultPolicy.rankCombinedResults("Music Player", listOf(other, github, rustore))
+        assertEquals(listOf("org.example.music", "org.example.other"), ranked.map { it.packageName })
+        assertEquals(ManagedSource.RUSTORE, ranked.first().source)
+        assertEquals(setOf(ManagedSource.RUSTORE, ManagedSource.GITHUB), ranked.first().availableSources)
+    }
 }
 
 private fun app(packageName: String) = StoreApp(

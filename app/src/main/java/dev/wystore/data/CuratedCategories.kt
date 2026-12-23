@@ -353,4 +353,152 @@ object CuratedCategories {
         ordered += sourceCategories.filterNot { it.slug in curatedSlugs || it.slug in placed }
         return ordered
     }
+
+    /**
+     * Categories ordered for Search-based category browsing.
+     *
+     * When [useSourceCategories] is true, keeps the catalogue's own sections while borrowing icons
+     * from matching curated shelves so no tile is left blank; otherwise returns [merge].
+     */
+    fun browseCategories(
+        sourceCategories: List<StoreCategory>,
+        useSourceCategories: Boolean = true
+    ): List<StoreCategory> {
+        if (!useSourceCategories) return merge(sourceCategories)
+        val fallbackIconBySourceSlug = buildMap {
+            for (curated in ALL) {
+                val icon = curated.iconUrl ?: continue
+                for (slug in curated.sourceSlugs) {
+                    putIfAbsent(slug, icon)
+                }
+            }
+        }
+        return sourceCategories
+            .distinctBy { it.slug }
+            .map { category ->
+                if (category.iconUrl.isNullOrBlank()) {
+                    category.copy(iconUrl = fallbackIconBySourceSlug[category.slug])
+                } else {
+                    category
+                }
+            }
+    }
+
+    /**
+     * Finds categories matching a Search query by slug, title, or Russian/English category
+     * keywords so Search can offer direct category jump chips.
+     */
+    fun matchingQuery(
+        query: String,
+        categories: List<StoreCategory> = ALL.map { it.toStoreCategory() }
+    ): List<StoreCategory> {
+        val needle = query.trim().lowercase()
+        if (needle.isEmpty()) return emptyList()
+        return categories.filter { category ->
+            val slug = category.slug.lowercase()
+            slug.contains(needle) ||
+                category.title.contains(needle, ignoreCase = true) ||
+                CATEGORY_SEARCH_KEYWORDS[slug].orEmpty().any { it.contains(needle) }
+        }
+    }
+
+    /** Maps a Wy Store curated or RuStore category slug to matching [GitHubCategories] slugs. */
+    fun githubCategoriesFor(slug: String): List<String> =
+        GITHUB_CATEGORY_MAP[slug.trim().lowercase()].orEmpty()
+
+    /** Maps a Wy Store, RuStore, or GitHub category slug to standard F-Droid v2 category names. */
+    fun fdroidCategoriesFor(slug: String): List<String> =
+        FDROID_CATEGORY_MAP[slug.trim().lowercase()].orEmpty()
+
+    /**
+     * Maps a standard F-Droid v2 category name (e.g. `"Internet"`, `"Multimedia"`) to a known
+     * Wy Store category slug that already has localized labels in `CategoryLabels`.
+     */
+    fun slugForFDroidCategory(fdroidCategory: String): String =
+        FDROID_TO_WYSTORE_SLUG[fdroidCategory.trim().lowercase()] ?: fdroidCategory.trim().lowercase()
+
+    private val CATEGORY_SEARCH_KEYWORDS: Map<String, List<String>> = mapOf(
+        "wy-banks" to listOf("банк", "платеж", "финанс", "bank", "finance", "payment"),
+        "wy-marketplaces" to listOf("маркетплейс", "покупк", "магазин", "marketplace", "shopping"),
+        "wy-food" to listOf("еда", "продукт", "доставк", "food", "grocery", "delivery"),
+        "wy-state" to listOf("госуслуг", "налог", "государств", "government", "state", "tax"),
+        "wy-social" to listOf("общен", "мессенджер", "соцсет", "social", "chat", "messenger"),
+        "wy-media" to listOf("кино", "музык", "видео", "media", "video", "music", "entertainment"),
+        "wy-transport" to listOf("транспорт", "такси", "карт", "навигац", "transport", "taxi", "maps"),
+        "wy-travel" to listOf("путешеств", "билет", "отел", "travel", "flights", "hotels"),
+        "wy-health" to listOf("здоровь", "аптек", "медиц", "health", "pharmacy", "medicine"),
+        "wy-telecom" to listOf("связь", "оператор", "мобильн", "telecom", "carrier")
+    )
+
+    private val GITHUB_CATEGORY_MAP: Map<String, List<String>> = mapOf(
+        "wy-social" to listOf(GitHubCategories.MESSENGERS),
+        "social" to listOf(GitHubCategories.MESSENGERS),
+        "wy-media" to listOf(GitHubCategories.MEDIA, GitHubCategories.MUSIC),
+        "entertainment" to listOf(GitHubCategories.MEDIA, GitHubCategories.MUSIC),
+        "video" to listOf(GitHubCategories.MEDIA),
+        "tools" to listOf(GitHubCategories.UTILITIES, GitHubCategories.FILES, GitHubCategories.KEYBOARDS),
+        "productivity" to listOf(GitHubCategories.PRODUCTIVITY),
+        "books" to listOf(GitHubCategories.READING),
+        "education" to listOf(GitHubCategories.LEARNING),
+        "maps" to listOf(GitHubCategories.MAPS),
+        "wy-transport" to listOf(GitHubCategories.MAPS),
+        "news" to listOf(GitHubCategories.NEWS),
+        "smarthome" to listOf(GitHubCategories.SMARTHOME),
+        "games" to listOf(GitHubCategories.GAMES)
+    )
+
+    private val FDROID_CATEGORY_MAP: Map<String, List<String>> = mapOf(
+        "browsers" to listOf("Internet"),
+        "vpn" to listOf("Internet", "Connectivity", "Security"),
+        "proxy" to listOf("Internet", "Connectivity"),
+        "network" to listOf("Internet", "Connectivity"),
+        "privacy" to listOf("Security", "Internet"),
+        "security" to listOf("Security"),
+        "messengers" to listOf("Internet", "Phone & SMS"),
+        "wy-social" to listOf("Internet", "Phone & SMS"),
+        "social" to listOf("Internet", "Phone & SMS"),
+        "media" to listOf("Multimedia"),
+        "music" to listOf("Multimedia"),
+        "wy-media" to listOf("Multimedia"),
+        "entertainment" to listOf("Multimedia"),
+        "photos" to listOf("Graphics", "Multimedia"),
+        "files" to listOf("System"),
+        "utilities" to listOf("System", "Time", "Development"),
+        "tools" to listOf("System", "Time", "Development"),
+        "keyboards" to listOf("Writing", "System"),
+        "reading" to listOf("Reading"),
+        "books" to listOf("Reading"),
+        "news" to listOf("Reading", "Internet"),
+        "productivity" to listOf("Time", "Writing"),
+        "learning" to listOf("Science & Education"),
+        "education" to listOf("Science & Education"),
+        "maps" to listOf("Navigation"),
+        "wy-transport" to listOf("Navigation"),
+        "transport" to listOf("Navigation"),
+        "games" to listOf("Games"),
+        "health" to listOf("Sports & Health"),
+        "wy-health" to listOf("Sports & Health"),
+        "finance" to listOf("Money"),
+        "wy-banks" to listOf("Money")
+    )
+
+    private val FDROID_TO_WYSTORE_SLUG: Map<String, String> = mapOf(
+        "internet" to "network",
+        "connectivity" to "network",
+        "multimedia" to "media",
+        "system" to "utilities",
+        "reading" to "reading",
+        "security" to "security",
+        "navigation" to "maps",
+        "time" to "productivity",
+        "writing" to "productivity",
+        "science & education" to "learning",
+        "games" to "games",
+        "graphics" to "photos",
+        "money" to "finance",
+        "phone & sms" to "messengers",
+        "sports & health" to "health",
+        "theming" to "utilities",
+        "development" to "utilities"
+    )
 }

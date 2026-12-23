@@ -39,11 +39,19 @@ data class GitHubCatalogEntry(
      * belonging to something else. sing-box, for example, ships ~40 OpenWrt/Alpine `.apk` packages
      * alongside its Android build.
      */
-    val assetNamePattern: String? = null
+    val assetNamePattern: String? = null,
+    /**
+     * Additional package ids published by alternate flavors of the same repository (for example,
+     * Play vs F-Droid/minimal builds) so installed apps and adoption still recognise the project.
+     */
+    val alternatePackageNames: List<String> = emptyList()
 ) {
     fun assetPattern(): Regex? = assetNamePattern?.let { Regex(it, RegexOption.IGNORE_CASE) }
 
     val slug: String get() = repository.displayName
+
+    fun matchesPackage(pkg: String): Boolean =
+        packageName == pkg || pkg in alternatePackageNames
 
     /**
      * The summary for an interface in [language] (an ISO 639 code). Russian where it is the language
@@ -62,6 +70,7 @@ data class GitHubCatalogEntry(
      */
     fun isInstalled(installed: Collection<String>, managed: List<ManagedApp>): Boolean =
         (packageName != null && packageName in installed) ||
+            alternatePackageNames.any { it in installed } ||
             managed.any { it.githubRepository == repository && it.packageName in installed }
 
     /**
@@ -1084,6 +1093,418 @@ object GitHubCatalog {
             curated = true,
             packageName = "dev.captureport.app",
             iconOverrideUrl = "https://raw.githubusercontent.com/wyrtensi/CapturePort/HEAD/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("brave", "brave-browser"),
+            title = "Brave Browser",
+            publisher = "brave",
+            summary = "Быстрый браузер на Chromium со встроенным блокировщиком рекламы и трекеров.",
+            summaryEn = "Fast Chromium browser with built-in ad and tracker blocking.",
+            categories = listOf(GitHubCategories.BROWSERS, GitHubCategories.PRIVACY),
+            curated = true,
+            assetNamePattern = "^Brave",
+            packageName = "com.brave.browser"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("fork-maintainers", "iceraven-browser"),
+            title = "Iceraven Browser",
+            publisher = "fork-maintainers",
+            summary = "Форк Firefox для Android с расширенным каталогом дополнений и гибкими настройками.",
+            summaryEn = "Firefox fork for Android with an expanded add-on collection and extra settings.",
+            categories = listOf(GitHubCategories.BROWSERS, GitHubCategories.PRIVACY),
+            curated = true,
+            assetNamePattern = "^iceraven-",
+            packageName = "io.github.forkmaintainers.iceraven"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("thunderbird", "thunderbird-android"),
+            title = "Thunderbird",
+            publisher = "thunderbird",
+            summary = "Открытый почтовый клиент от Mozilla на базе K-9 Mail: несколько аккаунтов, IMAP/POP3 и шифрование.",
+            summaryEn = "Open-source email client by Mozilla based on K-9 Mail: multiple accounts, IMAP/POP3 and encryption.",
+            categories = listOf(GitHubCategories.MESSENGERS, GitHubCategories.PRODUCTIVITY),
+            curated = true,
+            packageName = "net.thunderbird.android",
+            alternatePackageNames = listOf("com.fsck.k9")
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("JunkFood02", "Seal"),
+            title = "Seal",
+            publisher = "JunkFood02",
+            summary = "Скачивание видео и аудио с YouTube и сотен сайтов через yt-dlp в интерфейсе Material You.",
+            summaryEn = "Video and audio downloader powered by yt-dlp with a Material You interface.",
+            categories = listOf(GitHubCategories.MEDIA, GitHubCategories.UTILITIES),
+            curated = true,
+            packageName = "com.junkfood.seal",
+            iconOverrideUrl = "https://raw.githubusercontent.com/JunkFood02/Seal/main/fastlane/metadata/android/en-US/images/icon.png"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("jellyfin", "jellyfin-android"),
+            title = "Jellyfin",
+            publisher = "jellyfin",
+            summary = "Клиент домашнего медиасервера Jellyfin: фильмы, сериалы и музыка со своего сервера без подписки.",
+            summaryEn = "Client for a self-hosted Jellyfin media server: movies, shows and music with no subscription.",
+            categories = listOf(GitHubCategories.MEDIA),
+            curated = true,
+            assetNamePattern = "-libre-release",
+            packageName = "org.jellyfin.mobile"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("jellyfin", "jellyfin-androidtv"),
+            title = "Jellyfin for Android TV",
+            publisher = "jellyfin",
+            summary = "Версия клиента Jellyfin для телевизоров и приставок Android TV.",
+            summaryEn = "Jellyfin client tailored for Android TV and TV boxes.",
+            categories = listOf(GitHubCategories.MEDIA),
+            curated = true,
+            packageName = "org.jellyfin.androidtv"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("RetroMusicPlayer", "RetroMusicPlayer"),
+            title = "Retro Music Player",
+            publisher = "RetroMusicPlayer",
+            summary = "Офлайн-плеер музыки с темами, эквалайзером, текстами песен и виджетами.",
+            summaryEn = "Offline music player with themes, equaliser, lyrics and widgets.",
+            categories = listOf(GitHubCategories.MUSIC),
+            curated = true,
+            packageName = "code.name.monkey.retromusic"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("deckerst", "aves"),
+            title = "Aves",
+            publisher = "deckerst",
+            summary = "Продвинутая галерея для фото и видео: карты, теги, метаданные EXIF и поддержка RAW/SVG.",
+            summaryEn = "Advanced photo and video gallery with maps, tags, EXIF metadata and RAW/SVG support.",
+            categories = listOf(GitHubCategories.PHOTOS),
+            curated = true,
+            assetNamePattern = "-libre-",
+            packageName = "deckers.thibault.aves.libre",
+            alternatePackageNames = listOf("deckers.thibault.aves"),
+            iconOverrideUrl = "https://raw.githubusercontent.com/deckerst/aves/main/fastlane/metadata/android/en-US/images/icon.png"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("AntennaPod", "AntennaPod"),
+            title = "AntennaPod",
+            publisher = "AntennaPod",
+            summary = "Открытый подкаст-плеер без рекламы и трекинга: подписки по RSS, автозагрузка и таймер сна.",
+            summaryEn = "Open-source podcast player with no ads or tracking: RSS subscriptions, auto-downloads and sleep timer.",
+            categories = listOf(GitHubCategories.NEWS, GitHubCategories.MEDIA),
+            curated = true,
+            packageName = "de.danoeh.antennapod",
+            iconOverrideUrl = "https://raw.githubusercontent.com/AntennaPod/AntennaPod/develop/fastlane/metadata/android/en-US/images/icon.png"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("Ashinch", "ReadYou"),
+            title = "Read You",
+            publisher = "Ashinch",
+            summary = "Минималистичная RSS-читалка в стиле Material You с синхронизацией FreshRSS и Fever.",
+            summaryEn = "Minimalist Material You RSS reader with FreshRSS and Fever sync.",
+            categories = listOf(GitHubCategories.NEWS, GitHubCategories.READING),
+            curated = true,
+            packageName = "me.ash.reader"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("jocmp", "capyreader"),
+            title = "Capy Reader",
+            publisher = "jocmp",
+            summary = "Быстрая RSS-читалка с режимом чтения полных статей, локальными лентами и поддержкой Feedbin.",
+            summaryEn = "Fast RSS reader with full-article view, local feeds and Feedbin support.",
+            categories = listOf(GitHubCategories.NEWS, GitHubCategories.READING),
+            curated = true,
+            packageName = "com.capyreader.app"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("tasks", "tasks"),
+            title = "Tasks.org",
+            publisher = "tasks",
+            summary = "Списки дел и напоминания без рекламы с синхронизацией через CalDAV, DAVx5 и Nextcloud.",
+            summaryEn = "Ad-free to-do lists and reminders with CalDAV, DAVx5 and Nextcloud sync.",
+            categories = listOf(GitHubCategories.PRODUCTIVITY),
+            curated = true,
+            packageName = "org.tasks",
+            iconOverrideUrl = "https://raw.githubusercontent.com/tasks/tasks/main/fastlane/metadata/android/en-US/images/icon.png"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("laurent22", "joplin"),
+            title = "Joplin",
+            publisher = "laurent22",
+            summary = "Заметки и списки задач в Markdown со сквозным шифрованием и синхронизацией через WebDAV или Nextcloud.",
+            summaryEn = "Markdown notes and to-do lists with end-to-end encryption and WebDAV or Nextcloud sync.",
+            categories = listOf(GitHubCategories.PRODUCTIVITY),
+            curated = true,
+            assetNamePattern = "^joplin-",
+            packageName = "net.cozic.joplin"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("bitfireAT", "davx5-ose"),
+            title = "DAVx5",
+            publisher = "bitfireAT",
+            summary = "Синхронизация контактов, календарей и задач по CardDAV и CalDAV со своим сервером.",
+            summaryEn = "Contacts, calendar and task synchronisation over CardDAV and CalDAV with your own server.",
+            categories = listOf(GitHubCategories.PRODUCTIVITY, GitHubCategories.UTILITIES),
+            curated = true,
+            packageName = "at.bitfire.davdroid"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("FossifyOrg", "Calendar"),
+            title = "Fossify Calendar",
+            publisher = "FossifyOrg",
+            summary = "Календарь без рекламы и слежки с поддержкой CalDAV, повторов и виджетов.",
+            summaryEn = "Ad-free private calendar with CalDAV support, recurring events and widgets.",
+            categories = listOf(GitHubCategories.PRODUCTIVITY),
+            curated = true,
+            assetNamePattern = "-foss-",
+            packageName = "org.fossify.calendar",
+            iconOverrideUrl = "https://raw.githubusercontent.com/FossifyOrg/Calendar/main/fastlane/metadata/android/en-US/images/icon.png"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("FossifyOrg", "Notes"),
+            title = "Fossify Notes",
+            publisher = "FossifyOrg",
+            summary = "Простые текстовые заметки и чек-листы без доступа в интернет и без рекламы.",
+            summaryEn = "Simple plain-text notes and checklists with no internet access and no ads.",
+            categories = listOf(GitHubCategories.PRODUCTIVITY),
+            curated = true,
+            assetNamePattern = "-foss-",
+            packageName = "org.fossify.notes",
+            iconOverrideUrl = "https://raw.githubusercontent.com/FossifyOrg/Notes/main/fastlane/metadata/android/en-US/images/icon.png"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("FossifyOrg", "File-Manager"),
+            title = "Fossify File Manager",
+            publisher = "FossifyOrg",
+            summary = "Лёгкий файловый менеджер без рекламы с архивами, поиском и защитой скрытых файлов.",
+            summaryEn = "Lightweight ad-free file manager with archives, search and hidden file protection.",
+            categories = listOf(GitHubCategories.FILES),
+            curated = true,
+            assetNamePattern = "-foss-",
+            packageName = "org.fossify.filemanager",
+            iconOverrideUrl = "https://raw.githubusercontent.com/FossifyOrg/File-Manager/main/fastlane/metadata/android/en-US/images/icon.png"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("FossifyOrg", "Contacts"),
+            title = "Fossify Contacts",
+            publisher = "FossifyOrg",
+            summary = "Адресная книга без рекламы и облачной привязки с экспортом в VCF и группами.",
+            summaryEn = "Ad-free address book with no cloud lock-in, VCF export and contact groups.",
+            categories = listOf(GitHubCategories.PRODUCTIVITY, GitHubCategories.PRIVACY),
+            curated = true,
+            assetNamePattern = "-foss-",
+            packageName = "org.fossify.contacts",
+            iconOverrideUrl = "https://raw.githubusercontent.com/FossifyOrg/Contacts/main/fastlane/metadata/android/en-US/images/icon.png"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("FossifyOrg", "Messages"),
+            title = "Fossify Messages",
+            publisher = "FossifyOrg",
+            summary = "Чистый SMS и MMS клиент без рекламы, с блокировкой номеров и резервным копированием.",
+            summaryEn = "Clean ad-free SMS and MMS client with number blocking and backups.",
+            categories = listOf(GitHubCategories.MESSENGERS, GitHubCategories.PRIVACY),
+            curated = true,
+            assetNamePattern = "-foss-",
+            packageName = "org.fossify.messages",
+            iconOverrideUrl = "https://raw.githubusercontent.com/FossifyOrg/Messages/main/fastlane/metadata/android/en-US/images/icon.png"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("FossifyOrg", "Clock"),
+            title = "Fossify Clock",
+            publisher = "FossifyOrg",
+            summary = "Будильник, таймер, секундомер и мировое время без рекламы и лишних разрешений.",
+            summaryEn = "Alarm clock, timer, stopwatch and world clock with no ads or extra permissions.",
+            categories = listOf(GitHubCategories.UTILITIES),
+            curated = true,
+            assetNamePattern = "-foss-",
+            packageName = "org.fossify.clock",
+            iconOverrideUrl = "https://raw.githubusercontent.com/FossifyOrg/Clock/main/fastlane/metadata/android/en-US/images/icon.png"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("LawnchairLauncher", "lawnchair"),
+            title = "Lawnchair",
+            publisher = "LawnchairLauncher",
+            summary = "Открытый лаунчер в стиле Pixel с гибкой сеткой, пакетами иконок и жестами.",
+            summaryEn = "Open-source Pixel-style launcher with customisable grid, icon packs and gestures.",
+            categories = listOf(GitHubCategories.UTILITIES),
+            curated = true,
+            assetNamePattern = "^Lawnchair",
+            packageName = "app.lawnchair"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("MM2-0", "Kvaesitso"),
+            title = "Kvaesitso",
+            publisher = "MM2-0",
+            summary = "Лаунчер с акцентом на мгновенный поиск по приложениям, файлам, контактам и календарю.",
+            summaryEn = "Search-first launcher for instant access to apps, files, contacts and calendar.",
+            categories = listOf(GitHubCategories.UTILITIES),
+            curated = true,
+            packageName = "de.mm20.launcher2.release",
+            alternatePackageNames = listOf("de.mm20.launcher2.fdroid")
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("tanujnotes", "Olauncher"),
+            title = "Olauncher",
+            publisher = "tanujnotes",
+            summary = "Минималистичный текстовый лаунчер без лишнего шума, помогающий меньше отвлекаться.",
+            summaryEn = "Minimalist text-based launcher designed to reduce distractions.",
+            categories = listOf(GitHubCategories.UTILITIES),
+            curated = true,
+            packageName = "app.olauncher"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("futo-org", "android-keyboard"),
+            title = "FUTO Keyboard",
+            publisher = "futo-org",
+            summary = "Приватная офлайн-клавиатура со свайп-вводом, автоисправлением и голосовым вводом на устройстве.",
+            summaryEn = "Private offline keyboard with swipe typing, autocorrect and on-device voice input.",
+            categories = listOf(GitHubCategories.KEYBOARDS, GitHubCategories.PRIVACY),
+            curated = true,
+            packageName = "org.futo.inputmethod.latin"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("rkkr", "simple-keyboard"),
+            title = "Simple Keyboard",
+            publisher = "rkkr",
+            summary = "Сверхлёгкая клавиатура размером около 1 МБ без лишних функций и без доступа в сеть.",
+            summaryEn = "Ultra-lightweight keyboard around 1 MB with no bloat and no network access.",
+            categories = listOf(GitHubCategories.KEYBOARDS),
+            curated = true,
+            packageName = "rkr.simplekeyboard.inputmethod"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("AdAway", "AdAway"),
+            title = "AdAway",
+            publisher = "AdAway",
+            summary = "Открытый блокировщик рекламы по списку hosts — работает как через root, так и через локальный VPN.",
+            summaryEn = "Open-source hosts-based ad blocker supporting both root and local VPN modes.",
+            categories = listOf(GitHubCategories.PRIVACY, GitHubCategories.NETWORK),
+            curated = true,
+            packageName = "org.adaway",
+            iconOverrideUrl = "https://raw.githubusercontent.com/AdAway/AdAway/master/fastlane/metadata/android/en-US/images/icon.png"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("tailscale", "tailscale-android"),
+            title = "Tailscale",
+            publisher = "tailscale",
+            summary = "Защищённая mesh-сеть на WireGuard для объединения телефонов, компьютеров и серверов без проброса портов.",
+            summaryEn = "WireGuard mesh VPN connecting your phones, computers and servers with no port forwarding.",
+            categories = listOf(GitHubCategories.VPN, GitHubCategories.NETWORK),
+            curated = true,
+            packageName = "com.tailscale.ipn"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("connectbot", "connectbot"),
+            title = "ConnectBot",
+            publisher = "connectbot",
+            summary = "Классический открытый SSH-клиент для Android с ключами, туннелями и несколькими сессиями.",
+            summaryEn = "Classic open-source SSH client for Android with key management, tunnels and multiple sessions.",
+            categories = listOf(GitHubCategories.NETWORK, GitHubCategories.UTILITIES),
+            curated = true,
+            packageName = "org.connectbot"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("termux", "termux-app"),
+            title = "Termux",
+            publisher = "termux",
+            summary = "Эмулятор терминала и окружение Linux с пакетным менеджером прямо на Android.",
+            summaryEn = "Terminal emulator and Linux environment with a package manager right on Android.",
+            categories = listOf(GitHubCategories.UTILITIES),
+            curated = true,
+            assetNamePattern = "^termux-app_",
+            packageName = "com.termux"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("rustdesk", "rustdesk"),
+            title = "RustDesk",
+            publisher = "rustdesk",
+            summary = "Удалённый рабочий стол с открытым кодом и поддержкой собственного сервера ретрансляции.",
+            summaryEn = "Open-source remote desktop client with support for self-hosted relay servers.",
+            categories = listOf(GitHubCategories.NETWORK, GitHubCategories.UTILITIES),
+            curated = true,
+            assetNamePattern = "^rustdesk-",
+            packageName = "com.carriez.flutter_hbb"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("RikkaApps", "Shizuku"),
+            title = "Shizuku",
+            publisher = "RikkaApps",
+            summary = "Служба для запуска системных API через беспроводную отладку или root — нужна для Canta, Hail и других утилит.",
+            summaryEn = "Service enabling system APIs via wireless debugging or root — required by Canta, Hail and other tools.",
+            categories = listOf(GitHubCategories.UTILITIES),
+            curated = true,
+            packageName = "moe.shizuku.privileged.api"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("d4rken-org", "sdmaid-se"),
+            title = "SD Maid SE",
+            publisher = "d4rken-org",
+            summary = "Очистка остаточных файлов, кэша и дубликатов с открытым кодом и поддержкой Shizuku.",
+            summaryEn = "Open-source system cleaner for leftover files, cache and duplicates with Shizuku support.",
+            categories = listOf(GitHubCategories.UTILITIES, GitHubCategories.FILES),
+            curated = true,
+            assetNamePattern = "-foss-",
+            packageName = "eu.darken.sdmse"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("AbdurazaaqMohammed", "AntiSplit-M"),
+            title = "AntiSplit-M",
+            publisher = "AbdurazaaqMohammed",
+            summary = "Объединяет наборы split APK (APKS, XAPK, APKM) в один обычный APK-файл.",
+            summaryEn = "Merges split APK bundles (APKS, XAPK, APKM) into a single standalone APK.",
+            categories = listOf(GitHubCategories.UTILITIES),
+            curated = true,
+            packageName = "com.abdurazaaqmohammed.AntiSplit"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("newhinton", "Round-Sync"),
+            title = "Round Sync",
+            publisher = "newhinton",
+            summary = "Графический клиент rclone для Android: доступ и синхронизация десятков облачных хранилищ и SFTP.",
+            summaryEn = "Graphical rclone client for Android: browse and sync dozens of cloud storages and SFTP.",
+            categories = listOf(GitHubCategories.FILES, GitHubCategories.BACKUP),
+            curated = true,
+            packageName = "ca.pkay.rcloneexplorer"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("topjohnwu", "Magisk"),
+            title = "Magisk",
+            publisher = "topjohnwu",
+            summary = "Открытый менеджер root-доступа и модулей для Android.",
+            summaryEn = "Open-source root access and module manager for Android.",
+            categories = listOf(GitHubCategories.UTILITIES),
+            curated = true,
+            packageName = "com.topjohnwu.magisk"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("home-assistant", "android"),
+            title = "Home Assistant",
+            publisher = "home-assistant",
+            summary = "Официальный клиент умного дома Home Assistant: датчики, уведомления и управление устройствами.",
+            summaryEn = "Official Home Assistant companion app: sensors, notifications and smart-home control.",
+            categories = listOf(GitHubCategories.SMARTHOME, GitHubCategories.UTILITIES),
+            curated = true,
+            assetNamePattern = "-minimal-release",
+            packageName = "io.homeassistant.companion.android.minimal",
+            alternatePackageNames = listOf("io.homeassistant.companion.android")
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("streetcomplete", "StreetComplete"),
+            title = "StreetComplete",
+            publisher = "streetcomplete",
+            summary = "Удобное дополнение карт OpenStreetMap на прогулке: простые вопросы об адресах, дорогах и заведениях.",
+            summaryEn = "Easy OpenStreetMap surveying app answering simple quests about roads, addresses and places.",
+            categories = listOf(GitHubCategories.MAPS),
+            curated = true,
+            packageName = "de.westnordost.streetcomplete",
+            iconOverrideUrl = "https://raw.githubusercontent.com/streetcomplete/StreetComplete/master/metadata/en-US/images/icon.png"
+        ),
+        GitHubCatalogEntry(
+            repository = GitHubRepository("Swordfish90", "Lemuroid"),
+            title = "Lemuroid",
+            publisher = "Swordfish90",
+            summary = "Открытый мультисистемный эмулятор ретро-консолей на базе Libretro с поддержкой геймпадов.",
+            summaryEn = "Open-source multi-system retro console emulator based on Libretro with gamepad support.",
+            categories = listOf(GitHubCategories.GAMES),
+            curated = true,
+            packageName = "com.swordfish.lemuroid"
         )
     )
 
@@ -1124,6 +1545,8 @@ object GitHubCatalog {
         return entries(userRepositories)
             .filter { entry ->
                 entry.slug.lowercase().contains(needle) ||
+                    entry.packageName?.lowercase()?.contains(needle) == true ||
+                    entry.alternatePackageNames.any { it.lowercase().contains(needle) } ||
                     entry.repository.name.lowercase().contains(needle) ||
                     entry.repository.owner.lowercase().contains(needle) ||
                     entry.title.lowercase().contains(needle) ||
@@ -1133,7 +1556,11 @@ object GitHubCatalog {
                     entry.categories.any { GitHubCategories.matches(it, needle) }
             }
             .sortedWith(
-                compareByDescending<GitHubCatalogEntry> { it.slug.equals(needle, ignoreCase = true) }
+                compareByDescending<GitHubCatalogEntry> {
+                    it.slug.equals(needle, ignoreCase = true) ||
+                        it.packageName.equals(needle, ignoreCase = true) ||
+                        it.alternatePackageNames.any { alt -> alt.equals(needle, ignoreCase = true) }
+                }
                     .thenByDescending { it.title.equals(needle, ignoreCase = true) }
                     .thenByDescending { it.curated }
                     .thenBy { it.title.lowercase() }
@@ -1166,7 +1593,7 @@ object GitHubCatalog {
 
     /** The entry known to publish [packageName], so adopting that app can offer its repository. */
     fun findByPackage(packageName: String): GitHubCatalogEntry? =
-        entries().firstOrNull { it.packageName == packageName }
+        entries().firstOrNull { it.matchesPackage(packageName) }
 
     /**
      * The entry a queue row belongs to, found by the placeholder name the row was created with.

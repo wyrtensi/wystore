@@ -244,4 +244,27 @@ class GitHubCatalogTest {
             "https://user:pass@avatars.githubusercontent.com/u/1"
         ).forEach { assertFalse(it.orEmpty(), GitHubUrlPolicy.isTrustedImage(it)) }
     }
+
+    @Test
+    fun expandedCatalogCoversPopularCategoriesAndMatchesAlternatePackageNames() {
+        assertTrue("expanded catalog should carry a rich set of apps", GitHubCatalog.CURATED.size >= 90)
+        assertNotNull(GitHubCatalog.findByPackage("net.thunderbird.android"))
+        assertEquals(
+            "thunderbird/thunderbird-android",
+            GitHubCatalog.findByPackage("com.fsck.k9")?.slug
+        )
+        assertEquals(
+            "MM2-0/Kvaesitso",
+            GitHubCatalog.findByPackage("de.mm20.launcher2.fdroid")?.slug
+        )
+        assertTrue(
+            GitHubCatalog.find("MM2-0/Kvaesitso")!!
+                .isInstalled(setOf("de.mm20.launcher2.fdroid"), emptyList())
+        )
+        // Package-name search promotes the exact match first.
+        assertEquals(
+            "localsend/localsend",
+            GitHubCatalog.search("org.localsend.localsend_app").first().slug
+        )
+    }
 }

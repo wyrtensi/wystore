@@ -20,7 +20,27 @@ class GitHubInstallStatePolicyTest {
         assertEquals(GitHubInstallState.Current, state("1.2.3", "v1.2.3"))
         assertEquals(GitHubInstallState.Current, state("1.2.3", "1.2.3"))
         assertEquals(GitHubInstallState.Current, state("1.2", "v1.2.0"))
-        assertEquals(GitHubInstallState.Current, state("1.2.3", "v1.2.3-rc1"))
+        assertEquals(GitHubInstallState.Current, state("1.2.3", "release-1.2.3"))
+        assertEquals(GitHubInstallState.Current, state("1.2.3", "rel/1.2.3"))
+        assertEquals(GitHubInstallState.Current, state("1.2.3-foss", "v1.2.3"))
+        assertEquals(GitHubInstallState.Current, state("1.2.3+build7", "v1.2.3"))
+    }
+
+    @Test
+    fun prereleaseOrderingTreatsStableAsNewerThanCandidatesAndOrdersStages() {
+        assertEquals(GitHubInstallState.InstalledNewer, state("1.2.3", "v1.2.3-rc1"))
+        assertEquals(GitHubInstallState.UpdateAvailable, state("1.2.3-rc1", "v1.2.3"))
+        assertEquals(GitHubInstallState.UpdateAvailable, state("1.2.3-alpha.1", "v1.2.3-beta.1"))
+        assertEquals(GitHubInstallState.UpdateAvailable, state("1.2.3-beta.2", "v1.2.3-beta.10"))
+        assertEquals(GitHubInstallState.UpdateAvailable, state("1.2.3-beta.10", "v1.2.3-rc.1"))
+        assertEquals(GitHubInstallState.Current, state("1.2.3-rc.1", "v1.2.3-rc1"))
+    }
+
+    @Test
+    fun prefixedTagsCompareNumerically() {
+        assertEquals(GitHubInstallState.UpdateAvailable, state("1.9.0", "release-1.10.0"))
+        assertEquals(GitHubInstallState.UpdateAvailable, state("2.3.0", "android-v2.4.1"))
+        assertEquals(GitHubInstallState.Current, state("1.14.0", "SFA-1.14.0"))
     }
 
     @Test

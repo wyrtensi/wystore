@@ -1,0 +1,216 @@
+package dev.wystore.data.fdroid
+
+import dev.wystore.data.DownloadProgress
+import dev.wystore.data.InstallSource
+import dev.wystore.data.InstalledApp
+import dev.wystore.data.SourceError
+import dev.wystore.data.SourceFormatException
+import kotlinx.coroutines.test.runTest
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okio.Buffer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.nio.file.Files
+import java.security.MessageDigest
+import java.util.zip.GZIPOutputStream
+
+class FDroidSourceTest {
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    private fun indexJson(
+        pkg: String,
+        nameEn: String,
+        nameRu: String,
+        category: String,
+        versionCode: Long,
+        apkName: String,
+        apkSha: String,
+        apkSize: Long
+    ): String = """
+        {
+          "repo": {
+            "name": { "en-US": "Test Repo" },
+            "timestamp": 1730000000000
+          },
+          "packages": {
+            "$pkg": {
+              "metadata": {
+                "name": { "en-US": "$nameEn", "ru-RU": "$nameRu" },
+                "summary": { "en-US": "Summary for $nameEn" },
+                "categories": ["$category"],
+                "lastUpdated": 1730000000000
+              },
+              "versions": {
+                "$apkSha": {
+                  "file": { "name": "/$apkName", "sha256": "$apkSha", "size": $apkSize },
+                  "manifest": {
+                    "versionName": "1.0.$versionCode",
+                    "versionCode": $versionCode,
+                    "usesSdk": { "minSdkVersion": 24, "targetSdkVersion": 34 }
+                  }
+                }
+              }
+            }
+          }
+        }
+    """.trimIndent()
+
+    @Test
+    fun syncUsesEtagAndLastModifiedAndFallsBackToDiskCacheOnFailure() = runTest {
+        MockWebServer().use { server ->
+            server.start()
+            val cacheDir = Files.createTempDirectory("fdroid-cache").toFile()
+            try {
+                val sha = "a".repeat(64)
+                val body = indexJson("org.test.app", "Test App", "Тест", "System", 5, "app_5.apk", sha, 100)
+                server.enqueue(
+                    MockResponse()
+                        .setBody(body)
+                        .setHeader("ETag", "\"etag-1\"")
+                        .setHeader("Last-Modified", "Mon, 01 Jan 2025 00:00:00 GMT")
+                )
+                val config = FDroidRepositoryConfig("test-repo", "Test", server.url("/repo").toString().trimEnd('/'))
+                var clock = 1_000L
+                val source = FDroidSource(OkHttpClient(), cacheDir, freshnessMillis = 500L, now = { clock })
+
+                val first = source.syncRepository(config)
+                assertEquals(1, first.packages.size)
+                assertEquals(1, server.requestCount)
+
+                // Within TTL: no network request.
+                source.syncRepository(config)
+                assertEquals(1, server.requestCount)
+
+                // Expired: sends conditional headers and handles 304 Not Modified.
+                clock += 1_000L
+                server.enqueue(MockResponse().setResponseCode(304))
+                val revalidated = source.syncRepository(config)
+                assertEquals(1, revalidated.packages.size)
+                server.takeRequest()
+                val secondReq = server.takeRequest()
+                assertEquals("\"etag-1\"", secondReq.getHeader("If-None-Match"))
+                assertEquals("Mon, 01 Jan 2025 00:00:00 GMT", secondReq.getHeader("If-Modified-Since"))
+
+                // Fresh instance reads from disk and gracefully falls back on HTTP 503.
+                server.enqueue(MockResponse().setResponseCode(503))
+                val restored = FDroidSource(OkHttpClient(), cacheDir, freshnessMillis = 0L, now = { clock + 10_000L })
+                val fallback = restored.syncRepository(config)
+                assertNotNull(fallback.packages["org.test.app"])
+            } finally {
+                cacheDir.deleteRecursively()
+            }
+        }
+    }
+
+    @Test
+    fun searchesFiltersCategoriesMergesReposAndChecksUpdates() = runTest {
+        MockWebServer().use { server ->
+            server.start()
+            val cacheDir = Files.createTempDirectory("fdroid-multi").toFile()
+            try {
+                val sha1 = "1".repeat(64)
+                val sha2 = "2".repeat(64)
+                val gzippedOfficial = ByteArrayOutputStream().use { out ->
+                    GZIPOutputStream(out).use { gz ->
+                        gz.write(indexJson("org.shared.app", "Shared App", "Общее", "Internet", 10, "s10.apk", sha1, 50).toByteArray())
+                    }
+                    out.toByteArray()
+                }
+                val izzyBody = indexJson("org.shared.app", "Shared App", "Общее", "Internet", 12, "s12.apk", sha2, 60)
+
+                server.enqueue(MockResponse().setBody(Buffer().write(gzippedOfficial)))
+                server.enqueue(MockResponse().setBody(izzyBody))
+
+                val official = FDroidRepositoryConfig(FDroidRepositories.OFFICIAL_ID, "F-Droid", server.url("/official").toString().trimEnd('/'))
+                val izzy = FDroidRepositoryConfig(FDroidRepositories.IZZYONDROID_ID, "IzzyOnDroid", server.url("/izzy").toString().trimEnd('/'))
+                val repos = listOf(official, izzy)
+                val source = FDroidSource(OkHttpClient(), cacheDir)
+
+                // Izzy has higher versionCode (12 > 10), so merged entry picks version 12.
+                val details = source.details("org.shared.app", repos)
+                assertNotNull(details)
+                assertEquals(12L, details!!.versions.first().versionCode)
+
+                val searchRu = source.search("Общее", repos, category = "Internet", locale = "ru-RU")
+                assertEquals(listOf("org.shared.app"), searchRu.map { it.packageName })
+                assertTrue(source.search("Общее", repos, category = "Games").isEmpty())
+
+                val categories = source.categories(repos)
+                assertEquals(listOf(FDroidCategorySummary("Internet", 1)), categories)
+
+                val installed = listOf(
+                    InstalledApp("org.shared.app", "Shared", "1.0.9", 9, 0, InstallSource.OTHER, emptySet())
+                )
+                val updates = source.checkUpdates(installed, repos, FDroidDeviceProfile(34, listOf("arm64-v8a")))
+                assertEquals(1, updates.size)
+                assertEquals(12L, updates.single().availableVersion.versionCode)
+            } finally {
+                cacheDir.deleteRecursively()
+            }
+        }
+    }
+
+    @Test
+    fun downloadApkVerifiesSha256ReportsProgressAndRejectsTamperedPayload() = runTest {
+        MockWebServer().use { server ->
+            server.start()
+            val cacheDir = Files.createTempDirectory("fdroid-dl-cache").toFile()
+            val downloadDir = Files.createTempDirectory("fdroid-dl-out").toFile()
+            try {
+                val payload = "fake-apk-binary-content-1234567890".toByteArray()
+                val goodSha = sha256(payload)
+                val pkg = FDroidPackage(
+                    packageName = "org.test.dl",
+                    repoId = "repo",
+                    repoName = "Repo",
+                    repoBaseUrl = server.url("/repo").toString().trimEnd('/')
+                )
+                val version = FDroidVersion(
+                    versionCode = 7,
+                    versionName = "1.7",
+                    fileName = "/org.test.dl_7.apk",
+                    sha256 = goodSha,
+                    sizeBytes = payload.size.toLong()
+                )
+                val source = FDroidSource(OkHttpClient(), cacheDir)
+
+                // 1. Valid download verifies SHA-256 and reports progress.
+                server.enqueue(MockResponse().setBody(Buffer().write(payload)))
+                val updates = mutableListOf<DownloadProgress>()
+                val file = source.downloadApk(pkg, version, downloadDir) { updates += it }
+                assertTrue(file.isFile)
+                assertEquals(payload.size.toLong(), file.length())
+                assertTrue(updates.isNotEmpty())
+                assertEquals(payload.size.toLong(), updates.last().downloadedBytes)
+
+                // 2. Tampered download fails with ARTIFACT_INTEGRITY_MISMATCH and leaves no file behind.
+                val badDir = Files.createTempDirectory("fdroid-dl-bad").toFile()
+                try {
+                    val tampered = "tampered-bytes-with-same-length-xx".toByteArray()
+                    server.enqueue(MockResponse().setBody(Buffer().write(tampered)))
+                    val error = assertThrows(SourceFormatException::class.java) {
+                        kotlinx.coroutines.runBlocking {
+                            source.downloadApk(pkg, version, badDir)
+                        }
+                    }
+                    assertEquals(SourceError.ARTIFACT_INTEGRITY_MISMATCH, error.error)
+                    assertFalse(badDir.resolve("org.test.dl_7.apk").exists())
+                } finally {
+                    badDir.deleteRecursively()
+                }
+            } finally {
+                cacheDir.deleteRecursively()
+                downloadDir.deleteRecursively()
+            }
+        }
+    }
+}

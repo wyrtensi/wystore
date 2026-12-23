@@ -175,4 +175,31 @@ class CuratedCategoriesTest {
         // A curated app can sit past the first page of its source section.
         assertTrue(CuratedCategories.ALL.filter { it.packages.isNotEmpty() }.all { it.pagesPerSource >= 2 })
     }
+
+    @Test
+    fun searchCategoryHelpersMatchQueriesBorrowIconsAndMapCrossSourceCategories() {
+        val browsed = CuratedCategories.browseCategories(
+            listOf(StoreCategory("finance", "Финансы", iconUrl = null)),
+            useSourceCategories = true
+        )
+        assertNotNull(browsed.single().iconUrl)
+
+        assertTrue(CuratedCategories.matchingQuery("банк").any { it.slug == "wy-banks" })
+        assertTrue(CuratedCategories.matchingQuery("food").any { it.slug == "wy-food" })
+        assertTrue(CuratedCategories.matchingQuery("   ").isEmpty())
+
+        assertTrue(CuratedCategories.githubCategoriesFor("wy-media").contains(GitHubCategories.MEDIA))
+        assertTrue(CuratedCategories.fdroidCategoriesFor("browsers").contains("Internet"))
+
+        // Every mapped F-Droid category slug must resolve to a known localized label.
+        listOf(
+            "Internet", "Connectivity", "Multimedia", "System", "Reading",
+            "Security", "Navigation", "Time", "Writing", "Science & Education",
+            "Games", "Graphics", "Money", "Phone & SMS", "Sports & Health"
+        ).forEach { fdroidCat ->
+            val slug = CuratedCategories.slugForFDroidCategory(fdroidCat)
+            assertNotNull("Missing CategoryLabels mapping for $fdroidCat -> $slug",
+                dev.wystore.ui.components.CategoryLabels.stringRes(slug))
+        }
+    }
 }

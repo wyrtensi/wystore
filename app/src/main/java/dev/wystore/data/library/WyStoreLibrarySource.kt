@@ -6,7 +6,17 @@ import dev.wystore.data.*
 /** Dedicated catalogue adapter; generic GitHub releases never enter this path. */
 class WyStoreLibrarySource(private val context: Context) {
     private val repository = LibraryRepository.getInstance(context)
-    private fun locale(): String = if (context.resources.configuration.locales[0].language == "ru") "ru_RU" else "en_US"
+    private fun locale(): String {
+        val locales = context.resources.configuration.locales
+        if (locales.isEmpty) return "en_US"
+        val primary = locales[0]
+        return when {
+            primary.language.equals("ru", ignoreCase = true) -> "ru_RU"
+            primary.country.isNotBlank() -> "${primary.language}_${primary.country}"
+            primary.language.isNotBlank() -> primary.language
+            else -> "en_US"
+        }
+    }
 
     suspend fun search(query: String): List<StoreApp> = LibraryCatalogPolicy.search(repository.catalog().value, query)
         .map { LibraryCatalogPolicy.cardToApp(it, locale()) }
@@ -49,7 +59,9 @@ class WyStoreLibrarySource(private val context: Context) {
             versionName = version?.versionName ?: published?.versionName.orEmpty(),
             versionCode = version?.versionCode ?: published?.versionCode ?: 0,
             sizeBytes = version?.totalBytes ?: 0, updatedAt = metadata.updatedDate,
-            minSdkVersion = app?.variants?.firstOrNull { it.id == version?.variantId }?.compatibility?.minSdk,
+            minSdkVersion = app?.variants?.firstOrNull { it.id == version?.variantId }?.compatibility?.minSdk
+                ?: app?.variants?.minOfOrNull { it.compatibility.minSdk }
+                ?: published?.compatibility?.minSdk,
             signatureHint = version?.preliminaryCertificates(android.os.Build.VERSION.SDK_INT)?.singleOrNull(),
             installationAvailable = version != null,
             installationUnavailableReason = unavailable,

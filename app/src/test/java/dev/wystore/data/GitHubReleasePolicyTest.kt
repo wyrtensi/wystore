@@ -245,4 +245,43 @@ class GitHubReleasePolicyTest {
         assertNull(GitHubReleasePolicy.preferredAsset(listOf(asset), listOf("arm64-v8a"), 33))
     }
 
+    @Test
+    fun prefersSignedReleaseOverSmallerDebugUnsignedWearOrFdroidMismatchApk() {
+        val assets = listOf(
+            asset("app-arm64-v8a-debug.apk", size = 10_000_000),
+            asset("app-arm64-v8a-unsigned.apk", size = 9_000_000),
+            asset("app-arm64-v8a-wear.apk", size = 5_000_000),
+            asset("app-arm64-v8a-fdroid.apk", size = 11_000_000),
+            asset("app-arm64-v8a-release.apk", size = 15_000_000)
+        )
+        assertEquals(
+            "app-arm64-v8a-release.apk",
+            GitHubReleasePolicy.preferredAsset(assets, listOf("arm64-v8a"))?.name
+        )
+    }
+
+    @Test
+    fun selectsDebugApkWhenAllMatchingBuildsAreDebugLikeTermux() {
+        val assets = listOf(
+            asset("termux-app_v0.118.1+github-debug_arm64-v8a.apk", size = 30_000_000),
+            asset("termux-app_v0.118.1+github-debug_armeabi-v7a.apk", size = 28_000_000)
+        )
+        assertEquals(
+            "termux-app_v0.118.1+github-debug_arm64-v8a.apk",
+            GitHubReleasePolicy.preferredAsset(assets, listOf("arm64-v8a", "armeabi-v7a"))?.name
+        )
+    }
+
+    @Test
+    fun underscoreSeparatedUniversalAndShortAbiSpellingsAreRecognised() {
+        val assets = listOf(
+            asset("app_v8a_release.apk", size = 20_000_000),
+            asset("app_v7a_release.apk", size = 18_000_000),
+            asset("app_universal_release.apk", size = 40_000_000)
+        )
+        assertEquals("app_v8a_release.apk", GitHubReleasePolicy.preferredAsset(assets, listOf("arm64-v8a"))?.name)
+        assertEquals("app_v7a_release.apk", GitHubReleasePolicy.preferredAsset(assets, listOf("armeabi-v7a"))?.name)
+        assertEquals("app_universal_release.apk", GitHubReleasePolicy.preferredAsset(assets, listOf("x86_64"))?.name)
+    }
+
 }

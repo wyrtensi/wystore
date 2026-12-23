@@ -40,4 +40,28 @@ class LibraryCatalogPolicyTest {
         assertFalse(SearchSources.WY_STORE.includesGitHub)
         assertTrue(SearchSources.WY_STORE.includesLibrary)
     }
+
+    @Test fun `locale fallback resolves same-language tags and search ranks exact matches first`() {
+        val card = LibraryCard(
+            packageName = "org.example.notes",
+            title = "Notes",
+            developer = "Dev",
+            iconUrl = null,
+            foreignCategory = true,
+            locales = mapOf(
+                "ru_RU" to LibrarySearchText("Заметки", "Быстрые заметки"),
+                "en_US" to LibrarySearchText("Notes", "Fast notes")
+            )
+        )
+        val other = card.copy(
+            packageName = "org.example.other",
+            title = "Other",
+            locales = mapOf("en_US" to LibrarySearchText("Other App", "Works with Notes"))
+        )
+        assertEquals("Заметки", LibraryCatalogPolicy.cardToApp(card, "ru-BY").name)
+        assertEquals("Notes", LibraryCatalogPolicy.cardToApp(card, "de_DE").name)
+
+        val ranked = LibraryCatalogPolicy.search(LibraryCatalog(listOf(other, card)), "Notes")
+        assertEquals(listOf("org.example.notes", "org.example.other"), ranked.map { it.packageName })
+    }
 }

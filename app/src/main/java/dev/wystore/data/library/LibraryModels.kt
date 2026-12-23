@@ -32,14 +32,22 @@ data class LibraryCompatibility(
     val density: Int, val locale: String, val languages: Set<String>,
     val requiredFeatures: Set<String>, val glEsVersion: Int,
     val requiredSplitTypes: Set<String>, val providedSplitTypes: Set<String>,
-    val usesSplits: Set<String>
+    val usesSplits: Set<String>,
+    val maxSdk: Int? = null
 )
 data class LibraryMetadata(
     val packageName: String, val locales: Map<String, LibraryLocale>
 ) {
-    fun localized(locale: String): LibraryLocale = locales[locale]
-        ?: locales.entries.firstOrNull { it.key.substringBefore('_') == locale.substringBefore('_') }?.value
-        ?: locales["en_US"] ?: locales.values.first()
+    fun localized(locale: String): LibraryLocale {
+        val wanted = locale.trim().replace('-', '_').lowercase()
+        val wantedLang = wanted.substringBefore('_')
+        return locales[locale]
+            ?: locales.entries.firstOrNull { it.key.replace('-', '_').equals(wanted, ignoreCase = true) }?.value
+            ?: locales.entries.firstOrNull { it.key.replace('-', '_').substringBefore('_').equals(wantedLang, ignoreCase = true) }?.value
+            ?: locales["en_US"]
+            ?: locales.entries.firstOrNull { it.key.replace('-', '_').substringBefore('_').equals("en", ignoreCase = true) }?.value
+            ?: locales.values.first()
+    }
 }
 data class LibraryLocale(
     val title: String, val developer: String, val description: String,
