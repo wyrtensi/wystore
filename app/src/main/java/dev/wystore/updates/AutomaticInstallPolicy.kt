@@ -23,7 +23,8 @@ object AutomaticInstallPolicy {
         if (installed == null) return false
         if (managed == null) return true
         if (!managed.autoUpdate || (managed.source == ManagedSource.GITHUB && !settings.githubEnabled) ||
-            (managed.source == ManagedSource.WY_STORE && !settings.libraryEnabled)) return false
+            (managed.source == ManagedSource.WY_STORE && !settings.libraryEnabled) ||
+            (managed.source == ManagedSource.FDROID && !settings.fdroidEnabled)) return false
         return !GooglePlayUpdatePolicy.isPaused(managed, installed, settings.continueChecksAfterGooglePlayUpdate)
     }
 

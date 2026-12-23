@@ -1,6 +1,7 @@
 package dev.wystore.localization
 
 import dev.wystore.ui.components.StatusCode
+import dev.wystore.updates.QueuePauseReason
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -28,6 +29,17 @@ class StatusTextResolverTest {
                 false,
                 StatusTextResolver.stringRes(code) == 0
             )
+        }
+    }
+
+    @Test
+    fun everyPauseReasonResolvesToDistinctValidString() {
+        val byResource = QueuePauseReason.entries.groupBy {
+            StatusTextResolver.pausedStringRes(it)
+        }
+        assertEquals(QueuePauseReason.entries.size, byResource.size)
+        byResource.keys.forEach { res ->
+            assertEquals("pause reason must map to a real resource", false, res == 0)
         }
     }
 }

@@ -65,7 +65,7 @@ class SignatureCompatibilityAcceptedTest {
     }
 
     @Test
-    fun `while an app from somewhere else still is`() {
+    fun `catalogue signature hint alone does not force reinstall before archive check`() {
         val decision = TakeoverPolicy.decide(
             installedVersionCode = 2012071,
             installedDigests = setOf(stranger),
@@ -75,7 +75,10 @@ class SignatureCompatibilityAcceptedTest {
             acceptedSourceDigest = served
         )
 
-        assertEquals(TakeoverPath.REPLACE, decision.path)
-        assertEquals(TakeoverObstacle.SIGNATURE, decision.obstacle)
+        assertEquals(TakeoverPath.IN_PLACE, decision.path)
+        assertEquals(
+            SignatureCompatibility.MISMATCH,
+            SignatureCompatibilityPolicy.evaluateArchive(setOf(stranger), setOf(served))
+        )
     }
 }

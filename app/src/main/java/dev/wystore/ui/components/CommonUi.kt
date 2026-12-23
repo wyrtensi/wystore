@@ -491,6 +491,7 @@ fun managedSourceLabel(app: ManagedApp): String = when (app.source) {
     ManagedSource.RUSTORE -> "RuStore"
     ManagedSource.GITHUB -> "GitHub"
     ManagedSource.WY_STORE -> "Wy Store"
+    ManagedSource.FDROID -> "F-Droid"
     null -> stringResource(R.string.source_not_saved)
 }
 

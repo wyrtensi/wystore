@@ -44,6 +44,32 @@ class RuStoreSplitFallbackPolicyTest {
     }
 
     @Test
+    fun singleZipBundle404OrBundleInvalidFallsBackToWholeApk() {
+        assertTrue(
+            RuStoreSplitFallbackPolicy.shouldFallbackToWholeApk(
+                requestedWithoutSplits = false,
+                artifactCount = 1,
+                error = SourceFormatException(SourceError.DOWNLOAD_FAILED, "HTTP 404"),
+                hasZipArtifact = true
+            )
+        )
+        assertTrue(
+            RuStoreSplitFallbackPolicy.shouldFallbackToWholeApk(
+                requestedWithoutSplits = false,
+                artifactCount = 1,
+                error = SourceFormatException(SourceError.RUSTORE_BUNDLE_INVALID, "Bundle holds 24 APKs")
+            )
+        )
+        assertFalse(
+            RuStoreSplitFallbackPolicy.shouldFallbackToWholeApk(
+                requestedWithoutSplits = true,
+                artifactCount = 1,
+                error = SourceFormatException(SourceError.RUSTORE_BUNDLE_INVALID, "Bundle holds 24 APKs")
+            )
+        )
+    }
+
+    @Test
     fun transientServerOrNetworkErrorsDoNotTriggerUniversalFallback() {
         assertFalse(
             RuStoreSplitFallbackPolicy.shouldFallbackToWholeApk(

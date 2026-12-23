@@ -28,6 +28,7 @@ fun SourceLabel(source: ManagedSource, modifier: Modifier = Modifier) {
             ManagedSource.RUSTORE -> stringResource(R.string.source_rustore)
             ManagedSource.GITHUB -> stringResource(R.string.source_github)
             ManagedSource.WY_STORE -> "Wy Store"
+            ManagedSource.FDROID -> stringResource(R.string.source_fdroid)
         },
         modifier = modifier
     )
@@ -44,6 +45,7 @@ fun SourceLabel(source: ManagedSource, modifier: Modifier = Modifier) {
 fun sourceDisplayName(raw: String): String = when (raw.uppercase()) {
     ManagedSource.RUSTORE.name, "RUSTORE" -> stringResource(R.string.source_rustore)
     ManagedSource.GITHUB.name -> stringResource(R.string.source_github)
+    ManagedSource.FDROID.name -> stringResource(R.string.source_fdroid)
     InstallSource.GOOGLE_PLAY.name -> "Play"
     InstallSource.WY_STORE.name -> "Wy Store"
     InstallSource.OTHER.name -> stringResource(R.string.source_other_short)

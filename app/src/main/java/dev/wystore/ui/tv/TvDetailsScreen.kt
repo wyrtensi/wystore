@@ -201,6 +201,7 @@ fun TvDetailsScreen(
                             action = { label, onClick -> TvSecondaryButton(label, onClick) }
                         )
                         if (installed != null && app.source == dev.wystore.data.ManagedSource.WY_STORE &&
+                            dev.wystore.data.SignatureCompatibilityPolicy.shouldBlockUpdateForCatalogueFingerprint() &&
                             dev.wystore.data.SignatureCompatibilityPolicy.evaluate(installed.signingDigests, app.signatureHint, null) ==
                                 dev.wystore.data.SignatureCompatibility.MISMATCH) {
                             TvSecondaryButton(stringResource(R.string.source_verify_title), onVerifySource)

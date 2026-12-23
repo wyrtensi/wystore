@@ -914,4 +914,17 @@
     <string name="queue_error_network_timeout">Сервер не ответил вовремя. Проверьте подключение или попробуйте другую сеть. Если включён VPN, попробуйте выключить его или сменить сервер и повторите.</string>
     <string name="channel_ready_sound">Готовые обновления (со звуком)</string>
     <string name="channel_ready_sound_description">Уведомление со звуком, когда проверенные обновления ждут установки.</string>
+    <string name="status_paused_waiting_wifi">Ожидает Wi-Fi</string>
+    <string name="status_paused_waiting_network">Ожидает сеть</string>
+    <string name="status_paused_metered">Пауза: мобильная сеть</string>
+    <string name="source_fdroid">F-Droid</string>
+    <string name="search_sources_fdroid">F-Droid</string>
+    <string name="search_start_fdroid_title">Поиск в F-Droid</string>
+    <string name="search_start_fdroid_message">Введите название, категорию или имя пакета приложения из F-Droid.</string>
+    <string name="disclaimer_source_fdroid">Источник: репозиторий F-Droid. Приложения собираются и подписываются выбранным репозиторием, а не Wy Store.</string>
+    <string name="vm_fdroid_repo_added">Репозиторий F-Droid добавлен: %1$s</string>
+    <string name="vm_fdroid_repo_invalid">Укажите корректный HTTPS-адрес репозитория F-Droid</string>
+    <string name="vm_github_repo_added">Репозиторий GitHub добавлен: %1$s</string>
+    <string name="notifications_sound_title">Звук уведомлений об обновлениях</string>
+    <string name="notifications_sound_subtitle">По умолчанию уведомления о готовых обновлениях приходят без звука</string>
 </resources>

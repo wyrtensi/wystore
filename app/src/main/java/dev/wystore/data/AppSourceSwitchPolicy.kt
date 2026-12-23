@@ -7,6 +7,7 @@ sealed interface AppSourceChoice {
     val source: ManagedSource
     data class RuStore(override val packageName: String) : AppSourceChoice { override val source = ManagedSource.RUSTORE }
     data class Library(override val packageName: String) : AppSourceChoice { override val source = ManagedSource.WY_STORE }
+    data class FDroid(override val packageName: String) : AppSourceChoice { override val source = ManagedSource.FDROID }
     data class GitHub(val repository: GitHubRepository, val knownPackage: String?) : AppSourceChoice {
         override val packageName get() = knownPackage
         override val source = ManagedSource.GITHUB

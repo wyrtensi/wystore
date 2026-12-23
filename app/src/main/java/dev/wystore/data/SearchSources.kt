@@ -12,20 +12,27 @@ enum class SearchSources {
     ALL,
     RUSTORE,
     GITHUB,
-    WY_STORE;
+    WY_STORE,
+    FDROID;
 
     val includesRuStore: Boolean get() = this == ALL || this == RUSTORE
     val includesGitHub: Boolean get() = this == ALL || this == GITHUB
     val includesLibrary: Boolean get() = this == ALL || this == WY_STORE
+    val includesFDroid: Boolean get() = this == ALL || this == FDROID
 
     /**
-     * What a search can actually look in. With the GitHub source switched off in settings, a saved
-     * "GitHub only" searched nowhere, and "both" still offered a source that was gone.
+     * What a search can actually look in. With an optional source switched off in settings, a saved
+     * filter pointing only at that source falls back to RuStore instead of searching nowhere.
      */
-    fun within(githubEnabled: Boolean, libraryEnabled: Boolean = true): SearchSources = when {
+    fun within(
+        githubEnabled: Boolean,
+        libraryEnabled: Boolean = true,
+        fdroidEnabled: Boolean = true
+    ): SearchSources = when {
         this == GITHUB && !githubEnabled -> RUSTORE
         this == WY_STORE && !libraryEnabled -> RUSTORE
-        this == ALL && !githubEnabled && !libraryEnabled -> RUSTORE
+        this == FDROID && !fdroidEnabled -> RUSTORE
+        this == ALL && !githubEnabled && !libraryEnabled && !fdroidEnabled -> RUSTORE
         else -> this
     }
 }

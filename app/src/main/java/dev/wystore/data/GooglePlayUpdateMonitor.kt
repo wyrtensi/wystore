@@ -21,6 +21,7 @@ class GooglePlayUpdateMonitor(context: Context) {
                     it.autoUpdate &&
                         (it.source != ManagedSource.GITHUB || settings.githubEnabled) &&
                         (it.source != ManagedSource.WY_STORE || settings.libraryEnabled) &&
+                        (it.source != ManagedSource.FDROID || settings.fdroidEnabled) &&
                         GooglePlayUpdatePolicy.isPaused(it, null, settings.continueChecksAfterGooglePlayUpdate)
                 })
                 managed

@@ -69,6 +69,7 @@ import dev.wystore.R
 fun CategoryScreen(
     state: CategoryUiState,
     installed: List<InstalledApp> = emptyList(),
+    installedLoaded: Boolean = true,
     // Without this the same app is badged "RuStore" on Home and "Другое" here: the reducer falls
     // back to how the APK got onto the device when nobody tells it which source manages the app.
     managed: List<ManagedApp> = emptyList(),
@@ -154,7 +155,8 @@ fun CategoryScreen(
                     managed = managed.firstOrNull { it.packageName == app.packageName },
                     queueItem = queue.rowFor(app.packageName),
                     pendingUpdate = pendingUpdates.firstOrNull { it.packageName == app.packageName },
-                    resources = LocalResources.current
+                    resources = LocalResources.current,
+                    installedSnapshotReady = installedLoaded
                 )
                 AppRow(
                     state = uiState,

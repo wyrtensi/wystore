@@ -914,4 +914,17 @@
     <string name="queue_error_network_timeout">Server vaqtida javob bermadi. Ulanishni tekshiring yoki boshqa tarmoqdan foydalaning. VPN yoqilgan boʻlsa, uni oʻchirib yoki serverini almashtirib, qayta urinib koʻring.</string>
     <string name="channel_ready_sound">Tayyor yangilanishlar (ovoz bilan)</string>
     <string name="channel_ready_sound_description">Tekshirilgan yangilanishlar oʻrnatishni kutayotganda ovozli bildirishnoma.</string>
+    <string name="status_paused_waiting_wifi">Wi-Fi kutilmoqda</string>
+    <string name="status_paused_waiting_network">Tarmoq kutilmoqda</string>
+    <string name="status_paused_metered">Toʻxtatildi: mobil tarmoq</string>
+    <string name="source_fdroid">F-Droid</string>
+    <string name="search_sources_fdroid">F-Droid</string>
+    <string name="search_start_fdroid_title">F-Droid ichidan qidirish</string>
+    <string name="search_start_fdroid_message">F-Droid ilovasi nomi, toifasi yoki paket nomini kiriting.</string>
+    <string name="disclaimer_source_fdroid">Manba: F-Droid ombori. Ilovalar Wy Store tomonidan emas, tanlangan ombor tomonidan yigʻiladi va imzolanadi.</string>
+    <string name="vm_fdroid_repo_added">F-Droid ombori qoʻshildi: %1$s</string>
+    <string name="vm_fdroid_repo_invalid">Toʻgʻri HTTPS F-Droid ombor manzilini kiriting</string>
+    <string name="vm_github_repo_added">GitHub ombori qoʻshildi: %1$s</string>
+    <string name="notifications_sound_title">Yangilanish bildirishnomalari ovozi</string>
+    <string name="notifications_sound_subtitle">Standart holatda tayyor yangilanishlar haqidagi bildirishnomalar ovozsiz keladi</string>
 </resources>

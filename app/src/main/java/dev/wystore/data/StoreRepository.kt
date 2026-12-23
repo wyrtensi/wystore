@@ -148,6 +148,29 @@ class StoreRepository(private val context: Context) {
      */
     fun settings(): StoreSettings = settingsRepository.currentSettings().toStoreSettings()
 
+    /**
+     * Whether this installation already has persisted history from an earlier run (managed apps,
+     * saved GitHub repos, an update check, or stored RuStore compatibility metadata). Used on first
+     * launch after upgrade so existing users are not forced through the onboarding wizard.
+     */
+    fun hasExistingUserHistory(): Boolean =
+        managedApps().isNotEmpty() ||
+            githubRepositories().isNotEmpty() ||
+            lastUpdateCheck() != null ||
+            preferences.contains("rustore_api_version_code") ||
+            preferences.contains("rustore_version_code")
+
+    fun activeFDroidRepositories(settings: StoreSettings = settings()): List<dev.wystore.data.fdroid.FDroidRepositoryConfig> =
+        if (!settings.fdroidEnabled) {
+            emptyList()
+        } else {
+            dev.wystore.data.fdroid.FDroidRepositories.mergeWithDefaults(
+                custom = settings.fdroidRepositories,
+                officialEnabled = settings.fdroidEnabled,
+                izzyEnabled = settings.fdroidIzzyEnabled
+            )
+        }
+
     fun saveSettings(settings: StoreSettings) {
         val next = settings.copy(updateIntervalHours = settings.updateIntervalHours.coerceIn(1, 24))
         runBlocking { settingsRepository.update { next.toAppSettings() } }
@@ -265,11 +288,12 @@ class StoreRepository(private val context: Context) {
         // where this read fails once - a package too large for one binder transaction, a vendor
         // build that answers differently - would take down whatever happened to be running, and
         // leave nothing behind to say why, because the store's own recording lives further in.
-        // The failure is written down instead, and deliberately not cached: the next caller asks
-        // again rather than inheriting an empty device forever.
-        return runCatching { readInstalledApps() }
-            .onSuccess { installedCache = it }
-            .getOrElse { error ->
+        // Reconciling against the last-good snapshot keeps transient PM failures from wiping the
+        // list or flashing every installed app as "Install", while leaving the cache unpopulated
+        // on failure so the next caller retries.
+        val previous = lastKnownInstalled
+        val fresh = runCatching { readInstalledApps() }
+            .onFailure { error ->
                 runCatching {
                     EventLog(context).record(
                         packageName = context.packageName,
@@ -277,8 +301,19 @@ class StoreRepository(private val context: Context) {
                         detail = "${error.javaClass.simpleName}: ${error.message}"
                     )
                 }
-                emptyList()
             }
+            .getOrNull()
+        val reconciled = InstalledPackageLookup.reconcileSnapshot(
+            previous = previous,
+            fresh = fresh,
+            packageNameOf = { it.packageName },
+            probeStillInstalled = ::isInstalled
+        )
+        if (fresh != null && (fresh.isNotEmpty() || previous.isEmpty() || reconciled === fresh)) {
+            installedCache = reconciled
+            lastKnownInstalled = reconciled
+        }
+        return reconciled
     }
 
     /**
@@ -335,13 +370,8 @@ class StoreRepository(private val context: Context) {
         // Frozen apps included - see InstalledPackageLookup. A frozen app is one only this wider
         // read finds, which the plain list of names tells apart cheaply.
         val seeFrozen = InstalledPackageLookup.SEE_FROZEN
-        val packages = if (Build.VERSION.SDK_INT >= 33) {
-            context.packageManager.getInstalledPackages(
-                PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong() or seeFrozen.toLong())
-            )
-        } else {
-            context.packageManager.getInstalledPackages(SigningFlags.forSdk(Build.VERSION.SDK_INT) or seeFrozen)
-        }
+        val flags = SigningFlags.forSdk(Build.VERSION.SDK_INT) or seeFrozen
+        val packages = InstalledPackageLookup.queryInstalledPackagesSafely(context.packageManager, flags)
         val visible = runCatching {
             if (Build.VERSION.SDK_INT >= 33) {
                 context.packageManager.getInstalledPackages(PackageManager.PackageInfoFlags.of(0))
@@ -473,6 +503,9 @@ private fun PackageInfo.versionCodeCompat(): Long = longVersionCode
  */
 @Volatile
 private var installedCache: List<InstalledApp>? = null
+
+@Volatile
+private var lastKnownInstalled: List<InstalledApp> = emptyList()
 
 /** Drops the cached package list. Call after anything that installs, updates or removes an app. */
 fun invalidateInstalledApps() {

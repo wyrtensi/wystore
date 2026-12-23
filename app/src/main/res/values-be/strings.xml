@@ -914,4 +914,17 @@
     <string name="queue_error_network_timeout">Сервер не адказаў своечасова. Праверце злучэнне або паспрабуйце іншую сетку. Калі ўключаны VPN, паспрабуйце выключыць яго або змяніць сервер і паўтарыце.</string>
     <string name="channel_ready_sound">Гатовыя абнаўленні (са гукам)</string>
     <string name="channel_ready_sound_description">Апавяшчэнне са гукам, калі правераныя абнаўленні чакаюць усталявання.</string>
+    <string name="status_paused_waiting_wifi">Чакае Wi-Fi</string>
+    <string name="status_paused_waiting_network">Чакае сетку</string>
+    <string name="status_paused_metered">Паўза: мабільная сетка</string>
+    <string name="source_fdroid">F-Droid</string>
+    <string name="search_sources_fdroid">F-Droid</string>
+    <string name="search_start_fdroid_title">Пошук у F-Droid</string>
+    <string name="search_start_fdroid_message">Увядзіце назву, катэгорыю або імя пакета праграмы з F-Droid.</string>
+    <string name="disclaimer_source_fdroid">Крыніца: рэпазіторый F-Droid. Праграмы збіраюцца і падпісваюцца выбраным рэпазіторыем, а не Wy Store.</string>
+    <string name="vm_fdroid_repo_added">Рэпазіторый F-Droid дададзены: %1$s</string>
+    <string name="vm_fdroid_repo_invalid">Пазначце карэктны HTTPS-адрас рэпазіторыя F-Droid</string>
+    <string name="vm_github_repo_added">Рэпазіторый GitHub дададзены: %1$s</string>
+    <string name="notifications_sound_title">Гук апавяшчэнняў аб абнаўленнях</string>
+    <string name="notifications_sound_subtitle">Па змаўчанні апавяшчэнні аб гатовых абнаўленнях прыходзяць без гуку</string>
 </resources>

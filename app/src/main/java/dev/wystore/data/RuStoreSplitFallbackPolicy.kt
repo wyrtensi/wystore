@@ -14,11 +14,14 @@ object RuStoreSplitFallbackPolicy {
     fun shouldFallbackToWholeApk(
         requestedWithoutSplits: Boolean,
         artifactCount: Int,
-        error: Throwable
+        error: Throwable,
+        hasZipArtifact: Boolean = false
     ): Boolean {
-        if (requestedWithoutSplits || artifactCount <= 1) return false
+        if (requestedWithoutSplits || artifactCount <= 0) return false
         val formatError = error as? SourceFormatException ?: return false
+        if (formatError.error == SourceError.RUSTORE_BUNDLE_INVALID) return true
         if (formatError.error != SourceError.DOWNLOAD_FAILED) return false
+        if (artifactCount <= 1 && !hasZipArtifact) return false
         return MISSING_ARTIFACT_HTTP.containsMatchIn(formatError.message.orEmpty())
     }
 }

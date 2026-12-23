@@ -57,14 +57,15 @@ object AdoptionPolicy {
         val exact = exactMatch?.takeIf { it.packageName == app.packageName }
         if (exact != null) {
             val candidate = exact.toCandidate(exact = true)
-            val signature = SignatureCompatibilityPolicy.evaluate(
-                installedDigests = app.signingDigests,
-                declaredFingerprint = exact.signatureHint,
-                acceptedFingerprint = acceptedFingerprint
-            )
-            // A copy signed with another key cannot be installed over this one; recording it as
-            // RuStore's would only fail on the first update.
-            options += if (signature == SignatureCompatibility.MISMATCH) {
+            // Do not force uninstall/replace solely on a stale catalogue signatureHint; actual
+            // archive signature compatibility is verified after download and enforced by Android.
+            val forceReplace = SignatureCompatibilityPolicy.shouldBlockUpdateForCatalogueFingerprint() &&
+                SignatureCompatibilityPolicy.evaluate(
+                    installedDigests = app.signingDigests,
+                    declaredFingerprint = exact.signatureHint,
+                    acceptedFingerprint = acceptedFingerprint
+                ) == SignatureCompatibility.MISMATCH
+            options += if (forceReplace) {
                 AdoptionOption.Replace(candidate)
             } else {
                 AdoptionOption.RuStore(candidate)

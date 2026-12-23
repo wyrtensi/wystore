@@ -26,11 +26,12 @@ object ManualInstallScheduler {
         packageName: String,
         label: String,
         settings: StoreSettings,
-        requiresUpdateOwnership: Boolean = false
+        requiresUpdateOwnership: Boolean = false,
+        source: ManagedSource = ManagedSource.RUSTORE
     ) {
         val appContext = context.applicationContext
         CoroutineScope(Dispatchers.IO).launch {
-            enqueuePrepared(appContext, packageName, label, settings, requiresUpdateOwnership)
+            enqueuePrepared(appContext, packageName, label, settings, requiresUpdateOwnership, source = source)
         }
     }
 
@@ -41,14 +42,15 @@ object ManualInstallScheduler {
         label: String,
         settings: StoreSettings,
         requiresUpdateOwnership: Boolean = false,
-        requiresUserConfirmation: Boolean = false
+        requiresUserConfirmation: Boolean = false,
+        source: ManagedSource = ManagedSource.RUSTORE
     ): String? {
         val appContext = context.applicationContext
         val repository = QueueRepository.getInstance(appContext)
         val queueEntity = repository.enqueueManualInstall(
             packageName = packageName,
             label = label,
-            source = ManagedSource.RUSTORE,
+            source = source,
             requiresUpdateOwnership = requiresUpdateOwnership,
             requiresUserConfirmation = requiresUserConfirmation
         ) ?: return null

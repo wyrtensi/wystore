@@ -152,6 +152,7 @@ class UpdateDownloadWorker(
     ) {
         private val ruStoreSource = RuStoreSource.getInstance(context)
         private val gitHubSource = GitHubReleaseSource(context)
+        private val fdroidSource = dev.wystore.data.fdroid.FDroidSource(context)
         private val downloader = SecureArtifactDownloader(context)
         private val coordinator = NotificationCoordinator(context)
         private val storeRepository = StoreRepository(context)
@@ -272,10 +273,14 @@ class UpdateDownloadWorker(
                                         reportProgress(queueId, progress, coordinator, transferGeneration)
                                     }
                                 } catch (error: Throwable) {
+                                    val hasZipArtifact = artifacts.any {
+                                        it.url.substringBefore('?').endsWith(".zip", ignoreCase = true)
+                                    }
                                     if (!dev.wystore.data.RuStoreSplitFallbackPolicy.shouldFallbackToWholeApk(
                                             requestedWithoutSplits = sessionsRefused,
                                             artifactCount = artifacts.size,
-                                            error = error
+                                            error = error,
+                                            hasZipArtifact = hasZipArtifact
                                         )
                                     ) {
                                         throw error
@@ -298,6 +303,38 @@ class UpdateDownloadWorker(
                                     }
                                 }
                             }
+                        }
+                    }
+                    ManagedSource.FDROID.name -> {
+                        val repos = storeRepository.activeFDroidRepositories()
+                        val fdroidPkg = fdroidSource.details(entity.packageName, repos)
+                            ?: throw dev.wystore.data.TransferFailure(
+                                retryable = false,
+                                code = dev.wystore.updates.model.QueueErrorCode.SOURCE_CHANGED,
+                                detail = "Package not found in enabled F-Droid repositories"
+                            )
+                        val version = dev.wystore.data.fdroid.FDroidVersionPolicy.selectBestVersion(
+                            fdroidPkg.versions,
+                            dev.wystore.data.fdroid.FDroidDeviceProfile.current()
+                        ) ?: throw dev.wystore.data.TransferFailure(
+                            retryable = false,
+                            code = dev.wystore.updates.model.QueueErrorCode.INCOMPATIBLE,
+                            detail = "No compatible F-Droid APK for this device"
+                        )
+                        val locale = context.resources.configuration.locales[0].toLanguageTag()
+                        queueRepository.updateLabel(queueId, fdroidPkg.localizedName(locale))
+                        runCatching {
+                            CatalogRepository.getInstance(context)
+                                .rememberIcons(listOf(fdroidPkg.toStoreApp(ManagedSource.FDROID, locale, version)))
+                        }
+                        sourceSignatureHint = version.signerSha256.singleOrNull()
+                        sourceArtifactHash = version.sha256
+                        checkedDownload(queueId, AvailableUpdateVersion.FDroid(version.versionCode)) {
+                            val file = fdroidSource.downloadApk(fdroidPkg, version, tempDir) { progress ->
+                                currentCoroutineContext().ensureActive()
+                                reportProgress(queueId, progress, coordinator, transferGeneration)
+                            }
+                            listOf(file)
                         }
                     }
                     ManagedSource.GITHUB.name -> {
@@ -518,14 +555,18 @@ class UpdateDownloadWorker(
                     return@withContext
                 }
 
-                // Silent root install, when the user enabled it and root is actually granted.
-                // The policy and the installer existed but had no production caller, so the
-                // setting did nothing and every update still needed the Android dialog.
+                // Silent root or Shizuku install, when enabled and available.
+                val settings = storeRepository.settings()
                 if (installSilentlyIfEnabled(queueId, installed != null)) return@withContext
 
                 // An update Wy Store installed itself needs no dialog and therefore no Activity,
                 // so it can be finished here and now rather than waiting for the app to be opened.
-                if (BackgroundInstaller(context).install(queueId, verification.identity.packageName)) {
+                if (BackgroundInstaller(context).install(
+                        queueId = queueId,
+                        packageName = verification.identity.packageName,
+                        preferredInstallMethod = settings.preferredInstallMethod
+                    )
+                ) {
                     return@withContext
                 }
 
@@ -569,7 +610,8 @@ class UpdateDownloadWorker(
                 ?: return false
             val settings = storeRepository.settings()
             if (!managed.autoUpdate || (item.source == ManagedSource.GITHUB.name && !settings.githubEnabled) ||
-                (item.source == ManagedSource.WY_STORE.name && !settings.libraryEnabled)) return true
+                (item.source == ManagedSource.WY_STORE.name && !settings.libraryEnabled) ||
+                (item.source == ManagedSource.FDROID.name && !settings.fdroidEnabled)) return true
             return GooglePlayUpdatePolicy.isPaused(
                 managed, installed, settings.continueChecksAfterGooglePlayUpdate
             )
@@ -641,16 +683,47 @@ class UpdateDownloadWorker(
          */
         private suspend fun installSilentlyIfEnabled(queueId: String, isUpdate: Boolean): Boolean {
             val settings = storeRepository.settings()
-            if (!settings.rootSilentInstallEnabled) return false
-            val rootInstaller = RootInstaller()
-            val mode = InstallModePolicy.choose(
-                silentRootInstallEnabled = true,
-                rootAvailable = rootInstaller.isAvailable()
-            )
-            if (mode != InstallMode.SILENT_ROOT) return false
+            val effectivePreferred = if (
+                settings.preferredInstallMethod == dev.wystore.updates.PreferredInstallMethod.STANDARD &&
+                settings.rootSilentInstallEnabled
+            ) {
+                dev.wystore.updates.PreferredInstallMethod.ROOT
+            } else {
+                settings.preferredInstallMethod
+            }
+            if (effectivePreferred == dev.wystore.updates.PreferredInstallMethod.STANDARD) return false
 
             val entity = queueRepository.getEntityById(queueId) ?: return false
-            if (entity.requiresUpdateOwnership || entity.requiresUserConfirmation) return false
+            if (entity.requiresUpdateOwnership || entity.requiresUserConfirmation || entity.sourceReplacement) {
+                return false
+            }
+
+            val shizukuAvailable = dev.wystore.updates.ShizukuInstaller(context).isReady()
+            val rootInstaller = RootInstaller()
+            val rootAvailable = if (effectivePreferred == dev.wystore.updates.PreferredInstallMethod.ROOT) {
+                rootInstaller.isAvailable()
+            } else {
+                false
+            }
+            val mode = InstallModePolicy.choose(
+                preferred = effectivePreferred,
+                shizukuAvailable = shizukuAvailable,
+                rootAvailable = rootAvailable
+            )
+            if (mode == InstallMode.SILENT_SHIZUKU) {
+                val handled = BackgroundInstaller(context).installViaShizuku(
+                    queueId = queueId,
+                    packageName = entity.packageName,
+                    explicitRequest = QueueOrigin.isUserRequested(entity.priority)
+                )
+                if (handled) {
+                    coordinator.publishReady(queueRepository.readyToInstallSnapshots())
+                    return true
+                }
+                return false
+            }
+            if (mode != InstallMode.SILENT_ROOT) return false
+
             val files = queueRepository.verifiedArtifactFilesFor(queueId)
             if (files.isEmpty()) return false
 
@@ -694,7 +767,10 @@ class UpdateDownloadWorker(
                 val result = rootInstaller.install(plan, update = isUpdate, installerPackageName = context.packageName,
                     onSessionCreated = rootClaim::sessionCreated,
                     beforeCommit = { id ->
-                        if (!storeRepository.settings().rootSilentInstallEnabled ||
+                        val liveSettings = storeRepository.settings()
+                        val stillRoot = liveSettings.rootSilentInstallEnabled ||
+                            liveSettings.preferredInstallMethod == dev.wystore.updates.PreferredInstallMethod.ROOT
+                        if (!stillRoot ||
                             isUnattendedBlocked(queueId, storeRepository.installedAppFresh(entity.packageName)))
                             throw dev.wystore.data.TransferFailure(false, dev.wystore.updates.model.QueueErrorCode.SOURCE_CHANGED)
                         rootClaim.beforeCommit(id)

@@ -914,4 +914,17 @@
     <string name="queue_error_network_timeout">Сервер уақытында жауап бермеді. Қосылымды тексеріңіз немесе басқа желіні қолданып көріңіз. VPN қосулы болса, оны өшіріп немесе серверін ауыстырып, қайталап көріңіз.</string>
     <string name="channel_ready_sound">Дайын жаңартулар (дыбыспен)</string>
     <string name="channel_ready_sound_description">Тексерілген жаңартулар орнатуды күткенде дыбысты хабарландыру.</string>
+    <string name="status_paused_waiting_wifi">Wi-Fi күтілуде</string>
+    <string name="status_paused_waiting_network">Желі күтілуде</string>
+    <string name="status_paused_metered">Кідіртілді: мобильді желі</string>
+    <string name="source_fdroid">F-Droid</string>
+    <string name="search_sources_fdroid">F-Droid</string>
+    <string name="search_start_fdroid_title">F-Droid ішінен іздеу</string>
+    <string name="search_start_fdroid_message">F-Droid ішіндегі қолданба атауын, санатын немесе пакет атын енгізіңіз.</string>
+    <string name="disclaimer_source_fdroid">Дереккөз: F-Droid репозиторийі. Қолданбаларды Wy Store емес, таңдалған репозиторий құрастырады және қол қояды.</string>
+    <string name="vm_fdroid_repo_added">F-Droid репозиторийі қосылды: %1$s</string>
+    <string name="vm_fdroid_repo_invalid">Жарамды HTTPS F-Droid репозиторий мекенжайын енгізіңіз</string>
+    <string name="vm_github_repo_added">GitHub репозиторийі қосылды: %1$s</string>
+    <string name="notifications_sound_title">Жаңарту хабарландыруларының дыбысы</string>
+    <string name="notifications_sound_subtitle">Әдепкі бойынша орнатуға дайын жаңартулар туралы хабарландырулар дыбыссыз келеді</string>
 </resources>

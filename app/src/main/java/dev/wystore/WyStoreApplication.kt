@@ -158,6 +158,10 @@ class WyStoreApplication : Application(), ImageLoaderFactory {
         val settingsRepository = SettingsRepository(this)
         settingsRepository.warmUp(applicationScope)
         applicationScope.launch(Dispatchers.IO) {
+            runCatching {
+                val hasHistory = StoreRepository(this@WyStoreApplication).hasExistingUserHistory()
+                settingsRepository.ensureOnboardingInitialized(hasHistory)
+            }
             dev.wystore.settings.LauncherIconSwitcher.sync(
                 this@WyStoreApplication,
                 settingsRepository.currentSettings().accent

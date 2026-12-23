@@ -123,6 +123,7 @@ fun SearchScreen(
     /** The GitHub source in settings; switched off, search is RuStore's alone and says so. */
     githubEnabled: Boolean = true,
     libraryEnabled: Boolean = true,
+    fdroidEnabled: Boolean = true,
     onSourcesChange: (SearchSources) -> Unit = {},
     /** Matches the bundled catalogue without asking RuStore anything; see [SearchSources]. */
     onSearchLocal: (String) -> Unit = {},
@@ -144,7 +145,7 @@ fun SearchScreen(
     onAutoFocusConsumed: () -> Unit = {}
 ) {
     @Suppress("NAME_SHADOWING")
-    val sources = sources.within(githubEnabled, libraryEnabled)
+    val sources = sources.within(githubEnabled, libraryEnabled, fdroidEnabled)
     // Results can acknowledge an older query after another character was typed. Keep the
     // editable value owned here so that acknowledgement cannot replace newer input or its cursor.
     var fieldValue by remember {
@@ -162,13 +163,32 @@ fun SearchScreen(
     LaunchedEffect(text, sources) {
         if (!sources.includesRuStore) onSearchLocal(text)
     }
-    val visibleGitHub = if (sources.includesGitHub && githubEnabled) githubResults.filter { entry ->
-        entry.packageName == null || apps.none { it.packageName == entry.packageName }
-    } else emptyList()
-    val visibleApps = apps.filter {
-        (it.source == dev.wystore.data.ManagedSource.WY_STORE && sources.includesLibrary && libraryEnabled) ||
-        (it.source != dev.wystore.data.ManagedSource.WY_STORE && sources.includesRuStore)
+    val visibleApps = dev.wystore.data.SearchResultPolicy.rankCombinedResults(
+        query = query,
+        apps = apps.filter {
+            (it.source == dev.wystore.data.ManagedSource.WY_STORE && sources.includesLibrary && libraryEnabled) ||
+                (it.source == dev.wystore.data.ManagedSource.FDROID && sources.includesFDroid && fdroidEnabled) ||
+                (it.source == dev.wystore.data.ManagedSource.RUSTORE && sources.includesRuStore)
+        }
+    )
+    val rawVisibleGitHub = if (sources.includesGitHub && githubEnabled) githubResults else emptyList()
+    val visibleGitHub = if (sources == SearchSources.ALL) {
+        dev.wystore.data.SearchResultPolicy.filterGitHubForAllSearch(
+            query = query,
+            githubEntries = rawVisibleGitHub,
+            primaryApps = visibleApps
+        )
+    } else {
+        rawVisibleGitHub.filter { entry ->
+            entry.packageName == null || visibleApps.none { it.packageName == entry.packageName }
+        }
     }
+    val sectionOrder = dev.wystore.data.SearchResultPolicy.sectionOrder(
+        query = query,
+        sources = sources,
+        primaryApps = visibleApps,
+        githubEntries = visibleGitHub
+    )
     val hasResults = visibleApps.isNotEmpty() || visibleGitHub.isNotEmpty()
 
     // Keep the editable query above scrolling results so another search never requires a trip back to the top.
@@ -185,7 +205,12 @@ fun SearchScreen(
             item {
                 HubHeader(
                     title = stringResource(R.string.search_title),
-                    eyebrow = listOfNotNull("RuStore", "GitHub".takeIf { githubEnabled }, "Wy Store".takeIf { libraryEnabled }).joinToString(" · "),
+                    eyebrow = listOfNotNull(
+                        "RuStore",
+                        "F-Droid".takeIf { fdroidEnabled },
+                        "GitHub".takeIf { githubEnabled },
+                        "Wy Store".takeIf { libraryEnabled }
+                    ).joinToString(" · "),
                     subtitle = stringResource(R.string.search_subtitle),
                     horizontalPadding = 0.dp,
                     insetStatusBar = false,
@@ -265,9 +290,12 @@ fun SearchScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     // One source left is no choice to offer.
-                    if (githubEnabled || libraryEnabled) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SearchSources.entries.filter { (it != SearchSources.GITHUB || githubEnabled) &&
-                            (it != SearchSources.WY_STORE || libraryEnabled) }.forEach { option ->
+                    if (githubEnabled || libraryEnabled || fdroidEnabled) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SearchSources.entries.filter {
+                            (it != SearchSources.GITHUB || githubEnabled) &&
+                                (it != SearchSources.WY_STORE || libraryEnabled) &&
+                                (it != SearchSources.FDROID || fdroidEnabled)
+                        }.forEach { option ->
                             HubChoiceChip(
                                 selected = sources == option,
                                 onClick = { onSourcesChange(option) },
@@ -279,6 +307,7 @@ fun SearchScreen(
                                                 SearchSources.RUSTORE -> R.string.search_sources_rustore
                                                 SearchSources.GITHUB -> R.string.search_sources_github
                                                 SearchSources.WY_STORE -> R.string.library_sort_wystore
+                                                SearchSources.FDROID -> R.string.search_sources_fdroid
                                             }
                                         )
                                     )
@@ -296,7 +325,11 @@ fun SearchScreen(
                         ) {
                             Text(
                                 stringResource(
-                                    if (sources.includesGitHub || sources.includesLibrary) R.string.search_action_all else R.string.search_action
+                                    if (sources.includesGitHub || sources.includesLibrary || sources.includesFDroid) {
+                                        R.string.search_action_all
+                                    } else {
+                                        R.string.search_action
+                                    }
                                 )
                             )
                         }
@@ -334,6 +367,7 @@ fun SearchScreen(
                                     SearchSources.RUSTORE -> R.string.search_start_rustore_title
                                     SearchSources.GITHUB -> R.string.search_start_github_title
                                     SearchSources.WY_STORE -> R.string.library_sort_wystore
+                                    SearchSources.FDROID -> R.string.search_start_fdroid_title
                                 }
                             ),
                             message = stringResource(
@@ -342,6 +376,7 @@ fun SearchScreen(
                                     SearchSources.RUSTORE -> R.string.search_start_rustore_message
                                     SearchSources.GITHUB -> R.string.search_start_github_message
                                     SearchSources.WY_STORE -> R.string.sources_library_description
+                                    SearchSources.FDROID -> R.string.search_start_fdroid_message
                                 }
                             )
                         )
@@ -355,9 +390,8 @@ fun SearchScreen(
                 }
             }
 
-            // GitHub entries come from a local catalogue, so they can be shown before the RuStore
-            // request finishes rather than being hidden behind it.
-            if (visibleGitHub.isNotEmpty()) {
+            val githubFirst = sectionOrder == dev.wystore.data.SearchSectionOrder.GITHUB_FIRST
+            if (githubFirst && visibleGitHub.isNotEmpty()) {
                 item {
                     SectionHeader(
                         title = stringResource(R.string.github_catalog_section),
@@ -396,6 +430,24 @@ fun SearchScreen(
                     onConfirmUnverifiedSource = onConfirmUnverifiedSource,
                     onLaunch = onLaunch
                 )
+            }
+
+            if (!githubFirst && visibleGitHub.isNotEmpty()) {
+                item { Spacer(Modifier.height(18.dp)) }
+                item {
+                    SectionHeader(
+                        title = stringResource(R.string.github_catalog_section),
+                        subtitle = stringResource(R.string.github_catalog_hint),
+                        modifier = Modifier.padding(bottom = 10.dp)
+                    )
+                }
+                itemsIndexed(visibleGitHub, key = { _, it -> "github:${it.slug}" }) { index, entry ->
+                    GitHubCatalogCard(
+                        entry = entry,
+                        onOpen = { onOpenGitHubApp(entry) },
+                        position = groupPosition(index, visibleGitHub.size)
+                    )
+                }
             }
 
             // The source returns one page at a time; without this the list silently stopped at the

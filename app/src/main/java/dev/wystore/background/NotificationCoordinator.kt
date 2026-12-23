@@ -32,7 +32,7 @@ class NotificationCoordinator(
     private val settingsRepository: SettingsRepository = SettingsRepository(context),
     private val state: NotificationState = NotificationState(context),
     private val updateSoundEnabledReader: (AppSettings) -> Boolean = {
-        NotificationPolicy.DEFAULT_UPDATE_NOTIFICATION_SOUND_ENABLED
+        it.updateNotificationSoundEnabled
     }
 ) {
     private val appContext = context.applicationContext

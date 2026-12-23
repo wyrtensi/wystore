@@ -6,6 +6,11 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import dev.wystore.data.fdroid.FDroidRepositoryConfig
+import dev.wystore.updates.InstallModePolicy
+import dev.wystore.updates.PreferredInstallMethod
 import dev.wystore.updates.model.QueueMode
 
 /**
@@ -31,6 +36,7 @@ internal object SettingsCodec {
     val KEY_ROOT_BG_DOWNLOADS = booleanPreferencesKey("root_background_downloads")
     val KEY_ROOT_SILENT_INSTALL = booleanPreferencesKey("root_silent_install")
     val KEY_ROOT_SILENT_UNINSTALL = booleanPreferencesKey("root_silent_uninstall")
+    val KEY_PREFERRED_INSTALL_METHOD = stringPreferencesKey("preferred_install_method")
     val KEY_UPDATE_INTERVAL_HOURS = longPreferencesKey("interval_hours")
     val KEY_QUEUE_MODE = stringPreferencesKey("queue_mode")
     val KEY_SEARCH_SOURCES = stringPreferencesKey("search_sources")
@@ -44,7 +50,11 @@ internal object SettingsCodec {
     val KEY_ACCENT = stringPreferencesKey("accent")
     val KEY_GITHUB_ENABLED = booleanPreferencesKey("github_enabled")
     val KEY_LIBRARY_ENABLED = booleanPreferencesKey("library_enabled")
+    val KEY_FDROID_ENABLED = booleanPreferencesKey("fdroid_enabled")
+    val KEY_FDROID_IZZY_ENABLED = booleanPreferencesKey("fdroid_izzy_enabled")
+    val KEY_FDROID_REPOSITORIES = stringPreferencesKey("fdroid_repositories")
     val KEY_READY_NOTIFICATIONS = booleanPreferencesKey("ready_notifications")
+    val KEY_UPDATE_NOTIFICATION_SOUND = booleanPreferencesKey("update_notification_sound")
     val KEY_ERROR_NOTIFICATIONS = booleanPreferencesKey("error_notifications")
     val KEY_CHECK_SUMMARY_NOTIFICATIONS = booleanPreferencesKey("check_summary_notifications")
     val KEY_QUIET_HOURS_ENABLED = booleanPreferencesKey("quiet_hours_enabled")
@@ -61,6 +71,10 @@ internal object SettingsCodec {
     val KEY_SOURCE_CATEGORIES = booleanPreferencesKey("source_categories")
     val KEY_ARTIFACT_RETENTION_DAYS = intPreferencesKey("retention_days")
     val KEY_ARTIFACT_STORAGE_LIMIT_MB = intPreferencesKey("storage_limit_mb")
+    val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+
+    private val gson = Gson()
+    private val fdroidRepoListType = object : TypeToken<List<FDroidRepositoryConfig>>() {}.type
 
     // Names that StoreRepository used in SharedPreferences before DataStore became the single
     // source of truth. The SharedPreferences migration copies keys verbatim, so these are what an
@@ -70,16 +84,22 @@ internal object SettingsCodec {
     /** An absent key takes the default from [AppSettings], which is where defaults are declared. */
     fun read(prefs: Preferences): AppSettings {
         val defaults = AppSettings()
+        val storedRootSilent = prefs[KEY_ROOT_SILENT_INSTALL]
+        val preferredInstallMethod = prefs[KEY_PREFERRED_INSTALL_METHOD]?.let { raw ->
+            runCatching { PreferredInstallMethod.valueOf(raw) }.getOrNull()
+        } ?: InstallModePolicy.fromFlags(storedRootSilent ?: defaults.rootSilentInstallEnabled)
+        val rootSilentInstall = storedRootSilent
+            ?: (preferredInstallMethod == PreferredInstallMethod.ROOT)
         return AppSettings(
             wifiOnly = prefs[KEY_WIFI_ONLY] ?: defaults.wifiOnly,
             requiresCharging = prefs[KEY_REQUIRES_CHARGING] ?: defaults.requiresCharging,
             allowMobileData = prefs[KEY_ALLOW_MOBILE_DATA] ?: defaults.allowMobileData,
             rootBackgroundDownloadsEnabled = prefs[KEY_ROOT_BG_DOWNLOADS]
                 ?: defaults.rootBackgroundDownloadsEnabled,
-            rootSilentInstallEnabled = prefs[KEY_ROOT_SILENT_INSTALL]
-                ?: defaults.rootSilentInstallEnabled,
+            rootSilentInstallEnabled = rootSilentInstall,
             rootSilentUninstallEnabled = prefs[KEY_ROOT_SILENT_UNINSTALL]
                 ?: defaults.rootSilentUninstallEnabled,
+            preferredInstallMethod = preferredInstallMethod,
             updateIntervalHours = prefs[KEY_UPDATE_INTERVAL_HOURS] ?: defaults.updateIntervalHours,
             queueMode = prefs[KEY_QUEUE_MODE]?.let { raw ->
                 runCatching { QueueMode.valueOf(raw) }.getOrNull()
@@ -108,8 +128,13 @@ internal object SettingsCodec {
             } ?: defaults.accent,
             githubEnabled = prefs[KEY_GITHUB_ENABLED] ?: defaults.githubEnabled,
             libraryEnabled = prefs[KEY_LIBRARY_ENABLED] ?: defaults.libraryEnabled,
+            fdroidEnabled = prefs[KEY_FDROID_ENABLED] ?: defaults.fdroidEnabled,
+            fdroidIzzyEnabled = prefs[KEY_FDROID_IZZY_ENABLED] ?: defaults.fdroidIzzyEnabled,
+            fdroidRepositories = decodeFDroidRepositories(prefs[KEY_FDROID_REPOSITORIES]),
             readyNotificationsEnabled = prefs[KEY_READY_NOTIFICATIONS]
                 ?: defaults.readyNotificationsEnabled,
+            updateNotificationSoundEnabled = prefs[KEY_UPDATE_NOTIFICATION_SOUND]
+                ?: defaults.updateNotificationSoundEnabled,
             errorNotificationsEnabled = prefs[KEY_ERROR_NOTIFICATIONS]
                 ?: defaults.errorNotificationsEnabled,
             checkSummaryNotificationsEnabled = prefs[KEY_CHECK_SUMMARY_NOTIFICATIONS]
@@ -131,7 +156,8 @@ internal object SettingsCodec {
                 runCatching { dev.wystore.data.SearchSources.valueOf(raw) }.getOrNull()
             } ?: defaults.searchSources,
             artifactRetentionDays = prefs[KEY_ARTIFACT_RETENTION_DAYS] ?: defaults.artifactRetentionDays,
-            artifactStorageLimitMb = prefs[KEY_ARTIFACT_STORAGE_LIMIT_MB] ?: defaults.artifactStorageLimitMb
+            artifactStorageLimitMb = prefs[KEY_ARTIFACT_STORAGE_LIMIT_MB] ?: defaults.artifactStorageLimitMb,
+            onboardingCompleted = prefs[KEY_ONBOARDING_COMPLETED] ?: defaults.onboardingCompleted
         )
     }
 
@@ -160,6 +186,11 @@ internal object SettingsCodec {
             updated.rootSilentUninstallEnabled,
             current.rootSilentUninstallEnabled
         )
+        prefs.put(
+            KEY_PREFERRED_INSTALL_METHOD,
+            updated.preferredInstallMethod.name,
+            current.preferredInstallMethod.name
+        )
         prefs.put(KEY_UPDATE_INTERVAL_HOURS, updated.updateIntervalHours, current.updateIntervalHours)
         prefs.put(KEY_QUEUE_MODE, updated.queueMode.name, current.queueMode.name)
         prefs.put(KEY_THEME_MODE, updated.themeMode.name, current.themeMode.name)
@@ -172,10 +203,20 @@ internal object SettingsCodec {
         prefs.put(KEY_ACCENT, updated.accent.name, current.accent.name)
         prefs.put(KEY_GITHUB_ENABLED, updated.githubEnabled, current.githubEnabled)
         prefs.put(KEY_LIBRARY_ENABLED, updated.libraryEnabled, current.libraryEnabled)
+        prefs.put(KEY_FDROID_ENABLED, updated.fdroidEnabled, current.fdroidEnabled)
+        prefs.put(KEY_FDROID_IZZY_ENABLED, updated.fdroidIzzyEnabled, current.fdroidIzzyEnabled)
+        if (updated.fdroidRepositories != current.fdroidRepositories) {
+            prefs[KEY_FDROID_REPOSITORIES] = encodeFDroidRepositories(updated.fdroidRepositories)
+        }
         prefs.put(
             KEY_READY_NOTIFICATIONS,
             updated.readyNotificationsEnabled,
             current.readyNotificationsEnabled
+        )
+        prefs.put(
+            KEY_UPDATE_NOTIFICATION_SOUND,
+            updated.updateNotificationSoundEnabled,
+            current.updateNotificationSoundEnabled
         )
         prefs.put(
             KEY_ERROR_NOTIFICATIONS,
@@ -211,7 +252,22 @@ internal object SettingsCodec {
             updated.artifactStorageLimitMb,
             current.artifactStorageLimitMb
         )
+        prefs.put(
+            KEY_ONBOARDING_COMPLETED,
+            updated.onboardingCompleted,
+            current.onboardingCompleted
+        )
     }
+
+    private fun decodeFDroidRepositories(raw: String?): List<FDroidRepositoryConfig> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return runCatching {
+            gson.fromJson<List<FDroidRepositoryConfig>>(raw, fdroidRepoListType).orEmpty()
+        }.getOrDefault(emptyList())
+    }
+
+    private fun encodeFDroidRepositories(repos: List<FDroidRepositoryConfig>): String =
+        gson.toJson(repos)
 
     private fun <T : Any> MutablePreferences.put(key: Preferences.Key<T>, updated: T, current: T) {
         if (updated != current) {

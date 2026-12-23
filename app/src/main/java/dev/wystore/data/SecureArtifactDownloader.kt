@@ -52,7 +52,7 @@ class SecureArtifactDownloader(context: Context? = null) {
         if (artifacts.isEmpty()) fail(SourceError.RUSTORE_NO_DOWNLOAD_LINK, "No artifacts to download")
         artifacts.forEach(::validate)
         directory.mkdirs()
-        val totalExpected = artifacts.sumOf { it.sizeBytes }
+        val totalExpected = artifacts.sumOf { it.sizeBytes.coerceAtLeast(0L) }
         val canceller = CallCanceller(coroutineContext.job)
         var completedBefore = 0L
         var lastSpeedSampleBytes = 0L
@@ -62,26 +62,29 @@ class SecureArtifactDownloader(context: Context? = null) {
             val destination = File(directory, "artifact_$index.apk")
             val marker = File(directory, "artifact_$index.id")
             val unpackedMarker = File(directory, "artifact_$index.unpacked")
+            val knownSize = artifact.sizeBytes > 0L
             // A file already here in full is not fetched again. It matters where a download is
             // kept after it has been refused: answering "take it anyway" acts on the bytes that
             // were refused, rather than spending the whole transfer a second time to arrive at
             // the same file. RuStore serves .zip bundles whose raw archive is removed right after
             // unpacking, so already-extracted APKs are matched via their unpacked manifest too.
-            alreadyExtracted(directory, marker, unpackedMarker, artifact.url, artifact.sizeBytes)?.let { cached ->
-                completedBefore += artifact.sizeBytes
-                onProgress(
-                    DownloadProgress(completedBefore, totalExpected, index + 1, artifacts.size, 0, 0)
-                )
-                return@flatMapIndexed cached
-            }
-            if (alreadyFetched(destination, marker, artifact.url, artifact.sizeBytes)) {
-                completedBefore += artifact.sizeBytes
-                onProgress(
-                    DownloadProgress(completedBefore, totalExpected, index + 1, artifacts.size, 0, 0)
-                )
-                val extracted = extractApksFromBundleIfNeeded(destination, directory, index)
-                if (extracted != listOf(destination)) rememberExtracted(unpackedMarker, extracted)
-                return@flatMapIndexed extracted
+            if (knownSize) {
+                alreadyExtracted(directory, marker, unpackedMarker, artifact.url, artifact.sizeBytes)?.let { cached ->
+                    completedBefore += artifact.sizeBytes
+                    onProgress(
+                        DownloadProgress(completedBefore, totalExpected, index + 1, artifacts.size, 0, 0)
+                    )
+                    return@flatMapIndexed cached
+                }
+                if (alreadyFetched(destination, marker, artifact.url, artifact.sizeBytes)) {
+                    completedBefore += artifact.sizeBytes
+                    onProgress(
+                        DownloadProgress(completedBefore, totalExpected, index + 1, artifacts.size, 0, 0)
+                    )
+                    val extracted = extractApksFromBundleIfNeeded(destination, directory, index)
+                    if (extracted != listOf(destination)) rememberExtracted(unpackedMarker, extracted)
+                    return@flatMapIndexed extracted
+                }
             }
             unpackedMarker.delete()
             destination.delete()
@@ -92,15 +95,23 @@ class SecureArtifactDownloader(context: Context? = null) {
                 // Only when it is a prefix of this file: the marker says what it came from, and
                 // nothing consulted it before - a new release published under the name of the old
                 // one would have been stapled onto its remains.
-                discardForeignPartial(temporary, marker, artifact.url, artifact.sizeBytes)
-                val resumeFrom = ResumePolicy.resumableBytes(temporary.length(), artifact.sizeBytes)
-                if (resumeFrom == 0L) temporary.delete()
-                rememberPartial(marker, artifact.url, artifact.sizeBytes)
+                val resumeFrom = if (knownSize) {
+                    discardForeignPartial(temporary, marker, artifact.url, artifact.sizeBytes)
+                    val resumable = ResumePolicy.resumableBytes(temporary.length(), artifact.sizeBytes)
+                    if (resumable == 0L) temporary.delete()
+                    rememberPartial(marker, artifact.url, artifact.sizeBytes)
+                    resumable
+                } else {
+                    temporary.delete()
+                    marker.delete()
+                    0L
+                }
 
                 val request = Request.Builder().url(artifact.url).apply {
                     if (resumeFrom > 0L) header("Range", "bytes=$resumeFrom-")
                 }.build()
 
+                var actualArtifactBytes = artifact.sizeBytes
                 canceller.track(client.newCall(request)).execute().use { response ->
                     if (!response.isSuccessful) fail(SourceError.DOWNLOAD_FAILED, "HTTP ${response.code}")
                     // 206 means the range was honoured. A 200 to a ranged request means the server
@@ -110,10 +121,16 @@ class SecureArtifactDownloader(context: Context? = null) {
                     val alreadyOnDisk = if (resumed) resumeFrom else 0L
 
                     val declared = response.body?.contentLength() ?: -1L
-                    val expectedBody = artifact.sizeBytes - alreadyOnDisk
-                    if (declared >= 0 && declared != expectedBody) {
-                        fail(SourceError.ARTIFACT_SIZE_MISMATCH, "Declared $declared, expected $expectedBody")
+                    if (knownSize) {
+                        val expectedBody = artifact.sizeBytes - alreadyOnDisk
+                        if (declared >= 0 && declared != expectedBody) {
+                            fail(SourceError.ARTIFACT_SIZE_MISMATCH, "Declared $declared, expected $expectedBody")
+                        }
+                    } else if (declared > MAX_ARTIFACT_BYTES) {
+                        fail(SourceError.ARTIFACT_TOO_LARGE, "Declared $declared bytes")
                     }
+                    val targetArtifactSize = if (knownSize) artifact.sizeBytes else declared.coerceAtLeast(0L)
+                    val effectiveTotal = if (totalExpected > 0L) totalExpected else (completedBefore + targetArtifactSize)
                     val body = response.body ?: fail(SourceError.DOWNLOAD_FAILED, "Response without a body")
                     body.byteStream().use { input ->
                         FileOutputStream(temporary, resumed).use { output ->
@@ -127,27 +144,38 @@ class SecureArtifactDownloader(context: Context? = null) {
                                 if (total > MAX_ARTIFACT_BYTES) fail(SourceError.ARTIFACT_TOO_LARGE, "Exceeded $MAX_ARTIFACT_BYTES bytes")
                                 output.write(buffer, 0, count)
                                 val now = System.nanoTime()
-                                if (now - lastReportedAt >= PROGRESS_INTERVAL_NANOS || total == artifact.sizeBytes) {
+                                if (now - lastReportedAt >= PROGRESS_INTERVAL_NANOS ||
+                                    (targetArtifactSize > 0L && total == targetArtifactSize)
+                                ) {
                                     val downloaded = completedBefore + total
                                     val elapsed = (now - lastSpeedSampleAt).coerceAtLeast(1L)
                                     val speed = ((downloaded - lastSpeedSampleBytes) * 1_000_000_000L / elapsed).coerceAtLeast(0L)
-                                    val eta = if (speed > 0) ((totalExpected - downloaded).coerceAtLeast(0L) + speed - 1) / speed else null
-                                    onProgress(DownloadProgress(downloaded, totalExpected, index + 1, artifacts.size, speed, eta))
+                                    val eta = if (speed > 0 && effectiveTotal > 0L) {
+                                        ((effectiveTotal - downloaded).coerceAtLeast(0L) + speed - 1) / speed
+                                    } else null
+                                    onProgress(DownloadProgress(downloaded, effectiveTotal, index + 1, artifacts.size, speed, eta))
                                     lastReportedAt = now
                                     lastSpeedSampleAt = now
                                     lastSpeedSampleBytes = downloaded
                                 }
                             }
-                            if (total != artifact.sizeBytes) {
-                                fail(SourceError.ARTIFACT_SIZE_MISMATCH, "Got $total, expected ${artifact.sizeBytes}")
+                            if (knownSize) {
+                                if (total != artifact.sizeBytes) {
+                                    fail(SourceError.ARTIFACT_SIZE_MISMATCH, "Got $total, expected ${artifact.sizeBytes}")
+                                }
+                            } else {
+                                if (total <= 0L || (declared > 0L && total != declared)) {
+                                    fail(SourceError.ARTIFACT_SIZE_MISMATCH, "Got $total, declared $declared")
+                                }
                             }
+                            actualArtifactBytes = total
                         }
                     }
                 }
                 if (!temporary.renameTo(destination)) fail(SourceError.ARTIFACT_WRITE_FAILED, "Rename failed")
-                completedBefore += artifact.sizeBytes
+                completedBefore += actualArtifactBytes
                 val extracted = extractApksFromBundleIfNeeded(destination, directory, index)
-                if (extracted != listOf(destination)) rememberExtracted(unpackedMarker, extracted)
+                if (knownSize && extracted != listOf(destination)) rememberExtracted(unpackedMarker, extracted)
                 extracted
             } catch (error: Throwable) {
                 destination.delete()
@@ -301,7 +329,9 @@ class SecureArtifactDownloader(context: Context? = null) {
         ) {
             fail(SourceError.UNTRUSTED_HOST, "Artifact host is not allowed: $host")
         }
-        if (artifact.sizeBytes !in 1..MAX_ARTIFACT_BYTES) {
+        // sizeBytes == 0 means the source omitted the split size; actual size is still bounded
+        // by MAX_ARTIFACT_BYTES during streaming and Content-Length inspection.
+        if (artifact.sizeBytes < 0L || artifact.sizeBytes > MAX_ARTIFACT_BYTES) {
             fail(SourceError.ARTIFACT_TOO_LARGE, "Artifact size ${artifact.sizeBytes}")
         }
     }
@@ -340,7 +370,8 @@ class SecureArtifactDownloader(context: Context? = null) {
 
     private companion object {
         const val MAX_ARTIFACT_BYTES = 1_073_741_824L
-        const val MAX_BUNDLE_APKS = 16
+        // Large dynamic-feature apps such as VK ship 20+ split APKs inside one bundle archive.
+        const val MAX_BUNDLE_APKS = 64
         const val PROGRESS_INTERVAL_NANOS = 500_000_000L
         val GITHUB_DOWNLOAD_HOSTS = setOf(
             "github.com",

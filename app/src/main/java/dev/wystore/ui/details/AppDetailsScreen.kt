@@ -373,42 +373,12 @@ fun AppDetailsScreen(
                                 dev.wystore.ui.components.GooglePlayUpdateNotice(
                                     managedApp, installed, continueChecksAfterGooglePlayUpdate, onOpenUpdateSettings
                                 )
-                                // Whether the handover can be an install at all, and if not, why.
-                                // The page used to ask only about the certificate and offer the
-                                // button to everyone else - including apps whose catalogue copy is
-                                // older than the phone's, where the install is a downgrade Android
-                                // refuses. That button downloaded the whole APK and did nothing.
-                                // What the user has already answered about this app's signature,
-                                // if anything: with that answer the phone holds the file the source
-                                // serves, and the page must not read it as the phone's fault.
-                                val acceptedDigest = remember(app.packageName, app.signatureHint) {
-                                    runCatching {
-                                        UnverifiedSourceStore(context)
-                                            .acceptedArchiveDigest(app.packageName, app.signatureHint)
-                                    }.getOrNull()
-                                }
                                 val handover = dev.wystore.ui.components.ownershipHandover(context, installed)
                                 when (handover) {
                                     dev.wystore.data.OwnershipHandover.OWNED -> {
-                                        val compatibility = SignatureCompatibilityPolicy.evaluate(
-                                            installedDigests = installed.signingDigests,
-                                            declaredFingerprint = app.signatureHint,
-                                            acceptedFingerprint = acceptedDigest
-                                        )
-                                        if (compatibility == SignatureCompatibility.MISMATCH) {
-                                            val differentSource = app.source != dev.wystore.data.ManagedSource.RUSTORE ||
-                                                (managedApp != null && managedApp.source != app.source)
-                                            Text(stringResource(if (differentSource) R.string.source_signature_verify else R.string.unverified_source_catalogue),
-                                                style = MaterialTheme.typography.bodySmall)
-                                            if (differentSource) HubTextAction(onClick = onVerifySource, enabled = !busy) {
-                                                Text(stringResource(R.string.source_verify_title))
-                                            } else if (!canUpdate) HubTextAction(
-                                                onClick = { onConfirmUnverifiedSource(app.packageName) }, enabled = !busy
-                                            ) { Text(stringResource(R.string.unverified_source_force)) }
-                                        } else if (compatibility == SignatureCompatibility.SOURCE_UNCONFIRMED) {
-                                            Text(stringResource(R.string.details_source_unconfirmed),
-                                                style = MaterialTheme.typography.bodySmall)
-                                        }
+                                        // Do not warn or force replacement based on a stale catalogue
+                                        // signatureHint; real signature incompatibilities are verified
+                                        // from the downloaded APK and surfaced via ReplaceOfferPolicy.
                                     }
                                     dev.wystore.data.OwnershipHandover.REINSTALL -> {
                                         Text(stringResource(R.string.details_take_over_hint),
@@ -611,8 +581,16 @@ fun AppDetailsScreen(
             }
 
             item {
-                SourceDisclaimer(sourceLine = stringResource(if (app.source == dev.wystore.data.ManagedSource.WY_STORE)
-                    R.string.disclaimer_source_library else R.string.disclaimer_source_rustore))
+                SourceDisclaimer(
+                    sourceLine = stringResource(
+                        when (app.source) {
+                            ManagedSource.WY_STORE -> R.string.disclaimer_source_library
+                            ManagedSource.FDROID -> R.string.disclaimer_source_fdroid
+                            ManagedSource.GITHUB -> R.string.disclaimer_source_github
+                            ManagedSource.RUSTORE -> R.string.disclaimer_source_rustore
+                        }
+                    )
+                )
                 if (app.source == dev.wystore.data.ManagedSource.WY_STORE) {
                     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
                     androidx.compose.material3.TextButton(onClick = { uriHandler.openUri(dev.wystore.data.AppSourceLinks.LIBRARY) }) {

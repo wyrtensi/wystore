@@ -254,6 +254,7 @@ fun TvMyAppsScreen(
                             val source = when (app.source) {
                                 ManagedSource.GITHUB -> "GitHub"
                                 ManagedSource.WY_STORE -> "Wy Store"
+                                ManagedSource.FDROID -> "F-Droid"
                                 else -> "RuStore"
                             }
                             HubTag(source, tint = sourceTint(source))

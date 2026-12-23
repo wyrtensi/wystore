@@ -67,10 +67,8 @@ class AdoptionPolicyTest {
         }
     }
 
-    @Test fun `legacy tracking never automatically replaces incompatible or Google apps`() {
+    @Test fun `legacy tracking never automatically replaces Google apps`() {
         val legacy = OwnershipHandover.UNSUPPORTED_ANDROID
-        assertNull(AdoptionPolicy.automatic(
-            AdoptionPolicy.options(installed("ru.app"), store("ru.app", otherKey), null), legacy))
         assertNull(AdoptionPolicy.automatic(
             AdoptionPolicy.options(installed("ru.app", InstallSource.GOOGLE_PLAY), store("ru.app"), null), legacy))
     }
@@ -90,10 +88,10 @@ class AdoptionPolicyTest {
     }
 
     @Test
-    fun `a RuStore copy signed with another key can only replace the app`() {
+    fun `a RuStore copy with stale declared signatureHint stays an in-place option until APK verification`() {
         val options = AdoptionPolicy.options(installed("ru.app"), store("ru.app", otherKey), catalogEntry = null)
-        assertTrue(options.single() is AdoptionOption.Replace)
-        assertNull(AdoptionPolicy.automatic(options))
+        assertTrue(options.single() is AdoptionOption.RuStore)
+        assertEquals(options.single(), AdoptionPolicy.automatic(options))
     }
 
     @Test

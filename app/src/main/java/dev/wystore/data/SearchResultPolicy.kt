@@ -151,6 +151,7 @@ object SearchResultPolicy {
     private fun sourcePriority(source: ManagedSource): Int = when (source) {
         ManagedSource.RUSTORE -> 0
         ManagedSource.WY_STORE -> 1
-        ManagedSource.GITHUB -> 2
+        ManagedSource.FDROID -> 2
+        ManagedSource.GITHUB -> 3
     }
 }

@@ -58,6 +58,21 @@ class SourceReplacementStager(private val context: Context) {
                             sourceVersionCode = app.versionCode.takeIf { it > 0 }
                             downloader.download(source.resolveArtifacts(app), directory)
                         }
+                        is AppSourceChoice.FDroid -> {
+                            val fdroid = dev.wystore.data.fdroid.FDroidSource(context)
+                            val repos = repository.activeFDroidRepositories()
+                            val fdroidPkg = fdroid.details(pkg, repos)
+                                ?: throw TransferFailure(false, QueueErrorCode.SOURCE_CHANGED, detail = "Package not found in F-Droid")
+                            val best = dev.wystore.data.fdroid.FDroidVersionPolicy.selectBestVersion(
+                                fdroidPkg.versions,
+                                dev.wystore.data.fdroid.FDroidDeviceProfile.current()
+                            ) ?: throw TransferFailure(false, QueueErrorCode.INCOMPATIBLE)
+                            val locale = context.resources.configuration.locales[0].toLanguageTag()
+                            signature = best.signerSha256.singleOrNull()
+                            label = fdroidPkg.localizedName(locale)
+                            sourceVersionCode = best.versionCode.takeIf { it > 0 }
+                            listOf(fdroid.downloadApk(fdroidPkg, best, directory))
+                        }
                         is AppSourceChoice.GitHub -> {
                             val entry = GitHubCatalog.find(choice.repository.displayName)
                             val release = GitHubReleasePolicy.selectRelease(GitHubReleaseSource(context).releases(choice.repository), entry?.assetPattern())
@@ -138,6 +153,7 @@ class SourceReplacementStager(private val context: Context) {
         val choice = when (ManagedSource.valueOf(row.source)) {
             ManagedSource.RUSTORE -> AppSourceChoice.RuStore(row.packageName)
             ManagedSource.WY_STORE -> AppSourceChoice.Library(row.packageName)
+            ManagedSource.FDROID -> AppSourceChoice.FDroid(row.packageName)
             ManagedSource.GITHUB -> AppSourceChoice.GitHub(GitHubRepository(requireNotNull(row.githubRepositoryOwner),
                 requireNotNull(row.githubRepositoryName)), row.packageName)
         }

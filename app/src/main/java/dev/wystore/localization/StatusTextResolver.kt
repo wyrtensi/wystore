@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import dev.wystore.R
 import dev.wystore.data.VerificationError
 import dev.wystore.updates.QueueErrorStrings
+import dev.wystore.updates.QueuePauseReason
 import dev.wystore.updates.model.QueueErrorCode
 import dev.wystore.ui.components.StatusCode
 import dev.wystore.ui.components.StatusMessage
@@ -68,6 +69,14 @@ object StatusTextResolver {
         return stringRes(message.code)
     }
 
+    @StringRes
+    fun pausedStringRes(reason: QueuePauseReason): Int = when (reason) {
+        QueuePauseReason.USER -> R.string.status_paused
+        QueuePauseReason.WAITING_WIFI -> R.string.status_paused_waiting_wifi
+        QueuePauseReason.WAITING_NETWORK -> R.string.status_paused_waiting_network
+        QueuePauseReason.METERED_NETWORK -> R.string.status_paused_metered
+    }
+
     fun resolve(context: Context, message: StatusMessage): String = when (message.code) {
         StatusCode.DOWNLOADING -> {
             val percent = message.args["percent"] ?: "0"
@@ -78,6 +87,12 @@ object StatusTextResolver {
             } else {
                 context.getString(R.string.status_downloading, percent)
             }
+        }
+        StatusCode.PAUSED -> {
+            val reason = message.args[StatusMessage.ARG_PAUSE_REASON]
+                ?.let { raw -> QueuePauseReason.entries.firstOrNull { it.name == raw } }
+                ?: QueuePauseReason.USER
+            context.getString(pausedStringRes(reason))
         }
         StatusCode.FAILED_NETWORK,
         StatusCode.FAILED_STORAGE,

@@ -125,9 +125,17 @@ class MainActivity : AppCompatActivity(), SystemInstallerHost {
      */
     private val packageChangeReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
+            val action = intent?.action
+            val isReplacing = intent?.getBooleanExtra(Intent.EXTRA_REPLACING, false) == true
+            if (dev.wystore.data.InstalledPackageLookup.isTransientReplacementRemoval(action, isReplacing)) {
+                return
+            }
             // The cached package list is exactly what this broadcast invalidates.
             dev.wystore.data.invalidateInstalledApps()
             storeViewModel.refreshLibrary()
+            if (action == Intent.ACTION_PACKAGE_ADDED || action == Intent.ACTION_PACKAGE_REPLACED) {
+                storeViewModel.resumeQueue()
+            }
         }
     }
 

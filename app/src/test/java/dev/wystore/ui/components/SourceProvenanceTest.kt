@@ -20,6 +20,7 @@ class SourceProvenanceTest {
     private val named = setOf(
         ManagedSource.RUSTORE.name,
         ManagedSource.GITHUB.name,
+        ManagedSource.FDROID.name,
         InstallSource.GOOGLE_PLAY.name,
         InstallSource.WY_STORE.name,
         InstallSource.OTHER.name

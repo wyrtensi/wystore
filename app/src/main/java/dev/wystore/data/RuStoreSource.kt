@@ -119,7 +119,8 @@ class RuStoreSource(context: Context) : StoreSource {
         urls.map { item ->
             val objectItem = item.asJsonObject
             val url = objectItem.string("url") ?: throw SourceFormatException(SourceError.RUSTORE_NO_DOWNLOAD_LINK, "Artifact without url")
-            DownloadArtifact(url, objectItem.long("size") ?: 0L, objectItem.string("hash"))
+            val size = objectItem.long("size")?.takeIf { it > 0L } ?: 0L
+            DownloadArtifact(url, size, objectItem.string("hash"))
         }.also {
             if (it.isEmpty()) {
                 throw SourceFormatException(

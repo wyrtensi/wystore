@@ -99,6 +99,23 @@ class SettingsRepository(private val context: Context) {
     fun currentSettings(): AppSettings = cached ?: runBlocking { settings.first() }.also { cached = it }
 
     /**
+     * Marks onboarding as completed for existing users upgrading from an earlier build before
+     * [SettingsCodec.KEY_ONBOARDING_COMPLETED] existed, while explicitly recording `false` on a
+     * brand-new install so mid-wizard preference changes do not look like an existing install.
+     */
+    suspend fun ensureOnboardingInitialized(hasExistingUserHistory: Boolean) {
+        dataStore.edit { prefs ->
+            if (prefs.contains(SettingsCodec.KEY_ONBOARDING_COMPLETED)) return@edit
+            val existingUser = OnboardingMigrationPolicy.shouldAutoComplete(
+                hasExplicitFlag = false,
+                hasStoredPreferences = prefs.asMap().isNotEmpty(),
+                hasExistingUserHistory = hasExistingUserHistory
+            )
+            prefs[SettingsCodec.KEY_ONBOARDING_COMPLETED] = existingUser
+        }
+    }
+
+    /**
      * Starts mirroring settings into the synchronous cache. Called once at process start so later
      * [currentSettings] calls never touch disk on the main thread.
      */
@@ -108,6 +125,14 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+}
+
+object OnboardingMigrationPolicy {
+    fun shouldAutoComplete(
+        hasExplicitFlag: Boolean,
+        hasStoredPreferences: Boolean,
+        hasExistingUserHistory: Boolean
+    ): Boolean = !hasExplicitFlag && (hasStoredPreferences || hasExistingUserHistory)
 }
 
 @Volatile

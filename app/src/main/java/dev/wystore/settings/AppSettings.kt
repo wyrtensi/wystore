@@ -1,6 +1,8 @@
 package dev.wystore.settings
 
 import dev.wystore.data.StoreSettings
+import dev.wystore.data.fdroid.FDroidRepositoryConfig
+import dev.wystore.updates.PreferredInstallMethod
 import dev.wystore.updates.model.QueueMode
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -52,6 +54,7 @@ data class AppSettings(
     val rootSilentInstallEnabled: Boolean = false,
     /** Remove an app through root, without Android's dialog. Off by default: nothing asks first. */
     val rootSilentUninstallEnabled: Boolean = false,
+    val preferredInstallMethod: PreferredInstallMethod = PreferredInstallMethod.STANDARD,
     val updateIntervalHours: Long = 24,
     val queueMode: QueueMode = QueueMode.SMART_PROMPTS,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -65,7 +68,11 @@ data class AppSettings(
     val accent: AccentPreset = AccentPreset.ORANGE,
     val githubEnabled: Boolean = true,
     val libraryEnabled: Boolean = true,
+    val fdroidEnabled: Boolean = true,
+    val fdroidIzzyEnabled: Boolean = false,
+    val fdroidRepositories: List<FDroidRepositoryConfig> = emptyList(),
     val readyNotificationsEnabled: Boolean = true,
+    val updateNotificationSoundEnabled: Boolean = false,
     val errorNotificationsEnabled: Boolean = true,
     val checkSummaryNotificationsEnabled: Boolean = false,
     val quietHoursEnabled: Boolean = false,
@@ -100,7 +107,8 @@ data class AppSettings(
     val searchSources: dev.wystore.data.SearchSources = dev.wystore.data.SearchSources.ALL,
     val artifactRetentionDays: Int = 7,
     val artifactStorageLimitMb: Int = 2_048,
-    val continueChecksAfterGooglePlayUpdate: Boolean = false
+    val continueChecksAfterGooglePlayUpdate: Boolean = false,
+    val onboardingCompleted: Boolean = false
 )
 
 fun AppSettings.toStoreSettings(): StoreSettings = StoreSettings(
@@ -113,6 +121,7 @@ fun AppSettings.toStoreSettings(): StoreSettings = StoreSettings(
     rootBackgroundDownloadsEnabled = rootBackgroundDownloadsEnabled,
     rootSilentInstallEnabled = rootSilentInstallEnabled,
     rootSilentUninstallEnabled = rootSilentUninstallEnabled,
+    preferredInstallMethod = preferredInstallMethod,
     themeMode = themeMode,
     uiScale = uiScale,
     layoutDensity = layoutDensity,
@@ -123,7 +132,11 @@ fun AppSettings.toStoreSettings(): StoreSettings = StoreSettings(
     accent = accent,
     githubEnabled = githubEnabled,
     libraryEnabled = libraryEnabled,
+    fdroidEnabled = fdroidEnabled,
+    fdroidIzzyEnabled = fdroidIzzyEnabled,
+    fdroidRepositories = fdroidRepositories,
     readyNotificationsEnabled = readyNotificationsEnabled,
+    updateNotificationSoundEnabled = updateNotificationSoundEnabled,
     errorNotificationsEnabled = errorNotificationsEnabled,
     checkSummaryNotificationsEnabled = checkSummaryNotificationsEnabled,
     quietHoursEnabled = quietHoursEnabled,
@@ -140,7 +153,8 @@ fun AppSettings.toStoreSettings(): StoreSettings = StoreSettings(
     continueChecksAfterGooglePlayUpdate = continueChecksAfterGooglePlayUpdate,
     searchSources = searchSources,
     artifactRetentionDays = artifactRetentionDays,
-    artifactStorageLimitMb = artifactStorageLimitMb
+    artifactStorageLimitMb = artifactStorageLimitMb,
+    onboardingCompleted = onboardingCompleted
 )
 
 fun StoreSettings.toAppSettings(): AppSettings = AppSettings(
@@ -150,6 +164,7 @@ fun StoreSettings.toAppSettings(): AppSettings = AppSettings(
     rootBackgroundDownloadsEnabled = rootBackgroundDownloadsEnabled,
     rootSilentInstallEnabled = rootSilentInstallEnabled,
     rootSilentUninstallEnabled = rootSilentUninstallEnabled,
+    preferredInstallMethod = preferredInstallMethod,
     updateIntervalHours = updateIntervalHours,
     queueMode = queueMode,
     themeMode = themeMode,
@@ -162,7 +177,11 @@ fun StoreSettings.toAppSettings(): AppSettings = AppSettings(
     accent = accent,
     githubEnabled = githubEnabled,
     libraryEnabled = libraryEnabled,
+    fdroidEnabled = fdroidEnabled,
+    fdroidIzzyEnabled = fdroidIzzyEnabled,
+    fdroidRepositories = fdroidRepositories,
     readyNotificationsEnabled = readyNotificationsEnabled,
+    updateNotificationSoundEnabled = updateNotificationSoundEnabled,
     errorNotificationsEnabled = errorNotificationsEnabled,
     checkSummaryNotificationsEnabled = checkSummaryNotificationsEnabled,
     quietHoursEnabled = quietHoursEnabled,
@@ -179,5 +198,6 @@ fun StoreSettings.toAppSettings(): AppSettings = AppSettings(
     continueChecksAfterGooglePlayUpdate = continueChecksAfterGooglePlayUpdate,
     searchSources = searchSources,
     artifactRetentionDays = artifactRetentionDays,
-    artifactStorageLimitMb = artifactStorageLimitMb
+    artifactStorageLimitMb = artifactStorageLimitMb,
+    onboardingCompleted = onboardingCompleted
 )

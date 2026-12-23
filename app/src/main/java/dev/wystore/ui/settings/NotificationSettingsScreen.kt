@@ -97,6 +97,13 @@ fun NotificationSettingsScreen(
                         )
                         WyDivider(modifier = Modifier.padding(horizontal = 14.dp))
                         CategoryRow(
+                            title = stringResource(R.string.notifications_sound_title),
+                            subtitle = stringResource(R.string.notifications_sound_subtitle),
+                            checked = settings.updateNotificationSoundEnabled,
+                            onChange = { onUpdateSettings(settings.copy(updateNotificationSoundEnabled = it)) }
+                        )
+                        WyDivider(modifier = Modifier.padding(horizontal = 14.dp))
+                        CategoryRow(
                             title = stringResource(R.string.notifications_errors_title),
                             subtitle = stringResource(R.string.notifications_errors_subtitle),
                             checked = settings.errorNotificationsEnabled,
@@ -160,6 +167,7 @@ fun NotificationSettingsScreen(
                     Column {
                         val channels = listOf(
                             NotificationCoordinator.CHANNEL_READY to R.string.notifications_channel_ready,
+                            NotificationCoordinator.CHANNEL_READY_SOUND to R.string.channel_ready_sound,
                             NotificationCoordinator.CHANNEL_ERRORS to R.string.notifications_channel_errors,
                             NotificationCoordinator.CHANNEL_TRANSFERS to R.string.notifications_channel_transfers,
                             NotificationCoordinator.CHANNEL_CHECKS to R.string.notifications_channel_checks

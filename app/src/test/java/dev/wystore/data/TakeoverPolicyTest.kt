@@ -72,7 +72,7 @@ class TakeoverPolicyTest {
     }
 
     @Test
-    fun `a different certificate has to replace the app, whatever the versions say`() {
+    fun `a stale declared catalogue signatureHint does not force replace before the archive is checked`() {
         val decision = TakeoverPolicy.decide(
             installedVersionCode = 10,
             installedDigests = setOf(otherDigest),
@@ -80,7 +80,7 @@ class TakeoverPolicyTest {
             catalogVersionCode = 11,
             catalogSignatureHint = digest
         )
-        assertEquals(TakeoverDecision(TakeoverPath.REPLACE, TakeoverObstacle.SIGNATURE), decision)
+        assertEquals(TakeoverDecision(TakeoverPath.IN_PLACE), decision)
     }
 
     @Test
@@ -122,7 +122,7 @@ class TakeoverPolicyTest {
     }
 
     @Test
-    fun `a foreign certificate is still worth replacing there, or no update can ever install`() {
+    fun `where the store cannot become installer a stale catalogue hint alone does not offer replace`() {
         val decision = TakeoverPolicy.decide(
             installedVersionCode = 10,
             installedDigests = setOf(digest),
@@ -131,6 +131,6 @@ class TakeoverPolicyTest {
             catalogSignatureHint = "0".repeat(64),
             storeCanBecomeInstaller = false
         )
-        assertEquals(TakeoverDecision(TakeoverPath.REPLACE, TakeoverObstacle.SIGNATURE), decision)
+        assertEquals(TakeoverDecision(TakeoverPath.NONE), decision)
     }
 }

@@ -171,4 +171,87 @@ class SettingsCodecTest {
 
         assertEquals(AccentPreset.ORANGE, SettingsCodec.read(prefs).accent)
     }
+
+    @Test
+    fun preferredInstallMethodMigratesLegacyRootFlagAndRoundTrips() {
+        val legacyPrefs = mutablePreferencesOf(SettingsCodec.KEY_ROOT_SILENT_INSTALL to true)
+        val migrated = SettingsCodec.read(legacyPrefs)
+        assertEquals(dev.wystore.updates.PreferredInstallMethod.ROOT, migrated.preferredInstallMethod)
+        assertTrue(migrated.rootSilentInstallEnabled)
+
+        val freshPrefs = mutablePreferencesOf()
+        val current = SettingsCodec.read(freshPrefs)
+        assertEquals(dev.wystore.updates.PreferredInstallMethod.STANDARD, current.preferredInstallMethod)
+        SettingsCodec.write(
+            freshPrefs,
+            current,
+            current.copy(preferredInstallMethod = dev.wystore.updates.PreferredInstallMethod.SHIZUKU)
+        )
+        assertEquals(setOf(SettingsCodec.KEY_PREFERRED_INSTALL_METHOD), freshPrefs.asMap().keys)
+        assertEquals(
+            dev.wystore.updates.PreferredInstallMethod.SHIZUKU,
+            SettingsCodec.read(freshPrefs).preferredInstallMethod
+        )
+    }
+
+    @Test
+    fun fdroidSettingsAndCustomReposRoundTripAndDefaultProperly() {
+        val prefs = mutablePreferencesOf()
+        val current = SettingsCodec.read(prefs)
+        assertTrue(current.fdroidEnabled)
+        assertFalse(current.fdroidIzzyEnabled)
+        assertEquals(emptyList<dev.wystore.data.fdroid.FDroidRepositoryConfig>(), current.fdroidRepositories)
+        assertFalse(current.updateNotificationSoundEnabled)
+        assertFalse(current.onboardingCompleted)
+
+        val custom = dev.wystore.data.fdroid.FDroidRepositories.createCustom("https://example.org/fdroid/repo", "Example")
+        SettingsCodec.write(
+            prefs,
+            current,
+            current.copy(
+                fdroidIzzyEnabled = true,
+                fdroidRepositories = listOf(custom),
+                updateNotificationSoundEnabled = true,
+                onboardingCompleted = true
+            )
+        )
+        val restored = SettingsCodec.read(prefs)
+        assertTrue(restored.fdroidIzzyEnabled)
+        assertEquals(listOf(custom), restored.fdroidRepositories)
+        assertTrue(restored.updateNotificationSoundEnabled)
+        assertTrue(restored.onboardingCompleted)
+        assertEquals(restored, restored.toStoreSettings().toAppSettings())
+    }
+
+    @Test
+    fun onboardingMigrationPolicyAutoCompletesExistingUsersOnly() {
+        assertFalse(
+            OnboardingMigrationPolicy.shouldAutoComplete(
+                hasExplicitFlag = false,
+                hasStoredPreferences = false,
+                hasExistingUserHistory = false
+            )
+        )
+        assertTrue(
+            OnboardingMigrationPolicy.shouldAutoComplete(
+                hasExplicitFlag = false,
+                hasStoredPreferences = true,
+                hasExistingUserHistory = false
+            )
+        )
+        assertTrue(
+            OnboardingMigrationPolicy.shouldAutoComplete(
+                hasExplicitFlag = false,
+                hasStoredPreferences = false,
+                hasExistingUserHistory = true
+            )
+        )
+        assertFalse(
+            OnboardingMigrationPolicy.shouldAutoComplete(
+                hasExplicitFlag = true,
+                hasStoredPreferences = true,
+                hasExistingUserHistory = true
+            )
+        )
+    }
 }

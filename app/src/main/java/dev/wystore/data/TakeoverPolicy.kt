@@ -72,13 +72,15 @@ object TakeoverPolicy {
         storeCanBecomeInstaller: Boolean = true
     ): TakeoverDecision {
         if (installedVersionCode == null || ownedByStore) return TakeoverDecision(TakeoverPath.NONE)
-        val compatibility = SignatureCompatibilityPolicy.evaluate(
-            installedDigests = installedDigests,
-            declaredFingerprint = catalogSignatureHint,
-            acceptedFingerprint = acceptedSourceDigest
-        )
-        if (compatibility == SignatureCompatibility.MISMATCH) {
-            return TakeoverDecision(TakeoverPath.REPLACE, TakeoverObstacle.SIGNATURE)
+        if (SignatureCompatibilityPolicy.shouldBlockUpdateForCatalogueFingerprint()) {
+            val compatibility = SignatureCompatibilityPolicy.evaluate(
+                installedDigests = installedDigests,
+                declaredFingerprint = catalogSignatureHint,
+                acceptedFingerprint = acceptedSourceDigest
+            )
+            if (compatibility == SignatureCompatibility.MISMATCH) {
+                return TakeoverDecision(TakeoverPath.REPLACE, TakeoverObstacle.SIGNATURE)
+            }
         }
         if (!storeCanBecomeInstaller) return TakeoverDecision(TakeoverPath.NONE)
         if (catalogVersionCode != null && catalogVersionCode < installedVersionCode) {

@@ -11,7 +11,8 @@ enum class InstallSource {
 enum class ManagedSource {
     RUSTORE,
     GITHUB,
-    WY_STORE
+    WY_STORE,
+    FDROID
 }
 
 data class StoreApp(
@@ -191,6 +192,7 @@ data class StoreSettings(
     val rootBackgroundDownloadsEnabled: Boolean = false,
     val rootSilentInstallEnabled: Boolean = false,
     val rootSilentUninstallEnabled: Boolean = false,
+    val preferredInstallMethod: dev.wystore.updates.PreferredInstallMethod = dev.wystore.updates.PreferredInstallMethod.STANDARD,
     val themeMode: dev.wystore.settings.ThemeMode = dev.wystore.settings.ThemeMode.SYSTEM,
     val uiScale: dev.wystore.settings.UiScale = dev.wystore.settings.UiScale.MEDIUM,
     val layoutDensity: dev.wystore.settings.LayoutDensity = dev.wystore.settings.LayoutDensity.AUTO,
@@ -201,7 +203,11 @@ data class StoreSettings(
     val accent: dev.wystore.settings.AccentPreset = dev.wystore.settings.AccentPreset.ORANGE,
     val githubEnabled: Boolean = true,
     val libraryEnabled: Boolean = true,
+    val fdroidEnabled: Boolean = true,
+    val fdroidIzzyEnabled: Boolean = false,
+    val fdroidRepositories: List<dev.wystore.data.fdroid.FDroidRepositoryConfig> = emptyList(),
     val readyNotificationsEnabled: Boolean = true,
+    val updateNotificationSoundEnabled: Boolean = false,
     val errorNotificationsEnabled: Boolean = true,
     val checkSummaryNotificationsEnabled: Boolean = false,
     val quietHoursEnabled: Boolean = false,
@@ -237,7 +243,8 @@ data class StoreSettings(
     val autoInstallNewApps: Boolean = true,
     val artifactRetentionDays: Int = 7,
     val artifactStorageLimitMb: Int = 2_048,
-    val continueChecksAfterGooglePlayUpdate: Boolean = false
+    val continueChecksAfterGooglePlayUpdate: Boolean = false,
+    val onboardingCompleted: Boolean = false
 )
 
 data class PendingUpdate(
@@ -335,8 +342,17 @@ data class UpdateCheckSummary(
  */
 fun StoreSettings.withKnownChoices(): StoreSettings {
     val defaults = StoreSettings()
+    val resolvedInstallMethod =
+        (preferredInstallMethod as dev.wystore.updates.PreferredInstallMethod?)
+            ?: dev.wystore.updates.InstallModePolicy.fromFlags(rootSilentInstallEnabled)
+    val resolvedFDroidRepos =
+        (fdroidRepositories as List<dev.wystore.data.fdroid.FDroidRepositoryConfig>?)
+            ?: defaults.fdroidRepositories
     return copy(
         queueMode = (queueMode as QueueMode?) ?: defaults.queueMode,
+        preferredInstallMethod = resolvedInstallMethod,
+        rootSilentInstallEnabled = rootSilentInstallEnabled ||
+            resolvedInstallMethod == dev.wystore.updates.PreferredInstallMethod.ROOT,
         themeMode = (themeMode as dev.wystore.settings.ThemeMode?) ?: defaults.themeMode,
         uiScale = (uiScale as dev.wystore.settings.UiScale?) ?: defaults.uiScale,
         layoutDensity = (layoutDensity as dev.wystore.settings.LayoutDensity?) ?: defaults.layoutDensity,
@@ -344,7 +360,8 @@ fun StoreSettings.withKnownChoices(): StoreSettings {
         tvCatalog = (tvCatalog as dev.wystore.settings.TvCatalog?) ?: defaults.tvCatalog,
         language = (language as dev.wystore.settings.AppLanguage?) ?: defaults.language,
         accent = (accent as dev.wystore.settings.AccentPreset?) ?: defaults.accent,
-        searchSources = (searchSources as SearchSources?) ?: defaults.searchSources
+        searchSources = (searchSources as SearchSources?) ?: defaults.searchSources,
+        fdroidRepositories = resolvedFDroidRepos
     )
 }
 

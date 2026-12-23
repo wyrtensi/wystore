@@ -49,6 +49,7 @@ class UpdateCheckWorker(
     private val repository = StoreRepository(appContext)
     private val ruStoreSource = RuStoreSource.getInstance(appContext)
     private val gitHubSource = GitHubReleaseSource(appContext)
+    private val fdroidSource = dev.wystore.data.fdroid.FDroidSource(appContext)
     private val queueRepository = QueueRepository.getInstance(appContext)
     private val libraryRepository = dev.wystore.data.library.LibraryRepository.getInstance(appContext)
 
@@ -147,6 +148,13 @@ class UpdateCheckWorker(
                 if (error is CancellationException) throw error
             }
         } else null
+        val fdroidBatch = if (settings.fdroidEnabled && candidates.any { it.source == ManagedSource.FDROID }) {
+            val repos = repository.activeFDroidRepositories(settings)
+            runCatching { fdroidSource.loadPackages(repos, forceRefresh = false) }.also {
+                val error = it.exceptionOrNull()
+                if (error is CancellationException) throw error
+            }
+        } else null
         for ((index, managed) in candidates.withIndex()) {
             currentCoroutineContext().ensureActive()
             // Nothing was ever published here, so the card the Library shows while a check runs
@@ -168,10 +176,13 @@ class UpdateCheckWorker(
                 continue
             }
             if (managed.source == ManagedSource.WY_STORE && !settings.libraryEnabled) continue
+            if (managed.source == ManagedSource.FDROID && !settings.fdroidEnabled) continue
 
             try {
                 // Paced, so forty apps are not forty requests fired back to back.
-                if (attempted > 0 && managed.source != ManagedSource.WY_STORE) delay(RuStoreRateLimitPolicy.CHECK_PACE_MILLIS)
+                if (attempted > 0 && managed.source != ManagedSource.WY_STORE && managed.source != ManagedSource.FDROID) {
+                    delay(RuStoreRateLimitPolicy.CHECK_PACE_MILLIS)
+                }
                 attempted++
                 // A check aimed at this one package is someone asking about it, so the answer is
                 // kept and offered rather than swept away with the rows nobody asked for. Asking
@@ -185,6 +196,7 @@ class UpdateCheckWorker(
                     ManagedSource.RUSTORE -> checkRuStoreUpdate(managed, local, priority)
                     ManagedSource.GITHUB -> checkGitHubUpdate(managed, local.versionName, priority)
                     ManagedSource.WY_STORE -> checkLibraryUpdate(managed, local, priority, requireNotNull(libraryBatch).getOrThrow())
+                    ManagedSource.FDROID -> checkFDroidUpdate(managed, local, priority, requireNotNull(fdroidBatch).getOrThrow())
                     null -> null
                 }
                 answeredNow += managed.packageName
@@ -355,6 +367,31 @@ class UpdateCheckWorker(
         return queueRepository.enqueueLibraryUpdate(app, version.variantId, priority, managed.sourceRevision)?.id
     }
 
+    private suspend fun checkFDroidUpdate(
+        managed: ManagedApp,
+        local: InstalledApp,
+        priority: Int,
+        packages: Map<String, dev.wystore.data.fdroid.FDroidPackage>
+    ): String? {
+        val pkg = packages[managed.packageName]
+            ?: throw FDroidApplicationMissing(managed.packageName)
+        val candidate = dev.wystore.data.fdroid.FDroidVersionPolicy.findUpdate(
+            pkg = pkg,
+            installedVersionCode = local.versionCode,
+            device = dev.wystore.data.fdroid.FDroidDeviceProfile.current(),
+            installedSigners = local.signingDigests
+        ) ?: return null
+        val locale = applicationContext.resources.configuration.locales[0].toLanguageTag()
+        return queueRepository.enqueueAvailableUpdate(
+            packageName = managed.packageName,
+            label = pkg.localizedName(locale).ifBlank { managed.label },
+            versionName = candidate.availableVersion.versionName,
+            versionCode = candidate.availableVersion.versionCode,
+            source = ManagedSource.FDROID,
+            priority = priority
+        ).id
+    }
+
     private suspend fun checkRuStoreUpdate(
         managed: ManagedApp,
         local: InstalledApp,
@@ -484,7 +521,11 @@ class UpdateCheckWorker(
     /** Whether the source answered "no such app" rather than failing to answer at all. */
     private fun isMissingFromSource(error: Throwable): Boolean =
         (error is SourceFormatException && error.error == SourceError.RUSTORE_NOT_FOUND) ||
-            error is dev.wystore.data.library.LibraryApplicationMissing
+            error is dev.wystore.data.library.LibraryApplicationMissing ||
+            error is FDroidApplicationMissing
+
+    private class FDroidApplicationMissing(packageName: String) :
+        NoSuchElementException("F-Droid package not found: $packageName")
 
     companion object {
         private val CHECK_LOCK = Mutex()

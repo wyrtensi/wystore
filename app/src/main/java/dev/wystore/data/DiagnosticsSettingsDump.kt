@@ -28,6 +28,7 @@ object DiagnosticsSettingsDump {
         "rootBackgroundDownloadsEnabled" to settings.rootBackgroundDownloadsEnabled.toString(),
         "rootSilentInstallEnabled" to settings.rootSilentInstallEnabled.toString(),
         "rootSilentUninstallEnabled" to settings.rootSilentUninstallEnabled.toString(),
+        "preferredInstallMethod" to settings.preferredInstallMethod.name,
         "themeMode" to settings.themeMode.name,
         "deviceType" to settings.deviceType.name,
         "uiScale" to settings.uiScale.name,
@@ -38,7 +39,11 @@ object DiagnosticsSettingsDump {
         "accent" to settings.accent.name,
         "githubEnabled" to settings.githubEnabled.toString(),
         "libraryEnabled" to settings.libraryEnabled.toString(),
+        "fdroidEnabled" to settings.fdroidEnabled.toString(),
+        "fdroidIzzyEnabled" to settings.fdroidIzzyEnabled.toString(),
+        "fdroidRepositories" to settings.fdroidRepositories.size.toString(),
         "readyNotificationsEnabled" to settings.readyNotificationsEnabled.toString(),
+        "updateNotificationSoundEnabled" to settings.updateNotificationSoundEnabled.toString(),
         "errorNotificationsEnabled" to settings.errorNotificationsEnabled.toString(),
         "checkSummaryNotificationsEnabled" to settings.checkSummaryNotificationsEnabled.toString(),
         "quietHoursEnabled" to settings.quietHoursEnabled.toString(),
@@ -54,6 +59,7 @@ object DiagnosticsSettingsDump {
         "autoInstallUpdates" to settings.autoInstallUpdates.toString(),
         "autoInstallNewApps" to settings.autoInstallNewApps.toString(),
         "artifactRetentionDays" to settings.artifactRetentionDays.toString(),
-        "artifactStorageLimitMb" to settings.artifactStorageLimitMb.toString()
+        "artifactStorageLimitMb" to settings.artifactStorageLimitMb.toString(),
+        "onboardingCompleted" to settings.onboardingCompleted.toString()
     )
 }

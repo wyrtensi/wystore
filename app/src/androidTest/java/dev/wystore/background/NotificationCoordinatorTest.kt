@@ -73,7 +73,11 @@ class NotificationCoordinatorTest {
 
         val ready = manager.getNotificationChannel(NotificationCoordinator.CHANNEL_READY)
         assertNotNull("the ready channel must be created up front", ready)
-        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, ready.importance)
+        assertEquals(NotificationManager.IMPORTANCE_LOW, ready.importance)
+
+        val readySound = manager.getNotificationChannel(NotificationCoordinator.CHANNEL_READY_SOUND)
+        assertNotNull("the audible ready channel must be created up front", readySound)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, readySound.importance)
 
         // Errors deserve to be noticed but not to interrupt: they used to be IMPORTANCE_HIGH,
         // which produces a heads-up banner for a download that can wait.

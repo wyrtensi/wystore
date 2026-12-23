@@ -914,4 +914,17 @@
     <string name="queue_error_network_timeout">The server did not respond in time. Check your connection or try another network. If VPN is on, try turning it off or changing its server, then retry.</string>
     <string name="channel_ready_sound">Ready updates (with sound)</string>
     <string name="channel_ready_sound_description">Audible notification when verified updates are waiting to be installed.</string>
+    <string name="status_paused_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="status_paused_waiting_network">Waiting for network</string>
+    <string name="status_paused_metered">Paused: metered network</string>
+    <string name="source_fdroid">F-Droid</string>
+    <string name="search_sources_fdroid">F-Droid</string>
+    <string name="search_start_fdroid_title">Search F-Droid</string>
+    <string name="search_start_fdroid_message">Enter an app name, category, or package name from F-Droid.</string>
+    <string name="disclaimer_source_fdroid">Source: F-Droid repository. Apps are built and signed by the selected repository, not by Wy Store.</string>
+    <string name="vm_fdroid_repo_added">F-Droid repository added: %1$s</string>
+    <string name="vm_fdroid_repo_invalid">Enter a valid HTTPS F-Droid repository URL</string>
+    <string name="vm_github_repo_added">GitHub repository added: %1$s</string>
+    <string name="notifications_sound_title">Update notification sound</string>
+    <string name="notifications_sound_subtitle">Ready-to-install update notifications are silent by default</string>
 </resources>

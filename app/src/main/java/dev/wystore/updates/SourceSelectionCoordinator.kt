@@ -37,6 +37,17 @@ class SourceSelectionCoordinator(private val context: Context) {
                     as? LibrarySelection.Compatible ?: throw TransferFailure(false, QueueErrorCode.INCOMPATIBLE)
                 selected.version.preliminaryCertificates(Build.VERSION.SDK_INT)
             }
+            is AppSourceChoice.FDroid -> {
+                val repos = repository.activeFDroidRepositories()
+                val pkg = dev.wystore.data.fdroid.FDroidSource(context).details(packageName, repos)
+                val best = pkg?.let {
+                    dev.wystore.data.fdroid.FDroidVersionPolicy.selectBestVersion(
+                        it.versions,
+                        dev.wystore.data.fdroid.FDroidDeviceProfile.current()
+                    )
+                }
+                best?.signerSha256.orEmpty()
+            }
             is AppSourceChoice.GitHub -> emptySet()
         }
         return change(packageName, choice, certificates, null, null)

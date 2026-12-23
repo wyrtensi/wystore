@@ -341,6 +341,7 @@ fun WyStoreRoot(
                         catalogStale = homeState.stale,
                         catalogError = homeState.error,
                         installed = state.installed,
+                        installedLoaded = state.installedLoaded,
                         managed = state.managed,
                         queue = state.installQueue,
                         onSearchClick = {
@@ -379,6 +380,7 @@ fun WyStoreRoot(
                     is WyStoreDestination.Category -> CategoryScreen(
                         state = categoryState,
                         installed = state.installed,
+                        installedLoaded = state.installedLoaded,
                         managed = state.managed,
                         queue = state.installQueue,
                         pendingUpdates = state.pendingUpdates,
@@ -398,44 +400,53 @@ fun WyStoreRoot(
                         onConfirmUnverifiedSource = viewModel::askAboutUnverifiedSource,
                         onLaunch = viewModel::launchInstalledApp
                     )
-                    WyStoreDestination.Search -> SearchScreen(
-                        modifier = screenModifier,
-                        query = state.query,
-                        apps = dev.wystore.data.AppSourceIdentity.merge(
-                            (if (state.settings.searchSources.within(state.settings.githubEnabled, state.settings.libraryEnabled).includesRuStore) state.search?.apps.orEmpty() else emptyList()) +
-                            (if (state.settings.searchSources.within(state.settings.githubEnabled, state.settings.libraryEnabled).includesLibrary) viewModel.librarySearchResults() else emptyList())
-                        ).map(viewModel::decorateSources),
-                        total = state.search?.total,
-                        busy = state.searching,
-                        operation = state.operation,
-                        installed = state.installed,
-                        queue = state.installQueue,
-                        pendingUpdates = state.pendingUpdates,
-                        onInstallPending = onInstallPending,
-                        // Switched off in the source settings means gone from search too, not only
-                        // from Home: the results used to keep appearing.
-                        githubResults = if (state.settings.githubEnabled) state.githubSearchResults.map(viewModel::knownGitHubEntry) else emptyList(),
-                        onOpenGitHubApp = viewModel::openGitHubApp,
-                        sources = state.settings.searchSources,
-                        githubEnabled = state.settings.githubEnabled,
-                        libraryEnabled = state.settings.libraryEnabled,
-                        onSourcesChange = { chosen ->
-                            viewModel.saveSettings(state.settings.copy(searchSources = chosen))
-                        },
-                        onSearchLocal = viewModel::searchLocal,
-                        onSearch = viewModel::search,
-                        onLoadMore = viewModel::searchMore,
-                        onOpen = { app -> viewModel.openDetailsFromSource(app.packageName, app.source) },
-                        onQuickInstall = viewModel::quickInstall,
-                        onConfirmUnverifiedSource = viewModel::askAboutUnverifiedSource,
-                        onLaunch = viewModel::launchInstalledApp,
-                        error = state.searchError,
-                        libraryError = state.libraryError,
-                        onRetryLibrary = viewModel::retryLibraryCatalog,
-                        onClear = viewModel::clearSearch,
-                        autoFocus = focusSearchOnOpen,
-                        onAutoFocusConsumed = { focusSearchOnOpen = false }
-                    )
+                    WyStoreDestination.Search -> {
+                        val activeSearchSources = state.settings.searchSources.within(
+                            githubEnabled = state.settings.githubEnabled,
+                            libraryEnabled = state.settings.libraryEnabled,
+                            fdroidEnabled = state.settings.fdroidEnabled
+                        )
+                        SearchScreen(
+                            modifier = screenModifier,
+                            query = state.query,
+                            apps = dev.wystore.data.AppSourceIdentity.merge(
+                                (if (activeSearchSources.includesRuStore) state.search?.apps.orEmpty() else emptyList()) +
+                                    (if (activeSearchSources.includesLibrary) viewModel.librarySearchResults() else emptyList()) +
+                                    (if (activeSearchSources.includesFDroid && state.settings.fdroidEnabled) state.fdroidResults else emptyList())
+                            ).map(viewModel::decorateSources),
+                            total = state.search?.total,
+                            busy = state.searching || state.fdroidLoading,
+                            operation = state.operation,
+                            installed = state.installed,
+                            queue = state.installQueue,
+                            pendingUpdates = state.pendingUpdates,
+                            onInstallPending = onInstallPending,
+                            // Switched off in the source settings means gone from search too, not only
+                            // from Home: the results used to keep appearing.
+                            githubResults = if (state.settings.githubEnabled) state.githubSearchResults.map(viewModel::knownGitHubEntry) else emptyList(),
+                            onOpenGitHubApp = viewModel::openGitHubApp,
+                            sources = state.settings.searchSources,
+                            githubEnabled = state.settings.githubEnabled,
+                            libraryEnabled = state.settings.libraryEnabled,
+                            fdroidEnabled = state.settings.fdroidEnabled,
+                            onSourcesChange = { chosen ->
+                                viewModel.saveSettings(state.settings.copy(searchSources = chosen))
+                            },
+                            onSearchLocal = viewModel::searchLocal,
+                            onSearch = viewModel::search,
+                            onLoadMore = viewModel::searchMore,
+                            onOpen = { app -> viewModel.openDetailsFromSource(app.packageName, app.source) },
+                            onQuickInstall = viewModel::quickInstall,
+                            onConfirmUnverifiedSource = viewModel::askAboutUnverifiedSource,
+                            onLaunch = viewModel::launchInstalledApp,
+                            error = state.searchError,
+                            libraryError = state.libraryError,
+                            onRetryLibrary = viewModel::retryLibraryCatalog,
+                            onClear = viewModel::clearSearch,
+                            autoFocus = focusSearchOnOpen,
+                            onAutoFocusConsumed = { focusSearchOnOpen = false }
+                        )
+                    }
                     WyStoreDestination.GitHub -> GitHubScreen(
                         modifier = screenModifier,
                         repositories = state.githubRepositories,

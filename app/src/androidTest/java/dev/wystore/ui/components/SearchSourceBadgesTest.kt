@@ -39,7 +39,12 @@ class SearchSourceBadgesTest {
             }
         }
         for (source in sources) {
-            val text = when (source) { ManagedSource.RUSTORE -> "RuStore"; ManagedSource.GITHUB -> "GitHub"; ManagedSource.WY_STORE -> "Wy Store" }
+            val text = when (source) {
+                ManagedSource.RUSTORE -> "RuStore"
+                ManagedSource.GITHUB -> "GitHub"
+                ManagedSource.WY_STORE -> "Wy Store"
+                ManagedSource.FDROID -> "F-Droid"
+            }
             compose.onNodeWithText(text).assertIsDisplayed()
             val bounds = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
             assertTrue(bounds.left >= 0 && bounds.right <= 250 * compose.activity.resources.displayMetrics.density + 1)

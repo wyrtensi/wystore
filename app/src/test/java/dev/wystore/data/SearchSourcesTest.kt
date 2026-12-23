@@ -6,13 +6,26 @@ import org.junit.Test
 class SearchSourcesTest {
 
     @Test
-    fun withGitHubSwitchedOffEveryChoiceSearchesRuStore() {
-        // A saved "GitHub only" used to search nowhere once the source was switched off.
-        SearchSources.entries.forEach { assertEquals(SearchSources.RUSTORE, it.within(githubEnabled = false, libraryEnabled = false)) }
+    fun withOptionalSourcesSwitchedOffEveryChoiceSearchesRuStore() {
+        // A saved optional-only choice must not search nowhere once that source is switched off.
+        SearchSources.entries.forEach {
+            assertEquals(
+                SearchSources.RUSTORE,
+                it.within(githubEnabled = false, libraryEnabled = false, fdroidEnabled = false)
+            )
+        }
     }
 
     @Test
-    fun withGitHubOnTheChoiceStands() {
-        SearchSources.entries.forEach { assertEquals(it, it.within(githubEnabled = true)) }
+    fun withOptionalSourcesOnTheChoiceStands() {
+        SearchSources.entries.forEach {
+            assertEquals(it, it.within(githubEnabled = true, libraryEnabled = true, fdroidEnabled = true))
+        }
+    }
+
+    @Test
+    fun withFDroidSwitchedOffFDroidFallsBackToRuStore() {
+        assertEquals(SearchSources.RUSTORE, SearchSources.FDROID.within(githubEnabled = true, libraryEnabled = true, fdroidEnabled = false))
+        assertEquals(SearchSources.FDROID, SearchSources.FDROID.within(githubEnabled = false, libraryEnabled = false, fdroidEnabled = true))
     }
 }

@@ -914,4 +914,17 @@
     <string name="queue_error_network_timeout">Сервер није одговорио на време. Проверите везу или покушајте преко друге мреже. Ако је VPN укључен, покушајте да га искључите или промените сервер, па покушајте поново.</string>
     <string name="channel_ready_sound">Спремна ажурирања (са звуком)</string>
     <string name="channel_ready_sound_description">Звучно обавештење када проверена ажурирања чекају инсталацију.</string>
+    <string name="status_paused_waiting_wifi">Чека се Wi-Fi</string>
+    <string name="status_paused_waiting_network">Чека се мрежа</string>
+    <string name="status_paused_metered">Паузирано: мобилна мрежа</string>
+    <string name="source_fdroid">F-Droid</string>
+    <string name="search_sources_fdroid">F-Droid</string>
+    <string name="search_start_fdroid_title">Претрага у F-Droid-у</string>
+    <string name="search_start_fdroid_message">Унесите назив, категорију или име пакета апликације из F-Droid-а.</string>
+    <string name="disclaimer_source_fdroid">Извор: F-Droid репозиторијум. Апликације прави и потписује изабрани репозиторијум, а не Wy Store.</string>
+    <string name="vm_fdroid_repo_added">F-Droid репозиторијум је додат: %1$s</string>
+    <string name="vm_fdroid_repo_invalid">Унесите исправну HTTPS адресу F-Droid репозиторијума</string>
+    <string name="vm_github_repo_added">GitHub репозиторијум је додат: %1$s</string>
+    <string name="notifications_sound_title">Звук обавештења о ажурирањима</string>
+    <string name="notifications_sound_subtitle">Подразумевано, обавештења о спремним ажурирањима стижу без звука</string>
 </resources>

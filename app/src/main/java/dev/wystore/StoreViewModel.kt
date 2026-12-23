@@ -226,7 +226,8 @@ data class InstallQueueItem(
     /** The dialog can be brought back; after a restart of the app it can only be cancelled. */
     val canShowDialogAgain: Boolean = false,
     val requiresUpdateOwnership: Boolean = false,
-    val source: ManagedSource = if (githubRepository != null) ManagedSource.GITHUB else ManagedSource.RUSTORE
+    val source: ManagedSource = if (githubRepository != null) ManagedSource.GITHUB else ManagedSource.RUSTORE,
+    val pauseReason: dev.wystore.updates.QueuePauseReason? = null
 )
 
 /**
@@ -324,8 +325,15 @@ data class StoreUiState(
     val sourceRecoveryFailure: PendingReinstall? = null,
     val sourceRecoveryBusy: Boolean = false,
     val installed: List<InstalledApp> = emptyList(),
+    val installedLoaded: Boolean = false,
     val managed: List<ManagedApp> = emptyList(),
     val settings: StoreSettings = StoreSettings(),
+    val shizukuStatus: dev.wystore.updates.ShizukuSnapshot = dev.wystore.updates.ShizukuSnapshot(
+        status = dev.wystore.updates.ShizukuStatus.NOT_INSTALLED,
+        isInstalled = false,
+        binderAlive = false,
+        permissionGranted = false
+    ),
     val updateCheckTask: UpdateCheckTask? = null,
     val adoption: AdoptionPrompt? = null,
     val adoptionBatch: AdoptionBatch? = null,
@@ -355,6 +363,11 @@ data class StoreUiState(
     val githubSearchResults: List<GitHubCatalogEntry> = emptyList(),
     val libraryCards: List<dev.wystore.data.library.LibraryCard> = emptyList(),
     val libraryError: String? = null,
+    val fdroidResults: List<StoreApp> = emptyList(),
+    val fdroidCategories: List<dev.wystore.data.fdroid.FDroidCategorySummary> = emptyList(),
+    val fdroidCustomRepos: List<dev.wystore.data.fdroid.FDroidRepositoryConfig> = emptyList(),
+    val fdroidLoading: Boolean = false,
+    val fdroidError: String? = null,
     val knownRuStorePackages: Set<String> = emptySet(),
     val githubApp: GitHubAppUiState = GitHubAppUiState(),
     val selfUpdate: SelfUpdateStatus = SelfUpdateStatus.Idle,
@@ -390,6 +403,9 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     val settingsRepository = dev.wystore.settings.SettingsRepository(application)
     private val source = RuStoreSource.getInstance(application)
     private val githubSource = GitHubReleaseSource(application)
+    private val fdroidSource = dev.wystore.data.fdroid.FDroidSource(application)
+    private val shizukuInstaller = dev.wystore.updates.ShizukuInstaller(application)
+    private var shizukuListenerHandle: AutoCloseable? = null
     private val installer = RootInstaller()
     private val queueRepository = QueueRepository.getInstance(application)
     private val selfUpdateChecker = SelfUpdateChecker(application)
@@ -536,11 +552,204 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
+        runCatching { shizukuListenerHandle?.close() }
+        shizukuListenerHandle = null
         manualCheckWorkInfos.removeObserver(updateCheckObserver)
         super.onCleared()
     }
 
     private var searchJob: Job? = null
+    private var fdroidSearchJob: Job? = null
+    private var fdroidCategoriesLoaded = false
+
+    private fun currentLocaleTag(): String =
+        getApplication<Application>().resources.configuration.locales[0].toLanguageTag()
+
+    fun refreshShizukuStatus() {
+        _state.update { it.copy(shizukuStatus = shizukuInstaller.snapshot()) }
+    }
+
+    fun requestShizukuPermission(): Boolean {
+        val requested = shizukuInstaller.requestPermission()
+        refreshShizukuStatus()
+        return requested
+    }
+
+    fun setPreferredInstallMethod(method: dev.wystore.updates.PreferredInstallMethod) {
+        val current = repository.settings()
+        val isRoot = method == dev.wystore.updates.PreferredInstallMethod.ROOT
+        saveSettings(
+            current.copy(
+                preferredInstallMethod = method,
+                rootSilentInstallEnabled = isRoot,
+                backgroundRootUpdates = isRoot
+            )
+        )
+        when (method) {
+            dev.wystore.updates.PreferredInstallMethod.SHIZUKU -> refreshShizukuStatus()
+            dev.wystore.updates.PreferredInstallMethod.ROOT -> if (_state.value.rootAvailable == null) checkRoot()
+            dev.wystore.updates.PreferredInstallMethod.STANDARD -> Unit
+        }
+    }
+
+    fun setUpdateNotificationSoundEnabled(enabled: Boolean) {
+        saveSettings(repository.settings().copy(updateNotificationSoundEnabled = enabled))
+    }
+
+    fun completeOnboarding() {
+        saveSettings(repository.settings().copy(onboardingCompleted = true))
+    }
+
+    fun resetOnboarding() {
+        saveSettings(repository.settings().copy(onboardingCompleted = false))
+    }
+
+    fun setFDroidEnabled(enabled: Boolean) {
+        saveSettings(repository.settings().copy(fdroidEnabled = enabled))
+        if (enabled) {
+            loadFDroidCategories(forceRefresh = false)
+        } else {
+            fdroidSearchJob?.cancel()
+            fdroidCategoriesLoaded = false
+            _state.update { it.copy(fdroidResults = emptyList(), fdroidLoading = false, fdroidError = null) }
+        }
+    }
+
+    fun setFDroidIzzyEnabled(enabled: Boolean) {
+        saveSettings(repository.settings().copy(fdroidIzzyEnabled = enabled))
+        if (_state.value.settings.fdroidEnabled) {
+            loadFDroidCategories(forceRefresh = true)
+        }
+    }
+
+    fun addFDroidRepository(
+        rawUrl: String,
+        name: String? = null,
+        fingerprint: String? = null
+    ): Boolean {
+        val created = runCatching {
+            dev.wystore.data.fdroid.FDroidRepositories.createCustom(rawUrl, name, enabled = true, fingerprint = fingerprint)
+        }.getOrElse { error ->
+            _state.update {
+                it.copy(message = error.message?.takeIf { msg -> msg.isNotBlank() } ?: string(R.string.vm_fdroid_repo_invalid))
+            }
+            return false
+        }
+        val current = repository.settings()
+        val updated = current.fdroidRepositories.filterNot {
+            it.baseUrl.equals(created.baseUrl, ignoreCase = true) || it.id == created.id
+        } + created
+        saveSettings(current.copy(fdroidRepositories = updated))
+        _state.update {
+            it.copy(
+                fdroidCustomRepos = updated,
+                message = string(R.string.vm_fdroid_repo_added, created.name)
+            )
+        }
+        if (current.fdroidEnabled) loadFDroidCategories(forceRefresh = true)
+        return true
+    }
+
+    fun removeFDroidRepository(repoId: String) {
+        val current = repository.settings()
+        val updated = current.fdroidRepositories.filterNot { it.id == repoId }
+        saveSettings(current.copy(fdroidRepositories = updated))
+        _state.update { it.copy(fdroidCustomRepos = updated) }
+        viewModelScope.launch(Dispatchers.IO) { runCatching { fdroidSource.clearCache(repoId) } }
+        if (current.fdroidEnabled) loadFDroidCategories(forceRefresh = true)
+    }
+
+    fun toggleFDroidRepository(repoId: String, enabled: Boolean) {
+        val current = repository.settings()
+        val updated = current.fdroidRepositories.map { repo ->
+            if (repo.id == repoId) repo.copy(enabled = enabled) else repo
+        }
+        saveSettings(current.copy(fdroidRepositories = updated))
+        _state.update { it.copy(fdroidCustomRepos = updated) }
+        if (current.fdroidEnabled) loadFDroidCategories(forceRefresh = true)
+    }
+
+    fun loadFDroidCategories(forceRefresh: Boolean = false) {
+        if (forceRefresh) fdroidCategoriesLoaded = false
+        if (fdroidCategoriesLoaded) return
+        val settings = repository.settings()
+        if (!settings.fdroidEnabled) return
+        fdroidCategoriesLoaded = true
+        val repos = repository.activeFDroidRepositories(settings)
+        viewModelScope.launch {
+            runCatching { fdroidSource.categories(repos) }
+                .onSuccess { cats -> _state.update { it.copy(fdroidCategories = cats, fdroidError = null) } }
+                .onFailure { error ->
+                    if (error is kotlinx.coroutines.CancellationException) throw error
+                    fdroidCategoriesLoaded = false
+                    _state.update { it.copy(fdroidError = SourceTextResolver.describe(getApplication(), error)) }
+                }
+        }
+    }
+
+    fun searchFDroid(query: String, category: String? = null) {
+        val trimmed = query.trim()
+        val cat = category?.trim()?.takeIf { it.isNotEmpty() }
+        fdroidSearchJob?.cancel()
+        val settings = repository.settings()
+        if (!settings.fdroidEnabled || (trimmed.isEmpty() && cat == null)) {
+            _state.update { it.copy(fdroidResults = emptyList(), fdroidLoading = false, fdroidError = null) }
+            return
+        }
+        val repos = repository.activeFDroidRepositories(settings)
+        val locale = currentLocaleTag()
+        val device = dev.wystore.data.fdroid.FDroidDeviceProfile.current()
+        fdroidSearchJob = viewModelScope.launch {
+            _state.update { it.copy(fdroidLoading = true, fdroidError = null) }
+            runCatching {
+                fdroidSource.search(trimmed, repos, category = cat, locale = locale).mapNotNull { pkg ->
+                    val best = dev.wystore.data.fdroid.FDroidVersionPolicy.selectBestVersion(pkg.versions, device)
+                        ?: return@mapNotNull null
+                    decorateSources(pkg.toStoreApp(ManagedSource.FDROID, locale, best))
+                }
+            }.onSuccess { apps ->
+                runCatching { catalogRepository.rememberIcons(apps) }
+                _state.update { it.copy(fdroidResults = apps, fdroidLoading = false, fdroidError = null) }
+            }.onFailure { error ->
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _state.update {
+                    it.copy(
+                        fdroidResults = emptyList(),
+                        fdroidLoading = false,
+                        fdroidError = SourceTextResolver.describe(getApplication(), error)
+                    )
+                }
+            }
+        }
+    }
+
+    fun addCustomGitHubRepository(rawInput: String) {
+        val repo = try {
+            dev.wystore.data.GitHubRepositoryParser.parse(rawInput)
+        } catch (error: SourceFormatException) {
+            if (!showReservedSource(error.error)) {
+                _state.update {
+                    it.copy(message = SourceTextResolver.resolve(getApplication(), error.error))
+                }
+            }
+            return
+        } catch (error: Exception) {
+            _state.update {
+                it.copy(message = SourceTextResolver.describe(getApplication(), error) ?: string(R.string.vm_github_bad_url))
+            }
+            return
+        }
+        repository.saveGithubRepository(repo)
+        val updatedRepos = repository.githubRepositories()
+        _state.update {
+            it.copy(
+                githubRepositories = updatedRepos,
+                githubSearchResults = if (it.query.isBlank()) it.githubSearchResults
+                else GitHubCatalog.search(it.query, updatedRepos),
+                message = string(R.string.vm_github_repo_added, repo.displayName)
+            )
+        }
+    }
 
     /**
      * Runs one search at a time.
@@ -553,8 +762,46 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         val trimmed = query.trim()
         searchJob?.cancel()
         if (trimmed.isBlank()) {
+            fdroidSearchJob?.cancel()
             _state.update {
-                it.copy(query = query, searching = false, operation = null, githubSearchResults = emptyList())
+                it.copy(
+                    query = query,
+                    searching = false,
+                    operation = null,
+                    githubSearchResults = emptyList(),
+                    fdroidResults = emptyList(),
+                    fdroidLoading = false,
+                    fdroidError = null
+                )
+            }
+            return
+        }
+        val activeSettings = repository.settings()
+        val effectiveSources = activeSettings.searchSources.within(
+            githubEnabled = activeSettings.githubEnabled,
+            libraryEnabled = activeSettings.libraryEnabled,
+            fdroidEnabled = activeSettings.fdroidEnabled
+        )
+        if (effectiveSources.includesFDroid && activeSettings.fdroidEnabled) {
+            searchFDroid(trimmed)
+        } else {
+            fdroidSearchJob?.cancel()
+            _state.update { it.copy(fdroidResults = emptyList(), fdroidLoading = false, fdroidError = null) }
+        }
+        if (!effectiveSources.includesRuStore) {
+            _state.update {
+                it.copy(
+                    query = trimmed,
+                    searching = false,
+                    searchError = null,
+                    operation = null,
+                    search = null,
+                    githubSearchResults = if (effectiveSources.includesGitHub) {
+                        GitHubCatalog.search(trimmed, it.githubRepositories)
+                    } else {
+                        emptyList()
+                    }
+                )
             }
             return
         }
@@ -596,15 +843,23 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Matches the bundled GitHub catalogue and nothing else.
-     *
-     * For the source filter set to GitHub: those entries ship with the app, so there is no request
-     * to make and no button to press - results follow the typing. Any RuStore page still on screen
-     * from an earlier search is cleared, because it is no longer part of what was asked for.
+     * Matches local/cached catalogues (GitHub, Library, F-Droid) without querying RuStore.
      */
     fun searchLocal(query: String) {
         val trimmed = query.trim()
         searchJob?.cancel()
+        val activeSettings = repository.settings()
+        val effectiveSources = activeSettings.searchSources.within(
+            githubEnabled = activeSettings.githubEnabled,
+            libraryEnabled = activeSettings.libraryEnabled,
+            fdroidEnabled = activeSettings.fdroidEnabled
+        )
+        if (effectiveSources.includesFDroid && activeSettings.fdroidEnabled && trimmed.isNotBlank()) {
+            searchFDroid(trimmed)
+        } else {
+            fdroidSearchJob?.cancel()
+            _state.update { it.copy(fdroidResults = emptyList(), fdroidLoading = false, fdroidError = null) }
+        }
         _state.update {
             it.copy(
                 query = trimmed,
@@ -629,8 +884,19 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun clearSearch() {
         searchJob?.cancel()
+        fdroidSearchJob?.cancel()
         _state.update {
-            it.copy(query = "", search = null, searching = false, searchError = null, operation = null, githubSearchResults = emptyList())
+            it.copy(
+                query = "",
+                search = null,
+                searching = false,
+                searchError = null,
+                operation = null,
+                githubSearchResults = emptyList(),
+                fdroidResults = emptyList(),
+                fdroidLoading = false,
+                fdroidError = null
+            )
         }
     }
 
@@ -700,8 +966,21 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 val libraryRead = if (preferred == ManagedSource.WY_STORE)
                     dev.wystore.data.library.WyStoreLibrarySource(getApplication()).details(packageName) else null
-                val app = if (libraryRead != null) libraryRead.value
-                else catalogRepository.details(packageName)
+                val app = when {
+                    libraryRead != null -> libraryRead.value
+                    preferred == ManagedSource.FDROID -> {
+                        val repos = repository.activeFDroidRepositories()
+                        val locale = currentLocaleTag()
+                        val pkg = fdroidSource.details(packageName, repos)
+                            ?: throw SourceFormatException(SourceError.RUSTORE_NOT_FOUND, "Package not found in F-Droid")
+                        val best = dev.wystore.data.fdroid.FDroidVersionPolicy.selectBestVersion(
+                            pkg.versions,
+                            dev.wystore.data.fdroid.FDroidDeviceProfile.current()
+                        )
+                        pkg.toStoreApp(ManagedSource.FDROID, locale, best)
+                    }
+                    else -> catalogRepository.details(packageName)
+                }
                 _state.update { state -> state.copy(selected = decorateSources(app), detailsLoading = false, operation = null,
                     message = libraryRead?.error?.let { string(R.string.vm_open_details_failed) },
                     knownRuStorePackages = if (preferred == ManagedSource.RUSTORE) state.knownRuStorePackages + packageName else state.knownRuStorePackages) }
@@ -714,8 +993,9 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private data class SourceMembershipSnapshot(
-        val libraryEnabled: Boolean, val githubEnabled: Boolean,
+        val libraryEnabled: Boolean, val githubEnabled: Boolean, val fdroidEnabled: Boolean,
         val libraryCards: List<dev.wystore.data.library.LibraryCard>, val knownRuStorePackages: Set<String>,
+        val fdroidPackages: Set<String>,
         val managed: List<ManagedApp>, val githubRepositories: List<GitHubRepository>
     )
     private var membershipSnapshot: SourceMembershipSnapshot? = null
@@ -723,13 +1003,17 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
 
     @Synchronized
     fun sourceMembershipIndex(state: StoreUiState = _state.value): dev.wystore.data.SourceMembershipIndex {
+        val fdroidPackages = state.fdroidResults.mapTo(hashSetOf()) { it.packageName }
         val snapshot = SourceMembershipSnapshot(state.settings.libraryEnabled, state.settings.githubEnabled,
-            state.libraryCards, state.knownRuStorePackages, state.managed, state.githubRepositories)
+            state.settings.fdroidEnabled, state.libraryCards, state.knownRuStorePackages, fdroidPackages,
+            state.managed, state.githubRepositories)
         if (snapshot != membershipSnapshot) {
             membershipIndex = dev.wystore.data.SourceMembershipIndex(snapshot.libraryEnabled, snapshot.githubEnabled,
                 snapshot.libraryCards, snapshot.knownRuStorePackages, snapshot.managed,
                 if (snapshot.githubEnabled) dev.wystore.data.GitHubCatalog.entries(snapshot.githubRepositories)
-                    .mapNotNull { it.packageName } else emptyList())
+                    .mapNotNull { it.packageName } else emptyList(),
+                fdroidEnabled = snapshot.fdroidEnabled,
+                fdroidPackages = snapshot.fdroidPackages)
             membershipSnapshot = snapshot
         }
         return checkNotNull(membershipIndex)
@@ -755,6 +1039,13 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             add(dev.wystore.data.AppSourceChoice.RuStore(packageName))
         if (state.settings.libraryEnabled && state.libraryCards.any { it.packageName == packageName })
             add(dev.wystore.data.AppSourceChoice.Library(packageName))
+        if (state.settings.fdroidEnabled &&
+            (state.fdroidResults.any { it.packageName == packageName } ||
+                managed?.source == ManagedSource.FDROID ||
+                state.selected?.let { it.packageName == packageName && it.source == ManagedSource.FDROID } == true)
+        ) {
+            add(dev.wystore.data.AppSourceChoice.FDroid(packageName))
+        }
         if (state.settings.githubEnabled) {
             val repo = sequenceOf(managed?.githubRepository, managed?.knownGithubRepository,
                 dev.wystore.data.GitHubCatalog.entries(state.githubRepositories)
@@ -804,6 +1095,48 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
 
     fun quickInstallFromSource(packageName: String, selectedSource: ManagedSource) {
         if (selectedSource == ManagedSource.GITHUB) { openDetailsFromSource(packageName, selectedSource); return }
+        if (resumeOrStartExistingQueueItem(packageName)) return
+        if (selectedSource == ManagedSource.FDROID) {
+            viewModelScope.launch {
+                try {
+                    val managed = repository.managedApps().firstOrNull { it.packageName == packageName }
+                    if (managed != null && managed.source != ManagedSource.FDROID) {
+                        val choice = dev.wystore.data.AppSourceChoice.FDroid(packageName)
+                        when (dev.wystore.updates.SourceSelectionCoordinator(getApplication()).select(packageName, choice)) {
+                            is dev.wystore.updates.SourceSwitchResult.Saved -> refreshLibrary()
+                            is dev.wystore.updates.SourceSwitchResult.VerificationRequired -> {
+                                openDetailsFromSource(packageName, selectedSource)
+                                requestSourceReplacement(choice, managed.label)
+                                return@launch
+                            }
+                            dev.wystore.updates.SourceSwitchResult.InstallInProgress -> {
+                                _state.update { it.copy(message = string(R.string.source_switch_wait)) }
+                                return@launch
+                            }
+                        }
+                    }
+                    askOnMeteredNetwork {
+                        clearTransientFailure(packageName)
+                        val label = labelFor(packageName)
+                        ManualInstallScheduler.enqueue(
+                            getApplication(),
+                            packageName,
+                            label,
+                            repository.settings(),
+                            source = ManagedSource.FDROID
+                        )
+                        _state.value = _state.value.copy(
+                            message = if (label == packageName) string(R.string.vm_queued_generic)
+                            else string(R.string.vm_queued_app, label)
+                        )
+                    }
+                } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
+                catch (error: Exception) {
+                    _state.update { it.copy(message = SourceTextResolver.describe(getApplication(), error) ?: string(R.string.vm_open_details_failed)) }
+                }
+            }
+            return
+        }
         if (selectedSource == ManagedSource.RUSTORE) {
             viewModelScope.launch {
                 try {
@@ -1086,9 +1419,16 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         // package scan must not overwrite the one requested after installation completed.
         libraryRefreshJob?.cancel()
         libraryRefreshJob = viewModelScope.launch {
+            val previousInstalled = _state.value.installed
             val installed = withContext(Dispatchers.IO) {
                 dev.wystore.data.invalidateInstalledApps()
-                repository.installedApps()
+                val fresh = repository.installedApps()
+                dev.wystore.data.InstalledPackageLookup.reconcileSnapshot(
+                    previous = previousInstalled,
+                    fresh = fresh,
+                    packageNameOf = { it.packageName },
+                    probeStillInstalled = { repository.isInstalled(it) }
+                )
             }
             val managed = withContext(Dispatchers.IO) {
                 dev.wystore.data.GooglePlayUpdateMonitor(getApplication()).refresh(installed)
@@ -1112,11 +1452,14 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             val missing = withContext(Dispatchers.IO) {
                 runCatching { dev.wystore.data.MissingFromSourceStore(getApplication()).read() }.getOrDefault(emptySet())
             }
+            val currentSettings = repository.settings()
             _state.value = _state.value.copy(
                 installed = installed,
+                installedLoaded = true,
                 managed = managed,
                 missingFromSource = missing,
-                settings = repository.settings(),
+                settings = currentSettings,
+                fdroidCustomRepos = currentSettings.fdroidRepositories,
                 lastUpdateCheck = repository.lastUpdateCheck(),
                 message = if (reportConfirmed && confirmed.isNotEmpty()) {
                     string(R.string.vm_installed, confirmed.last().label)
@@ -1549,18 +1892,22 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             label = item.label,
             status = statusOf(item),
             versionName = item.versionName,
-            // Byte counters survive the transfer; showing them past DOWNLOADING leaves a
-            // full progress bar stuck under a finished item.
+            // Byte counters survive the transfer; showing them for DOWNLOADING and PAUSED keeps
+            // the partial progress visible while paused without leaving a bar on finished items.
             progress = if (
                 item.totalBytes > 0 &&
-                item.state == QueueState.DOWNLOADING
+                (item.state == QueueState.DOWNLOADING || item.state == QueueState.PAUSED)
             ) DownloadProgress(
                 downloadedBytes = item.downloadedBytes,
                 totalBytes = item.totalBytes,
                 artifactIndex = item.artifactIndex,
                 artifactCount = item.artifactCount,
-                bytesPerSecond = transferRates[item.id]?.bytesPerSecond ?: 0,
-                etaSeconds = transferRates[item.id]?.let { TransferRate.etaSeconds(it, item.totalBytes) }
+                bytesPerSecond = if (item.state == QueueState.DOWNLOADING) {
+                    transferRates[item.id]?.bytesPerSecond ?: 0
+                } else 0L,
+                etaSeconds = if (item.state == QueueState.DOWNLOADING) {
+                    transferRates[item.id]?.let { TransferRate.etaSeconds(it, item.totalBytes) }
+                } else null
             ) else null,
             errorCode = item.errorCode,
             requiresUpdateOwnership = item.requiresUpdateOwnership,
@@ -1568,7 +1915,10 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             detail = item.errorDetail,
             githubRepository = item.githubRepository,
             awaitingConfirmation = item.state == QueueState.INSTALLING && item.id in confirmationDialogs,
-            canShowDialogAgain = item.state == QueueState.INSTALLING && confirmationDialogs[item.id] != null
+            canShowDialogAgain = item.state == QueueState.INSTALLING && confirmationDialogs[item.id] != null,
+            pauseReason = if (item.state == QueueState.PAUSED) {
+                dev.wystore.updates.QueuePauseReasonPolicy.decode(item.errorDetail)
+            } else null
         )
     }
 
@@ -1672,6 +2022,41 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         runCatching { autoInstallStore.clear(next) }
         // The user already answered "all of them", so the per-item prompt is not asked again.
         viewModelScope.launch { runCatching { queueCoordinator.dismissOfferedNext() } }
+
+        // When Shizuku is the preferred install method and ready, attempt silent Shizuku install
+        // directly before falling back to Android's confirmation dialog.
+        val pendingItem = _state.value.pendingUpdates.firstOrNull { it.packageName == next }
+        val activeSettings = repository.settings()
+        if (activeSettings.preferredInstallMethod == dev.wystore.updates.PreferredInstallMethod.SHIZUKU &&
+            shizukuInstaller.isReady() &&
+            pendingItem != null &&
+            !pendingItem.requiresUpdateOwnership &&
+            !pendingItem.requiresUserConfirmation
+        ) {
+            val readyRowId = queueRows.firstOrNull {
+                it.packageName == next && it.state == QueueState.READY_TO_INSTALL
+            }?.id
+            if (readyRowId != null) {
+                val handled = withContext(Dispatchers.IO) {
+                    runCatching {
+                        dev.wystore.updates.BackgroundInstaller(getApplication()).installViaShizuku(
+                            queueId = readyRowId,
+                            packageName = next,
+                            explicitRequest = true
+                        )
+                    }.getOrDefault(false)
+                }
+                if (handled) {
+                    installAllCurrent = null
+                    installAllHandedOver = false
+                    _state.update { it.copy(installAllCurrent = null) }
+                    publishQueue()
+                    refreshLibrary(reportConfirmed = true)
+                    startNextBatchInstall()
+                    return
+                }
+            }
+        }
         _installRequest.value = next
     }
 
@@ -1977,7 +2362,10 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     fun handlePackageInstallResult(packageName: String, success: Boolean, message: String?) {
         viewModelScope.launch {
             val dao = dev.wystore.data.local.WyStoreDatabase.getInstance(getApplication()).updateQueueDao
-            val entity = dao.getByPackage(packageName).firstOrNull()
+            val rows = dao.getByPackage(packageName)
+            val entity = rows.firstOrNull {
+                it.state == QueueState.INSTALLING.name || it.state == QueueState.AWAITING_USER_CONFIRMATION.name
+            } ?: rows.firstOrNull()
             if (entity != null) {
                 queueCoordinator.onInstallResult(entity.id, success, message)
             }
@@ -2522,8 +2910,9 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun openAppPage(packageName: String, label: String = "", githubRepository: GitHubRepository? = null) {
         val managed = _state.value.managed.firstOrNull { it.packageName == packageName }
-        if (githubRepository == null && pageSource(packageName) == ManagedSource.WY_STORE) {
-            openDetailsFromSource(packageName, ManagedSource.WY_STORE)
+        val activeSource = pageSource(packageName)
+        if (githubRepository == null && (activeSource == ManagedSource.WY_STORE || activeSource == ManagedSource.FDROID)) {
+            openDetailsFromSource(packageName, activeSource)
             return
         }
         when (val page = AppPages.resolve(packageName, label, githubRepository, managed, _state.value.githubRepositories)) {
@@ -2555,9 +2944,23 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val loaded = runCatching {
                 when (page) {
-                    is AppPage.Store -> (if (pageSource(page.packageName) == ManagedSource.WY_STORE)
-                        dev.wystore.data.library.WyStoreLibrarySource(getApplication()).details(page.packageName).requireFresh().changelog
-                        else catalogRepository.details(page.packageName).changelog).let { changelog ->
+                    is AppPage.Store -> (when (pageSource(page.packageName)) {
+                        ManagedSource.WY_STORE ->
+                            dev.wystore.data.library.WyStoreLibrarySource(getApplication()).details(page.packageName).requireFresh().changelog
+                        ManagedSource.FDROID -> {
+                            val repos = this@StoreViewModel.repository.activeFDroidRepositories()
+                            val locale = currentLocaleTag()
+                            val pkg = fdroidSource.details(page.packageName, repos)
+                            val best = pkg?.let {
+                                dev.wystore.data.fdroid.FDroidVersionPolicy.selectBestVersion(
+                                    it.versions,
+                                    dev.wystore.data.fdroid.FDroidDeviceProfile.current()
+                                )
+                            }
+                            pkg?.toStoreApp(ManagedSource.FDROID, locale, best)?.changelog
+                        }
+                        else -> catalogRepository.details(page.packageName).changelog
+                    }).let { changelog ->
                         prompt.copy(
                             loading = false,
                             versionName = changelog?.versionName,
@@ -2724,15 +3127,26 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         val state = _state.value
         val preferred = state.selected?.takeIf { it.packageName == packageName }?.source
             ?: state.managed.firstOrNull { it.packageName == packageName }?.source
-            ?: if (state.settings.searchSources == dev.wystore.data.SearchSources.WY_STORE ||
-                (librarySearchResults().any { it.packageName == packageName } && state.search?.apps?.none { it.packageName == packageName } != false)) ManagedSource.WY_STORE else ManagedSource.RUSTORE
-        if (preferred == ManagedSource.WY_STORE) quickInstallFromSource(packageName, preferred)
-        else if (preferred == ManagedSource.GITHUB) openDetailsFromSource(packageName, preferred)
-        else quickInstallFromSource(packageName, ManagedSource.RUSTORE)
+            ?: when {
+                state.settings.searchSources == dev.wystore.data.SearchSources.FDROID ||
+                    (state.fdroidResults.any { it.packageName == packageName } &&
+                        state.search?.apps?.none { it.packageName == packageName } != false) ->
+                    ManagedSource.FDROID
+                state.settings.searchSources == dev.wystore.data.SearchSources.WY_STORE ||
+                    (librarySearchResults().any { it.packageName == packageName } &&
+                        state.search?.apps?.none { it.packageName == packageName } != false) ->
+                    ManagedSource.WY_STORE
+                else -> ManagedSource.RUSTORE
+            }
+        when (preferred) {
+            ManagedSource.WY_STORE, ManagedSource.FDROID -> quickInstallFromSource(packageName, preferred)
+            ManagedSource.GITHUB -> openDetailsFromSource(packageName, preferred)
+            ManagedSource.RUSTORE -> quickInstallFromSource(packageName, ManagedSource.RUSTORE)
+        }
     }
 
     private fun quickInstallRuStore(packageName: String) {
-        if (hasActiveQueueItem(packageName)) return
+        if (resumeOrStartExistingQueueItem(packageName)) return
         viewModelScope.launch {
             // A search result or a catalogue row does not say which Android the app needs, so a
             // row offered Install for an app this device cannot run, queued it, and the failure
@@ -2775,6 +3189,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         val state = _state.value
         return state.selected?.takeIf { it.packageName == packageName }?.name?.takeIf { it.isNotBlank() }
             ?: state.search?.apps?.firstOrNull { it.packageName == packageName }?.name?.takeIf { it.isNotBlank() }
+            ?: state.fdroidResults.firstOrNull { it.packageName == packageName }?.name?.takeIf { it.isNotBlank() }
             ?: state.installed.firstOrNull { it.packageName == packageName }?.label?.takeIf { it.isNotBlank() }
             ?: state.managed.firstOrNull { it.packageName == packageName }?.label?.takeIf { it.isNotBlank() }
             ?: packageName
@@ -2818,6 +3233,25 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun hasActiveQueueItem(packageName: String): Boolean = _state.value.installQueue.any {
         it.packageName == packageName && it.status.occupiesQueue
+    }
+
+    /**
+     * When [packageName] already has a QUEUED or PAUSED row, act on it immediately (promote / resume)
+     * instead of silently ignoring the tap. Returns true when an active/paused/ready row handled the tap.
+     */
+    private fun resumeOrStartExistingQueueItem(packageName: String): Boolean {
+        val existing = _state.value.installQueue.rowFor(packageName) ?: return false
+        return when (existing.status) {
+            InstallQueueStatus.QUEUED -> {
+                if (existing.id.isNotBlank()) queueDownload(existing.id)
+                true
+            }
+            InstallQueueStatus.PAUSED -> {
+                if (existing.id.isNotBlank()) queueResume(existing.id)
+                true
+            }
+            else -> existing.status.occupiesQueue
+        }
     }
 
     fun consumeMessage() {
@@ -2878,10 +3312,20 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             settingsRepository.settings.collect { appSettings ->
-                _state.update { it.copy(settings = appSettings.toStoreSettings()) }
+                _state.update {
+                    it.copy(
+                        settings = appSettings.toStoreSettings(),
+                        fdroidCustomRepos = appSettings.fdroidRepositories
+                    )
+                }
                 if (appSettings.libraryEnabled) loadLibraryCatalog() else libraryCatalogLoaded = false
+                if (appSettings.fdroidEnabled) loadFDroidCategories() else fdroidCategoriesLoaded = false
             }
         }
+        refreshShizukuStatus()
+        shizukuListenerHandle = shizukuInstaller.registerListeners(
+            onStatusChanged = { snapshot -> _state.update { it.copy(shizukuStatus = snapshot) } }
+        )
                 // The smart prompt is derived from durable queue states, so it survives process death.
         viewModelScope.launch { runCatching { queueCoordinator.restoreOfferedNext() } }
         // Installs the user declined are still downloaded and verified; they belong in the ready
@@ -2893,7 +3337,11 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         manualCheckWorkInfos.observeForever(updateCheckObserver)
         // Root switches read as unavailable until su has answered, so it is asked only when one
         // of them is on; a root manager answers every probe with a prompt.
-        repository.settings().let { if (it.backgroundRootUpdates || it.rootSilentUninstallEnabled) checkRoot() }
+        repository.settings().let {
+            if (it.backgroundRootUpdates || it.rootSilentUninstallEnabled ||
+                it.preferredInstallMethod == dev.wystore.updates.PreferredInstallMethod.ROOT
+            ) checkRoot()
+        }
     }
 
     private companion object {

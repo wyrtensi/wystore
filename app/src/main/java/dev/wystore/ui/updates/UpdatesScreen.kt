@@ -426,10 +426,10 @@ private fun UpdatesHero(
  */
 @Composable
 private fun ProblemLines(summary: UpdateCheckSummary, onOpenApp: (String) -> Unit) {
-    summary.problemApps.take(PROBLEMS_SHOWN).forEach { problem ->
-        // A signature the source does not vouch for is answered on the app's page and nowhere
-        // else, so the line that reports it leads there.
-        val answerable = problem.reason == CheckProblemReason.SIGNATURE_CHANGED
+    // Catalogue-declared signature changes are no longer reported as check problems; filter them
+    // here as well so a summary saved by an older build stops showing stale signature warnings.
+    val visibleProblems = summary.problemApps.filterNot { it.reason == CheckProblemReason.SIGNATURE_CHANGED }
+    visibleProblems.take(PROBLEMS_SHOWN).forEach { problem ->
         Text(
             stringResource(
                 when (problem.reason) {
@@ -439,19 +439,13 @@ private fun ProblemLines(summary: UpdateCheckSummary, onOpenApp: (String) -> Uni
                 },
                 problem.label
             ),
-            modifier = if (answerable) {
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { onOpenApp(problem.packageName) }
-                    .padding(vertical = 4.dp)
-            } else Modifier,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error
         )
     }
-    if (summary.problemApps.size > PROBLEMS_SHOWN) {
+    if (visibleProblems.size > PROBLEMS_SHOWN) {
         Text(
-            stringResource(R.string.check_problem_more, summary.problemApps.size - PROBLEMS_SHOWN),
+            stringResource(R.string.check_problem_more, visibleProblems.size - PROBLEMS_SHOWN),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

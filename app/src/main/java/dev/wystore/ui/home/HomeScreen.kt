@@ -78,6 +78,7 @@ fun HomeScreen(
     onOpenGitHub: () -> Unit = {},
     onUpdatesClick: () -> Unit = {},
     installed: List<InstalledApp> = emptyList(),
+    installedLoaded: Boolean = true,
     managed: List<ManagedApp> = emptyList(),
     queue: List<InstallQueueItem> = emptyList(),
     githubPicks: List<GitHubCatalogEntry> = emptyList(),
@@ -213,7 +214,8 @@ fun HomeScreen(
                         managed = managed.firstOrNull { it.packageName == app.packageName },
                         queueItem = queue.rowFor(app.packageName),
                         pendingUpdate = pendingUpdates.firstOrNull { it.packageName == app.packageName },
-                        resources = LocalContext.current.resources
+                        resources = LocalContext.current.resources,
+                        installedSnapshotReady = installedLoaded
                     )
                     AppRow(
                         state = uiState,
