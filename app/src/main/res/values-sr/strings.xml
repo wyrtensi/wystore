@@ -15,8 +15,6 @@
     <string name="notif_ready_summary_title">Ажурирања су спремна за инсталацију</string>
     <string name="notif_ready_summary_count">Спремно за инсталацију: %1$d</string>
     <string name="notif_ready_summary_more">+ још %1$d</string>
-    <string name="notif_action_required_title">Потребна је радња: %1$s</string>
-    <string name="notif_action_required_text">Потврдите инсталацију у Wy Store</string>
     <string name="notif_check_summary_title">Провера ажурирања је завршена</string>
     <string name="notif_check_summary_found">Пронађено ажурирања: %1$d</string>
     <string name="notif_check_summary_uptodate">Све апликације су ажуриране</string>
@@ -29,24 +27,14 @@
     <string name="msg_settings_saved">Подешавања су сачувана</string>
     <string name="msg_install_permission_required">Дозволите Wy Store да инсталира апликације, па ће се инсталација наставити</string>
     <string name="msg_install_started">Потврдите инсталацију %1$s у системском прозору</string>
-    <string name="msg_install_not_started">Инсталација није покренута</string>
     <string name="msg_install_artifact_missing">Преузето ажурирање више није доступно</string>
     <string name="msg_install_reverify_failed">Поновна провера APK-а пре инсталације није успела</string>
     <string name="msg_install_signature_drift">Потпис APK-а више не одговара оном провереном при преузимању</string>
     <string name="msg_install_launch_failed">Није могуће отворити системски програм за инсталацију</string>
     <string name="msg_install_split_refused">Апликација је доступна само у деловима, а програм за инсталацију на овом уређају прихвата један APK</string>
-    <string name="msg_install_no_confirm_dialog">Android није отворио прозор за потврду инсталације</string>
     <string name="msg_install_needs_redownload">%1$s је сачуван у старијој верзији Wy Store и не може се проверити. Преузмите поново.</string>
-    <string name="msg_search_failed">Претрага није успела</string>
-    <string name="msg_details_failed">Није могуће отворити страницу апликације</string>
     <string name="msg_github_open_repo_first">Прво отворите GitHub репозиторијум</string>
-    <string name="msg_backup_exported">Резервна копија је успешно извезена</string>
-    <string name="msg_backup_restored">Резервна копија је успешно враћена</string>
     <string name="msg_backup_restore_battery">Оптимизација батерије за апликацију је још укључена: Подешавања → Центар за дозволе → „Активност у позадини“.</string>
-    <string name="msg_backup_restore_failed">Грешка при враћању резервне копије</string>
-    <string name="msg_app_not_installed">Апликација није инсталирана</string>
-    <string name="msg_no_app_to_delete">Није пронађена апликација за деинсталацију</string>
-    <string name="msg_no_active_transfers">У реду за преузимање нема активних ажурирања</string>
 
     <string name="common_cancel">Откажи</string>
     <string name="common_check">Провери</string>
@@ -70,13 +58,6 @@
     <string name="common_duration_minutes">%1$d мин</string>
     <string name="common_duration_hours">%1$d ч %2$d мин</string>
 
-    <string name="details_version">Верзија: %1$s (%2$d)</string>
-    <string name="details_updated">Ажурирано: %1$s</string>
-    <string name="details_size_android">Величина: %1$s · Android од %2$s</string>
-    <string name="details_rating">Оцена: %1$s (%2$d)</string>
-    <string name="details_downloads">Преузимања: %1$s</string>
-
-
     <string name="queue_status_preparing">Припрема</string>
     <string name="queue_status_queued">У реду</string>
     <string name="queue_status_downloading">Преузимање</string>
@@ -94,10 +75,6 @@
 
     <string name="source_other">Други извор</string>
     <string name="source_not_saved">Извор није сачуван</string>
-
-    <string name="queue_panel_title">Ред за преузимање</string>
-    <string name="queue_panel_queued_count">+%1$d у реду</string>
-    <string name="queue_panel_transfer">%1$s / %2$s · %3$d%%</string>
 
     <string name="dialog_install_existing_title">Ажурирање постојеће апликације</string>
     <string name="dialog_install_existing_text">Ова апликација је већ инсталирана из другог извора. Након инсталације Wy Store ће управљати њеним ажурирањима.</string>
@@ -142,14 +119,10 @@
     <string name="search_subtitle">По називу, програмеру или имену пакета</string>
     <string name="search_field_placeholder">Претрага апликација и игара</string>
     <string name="search_clear">Обриши</string>
-    <string name="search_action">Претражи RuStore</string>
-    <string name="search_action_all">Претражи доступне изворе</string>
     <string name="search_sources_all">Сви</string>
     <string name="search_sources_rustore">RuStore</string>
     <string name="search_sources_github">GitHub</string>
-    <string name="search_disclaimer">Каталог RuStore и његови APK-ови се захтевају директно од RuStore. Wy Store за то не инсталира његов клијент и не користи сопствени сервер.</string>
     <string name="search_results_count">Резултати: %1$d</string>
-    <string name="search_quick_install">Брзо инсталирај</string>
     <string name="search_check_update">Провери ажурирање</string>
     <string name="search_installed_version">Инсталирано: %1$s</string>
     <string name="search_progress_line">%1$s од %2$s · %3$s</string>
@@ -185,7 +158,6 @@
 
     <string name="github_disclaimer">Инсталирајте APK само из издања пројеката којима верујете. GitHub није продавница и не проверава безбедност APK-ова.</string>
     <string name="github_repo_url_label">Веза ка репозиторијуму</string>
-    <string name="github_open_releases">Отвори издања</string>
     <string name="github_releases_section">Издања</string>
     <string name="github_saved">Сачувано</string>
     <string name="github_loading_releases">Преузимање GitHub издања</string>
@@ -209,15 +181,12 @@
     <string name="library_expand_all">Прошири све</string>
     <string name="library_collapse_all">Скупи све</string>
     <string name="library_intro">Wy Store проверава ажурирања прихваћених апликација. Икона приказује власника ажурирања, а ако је непознат, програм за инсталацију.</string>
-    <string name="library_search_label">Претражи инсталиране апликације</string>
     <string name="library_search_placeholder">Назив или назив пакета</string>
-    <string name="library_sort_title">Сортирање</string>
     <string name="library_sort_wystore">Wy Store</string>
     <string name="library_sort_github">GitHub</string>
     <string name="library_sort_rustore">RuStore</string>
     <string name="library_sort_auto_on">Аутоматски: укљ.</string>
     <string name="library_sort_auto_off">Аутоматски: искљ.</string>
-    <string name="library_nothing_found">Ништа није пронађено.</string>
     <string name="library_updated_at">Ажурирано %1$s</string>
     <string name="library_update_available">Пронађено је ажурирање, још није преузето</string>
     <string name="library_update_available_version">Пронађено је ажурирање: %1$s, још није преузето</string>
@@ -242,16 +211,9 @@
     <string name="settings_title">Подешавања</string>
     <string name="settings_hub_permissions_title">Центар за дозволе</string>
     <string name="settings_hub_permissions_subtitle">Обавештења, инсталација APK-а, активност у позадини, Root</string>
-    <string name="settings_hub_appearance_title">Изглед</string>
-    <string name="settings_hub_appearance_subtitle">Тема, тип уређаја, динамичке боје Material You</string>
     <string name="settings_hub_language_title">Језик апликације</string>
-    <string name="settings_hub_language_subtitle">Изабрани језик или језик који захтева уређај</string>
     <string name="settings_hub_notifications_title">Обавештења</string>
-    <string name="settings_hub_notifications_subtitle">Спремна ажурирања, грешке, канали</string>
     <string name="settings_hub_sources_title">Извори апликација</string>
-    <string name="settings_hub_sources_subtitle">RuStore · GitHub · Wy Store</string>
-    <string name="settings_hub_github_subtitle_count">Репозиторијума: %1$d</string>
-    <string name="settings_hub_github_subtitle_empty">Додајте репозиторијум за инсталацију APK-а</string>
 
     <string name="settings_background_title">Ажурирања у позадини</string>
     <string name="settings_sections">Одељци каталога</string>
@@ -270,8 +232,6 @@
     <string name="settings_privacy_title">Приватност</string>
     <string name="settings_privacy_text">Wy Store не користи налоге, аналитику, огласе, push услуге ни сопствени сервер. Захтеви за каталог и APK-ове шаљу се директно RuStore-у. Провера у позадини ради без root приступа; тиха инсталација уз root је подразумевано искључена.</string>
     <string name="common_got_it">Разумем</string>
-
-    <string name="common_apply">Примени</string>
 
     <string name="appearance_theme_title">Тема</string>
     <string name="appearance_theme_system">Системска</string>
@@ -305,7 +265,6 @@
     <string name="notifications_errors_subtitle">Обавести о неуспелом преузимању, недостатку простора или неподударном потпису</string>
     <string name="notifications_summary_title">Резултати провере</string>
     <string name="notifications_summary_subtitle">Прикажи обавештење после сваке аутоматске провере</string>
-    <string name="notifications_system_channels">Системска подешавања канала обавештења</string>
 
     <string name="sources_rustore_description">Главни каталог и извор APK-ова. Захтеви иду директно ка RuStore API-ју без посредничких сервера.</string>
     <string name="sources_github_enable">Укључи GitHub као извор</string>
@@ -352,7 +311,6 @@
     <string name="backup_paste">Налепи</string>
     <string name="backup_restore">Врати</string>
     <string name="updates_title">Ажурирања</string>
-    <string name="updates_intro">Услуга у позадини проверава и преузима проверена ажурирања. Без root приступа инсталација захтева системску потврду Android-а.</string>
     <string name="updates_queue_title">Ред (%1$d)</string>
     <string name="queue_replace">Деинсталирај и инсталирај</string>
     <string name="queue_discard">Уклони из реда</string>
@@ -371,9 +329,7 @@
     <string name="check_problem_more">…и још %1$d</string>
     <string name="updates_install_all">Инсталирај све</string>
     <string name="updates_ready_title">Спремно за инсталацију (%1$d)</string>
-    <string name="updates_managed_title">Прихваћене апликације (%1$d)</string>
     <string name="updates_managed_empty">Изаберите апликације на картици „Апликације“ или их инсталирајте из каталога. Њихова ажурирања ће се појавити овде.</string>
-    <string name="updates_check_counts">Проверено %1$d од %2$d · ажурирања: %3$d · проблема: %4$d</string>
     <string name="common_skip">Прескочи</string>
     <string name="vm_update_check_failed">Провера ажурирања није успела</string>
     <string name="vm_searching">Претрага у RuStore</string>
@@ -396,7 +352,6 @@
     <string name="vm_backup_import_failed">Грешка при увозу резервне копије</string>
     <string name="vm_backup_restore_failed">Грешка при враћању резервне копије</string>
     <string name="vm_signature_read_failed">Није могуће прочитати потпис инсталиране апликације</string>
-    <string name="vm_autoupdate_off">Аутоматско ажурирање за %1$s је искључено: провера неће преузети ни инсталирати ажурирање</string>
     <string name="vm_check_already_running">Провера ажурирања је већ у току</string>
     <string name="vm_queued_app">%1$s је додат у ред</string>
     <string name="vm_queued_generic">Апликација је додата у ред</string>
@@ -414,7 +369,6 @@
     <string name="github_fact_unknown">није наведено</string>
     <string name="github_archived">Репозиторијум је архивиран и више се не ажурира</string>
     <string name="github_loading">Учитавање података са GitHub-а…</string>
-    <string name="github_install_section">Датотеке за инсталацију</string>
     <string name="github_no_apk">У овом издању нема APK датотеке</string>
     <string name="github_no_android_build">Нема верзије за Android</string>
     <string name="github_about_section">О апликацији</string>
@@ -445,7 +399,6 @@
     <string name="settings_queue_mode">Ред за ажурирања</string>
     <string name="settings_queue_mode_smart">Паметни предлози</string>
     <string name="settings_queue_mode_manual">Једно по једно</string>
-    <string name="settings_queue_mode_hint">У паметном режиму следеће ажурирање се нуди одмах након инсталације</string>
     <string name="settings_root_background_downloads">Преузимај ажурирања у позадини (root)</string>
     <string name="settings_silent_updates_title">Ажурирај без питања</string>
     <string name="settings_silent_updates_hint">Од Android-а 12 систем дозвољава продавници да без прозора за потврду ажурира оно што је сама инсталирала. На Android-у 9, 10 и 11 то није могуће: ажурирање ће се само преузети, али инсталацију морате потврдити. Прва инсталација увек тражи потврду, као и све што је инсталирала друга продавница. Понекад систем пита и када не би морао: потребно је да апликација која се ажурира буде направљена за довољно нову верзију Android-а.</string>
@@ -454,8 +407,6 @@
     <string name="settings_auto_download_title">Одмах преузимај ажурирања</string>
     <string name="settings_auto_download_hint">Када провера пронађе ажурирање, одмах га преузима, па предлог за инсталацију стиже са спремном датотеком. Инсталација ће и даље тражити потврду.</string>
     <string name="settings_auto_download_updates">Преузимај аутоматски</string>
-    <string name="settings_auto_install_title">Инсталирај одмах након преузимања</string>
-    <string name="settings_auto_install_hint">Без root приступа Android ће и даље тражити потврду; Wy Store ће приказати дијалог чим датотека буде спремна.</string>
     <string name="settings_auto_install_updates">Ажурирања</string>
     <string name="settings_show_excluded_updates">Прикажи ажурирања апликација са искљученим аутоматским ажурирањем</string>
     <string name="settings_auto_install_new_apps">Нове апликације</string>
@@ -480,8 +431,6 @@
     <string name="disclaimer_body">Wy Store само преузима датотеке које је извор објавио и пре инсталације проверава назив пакета, верзију и потпис. Апликације се не проверавају, не модерирају и не препоручују: Wy Store не одговара за њихов садржај, рад и последице коришћења. Инсталирате на сопствени ризик, а за поштовање закона сте сами одговорни.</string>
     <string name="disclaimer_source_rustore">Извор: RuStore. Wy Store користи каталог и сервере RuStore-а, али се развија независно од његовог тима и није званични RuStore клијент.</string>
     <string name="disclaimer_source_github">Извор: издања пројекта на GitHub-у. Датотеке објављује програмер, а не Wy Store.</string>
-    <string name="disclaimer_sources_both">Извори: RuStore, GitHub Releases и Wy Store Library. Wy Store користи каталог и сервере RuStore-а, али се развија независно од његовог тима и није званични RuStore клијент.</string>
-    <string name="library_filter_title">Прикажи</string>
     <string name="library_filter_all">Све</string>
     <string name="library_filter_empty">Ништа не одговара овом филтеру</string>
     <string name="github_remove_repo">Уклони %1$s</string>
@@ -505,7 +454,6 @@
     <string name="details_label_downloads">Преузимања</string>
     <string name="details_label_fingerprint">Отисак потписа извора</string>
     <string name="details_min_android_value">Android од %1$s</string>
-    <string name="details_rating_value">%1$s (%2$s)</string>
     <string name="details_fingerprint_note">Наведено у %1$s, проверава се пре инсталације</string>
     <string name="home_tagline">Руске апликације и још много тога</string>
     <string name="home_empty_featured_title">Још нема шта да се прикаже</string>
@@ -550,7 +498,6 @@
     <string name="about_diagnostics">Извештај за пријаву грешке</string>
     <string name="about_diagnostics_hint">Верзија Android-а, модел уређаја, стање root приступа, дозволе, ред и последње грешке: оно што ће прво питати. Извештај не садржи налоге, везе ни путање до датотека.</string>
     <string name="about_diagnostics_failed">Чување извештаја није успело</string>
-    <string name="about_version">Инсталирана верзија</string>
     <string name="about_source">Изворни код</string>
     <string name="about_check">Провери ажурирања</string>
     <string name="about_checking">Провера…</string>
@@ -615,14 +562,9 @@
     <string name="unverified_source_why_title">Зашто се то дешава</string>
     <string name="unverified_source_why">Програмер је поново објавио апликацију са новим кључем за потписивање, а страница у каталогу је задржала стари отисак. RuStore је поново изградио или потписао датотеку без ажурирања странице. Подаци на страници су једноставно застарели. Или датотека на вези није она описана на страници: то је ретко, али одавде изгледа исто као све наведено, јер нема другог извора за поређење осим тврдње самог извора.</string>
     <string name="unverified_source_why_open">Зашто се то дешава</string>
-    <string name="unverified_source_catalogue">RuStore није успео да потврди потпис апликације у сопственом каталогу: на страници је наведен један отисак, а инсталирана копија има други. Wy Store може принудно да преузме апликацију; остале провере при инсталацији остају.</string>
-    <string name="unverified_source_force">Принудно преузми</string>
     <string name="status_cancelled">Отказано</string>
     <string name="status_skipped">Прескочено</string>
     <string name="status_offer_next">Ажурирај следећу апликацију</string>
-    <string name="rustore_compat_title">Wy Store: компатибилност са RuStore</string>
-    <string name="rustore_compat_downloading">Преузимање RuStore APK-а</string>
-    <string name="rustore_compat_progress">Преузимање RuStore: %1$d%%</string>
     <string name="root_error_no_artifacts">Нема шта да се инсталира: комплет проверених APK-ова је празан.</string>
     <string name="root_error_artifact_missing">Проверени APK више није доступан. Преузмите поново.</string>
     <string name="root_error_session">Није могуће отворити сесију инсталације преко root приступа.</string>
@@ -649,10 +591,6 @@
     <string name="details_owner_none">нема, инсталирано ручно</string>
     <string name="details_take_over">Пренеси ажурирања на Wy Store</string>
     <string name="details_catalog_older">Верзија %1$s у каталогу је старија од инсталиране.</string>
-    <string name="details_catalog_older_blocks">Ажурирање одавде не може се инсталирати преко постојеће апликације: Android не инсталира старију верзију од оне на телефону. Ажурирања се могу пренети само уз деинсталацију и поновну инсталацију, при чему се подаци обично не чувају.</string>
-    <string name="details_replace">Деинсталирај и поново инсталирај преко Wy Store</string>
-    <string name="details_signature_incompatible">Инсталирана копија је потписана другим кључем од оног који RuStore наводи за ову апликацију, па ажурирање одавде не може преко постојеће апликације: Android ће га одбити. Потребна је деинсталација и поновна инсталација, при чему се подаци обично не чувају. Овако изгледају и апликација инсталирана из другог извора и застарела страница у каталогу.</string>
-    <string name="details_source_unconfirmed">RuStore није потврдио ову апликацију: наводи један отисак потписа, а шаље датотеку са другим. Инсталирана копија је управо датотека из RuStore, па ажурирања одавде могу да се инсталирају преко ње. Одступа страница у каталогу, а не апликација на телефону.</string>
     <string name="details_take_over_hint">За пренос власништва над ажурирањима потребна је деинсталација и поновна инсталација апликације. Пре деинсталације појавиће се упозорење о губитку података.</string>
     <string name="details_uninstall">Деинсталирај</string>
     <string name="details_share">Подели</string>
@@ -660,7 +598,6 @@
     <string name="details_share_chooser">Подели везу ка апликацији</string>
     <string name="github_installed_newer">Инсталирана је верзија %1$s, новија од овог издања. Android не инсталира старију верзију од оне на телефону, па одавде ништа не може да се инсталира преко ње.</string>
     <string name="github_share_subject">%1$s на GitHub-у</string>
-    <string name="check_finished_with_problems">Провера је завршена, неке апликације нису могле бити проверене</string>
     <string name="queue_download_now">Преузми сада</string>
     <string name="about_independent">Wy Store користи каталог и сервере RuStore-а, али се развија независно од његовог тима и није званични RuStore клијент.</string>
     <string name="about_disclaimer_link">Изјава о пројекту и независности</string>
@@ -695,7 +632,6 @@
     <string name="category_travelling">Путовања</string>
     <string name="notif_action_install">Инсталирај</string>
     <string name="notif_action_install_all">Инсталирај све</string>
-    <string name="notif_action_open">Отвори</string>
     <string name="notif_error_line">%1$s — %2$s</string>
     <string name="notif_errors_fix_hint">Отворите Wy Store да одлучите шта да урадите.</string>
     <string name="notif_ready_hint">APK је преузет и проверен. Android ће затражити потврду.</string>
@@ -804,7 +740,6 @@
     <string name="library_all_accepted_title">Све апликације су прихваћене</string>
     <string name="library_all_accepted_message">Wy Store већ прати ажурирања свих апликација на телефону.</string>
     <string name="library_filter_empty_message">Изаберите други филтер.</string>
-    <string name="updates_managed_group">Прихваћене апликације</string>
     <string name="updates_hero_ready">Спремно за инсталацију: %1$d</string>
     <string name="updates_hero_waiting">У реду: %1$d</string>
     <string name="updates_hero_problems">Није могуће проверити: %1$d</string>
@@ -816,10 +751,6 @@
     <string name="appearance_accent_title">Боја нагласка</string>
     <string name="appearance_accent_text">Ову боју користе дугмад, отворена картица и напредак.</string>
     <string name="appearance_accent_dynamic">Укључене су боје позадине, па оне одређују боју нагласка.</string>
-    <string name="settings_hub_updates_title">Ажурирања</string>
-    <string name="settings_hub_updates_subtitle">Провера у позадини, инсталација без питања, ред</string>
-    <string name="settings_hub_storage_title">Складиште и копија</string>
-    <string name="settings_hub_storage_subtitle">Време чувања преузимања, извоз и увоз</string>
     <string name="search_failed_title">Претрага у RuStore није успела</string>
     <string name="library_frozen_short">Замрзнуто</string>
     <string name="library_adopt_progress_title">Тражење извора</string>
@@ -861,7 +792,6 @@
     <string name="source_choose">Извор</string>
     <string name="source_managed">Ажурирања из: %1$s</string>
     <string name="source_switch_wait">Завршите или откажите текућу инсталацију пре промене извора.</string>
-    <string name="source_signature_verify">Потпис се разликује. Пре поновне инсталације треба проверити APK.</string>
     <string name="library_incompatible">У библиотеци још нема одговарајуће верзије за овај уређај. Изаберите други извор ако је доступан.</string>
     <string name="source_verify_title">Провери инсталационе датотеке</string>
     <string name="source_verify_body">Wy Store ће преузети и проверити све инсталационе датотеке. Ако потпис дозвољава ажурирање, извор ће бити промењен без деинсталације апликације. Ако је потребна поновна инсталација, пре деинсталације појавиће се посебно упозорење о губитку података.</string>
@@ -928,8 +858,6 @@
     <string name="notifications_sound_title">Звук обавештења о ажурирањима</string>
     <string name="notifications_sound_subtitle">Подразумевано, обавештења о спремним ажурирањима стижу без звука</string>
     <string name="search_submit">Претражи</string>
-    <string name="search_source_label">Извор</string>
-    <string name="search_category_label">Категорија</string>
     <string name="search_category_all">Све категорије</string>
     <string name="search_add_github_repo">Додај репозиторијум %1$s</string>
     <string name="search_add_github_repo_short">Додај GitHub репо</string>
@@ -1056,8 +984,8 @@
     <string name="onboarding_choice_reinstall">Поново инсталирај</string>
     <string name="onboarding_no_source_group">Без пронађеног извора (%1$d)</string>
     <string name="onboarding_no_source_hint">Нису пронађене у активним каталозима. Касније их можете повезати са GitHub-ом на картици «Апликације».</string>
-    <string name="onboarding_adopt_and_continue">Преузми (%1$d) и настави</string>
-    <string name="onboarding_continue_without_adopt">Настави без преузимања</string>
+    <string name="onboarding_adopt_and_continue">Преузми %1$d и даље</string>
+    <string name="onboarding_continue_without_adopt">Даље без преузимања</string>
     <string name="onboarding_nothing_to_adopt">Тренутно нема нових апликација за преузимање. Све можете подесити било када на картици «Апликације».</string>
     <string name="onboarding_step4_title">Брзи почетак</string>
     <string name="onboarding_step4_subtitle">Све је спремно! По жељи додајте у ред популарне апликације из изабраних извора.</string>

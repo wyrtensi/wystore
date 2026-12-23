@@ -15,8 +15,6 @@
     <string name="notif_ready_summary_title">Yangilanishlar oʻrnatishga tayyor</string>
     <string name="notif_ready_summary_count">%1$d ta yangilanish oʻrnatishga tayyor</string>
     <string name="notif_ready_summary_more">+ yana %1$d ta</string>
-    <string name="notif_action_required_title">Harakat talab qilinadi: %1$s</string>
-    <string name="notif_action_required_text">Oʻrnatishni Wy Store ilovasida tasdiqlang</string>
     <string name="notif_check_summary_title">Yangilanishlar tekshirildi</string>
     <string name="notif_check_summary_found">%1$d ta yangilanish topildi</string>
     <string name="notif_check_summary_uptodate">Barcha ilovalar yangi</string>
@@ -29,24 +27,14 @@
     <string name="msg_settings_saved">Sozlamalar saqlandi</string>
     <string name="msg_install_permission_required">Wy Store ilovasiga ilovalarni oʻrnatish ruxsatini bering, shundan soʻng oʻrnatish davom etadi</string>
     <string name="msg_install_started">%1$s oʻrnatilishini tizim oynasida tasdiqlang</string>
-    <string name="msg_install_not_started">Oʻrnatishni boshlab boʻlmadi</string>
     <string name="msg_install_artifact_missing">Yuklab olingan yangilanish endi mavjud emas</string>
     <string name="msg_install_reverify_failed">APK oʻrnatishdan oldingi qayta tekshiruvdan oʻtmadi</string>
     <string name="msg_install_signature_drift">APK imzosi yuklab olishda tekshirilgan imzoga endi mos kelmaydi</string>
     <string name="msg_install_launch_failed">Tizim oʻrnatuvchisini ochib boʻlmadi</string>
     <string name="msg_install_split_refused">Ilova faqat qismlarga boʻlingan holda mavjud, bu qurilma oʻrnatuvchisi esa bitta APK qabul qiladi</string>
-    <string name="msg_install_no_confirm_dialog">Android oʻrnatishni tasdiqlash oynasini ochmadi</string>
     <string name="msg_install_needs_redownload">%1$s eski Wy Store versiyasi tomonidan saqlangan va uni tekshirib boʻlmaydi. Uni qaytadan yuklab oling.</string>
-    <string name="msg_search_failed">Qidiruvni bajarib boʻlmadi</string>
-    <string name="msg_details_failed">Ilova sahifasini ochib boʻlmadi</string>
     <string name="msg_github_open_repo_first">Avval GitHub repozitoriysini oching</string>
-    <string name="msg_backup_exported">Zaxira nusxa muvaffaqiyatli eksport qilindi</string>
-    <string name="msg_backup_restored">Zaxira nusxa muvaffaqiyatli tiklandi</string>
     <string name="msg_backup_restore_battery">Bu ilova uchun batareya optimallashtiruvi hali yoqilgan: Sozlamalar → Ruxsatlar markazi → Fon faoliyati.</string>
-    <string name="msg_backup_restore_failed">Zaxira nusxani tiklab boʻlmadi</string>
-    <string name="msg_app_not_installed">Ilova oʻrnatilmagan</string>
-    <string name="msg_no_app_to_delete">Oʻchirish uchun ilova topilmadi</string>
-    <string name="msg_no_active_transfers">Navbatda faol yuklab olishlar yoʻq</string>
 
     <string name="common_cancel">Bekor qilish</string>
     <string name="common_check">Tekshirish</string>
@@ -70,13 +58,6 @@
     <string name="common_duration_minutes">%1$d daq</string>
     <string name="common_duration_hours">%1$d soat %2$d daq</string>
 
-    <string name="details_version">Versiya: %1$s (%2$d)</string>
-    <string name="details_updated">Yangilangan: %1$s</string>
-    <string name="details_size_android">Hajmi: %1$s · Android %2$s va undan yuqori</string>
-    <string name="details_rating">Reyting: %1$s (%2$d)</string>
-    <string name="details_downloads">Yuklab olishlar: %1$s</string>
-
-
     <string name="queue_status_preparing">Tayyorlanmoqda</string>
     <string name="queue_status_queued">Navbatda</string>
     <string name="queue_status_downloading">Yuklab olinmoqda</string>
@@ -94,10 +75,6 @@
 
     <string name="source_other">Boshqa manba</string>
     <string name="source_not_saved">Manba saqlanmadi</string>
-
-    <string name="queue_panel_title">Yuklab olish navbati</string>
-    <string name="queue_panel_queued_count">+%1$d navbatda</string>
-    <string name="queue_panel_transfer">%1$s / %2$s · %3$d%%</string>
 
     <string name="dialog_install_existing_title">Mavjud ilovani yangilash</string>
     <string name="dialog_install_existing_text">Bu ilova boshqa manbadan allaqachon oʻrnatilgan. Oʻrnatishdan soʻng uning yangilanishlarini Wy Store boshqaradi.</string>
@@ -142,14 +119,10 @@
     <string name="search_subtitle">Nomi, ishlab chiquvchi yoki paket nomi boʻyicha</string>
     <string name="search_field_placeholder">Ilova va oʻyinlarni qidirish</string>
     <string name="search_clear">Tozalash</string>
-    <string name="search_action">RuStore ichidan qidirish</string>
-    <string name="search_action_all">Mavjud manbalardan qidirish</string>
     <string name="search_sources_all">Barchasi</string>
     <string name="search_sources_rustore">RuStore</string>
     <string name="search_sources_github">GitHub</string>
-    <string name="search_disclaimer">RuStore katalogi va APK fayllari bevosita RuStore’dan olinadi. Buning uchun Wy Store uning mijozini oʻrnatmaydi va oʻz serveridan foydalanmaydi.</string>
     <string name="search_results_count">Natijalar: %1$d</string>
-    <string name="search_quick_install">Tez oʻrnatish</string>
     <string name="search_check_update">Yangilanishni tekshirish</string>
     <string name="search_installed_version">Oʻrnatilgan: %1$s</string>
     <string name="search_progress_line">%1$s / %2$s · %3$s</string>
@@ -185,7 +158,6 @@
 
     <string name="github_disclaimer">APK fayllarini faqat siz ishonadigan loyihalarning relizlaridan oʻrnating. GitHub doʻkon emas va APK xavfsizligini tekshirmaydi.</string>
     <string name="github_repo_url_label">Repozitoriy havolasi</string>
-    <string name="github_open_releases">Relizlarni ochish</string>
     <string name="github_releases_section">Relizlar</string>
     <string name="github_saved">Saqlanganlar</string>
     <string name="github_loading_releases">GitHub relizlari olinmoqda</string>
@@ -209,15 +181,12 @@
     <string name="library_expand_all">Barchasini ochish</string>
     <string name="library_collapse_all">Barchasini yigʻish</string>
     <string name="library_intro">Wy Store qabul qilingan ilovalarning yangilanishlarini tekshiradi. Belgi yangilanishlar egasini, u nomaʼlum boʻlsa oʻrnatuvchini koʻrsatadi.</string>
-    <string name="library_search_label">Oʻrnatilganlar orasidan qidirish</string>
     <string name="library_search_placeholder">Nomi yoki package name</string>
-    <string name="library_sort_title">Saralash</string>
     <string name="library_sort_wystore">Wy Store</string>
     <string name="library_sort_github">GitHub</string>
     <string name="library_sort_rustore">RuStore</string>
     <string name="library_sort_auto_on">Avto: yoniq</string>
     <string name="library_sort_auto_off">Avto: oʻchiq</string>
-    <string name="library_nothing_found">Hech narsa topilmadi.</string>
     <string name="library_updated_at">Yangilangan %1$s</string>
     <string name="library_update_available">Yangilanish topildi — hali yuklab olinmagan</string>
     <string name="library_update_available_version">Yangilanish topildi: %1$s — hali yuklab olinmagan</string>
@@ -242,16 +211,9 @@
     <string name="settings_title">Sozlamalar</string>
     <string name="settings_hub_permissions_title">Ruxsatlar markazi</string>
     <string name="settings_hub_permissions_subtitle">Bildirishnomalar, APK oʻrnatish, fon faoliyati, Root</string>
-    <string name="settings_hub_appearance_title">Tashqi koʻrinish</string>
-    <string name="settings_hub_appearance_subtitle">Mavzu, qurilma turi, Material You dinamik ranglari</string>
     <string name="settings_hub_language_title">Ilova tili</string>
-    <string name="settings_hub_language_subtitle">Siz tanlagani yoki qurilma soʻragani</string>
     <string name="settings_hub_notifications_title">Bildirishnomalar</string>
-    <string name="settings_hub_notifications_subtitle">Tayyor yangilanishlar, xatolar, kanallar</string>
     <string name="settings_hub_sources_title">Ilova manbalari</string>
-    <string name="settings_hub_sources_subtitle">RuStore · GitHub · Wy Store</string>
-    <string name="settings_hub_github_subtitle_count">Repozitoriylar: %1$d</string>
-    <string name="settings_hub_github_subtitle_empty">APK oʻrnatish uchun repozitoriy qoʻshing</string>
 
     <string name="settings_background_title">Fondagi yangilanishlar</string>
     <string name="settings_sections">Katalog boʻlimlari</string>
@@ -270,8 +232,6 @@
     <string name="settings_privacy_title">Maxfiylik</string>
     <string name="settings_privacy_text">Wy Store hisoblar, analitika, reklama, push xizmatlari yoki oʻz serveridan foydalanmaydi. Katalog va APK soʻrovlari toʻgʻridan-toʻgʻri RuStore manbasiga boradi. Fon tekshiruvi root boʻlmasa ham ishlaydi; jimgina root orqali oʻrnatish standart holatda oʻchirilgan.</string>
     <string name="common_got_it">Tushunarli</string>
-
-    <string name="common_apply">Qoʻllash</string>
 
     <string name="appearance_theme_title">Mavzu</string>
     <string name="appearance_theme_system">Tizimdagidek</string>
@@ -305,7 +265,6 @@
     <string name="notifications_errors_subtitle">Yuklab olish xatolari, xotira yetishmasligi yoki imzo mos kelmasligi haqida xabar berish</string>
     <string name="notifications_summary_title">Tekshiruv yakuni</string>
     <string name="notifications_summary_subtitle">Har bir avtomatik tekshiruvdan keyin bildirishnoma koʻrsatish</string>
-    <string name="notifications_system_channels">Tizim bildirishnoma kanallari sozlamalari</string>
 
     <string name="sources_rustore_description">Asosiy katalog va APK manbasi. Soʻrovlar oraliq serverlarsiz toʻgʻridan-toʻgʻri RuStore API interfeysiga boradi.</string>
     <string name="sources_github_enable">GitHub manbasini yoqish</string>
@@ -352,7 +311,6 @@
     <string name="backup_paste">Joylashtirish</string>
     <string name="backup_restore">Tiklash</string>
     <string name="updates_title">Yangilanishlar</string>
-    <string name="updates_intro">Fon xizmati tekshirilgan yangilanishlarni qidiradi va yuklab oladi. Root boʻlmasa, oʻrnatish uchun Android tizim tasdigʻi kerak.</string>
     <string name="updates_queue_title">Navbat (%1$d)</string>
     <string name="queue_replace">Oʻchirib tashlash va oʻrnatish</string>
     <string name="queue_discard">Navbatdan olib tashlash</string>
@@ -371,9 +329,7 @@
     <string name="check_problem_more">…va yana %1$d ta</string>
     <string name="updates_install_all">Barchasini oʻrnatish</string>
     <string name="updates_ready_title">Oʻrnatishga tayyor (%1$d)</string>
-    <string name="updates_managed_title">Qabul qilingan ilovalar (%1$d)</string>
     <string name="updates_managed_empty">«Ilovalar» yorligʻidan ilova tanlang yoki katalogdan oʻrnating. Ularning yangilanishlari shu yerda chiqadi.</string>
-    <string name="updates_check_counts">Tekshirildi: %1$d / %2$d · yangilanishlar: %3$d · muammolar: %4$d</string>
     <string name="common_skip">Oʻtkazib yuborish</string>
     <string name="vm_update_check_failed">Yangilanishlarni tekshirib boʻlmadi</string>
     <string name="vm_searching">RuStore ichidan qidirilmoqda</string>
@@ -396,7 +352,6 @@
     <string name="vm_backup_import_failed">Zaxira nusxani import qilib boʻlmadi</string>
     <string name="vm_backup_restore_failed">Zaxira nusxani tiklab boʻlmadi</string>
     <string name="vm_signature_read_failed">Oʻrnatilgan ilovaning imzosini oʻqib boʻlmadi</string>
-    <string name="vm_autoupdate_off">%1$s uchun avtoyangilanish oʻchirilgan — tekshiruvlar uning yangilanishini yuklab ham olmaydi, oʻrnatmaydi ham</string>
     <string name="vm_check_already_running">Yangilanishlarni tekshirish allaqachon ketmoqda</string>
     <string name="vm_queued_app">%1$s navbatga qoʻshildi</string>
     <string name="vm_queued_generic">Ilova navbatga qoʻshildi</string>
@@ -414,7 +369,6 @@
     <string name="github_fact_unknown">koʻrsatilmagan</string>
     <string name="github_archived">Repozitoriy arxivlangan va boshqa yangilanmaydi</string>
     <string name="github_loading">GitHub maʼlumotlari yuklanmoqda…</string>
-    <string name="github_install_section">Oʻrnatiladigan fayllar</string>
     <string name="github_no_apk">Bu relizda APK fayli yoʻq</string>
     <string name="github_no_android_build">Android uchun versiya yoʻq</string>
     <string name="github_about_section">Ilova haqida</string>
@@ -445,7 +399,6 @@
     <string name="settings_queue_mode">Yangilanishlar navbati</string>
     <string name="settings_queue_mode_smart">Aqlli takliflar</string>
     <string name="settings_queue_mode_manual">Bittalab</string>
-    <string name="settings_queue_mode_hint">Aqlli rejimda keyingi yangilanish avvalgisi tugagan zahoti taklif qilinadi</string>
     <string name="settings_root_background_downloads">Yangilanishlarni fonda yuklab olish (root)</string>
     <string name="settings_silent_updates_title">Soʻramasdan yangilash</string>
     <string name="settings_silent_updates_hint">Android 12 dan boshlab tizim ilova doʻkoniga oʻzi oʻrnatgan narsani tasdiqlash oynasisiz yangilashga ruxsat beradi. Android 9, 10 va 11 da bunday imkoniyat yoʻq — yangilanish oʻzi yuklab olinadi, lekin oʻrnatishni tasdiqlash kerak. Birinchi oʻrnatish har doim soʻraydi, boshqa doʻkon oʻrnatgan narsa ham shunday. Baʼzida tizim kerak boʻlmagan joyda ham soʻraydi: unga yangilanayotgan ilova yetarlicha yangi Android uchun yigʻilgan boʻlishi kerak.</string>
@@ -454,8 +407,6 @@
     <string name="settings_auto_download_title">Topilgan yangilanishlarni darhol yuklab olish</string>
     <string name="settings_auto_download_hint">Yangilanish topgan tekshiruv uni darhol yuklab oladi, shunda oʻrnatish taklifi tayyor fayl bilan keladi. Oʻrnatish baribir soʻraydi.</string>
     <string name="settings_auto_download_updates">Avtomatik yuklab olish</string>
-    <string name="settings_auto_install_title">Yuklab olingandan keyin darhol oʻrnatish</string>
-    <string name="settings_auto_install_hint">Root boʻlmasa, Android baribir tasdiqlashni soʻraydi; Wy Store fayl tayyor boʻlishi bilan oynani chiqaradi.</string>
     <string name="settings_auto_install_updates">Yangilanishlar</string>
     <string name="settings_show_excluded_updates">Avtoyangilanishi oʻchirilgan ilovalar yangilanishini koʻrsatish</string>
     <string name="settings_auto_install_new_apps">Yangi ilovalar</string>
@@ -480,8 +431,6 @@
     <string name="disclaimer_body">Wy Store faqat manba eʼlon qilgan fayllarni yuklab oladi va oʻrnatishdan oldin package name, versiya va imzoni tekshiradi. Ilovalarning oʻzini koʻrib chiqmaydi, moderatsiya qilmaydi va tavsiya etmaydi hamda ularning mazmuni, ishlashi va foydalanish oqibatlari uchun javob bermaydi. Oʻrnatish — oʻz xavfingiz ostida, mahalliy qonunchilikka rioya qilish esa sizning masʼuliyatingiz.</string>
     <string name="disclaimer_source_rustore">Manba: RuStore. Wy Store RuStore katalogi va serverlaridan foydalanadi, ammo uning jamoasidan mustaqil ravishda ishlab chiqiladi va RuStore’ning rasmiy mijozi emas.</string>
     <string name="disclaimer_source_github">Manba: loyiha eʼlon qilgan GitHub relizlari. Fayllarni Wy Store emas, ishlab chiquvchi joylaydi.</string>
-    <string name="disclaimer_sources_both">Manbalar: RuStore, GitHub Releases va Wy Store Library. Wy Store RuStore katalogi va serverlaridan foydalanadi, ammo uning jamoasidan mustaqil ravishda ishlab chiqiladi va RuStore’ning rasmiy mijozi emas.</string>
-    <string name="library_filter_title">Koʻrsatish</string>
     <string name="library_filter_all">Barchasi</string>
     <string name="library_filter_empty">Bu filtrga hech narsa mos kelmaydi</string>
     <string name="github_remove_repo">%1$s ni olib tashlash</string>
@@ -505,7 +454,6 @@
     <string name="details_label_downloads">Yuklab olishlar</string>
     <string name="details_label_fingerprint">Manba imzosi izi</string>
     <string name="details_min_android_value">Android %1$s va undan yuqori</string>
-    <string name="details_rating_value">%1$s (%2$s)</string>
     <string name="details_fingerprint_note">%1$s koʻrsatgan — oʻrnatishdan oldin tekshiriladi</string>
     <string name="home_tagline">Rossiya ilovalari va bundan ham koʻproq</string>
     <string name="home_empty_featured_title">Hozircha koʻrsatadigan narsa yoʻq</string>
@@ -550,7 +498,6 @@
     <string name="about_diagnostics">Diagnostika hisoboti</string>
     <string name="about_diagnostics_hint">Android versiyasi, qurilma modeli, root holati, ruxsatlar, navbat va soʻnggi xatolar — birinchi navbatda soʻraladigan narsalar. Hisobotda hisoblar ham, havolalar ham, fayl yoʻllari ham yoʻq.</string>
     <string name="about_diagnostics_failed">Hisobotni saqlab boʻlmadi</string>
-    <string name="about_version">Oʻrnatilgan versiya</string>
     <string name="about_source">Manba kodi</string>
     <string name="about_check">Yangilanishlarni tekshirish</string>
     <string name="about_checking">Tekshirilmoqda…</string>
@@ -615,14 +562,9 @@
     <string name="unverified_source_why_title">Bu nega sodir boʻladi</string>
     <string name="unverified_source_why">Ishlab chiquvchi ilovani yangi imzo kaliti bilan qayta chiqaradi, katalogdagi yozuvda esa eski barmoq izi qoladi. RuStore faylni qayta yigʻadi yoki qayta imzolaydi va yozuvni yangilamaydi. Yozuv shunchaki eskirgan. Yoki havola ortidagi fayl yozuvda tasvirlangani emas — bu kamdan-kam uchraydi va bu yerdan qolganlaridan farq qilmaydi, chunki solishtirish uchun manbaning oʻz soʻzidan boshqa hech narsa yoʻq.</string>
     <string name="unverified_source_why_open">Bu nega sodir boʻladi</string>
-    <string name="unverified_source_catalogue">RuStore bu ilovaning imzosini oʻz katalogida tasdiqlay olmadi: yozuvda bitta barmoq izi koʻrsatilgan, oʻrnatilgan nusxada esa boshqasi. Wy Store ilovani baribir yuklab ola oladi — qolgan hamma narsa oʻrnatish paytida baribir tekshiriladi.</string>
-    <string name="unverified_source_force">Baribir yuklab olish</string>
     <string name="status_cancelled">Bekor qilindi</string>
     <string name="status_skipped">Oʻtkazib yuborildi</string>
     <string name="status_offer_next">Navbatdagi keyingi ilovani yangilash</string>
-    <string name="rustore_compat_title">Wy Store: RuStore bilan moslik</string>
-    <string name="rustore_compat_downloading">RuStore APK fayli yuklab olinmoqda</string>
-    <string name="rustore_compat_progress">RuStore yuklab olinmoqda: %1$d%%</string>
     <string name="root_error_no_artifacts">Oʻrnatadigan narsa yoʻq: tekshirilgan APK toʻplami boʻsh.</string>
     <string name="root_error_artifact_missing">Tekshirilgan APK endi mavjud emas. Uni qaytadan yuklab oling.</string>
     <string name="root_error_session">Root orqali oʻrnatish seansini ochib boʻlmadi.</string>
@@ -649,10 +591,6 @@
     <string name="details_owner_none">yoʻq, qoʻlda oʻrnatilgan</string>
     <string name="details_take_over">Yangilanishlarni Wy Store nazoratiga berish</string>
     <string name="details_catalog_older">Katalogda %1$s versiyasi bor — oʻrnatilganidan eski.</string>
-    <string name="details_catalog_older_blocks">Bu yerdan yangilanish sizdagisi ustiga oʻrnatilmaydi: Android hech qachon telefondagidan past versiyani oʻrnatmaydi. Yangilanishlarni topshirish ilovani oʻchirib tashlab qaytadan oʻrnatishni bildiradi, maʼlumotlari esa odatda yoʻqoladi.</string>
-    <string name="details_replace">Oʻchirib tashlash va Wy Store orqali oʻrnatish</string>
-    <string name="details_signature_incompatible">Oʻrnatilgan nusxa RuStore bu ilova uchun koʻrsatgan sertifikat bilan imzolanmagan, shuning uchun bu yerdan yangilanish uning ustiga oʻrnatilmaydi: Android bunga yoʻl qoʻymaydi. Uni oʻchirib tashlab qaytadan oʻrnatishga toʻgʻri keladi, bu esa odatda maʼlumotlarni yoʻqotadi. Boshqa joydan oʻrnatilgan ilova ham shunday koʻrinadi — eskirgan katalog yozuvi ham.</string>
-    <string name="details_source_unconfirmed">RuStore bu ilovani tasdiqlamadi: u bitta imzo barmoq izini eʼlon qiladi, lekin boshqasi bilan imzolangan faylni beradi. Oʻrnatilgan nusxa — aynan RuStore beradigan fayl, shuning uchun bu yerdan yangilanishlar uning ustiga oʻrnatiladi: telefondagi ilova emas, katalogdagi yozuv mos kelmayapti.</string>
     <string name="details_take_over_hint">Yangilanishlar egaligini topshirish uchun ilovani olib tashlab, qayta oʻrnatish kerak. Olib tashlashdan oldin maʼlumotlar yoʻqolishi haqida ogohlantirish chiqadi.</string>
     <string name="details_uninstall">Oʻchirib tashlash</string>
     <string name="details_share">Ulashish</string>
@@ -660,7 +598,6 @@
     <string name="details_share_chooser">Ilovaga havolani ulashish</string>
     <string name="github_installed_newer">%1$s versiyasi oʻrnatilgan, u bu relizdan yangiroq. Android telefondagidan past versiyani oʻrnatmaydi, shuning uchun bu yerdan uning ustiga hech narsa oʻrnatilmaydi.</string>
     <string name="github_share_subject">%1$s GitHub saytida</string>
-    <string name="check_finished_with_problems">Tekshiruv tugadi, baʼzi ilovalarga ulanib boʻlmadi</string>
     <string name="queue_download_now">Hozir yuklab olish</string>
     <string name="about_independent">Wy Store RuStore katalogi va serverlaridan foydalanadi, ammo uning jamoasidan mustaqil ravishda ishlab chiqiladi va RuStore’ning rasmiy mijozi emas.</string>
     <string name="about_disclaimer_link">Loyiha va mustaqillik haqida bayonot</string>
@@ -695,7 +632,6 @@
     <string name="category_travelling">Sayohat</string>
     <string name="notif_action_install">Oʻrnatish</string>
     <string name="notif_action_install_all">Barchasini oʻrnatish</string>
-    <string name="notif_action_open">Ochish</string>
     <string name="notif_error_line">%1$s — %2$s</string>
     <string name="notif_errors_fix_hint">Bu bilan nima qilishni koʻrish uchun Wy Store ilovasini oching.</string>
     <string name="notif_ready_hint">APK yuklab olindi va tekshirildi. Android tasdiqlashni soʻraydi.</string>
@@ -804,7 +740,6 @@
     <string name="library_all_accepted_title">Barcha ilovalar qabul qilingan</string>
     <string name="library_all_accepted_message">Wy Store telefondagi barcha ilovalarning yangilanishlarini kuzatib boradi.</string>
     <string name="library_filter_empty_message">Boshqa filtrni tanlang.</string>
-    <string name="updates_managed_group">Qabul qilingan ilovalar</string>
     <string name="updates_hero_ready">Oʻrnatishga tayyor: %1$d</string>
     <string name="updates_hero_waiting">Navbatda: %1$d</string>
     <string name="updates_hero_problems">Tekshirib boʻlmadi: %1$d</string>
@@ -816,10 +751,6 @@
     <string name="appearance_accent_title">Urgʻu rangi</string>
     <string name="appearance_accent_text">Tugmalar, ochiq yorliq va jarayon shu rangda.</string>
     <string name="appearance_accent_dynamic">Fon rasmi ranglari yoqilgan, urgʻuni ular tanlaydi.</string>
-    <string name="settings_hub_updates_title">Yangilanishlar</string>
-    <string name="settings_hub_updates_subtitle">Fon tekshiruvi, soʻramasdan oʻrnatish, navbat</string>
-    <string name="settings_hub_storage_title">Xotira va nusxa</string>
-    <string name="settings_hub_storage_subtitle">Yuklamalarni qancha saqlash, eksport va import</string>
     <string name="search_failed_title">RuStore’da qidirib boʻlmadi</string>
     <string name="library_frozen_short">Muzlatilgan</string>
     <string name="library_adopt_progress_title">Manbalar qidirilmoqda</string>
@@ -861,7 +792,6 @@
     <string name="source_choose">Manba</string>
     <string name="source_managed">Yangilanish manbasi: %1$s</string>
     <string name="source_switch_wait">Manbani almashtirishdan oldin joriy oʻrnatishni tugating yoki bekor qiling.</string>
-    <string name="source_signature_verify">Imzo farq qiladi. Qayta oʻrnatishdan oldin APK tekshirilishi kerak.</string>
     <string name="library_incompatible">Kutubxonada bu qurilmaga mos versiya hali yoʻq. Mavjud boʻlsa, boshqa manbani tanlang.</string>
     <string name="source_verify_title">Oʻrnatish fayllarini tekshirish</string>
     <string name="source_verify_body">Wy Store barcha oʻrnatish fayllarini yuklab olib tekshiradi. Imzo yangilashga mos boʻlsa, manba ilovani oʻchirmasdan oʻzgaradi. Qayta oʻrnatish kerak boʻlsa, oʻchirishdan oldin ma’lumotlar yoʻqolishi haqida alohida ogohlantirish koʻrsatiladi.</string>
@@ -921,15 +851,13 @@
     <string name="search_sources_fdroid">F-Droid</string>
     <string name="search_start_fdroid_title">F-Droid ichidan qidirish</string>
     <string name="search_start_fdroid_message">F-Droid ilovasi nomi, toifasi yoki paket nomini kiriting.</string>
-    <string name="disclaimer_source_fdroid">Manba: F-Droid ombori. Ilovalar Wy Store tomonidan emas, tanlangan ombor tomonidan yigʻiladi va imzolanadi.</string>
-    <string name="vm_fdroid_repo_added">F-Droid ombori qoʻshildi: %1$s</string>
-    <string name="vm_fdroid_repo_invalid">Toʻgʻri HTTPS F-Droid ombor manzilini kiriting</string>
-    <string name="vm_github_repo_added">GitHub ombori qoʻshildi: %1$s</string>
+    <string name="disclaimer_source_fdroid">Manba: F-Droid repozitoriysi. Ilovalar Wy Store tomonidan emas, tanlangan repozitoriy tomonidan yigʻiladi va imzolanadi.</string>
+    <string name="vm_fdroid_repo_added">F-Droid repozitoriysi qoʻshildi: %1$s</string>
+    <string name="vm_fdroid_repo_invalid">Toʻgʻri HTTPS F-Droid repozitoriy manzilini kiriting</string>
+    <string name="vm_github_repo_added">GitHub repozitoriysi qoʻshildi: %1$s</string>
     <string name="notifications_sound_title">Yangilanish bildirishnomalari ovozi</string>
     <string name="notifications_sound_subtitle">Standart holatda tayyor yangilanishlar haqidagi bildirishnomalar ovozsiz keladi</string>
     <string name="search_submit">Qidirish</string>
-    <string name="search_source_label">Manba</string>
-    <string name="search_category_label">Toifa</string>
     <string name="search_category_all">Barcha toifalar</string>
     <string name="search_add_github_repo">%1$s repozitoriysini qoʻshish</string>
     <string name="search_add_github_repo_short">GitHub repo qoʻshish</string>
@@ -969,7 +897,7 @@
     <string name="updates_v2_pause_hint_user">Yuklab olish pauzada. Saqlangan joydan davom ettirish uchun «Davom ettirish»ni bosing.</string>
     <string name="updates_v2_pause_hint_wifi">Yuklab olish Wi-Fi ulanganda avtomatik davom etadi yoki «Davom ettirish»ni bosing.</string>
     <string name="updates_v2_pause_hint_network">Internet aloqasi yoʻq. Aloqa tiklanganda yuklab olish avtomatik davom etadi.</string>
-    <string name="updates_v2_pause_hint_metered">Mobil tarmoq sozlamalar bilan cheklangan. Wi-Fi ni kuting yoki «Davom ettirish»ni bosing.</string>
+    <string name="updates_v2_pause_hint_metered">Mobil tarmoq sozlamalar bilan cheklangan. Wi-Fi’ni kuting yoki «Davom ettirish»ni bosing.</string>
     <string name="library_v2_filter_fdroid">F-Droid</string>
     <string name="library_v2_filter_other">Boshqalar</string>
     <string name="library_v2_badge_update">Yangilanish</string>
@@ -1028,7 +956,7 @@
     <string name="settings_v2_run_onboarding_button">Birinchi oʻrnatish ustasini ishga tushirish</string>
     <string name="settings_v2_disclaimer_all_sources">Manbalar: RuStore, Wy Store kutubxonasi, GitHub Releases va F-Droid.</string>
     <string name="onboarding_step_counter">%1$d / %2$d-qadam</string>
-    <string name="onboarding_skip">Oʻtkazib yuborish</string>
+    <string name="onboarding_skip">Oʻtkazish</string>
     <string name="onboarding_next">Keyingi</string>
     <string name="onboarding_back">Orqaga</string>
     <string name="onboarding_finish">Tayyor</string>
@@ -1056,8 +984,8 @@
     <string name="onboarding_choice_reinstall">Qayta oʻrnatish</string>
     <string name="onboarding_no_source_group">Manbasi topilmagan (%1$d)</string>
     <string name="onboarding_no_source_hint">Faol kataloglarda topilmadi. Xohlasangiz, keyinroq «Ilovalar» boʻlimida GitHub’ga ulashingiz mumkin.</string>
-    <string name="onboarding_adopt_and_continue">Qabul qilish (%1$d) va davom etish</string>
-    <string name="onboarding_continue_without_adopt">Qabul qilmasdan davom etish</string>
+    <string name="onboarding_adopt_and_continue">Qabul (%1$d) · Keyingi</string>
+    <string name="onboarding_continue_without_adopt">Qabul qilmay oʻtish</string>
     <string name="onboarding_nothing_to_adopt">Hozircha qabul qilish uchun yangi ilovalar topilmadi. Ularni istalgan vaqtda «Ilovalar» boʻlimida sozlash mumkin.</string>
     <string name="onboarding_step4_title">Tezkor start</string>
     <string name="onboarding_step4_subtitle">Hammasi tayyor! Xohlasangiz, tanlangan manbalardan mashhur ilovalarni navbatga qoʻshing.</string>

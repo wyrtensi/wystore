@@ -15,8 +15,6 @@
     <string name="notif_ready_summary_title">Atjauninājumi gatavi instalēšanai</string>
     <string name="notif_ready_summary_count">Instalēšanai gatavi atjauninājumi: %1$d</string>
     <string name="notif_ready_summary_more">+ vēl %1$d</string>
-    <string name="notif_action_required_title">Nepieciešama darbība: %1$s</string>
-    <string name="notif_action_required_text">Apstiprini instalēšanu Wy Store</string>
     <string name="notif_check_summary_title">Atjauninājumi pārbaudīti</string>
     <string name="notif_check_summary_found">Atrasti atjauninājumi: %1$d</string>
     <string name="notif_check_summary_uptodate">Visas lietotnes ir aktuālas</string>
@@ -29,24 +27,14 @@
     <string name="msg_settings_saved">Iestatījumi saglabāti</string>
     <string name="msg_install_permission_required">Atļauj Wy Store instalēt lietotnes, tad instalēšana turpināsies</string>
     <string name="msg_install_started">Apstiprini %1$s instalēšanu sistēmas logā</string>
-    <string name="msg_install_not_started">Instalēšanu neizdevās sākt</string>
     <string name="msg_install_artifact_missing">Lejupielādētais atjauninājums vairs nav pieejams</string>
     <string name="msg_install_reverify_failed">APK neizturēja atkārtoto pārbaudi pirms instalēšanas</string>
     <string name="msg_install_signature_drift">APK paraksts vairs nesakrīt ar to, kas tika pārbaudīts lejupielādes laikā</string>
     <string name="msg_install_launch_failed">Neizdevās atvērt sistēmas instalētāju</string>
     <string name="msg_install_split_refused">Lietotne pieejama tikai daļās, bet šīs ierīces instalētājs pieņem vienu APK</string>
-    <string name="msg_install_no_confirm_dialog">Android neatvēra instalēšanas apstiprinājuma logu</string>
     <string name="msg_install_needs_redownload">%1$s saglabāja vecāka Wy Store versija, un to nevar pārbaudīt. Lejupielādē to vēlreiz.</string>
-    <string name="msg_search_failed">Neizdevās veikt meklēšanu</string>
-    <string name="msg_details_failed">Neizdevās ielādēt informāciju</string>
     <string name="msg_github_open_repo_first">Vispirms atver GitHub repozitoriju</string>
-    <string name="msg_backup_exported">Rezerves kopija veiksmīgi eksportēta</string>
-    <string name="msg_backup_restored">Rezerves kopija veiksmīgi atjaunota</string>
     <string name="msg_backup_restore_battery">Baterijas optimizācija šai lietotnei joprojām ir ieslēgta: Iestatījumi → Atļauju centrs → Fona aktivitāte.</string>
-    <string name="msg_backup_restore_failed">Neizdevās atjaunot rezerves kopiju</string>
-    <string name="msg_app_not_installed">Lietotne nav instalēta</string>
-    <string name="msg_no_app_to_delete">Nav atrasta lietotne, ko dzēst</string>
-    <string name="msg_no_active_transfers">Rindā nav aktīvu lejupielāžu</string>
 
     <string name="common_cancel">Atcelt</string>
     <string name="common_check">Pārbaudīt</string>
@@ -70,13 +58,6 @@
     <string name="common_duration_minutes">%1$d min</string>
     <string name="common_duration_hours">%1$d st. %2$d min</string>
 
-    <string name="details_version">Versija: %1$s (%2$d)</string>
-    <string name="details_updated">Atjaunināts: %1$s</string>
-    <string name="details_size_android">Izmērs: %1$s · Android %2$s un jaunāks</string>
-    <string name="details_rating">Vērtējums: %1$s (%2$d)</string>
-    <string name="details_downloads">Lejupielādes: %1$s</string>
-
-
     <string name="queue_status_preparing">Sagatavo</string>
     <string name="queue_status_queued">Rindā</string>
     <string name="queue_status_downloading">Lejupielādē</string>
@@ -94,10 +75,6 @@
 
     <string name="source_other">Cits avots</string>
     <string name="source_not_saved">Avots nav saglabāts</string>
-
-    <string name="queue_panel_title">Lejupielādes rinda</string>
-    <string name="queue_panel_queued_count">+%1$d rindā</string>
-    <string name="queue_panel_transfer">%1$s / %2$s · %3$d%%</string>
 
     <string name="dialog_install_existing_title">Esošas lietotnes atjaunināšana</string>
     <string name="dialog_install_existing_text">Šī lietotne jau ir instalēta no cita avota. Pēc instalēšanas tās atjauninājumus pārvaldīs Wy Store.</string>
@@ -142,14 +119,10 @@
     <string name="search_subtitle">Pēc nosaukuma, izstrādātāja vai pakotnes nosaukuma</string>
     <string name="search_field_placeholder">Meklē lietotnes un spēles</string>
     <string name="search_clear">Notīrīt</string>
-    <string name="search_action">Meklēt RuStore</string>
-    <string name="search_action_all">Meklēt pieejamajos avotos</string>
     <string name="search_sources_all">Visi</string>
     <string name="search_sources_rustore">RuStore</string>
     <string name="search_sources_github">GitHub</string>
-    <string name="search_disclaimer">RuStore katalogs un APK faili tiek pieprasīti tieši no RuStore. Wy Store tam neinstalē tā klientu un neizmanto savu serveri.</string>
     <string name="search_results_count">Rezultāti: %1$d</string>
-    <string name="search_quick_install">Ātrā instalēšana</string>
     <string name="search_check_update">Pārbaudīt atjauninājumu</string>
     <string name="search_installed_version">Instalēts: %1$s</string>
     <string name="search_progress_line">%1$s no %2$s · %3$s</string>
@@ -185,7 +158,6 @@
 
     <string name="github_disclaimer">Instalē APK tikai no to projektu laidieniem, kuriem uzticies. GitHub nav veikals un nepārbauda APK drošību.</string>
     <string name="github_repo_url_label">Repozitorija saite</string>
-    <string name="github_open_releases">Atvērt laidienus</string>
     <string name="github_releases_section">Laidieni</string>
     <string name="github_saved">Saglabātie</string>
     <string name="github_loading_releases">Saņem GitHub laidienus</string>
@@ -209,15 +181,12 @@
     <string name="library_expand_all">Izvērst visas</string>
     <string name="library_collapse_all">Sakļaut visas</string>
     <string name="library_intro">Wy Store pārbauda pieņemto lietotņu atjauninājumus. Nozīmīte rāda atjauninājumu īpašnieku vai instalētāju, ja īpašnieks nav zināms.</string>
-    <string name="library_search_label">Meklēt instalētajās lietotnēs</string>
     <string name="library_search_placeholder">Nosaukums vai pakotnes nosaukums</string>
-    <string name="library_sort_title">Kārtošana</string>
     <string name="library_sort_wystore">Wy Store</string>
     <string name="library_sort_github">GitHub</string>
     <string name="library_sort_rustore">RuStore</string>
     <string name="library_sort_auto_on">Auto: ieslēgts</string>
     <string name="library_sort_auto_off">Auto: izslēgts</string>
-    <string name="library_nothing_found">Nekas nav atrasts.</string>
     <string name="library_updated_at">Atjaunināts %1$s</string>
     <string name="library_update_available">Atrasts atjauninājums — vēl nav lejupielādēts</string>
     <string name="library_update_available_version">Atrasts atjauninājums: %1$s — vēl nav lejupielādēts</string>
@@ -242,16 +211,9 @@
     <string name="settings_title">Iestatījumi</string>
     <string name="settings_hub_permissions_title">Atļauju centrs</string>
     <string name="settings_hub_permissions_subtitle">Paziņojumi, APK instalēšana, fona aktivitāte, Root</string>
-    <string name="settings_hub_appearance_title">Izskats</string>
-    <string name="settings_hub_appearance_subtitle">Motīvs, ierīces veids, Material You dinamiskās krāsas</string>
     <string name="settings_hub_language_title">Lietotnes valoda</string>
-    <string name="settings_hub_language_subtitle">Tā, ko izvēlies, vai tā, ko prasa ierīce</string>
     <string name="settings_hub_notifications_title">Paziņojumi</string>
-    <string name="settings_hub_notifications_subtitle">Gatavie atjauninājumi, kļūdas, kanāli</string>
     <string name="settings_hub_sources_title">Lietotņu avoti</string>
-    <string name="settings_hub_sources_subtitle">RuStore · GitHub · Wy Store</string>
-    <string name="settings_hub_github_subtitle_count">Repozitoriji: %1$d</string>
-    <string name="settings_hub_github_subtitle_empty">Pievieno repozitoriju, lai instalētu APK</string>
 
     <string name="settings_background_title">Fona atjauninājumi</string>
     <string name="settings_sections">Kataloga sadaļas</string>
@@ -270,8 +232,6 @@
     <string name="settings_privacy_title">Privātums</string>
     <string name="settings_privacy_text">Wy Store neizmanto kontus, analītiku, reklāmas, push servisus vai savu serveri. Kataloga un APK pieprasījumi iet tieši uz RuStore. Fona pārbaudes darbojas bez root; klusā root instalēšana pēc noklusējuma ir izslēgta.</string>
     <string name="common_got_it">Skaidrs</string>
-
-    <string name="common_apply">Lietot</string>
 
     <string name="appearance_theme_title">Motīvs</string>
     <string name="appearance_theme_system">Sistēmas</string>
@@ -305,7 +265,6 @@
     <string name="notifications_errors_subtitle">Paziņot par lejupielādes kļūmēm, vietas trūkumu vai paraksta neatbilstību</string>
     <string name="notifications_summary_title">Pārbaudes kopsavilkums</string>
     <string name="notifications_summary_subtitle">Rādīt paziņojumu pēc katras automātiskās pārbaudes</string>
-    <string name="notifications_system_channels">Sistēmas paziņojumu kanālu iestatījumi</string>
 
     <string name="sources_rustore_description">Galvenais katalogs un APK avots. Pieprasījumi iet tieši uz RuStore API bez starpserveriem.</string>
     <string name="sources_github_enable">Ieslēgt GitHub avotu</string>
@@ -352,7 +311,6 @@
     <string name="backup_paste">Ielīmēt</string>
     <string name="backup_restore">Atjaunot</string>
     <string name="updates_title">Atjauninājumi</string>
-    <string name="updates_intro">Fona serviss pārbauda un lejupielādē pārbaudītus atjauninājumus. Bez root instalēšanai vajadzīgs Android sistēmas apstiprinājums.</string>
     <string name="updates_queue_title">Rinda (%1$d)</string>
     <string name="queue_replace">Atinstalēt un instalēt</string>
     <string name="queue_discard">Noņemt no rindas</string>
@@ -371,9 +329,7 @@
     <string name="check_problem_more">…un vēl %1$d</string>
     <string name="updates_install_all">Instalēt visas</string>
     <string name="updates_ready_title">Gatavas instalēšanai (%1$d)</string>
-    <string name="updates_managed_title">Pieņemtās lietotnes (%1$d)</string>
     <string name="updates_managed_empty">Izvēlies lietotnes cilnē „Lietotnes” vai instalē tās no kataloga. To atjauninājumi parādīsies šeit.</string>
-    <string name="updates_check_counts">Pārbaudīts %1$d no %2$d · atjauninājumi: %3$d · problēmas: %4$d</string>
     <string name="common_skip">Izlaist</string>
     <string name="vm_update_check_failed">Atjauninājumu pārbaude neizdevās</string>
     <string name="vm_searching">Meklē RuStore</string>
@@ -396,7 +352,6 @@
     <string name="vm_backup_import_failed">Rezerves kopijas imports neizdevās</string>
     <string name="vm_backup_restore_failed">Rezerves kopijas atjaunošana neizdevās</string>
     <string name="vm_signature_read_failed">Neizdevās nolasīt instalētās lietotnes parakstu</string>
-    <string name="vm_autoupdate_off">Automātiskā atjaunināšana lietotnei %1$s ir izslēgta — pārbaudes tās atjauninājumus nelejupielādēs un neinstalēs</string>
     <string name="vm_check_already_running">Atjauninājumu pārbaude jau notiek</string>
     <string name="vm_queued_app">%1$s pievienots rindai</string>
     <string name="vm_queued_generic">Lietotne pievienota rindai</string>
@@ -414,7 +369,6 @@
     <string name="github_fact_unknown">nav norādīts</string>
     <string name="github_archived">Repozitorijs ir arhivēts un vairs netiek atjaunināts</string>
     <string name="github_loading">Ielādē datus no GitHub…</string>
-    <string name="github_install_section">Faili instalēšanai</string>
     <string name="github_no_apk">Šajā laidienā nav APK faila</string>
     <string name="github_no_android_build">Nav versijas Android ierīcēm</string>
     <string name="github_about_section">Par lietotni</string>
@@ -445,7 +399,6 @@
     <string name="settings_queue_mode">Atjauninājumu rinda</string>
     <string name="settings_queue_mode_smart">Gudrie piedāvājumi</string>
     <string name="settings_queue_mode_manual">Pa vienam</string>
-    <string name="settings_queue_mode_hint">Gudrajā režīmā nākamais atjauninājums tiek piedāvāts uzreiz pēc iepriekšējā</string>
     <string name="settings_root_background_downloads">Lejupielādēt atjauninājumus fonā (root)</string>
     <string name="settings_silent_updates_title">Atjaunināt bez jautājumiem</string>
     <string name="settings_silent_updates_hint">Sākot ar Android 12, sistēma ļauj lietotņu veikalam atjaunināt to, ko tas pats ir instalējis, bez apstiprinājuma loga. Android 9, 10 un 11 tādas iespējas nav — atjauninājums lejupielādējas pats, bet instalēšana ir jāapstiprina. Pirmā instalēšana jautā vienmēr, un tāpat jautā par visu, ko instalējis cits veikals. Reizēm sistēma jautā arī tur, kur nevajadzētu: tā prasa, lai atjaunināmā lietotne būtu būvēta pietiekami jaunam Android.</string>
@@ -454,8 +407,6 @@
     <string name="settings_auto_download_title">Lejupielādēt atjauninājumus, tiklīdz tie ir atrasti</string>
     <string name="settings_auto_download_hint">Pārbaude, kas atrod atjauninājumu, uzreiz to arī paņem, tāpēc piedāvājums instalēt pienāk ar jau gatavu failu. Instalēšana tāpat jautā.</string>
     <string name="settings_auto_download_updates">Lejupielādēt automātiski</string>
-    <string name="settings_auto_install_title">Instalēt uzreiz pēc lejupielādes</string>
-    <string name="settings_auto_install_hint">Bez root Android tomēr prasa apstiprinājumu; Wy Store parāda logu, tiklīdz fails ir gatavs.</string>
     <string name="settings_auto_install_updates">Atjauninājumi</string>
     <string name="settings_show_excluded_updates">Rādīt atjauninājumus lietotnēm ar izslēgtu automātisko atjaunināšanu</string>
     <string name="settings_auto_install_new_apps">Jaunas lietotnes</string>
@@ -480,8 +431,6 @@
     <string name="disclaimer_body">Wy Store tikai lejupielādē avota publicētos failus un pirms instalēšanas pārbauda pakotnes nosaukumu, versiju un parakstu. Pašas lietotnes tas nepārskata, nemoderē un neiesaka, kā arī neatbild par to saturu, darbību vai lietošanas sekām. Tu instalē uz savu risku un atbildi par vietējo likumu ievērošanu.</string>
     <string name="disclaimer_source_rustore">Avots: RuStore. Wy Store izmanto RuStore katalogu un serverus, taču tiek izstrādāts neatkarīgi no RuStore komandas un nav oficiāls RuStore klients.</string>
     <string name="disclaimer_source_github">Avots: GitHub laidieni, ko publicē pats projekts. Failus dod izstrādātājs, nevis Wy Store.</string>
-    <string name="disclaimer_sources_both">Avoti: RuStore, GitHub Releases un Wy Store Library. Wy Store izmanto RuStore katalogu un serverus, taču tiek izstrādāts neatkarīgi no RuStore komandas un nav oficiāls RuStore klients.</string>
-    <string name="library_filter_title">Rādīt</string>
     <string name="library_filter_all">Visas</string>
     <string name="library_filter_empty">Šim filtram nekas neatbilst</string>
     <string name="github_remove_repo">Noņemt %1$s</string>
@@ -505,7 +454,6 @@
     <string name="details_label_downloads">Lejupielādes</string>
     <string name="details_label_fingerprint">Avota paraksta nospiedums</string>
     <string name="details_min_android_value">Android %1$s un jaunāks</string>
-    <string name="details_rating_value">%1$s (%2$s)</string>
     <string name="details_fingerprint_note">Norādīts %1$s — tiek pārbaudīts pirms instalēšanas</string>
     <string name="home_tagline">Krievu lietotnes un vēl vairāk</string>
     <string name="home_empty_featured_title">Pagaidām nav ko rādīt</string>
@@ -550,7 +498,6 @@
     <string name="about_diagnostics">Diagnostikas atskaite</string>
     <string name="about_diagnostics_hint">Android versija, ierīces modelis, root statuss, atļaujas, rinda un pēdējās kļūmes — tas, ko pajautā vispirms. Nekādu kontu, nekādu saišu un nekādu failu ceļu.</string>
     <string name="about_diagnostics_failed">Atskaiti neizdevās saglabāt</string>
-    <string name="about_version">Instalētā versija</string>
     <string name="about_source">Pirmkods</string>
     <string name="about_check">Pārbaudīt atjauninājumus</string>
     <string name="about_checking">Pārbauda…</string>
@@ -615,14 +562,9 @@
     <string name="unverified_source_why_title">Kāpēc tā notiek</string>
     <string name="unverified_source_why">Izstrādātājs izlaiž lietotni no jauna ar jaunu paraksta atslēgu, un kataloga ierakstā paliek vecais nospiedums. RuStore pārbūvē vai pārparaksta failu un ierakstu neatjaunina. Ieraksts vienkārši ir novecojis. Vai arī fails aiz saites nav tas, ko apraksta ieraksts — tas notiek reti, un no šejienes to nav iespējams atšķirt no pārējā, jo vienīgais, ar ko salīdzināt, ir tas, ko saka pats avots.</string>
     <string name="unverified_source_why_open">Kāpēc tā notiek</string>
-    <string name="unverified_source_catalogue">RuStore nespēja apstiprināt šīs lietotnes parakstu savā paša katalogā: ierakstā norādīts viens nospiedums, bet instalētā kopija nes citu. Wy Store var lietotni paņemt tāpat — viss pārējais joprojām tiek pārbaudīts instalēšanas brīdī.</string>
-    <string name="unverified_source_force">Tomēr lejupielādēt</string>
     <string name="status_cancelled">Atcelts</string>
     <string name="status_skipped">Izlaists</string>
     <string name="status_offer_next">Atjaunināt nākamo lietotni rindā</string>
-    <string name="rustore_compat_title">Wy Store: saderība ar RuStore</string>
-    <string name="rustore_compat_downloading">Lejupielādē RuStore APK</string>
-    <string name="rustore_compat_progress">Lejupielādē RuStore: %1$d%%</string>
     <string name="root_error_no_artifacts">Nav ko instalēt: pārbaudīto APK komplekts ir tukšs.</string>
     <string name="root_error_artifact_missing">Pārbaudītais APK vairs nav pieejams. Lejupielādē to vēlreiz.</string>
     <string name="root_error_session">Neizdevās atvērt instalēšanas sesiju caur root.</string>
@@ -649,10 +591,6 @@
     <string name="details_owner_none">nav, instalēts ar roku</string>
     <string name="details_take_over">Nodot atjauninājumus Wy Store</string>
     <string name="details_catalog_older">Katalogā ir versija %1$s, vecāka par instalēto.</string>
-    <string name="details_catalog_older_blocks">Atjauninājums no šejienes nevar uzstādīties virsū tam, kas tev ir: Android nekad neinstalē versiju, kas zemāka par telefonā esošo. Atjauninājumu nodošana nozīmē lietotnes atinstalēšanu un instalēšanu no jauna, un tās dati parasti tiek zaudēti.</string>
-    <string name="details_replace">Atinstalēt un instalēt caur Wy Store</string>
-    <string name="details_signature_incompatible">Instalētā kopija nav parakstīta ar to sertifikātu, ko RuStore norāda šai lietotnei, tāpēc atjauninājums no šejienes tai virsū uzstādīties nevar: Android to atsaka. Lietotne būtu jānoņem un jāinstalē no jauna, un tas parasti zaudē tās datus. Tieši tā izskatās lietotne, kas instalēta no citurienes — un tāpat izskatās novecojis kataloga ieraksts.</string>
-    <string name="details_source_unconfirmed">RuStore šo lietotni neapstiprināja: tas norāda vienu paraksta nospiedumu un izsniedz failu, kas parakstīts ar citu. Instalētā kopija ir tieši tas fails, ko izsniedz RuStore, tāpēc atjauninājumi no šejienes tai virsū uzstādās — nesakrīt kataloga ieraksts, nevis lietotne telefonā.</string>
     <string name="details_take_over_hint">Lai nodotu atjauninājumu īpašumtiesības, lietotne jānoņem un jāinstalē atkārtoti. Pirms noņemšanas būs brīdinājums par datu zudumu.</string>
     <string name="details_uninstall">Atinstalēt</string>
     <string name="details_share">Kopīgot</string>
@@ -660,7 +598,6 @@
     <string name="details_share_chooser">Kopīgot saiti uz lietotni</string>
     <string name="github_installed_newer">Instalēta versija %1$s, kas ir jaunāka par šo laidienu. Android neinstalē versiju, kas zemāka par telefonā esošo, tāpēc nekas no šejienes tai virsū neuzstādīsies.</string>
     <string name="github_share_subject">%1$s GitHub</string>
-    <string name="check_finished_with_problems">Pārbaude pabeigta, dažas lietotnes neizdevās sasniegt</string>
     <string name="queue_download_now">Lejupielādēt tagad</string>
     <string name="about_independent">Wy Store izmanto RuStore katalogu un serverus, taču tiek izstrādāts neatkarīgi no RuStore komandas un nav oficiāls RuStore klients.</string>
     <string name="about_disclaimer_link">Paziņojums par projektu un neatkarību</string>
@@ -695,7 +632,6 @@
     <string name="category_travelling">Ceļojumi</string>
     <string name="notif_action_install">Instalēt</string>
     <string name="notif_action_install_all">Instalēt visas</string>
-    <string name="notif_action_open">Atvērt</string>
     <string name="notif_error_line">%1$s — %2$s</string>
     <string name="notif_errors_fix_hint">Atver Wy Store, lai redzētu, ko ar to darīt.</string>
     <string name="notif_ready_hint">APK ir lejupielādēts un pārbaudīts. Android lūgs apstiprinājumu.</string>
@@ -804,7 +740,6 @@
     <string name="library_all_accepted_title">Visas lietotnes ir pieņemtas</string>
     <string name="library_all_accepted_message">Wy Store jau seko visu tālruņa lietotņu atjauninājumiem.</string>
     <string name="library_filter_empty_message">Izvēlies citu filtru.</string>
-    <string name="updates_managed_group">Pieņemtās lietotnes</string>
     <string name="updates_hero_ready">Gatavas instalēšanai: %1$d</string>
     <string name="updates_hero_waiting">Rindā: %1$d</string>
     <string name="updates_hero_problems">Neizdevās pārbaudīt: %1$d</string>
@@ -816,10 +751,6 @@
     <string name="appearance_accent_title">Akcenta krāsa</string>
     <string name="appearance_accent_text">Šajā krāsā ir pogas, atvērtā cilne un progress.</string>
     <string name="appearance_accent_dynamic">Ieslēgtas fona attēla krāsas, tāpēc akcentu izvēlas tās.</string>
-    <string name="settings_hub_updates_title">Atjauninājumi</string>
-    <string name="settings_hub_updates_subtitle">Fona pārbaude, instalēšana bez jautājumiem, rinda</string>
-    <string name="settings_hub_storage_title">Krātuve un kopija</string>
-    <string name="settings_hub_storage_subtitle">Cik ilgi glabāt lejupielādes, eksports un imports</string>
     <string name="search_failed_title">Neizdevās meklēt RuStore</string>
     <string name="library_frozen_short">Iesaldēta</string>
     <string name="library_adopt_progress_title">Meklējam avotus</string>
@@ -861,7 +792,6 @@
     <string name="source_choose">Avots</string>
     <string name="source_managed">Atjauninājumu avots: %1$s</string>
     <string name="source_switch_wait">Pirms avota maiņas pabeidziet vai atceliet pašreizējo instalēšanu.</string>
-    <string name="source_signature_verify">Paraksts atšķiras. Pirms pārinstalēšanas APK ir jāpārbauda.</string>
     <string name="library_incompatible">Bibliotēkā vēl nav šai ierīcei piemērotas versijas. Izvēlieties citu avotu, ja tas ir pieejams.</string>
     <string name="source_verify_title">Pārbaudīt instalācijas failus</string>
     <string name="source_verify_body">Wy Store lejupielādēs un pārbaudīs visus instalācijas failus. Ja paraksts ļauj atjaunināt lietotni, avots tiks mainīts bez tās noņemšanas. Ja vajadzīga pārinstalēšana, pirms noņemšanas tiks parādīts atsevišķs brīdinājums par datu zudumu.</string>
@@ -921,15 +851,13 @@
     <string name="search_sources_fdroid">F-Droid</string>
     <string name="search_start_fdroid_title">Meklēt F-Droid</string>
     <string name="search_start_fdroid_message">Ievadiet lietotnes nosaukumu, kategoriju vai pakotnes nosaukumu no F-Droid.</string>
-    <string name="disclaimer_source_fdroid">Avots: F-Droid krātuve. Lietotnes būvē un paraksta izvēlētā krātuve, nevis Wy Store.</string>
-    <string name="vm_fdroid_repo_added">F-Droid krātuve pievienota: %1$s</string>
-    <string name="vm_fdroid_repo_invalid">Ievadiet derīgu HTTPS F-Droid krātuves adresi</string>
-    <string name="vm_github_repo_added">GitHub krātuve pievienota: %1$s</string>
+    <string name="disclaimer_source_fdroid">Avots: F-Droid repozitorijs. Lietotnes būvē un paraksta izvēlētais repozitorijs, nevis Wy Store.</string>
+    <string name="vm_fdroid_repo_added">F-Droid repozitorijs pievienots: %1$s</string>
+    <string name="vm_fdroid_repo_invalid">Ievadiet derīgu HTTPS F-Droid repozitorija adresi</string>
+    <string name="vm_github_repo_added">GitHub repozitorijs pievienots: %1$s</string>
     <string name="notifications_sound_title">Atjauninājumu paziņojumu skaņa</string>
     <string name="notifications_sound_subtitle">Pēc noklusējuma paziņojumi par gataviem atjauninājumiem ir bez skaņas</string>
     <string name="search_submit">Meklēt</string>
-    <string name="search_source_label">Avots</string>
-    <string name="search_category_label">Kategorija</string>
     <string name="search_category_all">Visas kategorijas</string>
     <string name="search_add_github_repo">Pievienot repozitoriju %1$s</string>
     <string name="search_add_github_repo_short">Pievienot GitHub repo</string>
@@ -941,7 +869,7 @@
     <string name="search_expand_section">Izvērst</string>
     <string name="search_collapse_section">Sakļaut</string>
     <string name="home_search_hint_sources">Katalogi un kategorijas</string>
-    <string name="home_highlights_title">Izlasītie ieteikumi</string>
+    <string name="home_highlights_title">Dienas izlase</string>
     <string name="home_highlights_subtitle">Lietotnes no ieslēgtajiem katalogiem</string>
     <string name="home_status_downloads_active">Lejupielādē: %1$d</string>
     <string name="home_status_downloads_paused">Pauzēts: %1$d</string>
@@ -966,10 +894,10 @@
     <string name="updates_v2_all_caught_up_title">Visi atjauninājumi instalēti</string>
     <string name="updates_v2_all_caught_up_body">Uzraudzītās lietotnes: %1$d. Pilno sarakstu var pārvaldīt cilnē «Lietotnes».</string>
     <string name="updates_v2_open_apps">Atvērt «Lietotnes»</string>
-    <string name="updates_v2_pause_hint_user">Lejupielāde apturēta. Pieskarieties «Turpināt», lai atsāktu no saglabātās vietas.</string>
-    <string name="updates_v2_pause_hint_wifi">Lejupielāde atsāksies automātiski Wi-Fi tīklā vai pieskaroties «Turpināt».</string>
+    <string name="updates_v2_pause_hint_user">Lejupielāde apturēta. Pieskarieties «Atsākt», lai turpinātu no saglabātās vietas.</string>
+    <string name="updates_v2_pause_hint_wifi">Lejupielāde atsāksies automātiski Wi-Fi tīklā vai pieskaroties «Atsākt».</string>
     <string name="updates_v2_pause_hint_network">Nav interneta savienojuma. Lejupielāde atsāksies automātiski, kad tīkls būs pieejams.</string>
-    <string name="updates_v2_pause_hint_metered">Mobilais tīkls ir ierobežots iestatījumos. Pagaidiet Wi-Fi vai pieskarieties «Turpināt».</string>
+    <string name="updates_v2_pause_hint_metered">Mobilais tīkls ir ierobežots iestatījumos. Pagaidiet Wi-Fi vai pieskarieties «Atsākt».</string>
     <string name="library_v2_filter_fdroid">F-Droid</string>
     <string name="library_v2_filter_other">Citas</string>
     <string name="library_v2_badge_update">Atjauninājums</string>
@@ -1056,8 +984,8 @@
     <string name="onboarding_choice_reinstall">Pārinstalēt</string>
     <string name="onboarding_no_source_group">Bez atrasta avota (%1$d)</string>
     <string name="onboarding_no_source_hint">Nav atrastas aktīvajos katalogos. Vēlāk tās var piesaistīt GitHub cilnē «Lietotnes».</string>
-    <string name="onboarding_adopt_and_continue">Pārņemt (%1$d) un turpināt</string>
-    <string name="onboarding_continue_without_adopt">Turpināt bez pārņemšanas</string>
+    <string name="onboarding_adopt_and_continue">Pārņemt %1$d un tālāk</string>
+    <string name="onboarding_continue_without_adopt">Tālāk bez pārņemšanas</string>
     <string name="onboarding_nothing_to_adopt">Pašlaik nav jaunu lietotņu pārņemšanai. Tās jebkurā laikā var pārvaldīt cilnē «Lietotnes».</string>
     <string name="onboarding_step4_title">Ātrais sākums</string>
     <string name="onboarding_step4_subtitle">Viss gatavs! Pēc izvēles pievienojiet rindai populāras lietotnes no iespējotajiem avotiem.</string>

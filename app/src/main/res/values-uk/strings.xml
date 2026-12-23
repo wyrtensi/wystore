@@ -15,8 +15,6 @@
     <string name="notif_ready_summary_title">Оновлення готові до встановлення</string>
     <string name="notif_ready_summary_count">Оновлень готово до встановлення: %1$d</string>
     <string name="notif_ready_summary_more">+ ще %1$d</string>
-    <string name="notif_action_required_title">Потрібна дія: %1$s</string>
-    <string name="notif_action_required_text">Підтвердіть встановлення у Wy Store</string>
     <string name="notif_check_summary_title">Перевірку оновлень завершено</string>
     <string name="notif_check_summary_found">Знайдено оновлень: %1$d</string>
     <string name="notif_check_summary_uptodate">Усі застосунки оновлені</string>
@@ -29,24 +27,14 @@
     <string name="msg_settings_saved">Налаштування збережено</string>
     <string name="msg_install_permission_required">Дозвольте Wy Store встановлювати застосунки, і встановлення продовжиться</string>
     <string name="msg_install_started">Підтвердьте встановлення %1$s у системному вікні</string>
-    <string name="msg_install_not_started">Встановлення не запущено</string>
     <string name="msg_install_artifact_missing">Завантажене оновлення більше недоступне</string>
     <string name="msg_install_reverify_failed">APK не пройшов повторну перевірку перед встановленням</string>
     <string name="msg_install_signature_drift">Підпис APK більше не збігається з перевіреним під час завантаження</string>
     <string name="msg_install_launch_failed">Не вдалося відкрити системне встановлення</string>
     <string name="msg_install_split_refused">Застосунок доступний лише частинами, а встановлювач на цьому пристрої приймає один APK</string>
-    <string name="msg_install_no_confirm_dialog">Android не відкрив вікно підтвердження встановлення</string>
     <string name="msg_install_needs_redownload">%1$s збережено старою версією Wy Store, і перевірити його неможливо. Завантажте заново.</string>
-    <string name="msg_search_failed">Не вдалося виконати пошук</string>
-    <string name="msg_details_failed">Не вдалося відкрити картку</string>
     <string name="msg_github_open_repo_first">Спершу відкрийте репозиторій GitHub</string>
-    <string name="msg_backup_exported">Резервну копію успішно експортовано</string>
-    <string name="msg_backup_restored">Резервну копію успішно відновлено</string>
     <string name="msg_backup_restore_battery">Оптимізацію батареї для застосунку ще ввімкнено: Налаштування → Центр дозволів → «Фонова активність».</string>
-    <string name="msg_backup_restore_failed">Помилка відновлення резервної копії</string>
-    <string name="msg_app_not_installed">Застосунок не встановлено</string>
-    <string name="msg_no_app_to_delete">Не знайдено застосунок для видалення</string>
-    <string name="msg_no_active_transfers">У черзі завантаження немає активних оновлень</string>
 
     <string name="common_cancel">Скасувати</string>
     <string name="common_check">Перевірити</string>
@@ -70,13 +58,6 @@
     <string name="common_duration_minutes">%1$d хв</string>
     <string name="common_duration_hours">%1$d год %2$d хв</string>
 
-    <string name="details_version">Версія: %1$s (%2$d)</string>
-    <string name="details_updated">Оновлено: %1$s</string>
-    <string name="details_size_android">Розмір: %1$s · Android від %2$s</string>
-    <string name="details_rating">Рейтинг: %1$s (%2$d)</string>
-    <string name="details_downloads">Завантажень: %1$s</string>
-
-
     <string name="queue_status_preparing">Готуємо</string>
     <string name="queue_status_queued">У черзі</string>
     <string name="queue_status_downloading">Завантажуємо</string>
@@ -94,10 +75,6 @@
 
     <string name="source_other">Інше джерело</string>
     <string name="source_not_saved">Джерело не збережено</string>
-
-    <string name="queue_panel_title">Черга завантаження</string>
-    <string name="queue_panel_queued_count">+%1$d у черзі</string>
-    <string name="queue_panel_transfer">%1$s / %2$s · %3$d%%</string>
 
     <string name="dialog_install_existing_title">Оновлення наявного застосунку</string>
     <string name="dialog_install_existing_text">Цей застосунок уже встановлено з іншого джерела. Після встановлення Wy Store керуватиме його оновленнями.</string>
@@ -142,14 +119,10 @@
     <string name="search_subtitle">За назвою, розробником або іменем пакета</string>
     <string name="search_field_placeholder">Пошук застосунків та ігор</string>
     <string name="search_clear">Очистити</string>
-    <string name="search_action">Шукати в RuStore</string>
-    <string name="search_action_all">Шукати в доступних джерелах</string>
     <string name="search_sources_all">Усі</string>
     <string name="search_sources_rustore">RuStore</string>
     <string name="search_sources_github">GitHub</string>
-    <string name="search_disclaimer">Каталог RuStore та його APK запитуються безпосередньо в RuStore. Для цього Wy Store не встановлює його клієнт і не використовує власний сервер.</string>
     <string name="search_results_count">Результати: %1$d</string>
-    <string name="search_quick_install">Швидко встановити</string>
     <string name="search_check_update">Перевірити оновлення</string>
     <string name="search_installed_version">Встановлено: %1$s</string>
     <string name="search_progress_line">%1$s з %2$s · %3$s</string>
@@ -185,7 +158,6 @@
 
     <string name="github_disclaimer">Встановлюйте APK лише з релізів тих проєктів, яким довіряєте. GitHub не є магазином і не перевіряє безпеку APK.</string>
     <string name="github_repo_url_label">Посилання на репозиторій</string>
-    <string name="github_open_releases">Відкрити релізи</string>
     <string name="github_releases_section">Релізи</string>
     <string name="github_saved">Збережені</string>
     <string name="github_loading_releases">Отримуємо релізи GitHub</string>
@@ -209,15 +181,12 @@
     <string name="library_expand_all">Розгорнути всі</string>
     <string name="library_collapse_all">Згорнути всі</string>
     <string name="library_intro">Wy Store перевіряє оновлення прийнятих застосунків. Позначка показує власника оновлень, а якщо він невідомий — установника.</string>
-    <string name="library_search_label">Пошук серед встановлених</string>
     <string name="library_search_placeholder">Назва або package name</string>
-    <string name="library_sort_title">Сортування</string>
     <string name="library_sort_wystore">Wy Store</string>
     <string name="library_sort_github">GitHub</string>
     <string name="library_sort_rustore">RuStore</string>
     <string name="library_sort_auto_on">Авто: увімк</string>
     <string name="library_sort_auto_off">Авто: вимк</string>
-    <string name="library_nothing_found">Нічого не знайдено.</string>
     <string name="library_updated_at">Оновлено %1$s</string>
     <string name="library_update_available">Знайдено оновлення — ще не завантажено</string>
     <string name="library_update_available_version">Знайдено оновлення: %1$s — ще не завантажено</string>
@@ -242,16 +211,9 @@
     <string name="settings_title">Налаштування</string>
     <string name="settings_hub_permissions_title">Центр дозволів</string>
     <string name="settings_hub_permissions_subtitle">Сповіщення, встановлення APK, фонова активність, Root</string>
-    <string name="settings_hub_appearance_title">Зовнішній вигляд</string>
-    <string name="settings_hub_appearance_subtitle">Тема оформлення, тип пристрою, динамічні кольори Material You</string>
     <string name="settings_hub_language_title">Мова застосунку</string>
-    <string name="settings_hub_language_subtitle">Обрана або та, яку просить пристрій</string>
     <string name="settings_hub_notifications_title">Сповіщення</string>
-    <string name="settings_hub_notifications_subtitle">Готові оновлення, помилки, канали</string>
     <string name="settings_hub_sources_title">Джерела застосунків</string>
-    <string name="settings_hub_sources_subtitle">RuStore · GitHub · Wy Store</string>
-    <string name="settings_hub_github_subtitle_count">Репозиторіїв: %1$d</string>
-    <string name="settings_hub_github_subtitle_empty">Додайте репозиторій для встановлення APK</string>
 
     <string name="settings_background_title">Фонові оновлення</string>
     <string name="settings_sections">Розділи каталогу</string>
@@ -270,8 +232,6 @@
     <string name="settings_privacy_title">Приватність</string>
     <string name="settings_privacy_text">Wy Store не використовує облікові записи, аналітику, рекламу, push-сервіси чи власний сервер. Запити каталогу та APK ідуть безпосередньо до RuStore. Фонова перевірка працює без root; тихе root-встановлення вимкнено за замовчуванням.</string>
     <string name="common_got_it">Зрозуміло</string>
-
-    <string name="common_apply">Застосувати</string>
 
     <string name="appearance_theme_title">Тема оформлення</string>
     <string name="appearance_theme_system">Системна</string>
@@ -305,7 +265,6 @@
     <string name="notifications_errors_subtitle">Сповіщати про збої завантаження, брак пам\'яті або розбіжність підпису</string>
     <string name="notifications_summary_title">Підсумки перевірки</string>
     <string name="notifications_summary_subtitle">Показувати сповіщення після кожної автоматичної перевірки</string>
-    <string name="notifications_system_channels">Системні налаштування каналів сповіщень</string>
 
     <string name="sources_rustore_description">Основний каталог і джерело APK. Запити йдуть напряму до API RuStore без проміжних серверів.</string>
     <string name="sources_github_enable">Увімкнути джерело GitHub</string>
@@ -352,7 +311,6 @@
     <string name="backup_paste">Вставити</string>
     <string name="backup_restore">Відновити</string>
     <string name="updates_title">Оновлення</string>
-    <string name="updates_intro">Фонова служба перевіряє та завантажує перевірені оновлення. Без root встановлення потребує системного підтвердження Android.</string>
     <string name="updates_queue_title">Черга (%1$d)</string>
     <string name="queue_replace">Видалити та встановити</string>
     <string name="queue_discard">Прибрати з черги</string>
@@ -371,9 +329,7 @@
     <string name="check_problem_more">…і ще %1$d</string>
     <string name="updates_install_all">Встановити всі</string>
     <string name="updates_ready_title">Готові до встановлення (%1$d)</string>
-    <string name="updates_managed_title">Прийняті застосунки (%1$d)</string>
     <string name="updates_managed_empty">Виберіть застосунки на вкладці «Застосунки» або встановіть із каталогу. Оновлення для них з’являться тут.</string>
-    <string name="updates_check_counts">Перевірено %1$d з %2$d · оновлень: %3$d · проблем: %4$d</string>
     <string name="common_skip">Пропустити</string>
     <string name="vm_update_check_failed">Перевірка оновлень не вдалася</string>
     <string name="vm_searching">Шукаємо в RuStore</string>
@@ -396,7 +352,6 @@
     <string name="vm_backup_import_failed">Помилка імпорту резервної копії</string>
     <string name="vm_backup_restore_failed">Помилка відновлення резервної копії</string>
     <string name="vm_signature_read_failed">Не вдалося прочитати підпис встановленого застосунку</string>
-    <string name="vm_autoupdate_off">Автооновлення для %1$s вимкнено — перевірка не завантажуватиме і не встановлюватиме його оновлення</string>
     <string name="vm_check_already_running">Перевірка оновлень уже виконується</string>
     <string name="vm_queued_app">%1$s додано в чергу</string>
     <string name="vm_queued_generic">Застосунок додано в чергу</string>
@@ -414,7 +369,6 @@
     <string name="github_fact_unknown">не вказано</string>
     <string name="github_archived">Репозиторій заархівовано і більше не оновлюється</string>
     <string name="github_loading">Завантажуємо дані з GitHub…</string>
-    <string name="github_install_section">Файли для встановлення</string>
     <string name="github_no_apk">У цьому релізі немає файлу APK</string>
     <string name="github_no_android_build">Немає версії для Android</string>
     <string name="github_about_section">Про застосунок</string>
@@ -445,7 +399,6 @@
     <string name="settings_queue_mode">Черга оновлень</string>
     <string name="settings_queue_mode_smart">Розумні підказки</string>
     <string name="settings_queue_mode_manual">По одному</string>
-    <string name="settings_queue_mode_hint">У розумному режимі наступне оновлення пропонується одразу після встановлення</string>
     <string name="settings_root_background_downloads">Завантажувати оновлення у фоні (root)</string>
     <string name="settings_silent_updates_title">Оновлювати без питань</string>
     <string name="settings_silent_updates_hint">Починаючи з Android 12 система дозволяє магазину оновлювати те, що він сам встановив, без вікна підтвердження. На Android 9, 10 і 11 такої можливості немає — оновлення завантажиться саме, але встановлення доведеться підтвердити. Перше встановлення запитає завжди, і все, що поставив інший магазин, — теж. Іноді система запитує й там, де могла б не запитувати: їй потрібно, щоб застосунок, який оновлюється, був зібраний під досить свіжий Android.</string>
@@ -454,8 +407,6 @@
     <string name="settings_auto_download_title">Завантажувати оновлення одразу</string>
     <string name="settings_auto_download_hint">Перевірка знайшла оновлення — одразу завантажує, і пропозиція встановити приходить із готовим файлом. Встановлення все одно запитає.</string>
     <string name="settings_auto_download_updates">Завантажувати автоматично</string>
-    <string name="settings_auto_install_title">Встановлювати одразу після завантаження</string>
-    <string name="settings_auto_install_hint">Без root Android усе одно запитає підтвердження; Wy Store покаже діалог, щойно файл буде готовий.</string>
     <string name="settings_auto_install_updates">Оновлення</string>
     <string name="settings_show_excluded_updates">Показувати оновлення застосунків з вимкненим автооновленням</string>
     <string name="settings_auto_install_new_apps">Нові застосунки</string>
@@ -480,8 +431,6 @@
     <string name="disclaimer_body">Wy Store лише завантажує файли, опубліковані джерелом, і перед встановленням перевіряє ім\'я пакета, версію та підпис. Застосунки не перевіряються, не модеруються і не рекомендуються: Wy Store не відповідає за їхній вміст, роботу та наслідки використання. Встановлення — на ваш страх і ризик, дотримання законодавства — ваша відповідальність.</string>
     <string name="disclaimer_source_rustore">Джерело: RuStore. Wy Store використовує каталог і сервери RuStore, але розробляється незалежно від його команди та не є офіційним клієнтом RuStore.</string>
     <string name="disclaimer_source_github">Джерело: релізи проєкту на GitHub. Файли публікує розробник, а не Wy Store.</string>
-    <string name="disclaimer_sources_both">Джерела: RuStore, GitHub Releases і Wy Store Library. Wy Store використовує каталог і сервери RuStore, але розробляється незалежно від його команди та не є офіційним клієнтом RuStore.</string>
-    <string name="library_filter_title">Показати</string>
     <string name="library_filter_all">Усі</string>
     <string name="library_filter_empty">Під цей фільтр нічого не підходить</string>
     <string name="github_remove_repo">Прибрати %1$s</string>
@@ -505,7 +454,6 @@
     <string name="details_label_downloads">Завантаження</string>
     <string name="details_label_fingerprint">Відбиток підпису джерела</string>
     <string name="details_min_android_value">Android від %1$s</string>
-    <string name="details_rating_value">%1$s (%2$s)</string>
     <string name="details_fingerprint_note">Указаний у %1$s — перевіряється перед встановленням</string>
     <string name="home_tagline">Російські застосунки і навіть більше</string>
     <string name="home_empty_featured_title">Поки нічого показати</string>
@@ -550,7 +498,6 @@
     <string name="about_diagnostics">Звіт для повідомлення про помилку</string>
     <string name="about_diagnostics_hint">Версія Android, модель пристрою, стан root, дозволи, черга та останні збої — те, про що спитають насамперед. Ні облікових записів, ні посилань, ні шляхів до файлів у звіті немає.</string>
     <string name="about_diagnostics_failed">Не вдалося зберегти звіт</string>
-    <string name="about_version">Встановлена версія</string>
     <string name="about_source">Вихідний код</string>
     <string name="about_check">Перевірити оновлення</string>
     <string name="about_checking">Перевірка…</string>
@@ -615,14 +562,9 @@
     <string name="unverified_source_why_title">Чому так буває</string>
     <string name="unverified_source_why">Розробник перевипустив застосунок з новим ключем підпису, а картка в каталозі лишилася зі старим відбитком. RuStore перезібрав або перепідписав файл і не оновив картку. Дані в картці просто застаріли. Або файл за посиланням — не той, що описаний у картці: це рідкість, і звідси вона виглядає так само, як усе перелічене, бо звіряти більше немає з чим — тільки зі словами самого джерела.</string>
     <string name="unverified_source_why_open">Чому так буває</string>
-    <string name="unverified_source_catalogue">RuStore не зміг підтвердити підпис застосунку у власному каталозі: у картці заявлено один відбиток, а встановлена копія несе інший. Wy Store може завантажити застосунок примусово — решта перевірок під час встановлення лишається.</string>
-    <string name="unverified_source_force">Завантажити примусово</string>
     <string name="status_cancelled">Скасовано</string>
     <string name="status_skipped">Пропущено</string>
     <string name="status_offer_next">Оновити наступний застосунок</string>
-    <string name="rustore_compat_title">Wy Store: сумісність з RuStore</string>
-    <string name="rustore_compat_downloading">Завантажуємо APK RuStore</string>
-    <string name="rustore_compat_progress">Завантажуємо RuStore: %1$d%%</string>
     <string name="root_error_no_artifacts">Встановлювати нічого: комплект перевірених APK порожній.</string>
     <string name="root_error_artifact_missing">Перевірений APK більше недоступний. Завантажте заново.</string>
     <string name="root_error_session">Не вдалося відкрити сесію встановлення через root.</string>
@@ -649,10 +591,6 @@
     <string name="details_owner_none">немає, встановлено вручну</string>
     <string name="details_take_over">Передати оновлення Wy Store</string>
     <string name="details_catalog_older">У каталозі версія %1$s — старіша за встановлену.</string>
-    <string name="details_catalog_older_blocks">Оновлення звідси не встане поверх встановленого: Android не ставить версію нижчу за ту, що на телефоні. Передати оновлення можна лише з видаленням і встановленням заново — дані при цьому, як правило, не зберігаються.</string>
-    <string name="details_replace">Видалити та перевстановити через Wy Store</string>
-    <string name="details_signature_incompatible">Встановлена копія підписана не тим ключем, який RuStore заявляє для цього застосунку, тому оновлення звідси не встане поверх — Android відмовить. Знадобиться видалити і встановити заново, а дані при цьому, як правило, не зберігаються. Так виглядає і застосунок, поставлений з іншого джерела, і застаріла картка в каталозі.</string>
-    <string name="details_source_unconfirmed">RuStore не підтвердив цей застосунок: він заявляє один відбиток підпису, а видає файл з іншим. Встановлена копія — це і є файл з RuStore, тож оновлення звідси встануть поверх неї. Розходиться картка в каталозі, а не застосунок на телефоні.</string>
     <string name="details_take_over_hint">Для передачі володіння оновленнями потрібно видалити застосунок і встановити заново. Перед видаленням зʼявиться попередження про втрату даних.</string>
     <string name="details_uninstall">Видалити</string>
     <string name="details_share">Поділитися</string>
@@ -660,7 +598,6 @@
     <string name="details_share_chooser">Поділитися посиланням на застосунок</string>
     <string name="github_installed_newer">Встановлено версію %1$s — новішу за цей реліз. Android не ставить версію нижчу за ту, що на телефоні, тому поверх неї звідси нічого не встане.</string>
     <string name="github_share_subject">%1$s на GitHub</string>
-    <string name="check_finished_with_problems">Перевірку завершено, частину застосунків опитати не вдалося</string>
     <string name="queue_download_now">Завантажити зараз</string>
     <string name="about_independent">Wy Store використовує каталог і сервери RuStore, але розробляється незалежно від його команди та не є офіційним клієнтом RuStore.</string>
     <string name="about_disclaimer_link">Заява про проєкт і незалежність</string>
@@ -695,7 +632,6 @@
     <string name="category_travelling">Подорожі</string>
     <string name="notif_action_install">Встановити</string>
     <string name="notif_action_install_all">Встановити всі</string>
-    <string name="notif_action_open">Відкрити</string>
     <string name="notif_error_line">%1$s — %2$s</string>
     <string name="notif_errors_fix_hint">Відкрийте Wy Store, щоб вирішити, що з цим робити.</string>
     <string name="notif_ready_hint">APK завантажено та перевірено. Android запитає підтвердження.</string>
@@ -804,7 +740,6 @@
     <string name="library_all_accepted_title">Усі застосунки прийнято</string>
     <string name="library_all_accepted_message">Wy Store вже стежить за оновленнями всіх застосунків на телефоні.</string>
     <string name="library_filter_empty_message">Виберіть інший фільтр.</string>
-    <string name="updates_managed_group">Прийняті застосунки</string>
     <string name="updates_hero_ready">Готові до встановлення: %1$d</string>
     <string name="updates_hero_waiting">У черзі: %1$d</string>
     <string name="updates_hero_problems">Не вдалося перевірити: %1$d</string>
@@ -816,10 +751,6 @@
     <string name="appearance_accent_title">Колір акценту</string>
     <string name="appearance_accent_text">У цьому кольорі кнопки, відкрита вкладка й прогрес.</string>
     <string name="appearance_accent_dynamic">Увімкнено кольори шпалер, тому акцент обирають вони.</string>
-    <string name="settings_hub_updates_title">Оновлення</string>
-    <string name="settings_hub_updates_subtitle">Фонова перевірка, встановлення без питань, черга</string>
-    <string name="settings_hub_storage_title">Сховище й копія</string>
-    <string name="settings_hub_storage_subtitle">Скільки зберігати завантаження, експорт та імпорт</string>
     <string name="search_failed_title">Не вдалося виконати пошук у RuStore</string>
     <string name="library_frozen_short">Заморожено</string>
     <string name="library_adopt_progress_title">Шукаємо джерела</string>
@@ -861,7 +792,6 @@
     <string name="source_choose">Джерело</string>
     <string name="source_managed">Оновлення з: %1$s</string>
     <string name="source_switch_wait">Завершіть або скасуйте поточне встановлення перед зміною джерела.</string>
-    <string name="source_signature_verify">Підпис відрізняється. Перед перевстановленням потрібно перевірити APK.</string>
     <string name="library_incompatible">У бібліотеці поки немає сумісної версії для цього пристрою. Можна вибрати інше джерело, якщо воно доступне.</string>
     <string name="source_verify_title">Перевірити файли встановлення</string>
     <string name="source_verify_body">Wy Store завантажить і перевірить усі файли встановлення. Якщо підпис дозволяє оновлення, джерело зміниться без видалення застосунку. Якщо потрібне перевстановлення, перед видаленням з’явиться окреме попередження про втрату даних.</string>
@@ -920,16 +850,14 @@
     <string name="source_fdroid">F-Droid</string>
     <string name="search_sources_fdroid">F-Droid</string>
     <string name="search_start_fdroid_title">Пошук у F-Droid</string>
-    <string name="search_start_fdroid_message">Введіть назву, категорію або ім’я пакета додатка з F-Droid.</string>
-    <string name="disclaimer_source_fdroid">Джерело: репозиторій F-Droid. Додатки збираються та підписуються вибраним репозиторієм, а не Wy Store.</string>
+    <string name="search_start_fdroid_message">Введіть назву, категорію або ім’я пакета застосунку з F-Droid.</string>
+    <string name="disclaimer_source_fdroid">Джерело: репозиторій F-Droid. Застосунки збираються та підписуються вибраним репозиторієм, а не Wy Store.</string>
     <string name="vm_fdroid_repo_added">Репозиторій F-Droid додано: %1$s</string>
     <string name="vm_fdroid_repo_invalid">Вкажіть коректну HTTPS-адресу репозиторію F-Droid</string>
     <string name="vm_github_repo_added">Репозиторій GitHub додано: %1$s</string>
     <string name="notifications_sound_title">Звук сповіщень про оновлення</string>
     <string name="notifications_sound_subtitle">За замовчуванням сповіщення про готові оновлення надходять без звуку</string>
     <string name="search_submit">Шукати</string>
-    <string name="search_source_label">Джерело</string>
-    <string name="search_category_label">Категорія</string>
     <string name="search_category_all">Усі категорії</string>
     <string name="search_add_github_repo">Додати репозиторій %1$s</string>
     <string name="search_add_github_repo_short">Додати репо GitHub</string>
@@ -964,35 +892,35 @@
     <string name="updates_v2_intro_root_ready">Встановлення через Root активні: оновлення ставляться автоматично без підтвердження.</string>
     <string name="updates_v2_intro_root_fallback">Вибрано Root, але доступ не підтверджено. Тимчасово використовується звичайне встановлення з підтвердженням.</string>
     <string name="updates_v2_all_caught_up_title">Усі оновлення встановлено</string>
-    <string name="updates_v2_all_caught_up_body">Під наглядом додатків: %1$d. Керувати списком можна у вкладці «Додатки».</string>
-    <string name="updates_v2_open_apps">Відкрити «Додатки»</string>
-    <string name="updates_v2_pause_hint_user">Завантаження на паузі. Натисніть «Продовжити», щоб відновити зі збереженого місця.</string>
-    <string name="updates_v2_pause_hint_wifi">Завантаження продовжиться автоматично по Wi-Fi або після натискання «Продовжити».</string>
+    <string name="updates_v2_all_caught_up_body">Під наглядом застосунків: %1$d. Керувати списком можна на вкладці «Застосунки».</string>
+    <string name="updates_v2_open_apps">Відкрити «Застосунки»</string>
+    <string name="updates_v2_pause_hint_user">Завантаження на паузі. Натисніть «Відновити», щоб продовжити зі збереженого місця.</string>
+    <string name="updates_v2_pause_hint_wifi">Завантаження продовжиться автоматично по Wi-Fi або після натискання «Відновити».</string>
     <string name="updates_v2_pause_hint_network">Немає підключення до мережі. Завантаження відновиться автоматично, коли з\'явиться інтернет.</string>
-    <string name="updates_v2_pause_hint_metered">Мобільну мережу обмежено налаштуваннями. Дочекайтеся Wi-Fi або натисніть «Продовжити».</string>
+    <string name="updates_v2_pause_hint_metered">Мобільну мережу обмежено налаштуваннями. Дочекайтеся Wi-Fi або натисніть «Відновити».</string>
     <string name="library_v2_filter_fdroid">F-Droid</string>
     <string name="library_v2_filter_other">Інші</string>
     <string name="library_v2_badge_update">Оновлення</string>
     <string name="library_v2_badge_available">Доступно</string>
-    <string name="library_v2_bulk_title">Прийняти вибрані додатки (%1$d)</string>
+    <string name="library_v2_bulk_title">Прийняти вибрані застосунки (%1$d)</string>
     <string name="library_v2_bulk_summary">Готових до прийняття напряму: %1$d. З Google Play: %2$d.</string>
-    <string name="library_v2_bulk_google_warning">Додатки з Google Play можуть конфліктувати, якщо в Google Play увімкнено автооновлення. Рекомендується пропустити їх або спершу вимкнути автооновлення в Google Play.</string>
-    <string name="library_v2_bulk_include_google">Включити додатки з Google Play (%1$d)</string>
+    <string name="library_v2_bulk_google_warning">Застосунки з Google Play можуть конфліктувати, якщо в Google Play увімкнено автооновлення. Рекомендується пропустити їх або спершу вимкнути автооновлення в Google Play.</string>
+    <string name="library_v2_bulk_include_google">Включити застосунки з Google Play (%1$d)</string>
     <string name="library_v2_bulk_pre14_note">На Android нижче 14 немає запиту володіння оновленнями — відстеження увімкнеться на місці без повторюваних вікон перевстановлення.</string>
     <string name="library_v2_bulk_confirm">Прийняти (%1$d)</string>
-    <string name="library_v2_bulk_skip_google_note">Додатки з Google Play будуть пропущені.</string>
+    <string name="library_v2_bulk_skip_google_note">Застосунки з Google Play будуть пропущені.</string>
     <string name="settings_v2_cat_install_title">Встановлення та оновлення</string>
     <string name="settings_v2_cat_install_subtitle">Спосіб встановлення, автооновлення, мережа та Google Play</string>
-    <string name="settings_v2_cat_sources_title">Джерела додатків</string>
+    <string name="settings_v2_cat_sources_title">Джерела застосунків</string>
     <string name="settings_v2_cat_sources_subtitle">RuStore, Wy Store, GitHub та F-Droid</string>
     <string name="settings_v2_cat_notifications_title">Сповіщення</string>
     <string name="settings_v2_cat_notifications_subtitle">Категорії, звук оновлень, тихі години та канали</string>
     <string name="settings_v2_cat_appearance_title">Зовнішній вигляд і мова</string>
-    <string name="settings_v2_cat_appearance_subtitle">Тема, колір акценту, масштаб і мова додатка</string>
+    <string name="settings_v2_cat_appearance_subtitle">Тема, колір акценту, масштаб і мова застосунку</string>
     <string name="settings_v2_cat_device_title">Пристрій і дані</string>
-    <string name="settings_v2_cat_device_subtitle">Дозволи, майстер налаштування, копії, кеш і про додаток</string>
+    <string name="settings_v2_cat_device_subtitle">Дозволи, майстер налаштування, копії, кеш і про застосунок</string>
     <string name="settings_v2_install_method_title">Спосіб встановлення</string>
-    <string name="settings_v2_install_method_subtitle">Виберіть, як Wy Store встановлює оновлення та нові додатки</string>
+    <string name="settings_v2_install_method_subtitle">Виберіть, як Wy Store встановлює оновлення та нові застосунки</string>
     <string name="settings_v2_method_standard">Стандартний</string>
     <string name="settings_v2_method_standard_desc">Системне вікно підтвердження Android. Працює на будь-якому пристрої без додаткових прав.</string>
     <string name="settings_v2_method_shizuku">Shizuku</string>
@@ -1013,9 +941,9 @@
     <string name="settings_v2_github_open_catalog">Відкрити GitHub Releases</string>
     <string name="settings_v2_github_saved_repos">Додані репозиторії (%1$d)</string>
     <string name="settings_v2_fdroid_enable">Увімкнути F-Droid</string>
-    <string name="settings_v2_fdroid_desc">Відкриті додатки з офіційного репозиторію F-Droid та користувацьких репозиторіїв.</string>
+    <string name="settings_v2_fdroid_desc">Відкриті застосунки з офіційного репозиторію F-Droid та користувацьких репозиторіїв.</string>
     <string name="settings_v2_fdroid_izzy_title">Репозиторій IzzyOnDroid</string>
-    <string name="settings_v2_fdroid_izzy_desc">Популярний додатковий репозиторій зі швидкими оновленнями FOSS-додатків.</string>
+    <string name="settings_v2_fdroid_izzy_desc">Популярний додатковий репозиторій зі швидкими оновленнями FOSS-застосунків.</string>
     <string name="settings_v2_fdroid_custom_title">Користувацькі репозиторії F-Droid</string>
     <string name="settings_v2_fdroid_url_placeholder">https://example.org/fdroid/repo</string>
     <string name="settings_v2_fdroid_name_placeholder">Назва (необов\'язково)</string>
@@ -1024,7 +952,7 @@
     <string name="settings_v2_gradient_preview_title">Поверхня та градієнт</string>
     <string name="settings_v2_gradient_preview_desc">Картки та м\'яке свічення акценту автоматично підлаштовуються під світлу і темну тему.</string>
     <string name="settings_v2_run_onboarding_title">Майстер першого встановлення</string>
-    <string name="settings_v2_run_onboarding_subtitle">Повторно налаштувати джерела, спосіб встановлення та прийняття додатків</string>
+    <string name="settings_v2_run_onboarding_subtitle">Повторно налаштувати джерела, спосіб встановлення та прийняття застосунків</string>
     <string name="settings_v2_run_onboarding_button">Запустити майстер першого встановлення</string>
     <string name="settings_v2_disclaimer_all_sources">Джерела: RuStore, бібліотека Wy Store, GitHub Releases та F-Droid.</string>
     <string name="onboarding_step_counter">Крок %1$d з %2$d</string>
@@ -1033,8 +961,8 @@
     <string name="onboarding_back">Назад</string>
     <string name="onboarding_finish">Готово</string>
     <string name="onboarding_welcome_title">Ласкаво просимо до Wy Store</string>
-    <string name="onboarding_welcome_subtitle">Налаштуйте джерела додатків, спосіб встановлення та відстеження оновлень за 4 кроки.</string>
-    <string name="onboarding_step1_title">Джерела додатків</string>
+    <string name="onboarding_welcome_subtitle">Налаштуйте джерела застосунків, спосіб встановлення та відстеження оновлень за 4 кроки.</string>
+    <string name="onboarding_step1_title">Джерела застосунків</string>
     <string name="onboarding_rustore_included">Увімкнено за замовчуванням</string>
     <string name="onboarding_step2_title">Спосіб встановлення та дозволи</string>
     <string name="onboarding_step2_subtitle">Виберіть спосіб встановлення та надайте дозволи для сповіщень і встановлення APK.</string>
@@ -1042,25 +970,25 @@
     <string name="onboarding_perm_granted">Надано</string>
     <string name="onboarding_perm_needed">Потрібно</string>
     <string name="onboarding_perm_grant">Дозволити</string>
-    <string name="onboarding_step3_title">Розумне прийняття додатків</string>
-    <string name="onboarding_step3_subtitle">Безпечні збіги відокремлено від додатків Google Play та реальних конфліктів підпису.</string>
+    <string name="onboarding_step3_title">Розумне прийняття застосунків</string>
+    <string name="onboarding_step3_subtitle">Безпечні збіги відокремлено від застосунків Google Play та реальних конфліктів підпису.</string>
     <string name="onboarding_clean_group">Безпечні збіги (%1$d)</string>
     <string name="onboarding_clean_hint">Можна відстежувати одразу без перевстановлення.</string>
-    <string name="onboarding_google_group">Додатки з Google Play (%1$d)</string>
+    <string name="onboarding_google_group">Застосунки з Google Play (%1$d)</string>
     <string name="onboarding_google_badge">Конфлікт Play</string>
     <string name="onboarding_google_hint">Згорнуто та вимкнено за замовчуванням, щоб не конфліктувати з автооновленням Google Play. Вибирайте лише свідомо.</string>
     <string name="onboarding_signature_group">Несумісний підпис (%1$d)</string>
     <string name="onboarding_signature_badge">Інший підпис</string>
-    <string name="onboarding_signature_hint">Підтверджений конфлікт підпису APK. Можна пропустити або перевстановити з видаленням локальних даних додатка.</string>
+    <string name="onboarding_signature_hint">Підтверджений конфлікт підпису APK. Можна пропустити або перевстановити з видаленням локальних даних застосунку.</string>
     <string name="onboarding_choice_skip">Пропустити</string>
     <string name="onboarding_choice_reinstall">Перевстановити</string>
     <string name="onboarding_no_source_group">Без знайденого джерела (%1$d)</string>
-    <string name="onboarding_no_source_hint">Не знайдено в активних каталогах. За бажанням їх можна прив\'язати до GitHub пізніше у вкладці «Додатки».</string>
-    <string name="onboarding_adopt_and_continue">Прийняти (%1$d) і продовжити</string>
-    <string name="onboarding_continue_without_adopt">Продовжити без прийняття</string>
-    <string name="onboarding_nothing_to_adopt">Нових додатків для прийняття не знайдено. Ви зможете налаштувати їх будь-коли у вкладці «Додатки».</string>
+    <string name="onboarding_no_source_hint">Не знайдено в активних каталогах. За бажанням їх можна прив’язати до GitHub пізніше на вкладці «Застосунки».</string>
+    <string name="onboarding_adopt_and_continue">Прийняти %1$d і далі</string>
+    <string name="onboarding_continue_without_adopt">Далі без прийняття</string>
+    <string name="onboarding_nothing_to_adopt">Нових застосунків для прийняття не знайдено. Ви зможете налаштувати їх будь-коли на вкладці «Застосунки».</string>
     <string name="onboarding_step4_title">Швидкий старт</string>
-    <string name="onboarding_step4_subtitle">Усе готово! За бажанням додайте в чергу популярні додатки з вибраних джерел.</string>
+    <string name="onboarding_step4_subtitle">Усе готово! За бажанням додайте в чергу популярні застосунки з вибраних джерел.</string>
     <string name="onboarding_starter_queue">Встановити</string>
     <string name="onboarding_starter_queued">У черзі</string>
     <string name="onboarding_starter_installed">Встановлено</string>

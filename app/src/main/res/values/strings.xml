@@ -15,8 +15,6 @@
     <string name="notif_ready_summary_title">Updates ready to install</string>
     <string name="notif_ready_summary_count">%1$d updates ready to install</string>
     <string name="notif_ready_summary_more">+ %1$d more</string>
-    <string name="notif_action_required_title">Action required: %1$s</string>
-    <string name="notif_action_required_text">Confirm installation in Wy Store</string>
     <string name="notif_check_summary_title">Updates checked</string>
     <string name="notif_check_summary_found">Found %1$d updates</string>
     <string name="notif_check_summary_uptodate">All apps up to date</string>
@@ -29,24 +27,14 @@
     <string name="msg_settings_saved">Settings saved</string>
     <string name="msg_install_permission_required">Grant Wy Store permission to install apps, then installation will continue</string>
     <string name="msg_install_started">Confirm installation of %1$s in the system prompt</string>
-    <string name="msg_install_not_started">Installation could not be started</string>
     <string name="msg_install_artifact_missing">The downloaded update is no longer available</string>
     <string name="msg_install_reverify_failed">The APK failed the re-check before installation</string>
     <string name="msg_install_signature_drift">The APK signature no longer matches the one verified during download</string>
     <string name="msg_install_launch_failed">The system installer could not be opened</string>
     <string name="msg_install_split_refused">This app comes only in parts, and the installer on this device takes a single APK</string>
-    <string name="msg_install_no_confirm_dialog">Android did not open the installation confirmation dialog</string>
     <string name="msg_install_needs_redownload">%1$s was saved by an older version of Wy Store and cannot be verified. Download it again.</string>
-    <string name="msg_search_failed">Could not perform search</string>
-    <string name="msg_details_failed">Could not load details</string>
     <string name="msg_github_open_repo_first">Open a GitHub repository first</string>
-    <string name="msg_backup_exported">Backup successfully exported</string>
-    <string name="msg_backup_restored">Backup successfully restored</string>
     <string name="msg_backup_restore_battery">Battery optimisation is still on for this app: Settings → Permission centre → Background activity.</string>
-    <string name="msg_backup_restore_failed">Failed to restore backup</string>
-    <string name="msg_app_not_installed">App is not installed</string>
-    <string name="msg_no_app_to_delete">No app found to delete</string>
-    <string name="msg_no_active_transfers">No active downloads in queue</string>
 
     <string name="common_cancel">Cancel</string>
     <string name="common_check">Check</string>
@@ -70,13 +58,6 @@
     <string name="common_duration_minutes">%1$d min</string>
     <string name="common_duration_hours">%1$d h %2$d min</string>
 
-    <string name="details_version">Version: %1$s (%2$d)</string>
-    <string name="details_updated">Updated: %1$s</string>
-    <string name="details_size_android">Size: %1$s · Android %2$s and up</string>
-    <string name="details_rating">Rating: %1$s (%2$d)</string>
-    <string name="details_downloads">Downloads: %1$s</string>
-
-
     <string name="queue_status_preparing">Preparing</string>
     <string name="queue_status_queued">Queued</string>
     <string name="queue_status_downloading">Downloading</string>
@@ -94,10 +75,6 @@
 
     <string name="source_other">Other source</string>
     <string name="source_not_saved">Source not saved</string>
-
-    <string name="queue_panel_title">Download queue</string>
-    <string name="queue_panel_queued_count">+%1$d queued</string>
-    <string name="queue_panel_transfer">%1$s / %2$s · %3$d%%</string>
 
     <string name="dialog_install_existing_title">Updating an existing app</string>
     <string name="dialog_install_existing_text">This app is already installed from another source. After installation Wy Store will manage its updates.</string>
@@ -142,14 +119,10 @@
     <string name="search_subtitle">By name, developer or package name</string>
     <string name="search_field_placeholder">Search apps and games</string>
     <string name="search_clear">Clear</string>
-    <string name="search_action">Search RuStore</string>
-    <string name="search_action_all">Search available sources</string>
     <string name="search_sources_all">All</string>
     <string name="search_sources_rustore">RuStore</string>
     <string name="search_sources_github">GitHub</string>
-    <string name="search_disclaimer">RuStore\'s catalogue and APKs are requested directly from RuStore. Wy Store does not install its client or use its own server for them.</string>
     <string name="search_results_count">Results: %1$d</string>
-    <string name="search_quick_install">Quick install</string>
     <string name="search_check_update">Check for update</string>
     <string name="search_installed_version">Installed: %1$s</string>
     <string name="search_progress_line">%1$s of %2$s · %3$s</string>
@@ -185,7 +158,6 @@
 
     <string name="github_disclaimer">Only install APKs from releases of projects you trust. GitHub is not a store and does not vet APK safety.</string>
     <string name="github_repo_url_label">Repository link</string>
-    <string name="github_open_releases">Open releases</string>
     <string name="github_releases_section">Releases</string>
     <string name="github_saved">Saved</string>
     <string name="github_loading_releases">Fetching GitHub releases</string>
@@ -209,15 +181,12 @@
     <string name="library_expand_all">Expand all</string>
     <string name="library_collapse_all">Collapse all</string>
     <string name="library_intro">Wy Store checks updates for accepted apps. The badge shows the update owner, or the installer when ownership is unknown.</string>
-    <string name="library_search_label">Search installed apps</string>
     <string name="library_search_placeholder">Name or package name</string>
-    <string name="library_sort_title">Sorting</string>
     <string name="library_sort_wystore">Wy Store</string>
     <string name="library_sort_github">GitHub</string>
     <string name="library_sort_rustore">RuStore</string>
     <string name="library_sort_auto_on">Auto: on</string>
     <string name="library_sort_auto_off">Auto: off</string>
-    <string name="library_nothing_found">Nothing found.</string>
     <string name="library_updated_at">Updated %1$s</string>
     <string name="library_update_available">An update was found — not downloaded yet</string>
     <string name="library_update_available_version">Update found: %1$s — not downloaded yet</string>
@@ -242,16 +211,9 @@
     <string name="settings_title">Settings</string>
     <string name="settings_hub_permissions_title">Permission center</string>
     <string name="settings_hub_permissions_subtitle">Notifications, APK installation, background activity, Root</string>
-    <string name="settings_hub_appearance_title">Appearance</string>
-    <string name="settings_hub_appearance_subtitle">Theme, device type, Material You dynamic colors</string>
     <string name="settings_hub_language_title">App language</string>
-    <string name="settings_hub_language_subtitle">The one you pick, or the one the device asks for</string>
     <string name="settings_hub_notifications_title">Notifications</string>
-    <string name="settings_hub_notifications_subtitle">Ready updates, errors, channels</string>
     <string name="settings_hub_sources_title">App sources</string>
-    <string name="settings_hub_sources_subtitle">RuStore · GitHub · Wy Store</string>
-    <string name="settings_hub_github_subtitle_count">Repositories: %1$d</string>
-    <string name="settings_hub_github_subtitle_empty">Add a repository to install APKs</string>
 
     <string name="settings_background_title">Background updates</string>
     <string name="settings_sections">Catalogue sections</string>
@@ -270,8 +232,6 @@
     <string name="settings_privacy_title">Privacy</string>
     <string name="settings_privacy_text">Wy Store uses no accounts, analytics, ads, push services or server of its own. Catalog and APK requests go straight to RuStore. Background checks work without root; silent root installation is off by default.</string>
     <string name="common_got_it">Got it</string>
-
-    <string name="common_apply">Apply</string>
 
     <string name="appearance_theme_title">Theme</string>
     <string name="appearance_theme_system">System</string>
@@ -305,7 +265,6 @@
     <string name="notifications_errors_subtitle">Notify about download failures, low storage or signature mismatch</string>
     <string name="notifications_summary_title">Check summary</string>
     <string name="notifications_summary_subtitle">Show a notification after every automatic check</string>
-    <string name="notifications_system_channels">System notification channel settings</string>
 
     <string name="sources_rustore_description">The main catalog and APK source. Requests go straight to the RuStore API with no intermediate servers.</string>
     <string name="sources_github_enable">Enable the GitHub source</string>
@@ -352,7 +311,6 @@
     <string name="backup_paste">Paste</string>
     <string name="backup_restore">Restore</string>
     <string name="updates_title">Updates</string>
-    <string name="updates_intro">The background service checks for and downloads verified updates. Without root, installing requires the Android system confirmation.</string>
     <string name="updates_queue_title">Queue (%1$d)</string>
     <string name="queue_replace">Uninstall and install</string>
     <string name="queue_discard">Remove from queue</string>
@@ -371,9 +329,7 @@
     <string name="check_problem_more">…and %1$d more</string>
     <string name="updates_install_all">Install all</string>
     <string name="updates_ready_title">Ready to install (%1$d)</string>
-    <string name="updates_managed_title">Accepted apps (%1$d)</string>
     <string name="updates_managed_empty">Pick apps on the Apps tab or install them from the catalogue. Updates for them will appear here.</string>
-    <string name="updates_check_counts">Checked %1$d of %2$d · updates: %3$d · problems: %4$d</string>
     <string name="common_skip">Skip</string>
     <string name="vm_update_check_failed">Update check failed</string>
     <string name="vm_searching">Searching RuStore</string>
@@ -396,7 +352,6 @@
     <string name="vm_backup_import_failed">Backup import failed</string>
     <string name="vm_backup_restore_failed">Backup restore failed</string>
     <string name="vm_signature_read_failed">Could not read the signature of the installed app</string>
-    <string name="vm_autoupdate_off">Auto-update for %1$s is off — checks will not download or install its updates</string>
     <string name="vm_check_already_running">An update check is already running</string>
     <string name="vm_queued_app">%1$s added to the queue</string>
     <string name="vm_queued_generic">App added to the queue</string>
@@ -414,7 +369,6 @@
     <string name="github_fact_unknown">not specified</string>
     <string name="github_archived">The repository is archived and no longer updated</string>
     <string name="github_loading">Loading data from GitHub…</string>
-    <string name="github_install_section">Files to install</string>
     <string name="github_no_apk">This release has no APK file</string>
     <string name="github_no_android_build">No Android version</string>
     <string name="github_about_section">About the app</string>
@@ -445,7 +399,6 @@
     <string name="settings_queue_mode">Update queue</string>
     <string name="settings_queue_mode_smart">Smart prompts</string>
     <string name="settings_queue_mode_manual">One at a time</string>
-    <string name="settings_queue_mode_hint">Smart mode offers the next update right after one finishes</string>
     <string name="settings_root_background_downloads">Download updates in background (root)</string>
     <string name="settings_silent_updates_title">Update without asking</string>
     <string name="settings_silent_updates_hint">Since Android 12 the system lets an app store update what it installed itself without a confirmation dialog. Android 9, 10 and 11 have no such option — the update downloads itself, but the install needs confirming. First installs always ask, and so does anything another store installed. Sometimes the system asks where it need not: it requires the app being updated to target a recent enough Android.</string>
@@ -454,8 +407,6 @@
     <string name="settings_auto_download_title">Download updates as they are found</string>
     <string name="settings_auto_download_hint">A check that finds an update fetches it straight away, so the install offer arrives with the file already there. Installing still asks.</string>
     <string name="settings_auto_download_updates">Download automatically</string>
-    <string name="settings_auto_install_title">Install right after download</string>
-    <string name="settings_auto_install_hint">Without root Android still asks for confirmation; Wy Store brings the dialog up as soon as the file is ready.</string>
     <string name="settings_auto_install_updates">Updates</string>
     <string name="settings_show_excluded_updates">Show updates for apps with auto-update off</string>
     <string name="settings_auto_install_new_apps">New apps</string>
@@ -480,8 +431,6 @@
     <string name="disclaimer_body">Wy Store only downloads files published by the source and checks the package name, version and signature before installing. It does not review, moderate or endorse the apps themselves, and is not responsible for their content, behaviour or consequences of use. You install at your own risk and are responsible for complying with your local law.</string>
     <string name="disclaimer_source_rustore">Source: RuStore. Wy Store uses RuStore\'s catalogue and servers, but is developed independently of the RuStore team and is not an official RuStore client.</string>
     <string name="disclaimer_source_github">Source: GitHub releases published by the project. Files come from the developer, not from Wy Store.</string>
-    <string name="disclaimer_sources_both">Sources: RuStore, GitHub Releases and Wy Store Library. Wy Store uses RuStore\'s catalogue and servers, but is developed independently of the RuStore team and is not an official RuStore client.</string>
-    <string name="library_filter_title">Show</string>
     <string name="library_filter_all">All</string>
     <string name="library_filter_empty">Nothing matches this filter</string>
     <string name="github_remove_repo">Remove %1$s</string>
@@ -505,7 +454,6 @@
     <string name="details_label_downloads">Downloads</string>
     <string name="details_label_fingerprint">Source fingerprint</string>
     <string name="details_min_android_value">Android %1$s and up</string>
-    <string name="details_rating_value">%1$s (%2$s)</string>
     <string name="details_fingerprint_note">Declared by %1$s — checked before installing</string>
     <string name="home_tagline">Russian apps and even more</string>
     <string name="home_empty_featured_title">Nothing to show yet</string>
@@ -550,7 +498,6 @@
     <string name="about_diagnostics">Diagnostics report</string>
     <string name="about_diagnostics_hint">Android version, device model, root status, permissions, the queue and the last failures — what you are asked for first. No accounts, no links and no file paths.</string>
     <string name="about_diagnostics_failed">The report could not be saved</string>
-    <string name="about_version">Installed version</string>
     <string name="about_source">Source code</string>
     <string name="about_check">Check for updates</string>
     <string name="about_checking">Checking…</string>
@@ -615,14 +562,9 @@
     <string name="unverified_source_why_title">Why this happens</string>
     <string name="unverified_source_why">A developer re-releases the app under a new signing key and the catalogue entry keeps the old fingerprint. RuStore rebuilds or re-signs the file and does not update the entry. The entry is simply out of date. Or the file behind the link is not the one the entry describes — rare, and indistinguishable from the rest from here, because the only thing there is to compare against is what the source itself says.</string>
     <string name="unverified_source_why_open">Why this happens</string>
-    <string name="unverified_source_catalogue">RuStore could not confirm this app\'s signature in its own catalogue: the entry states one fingerprint and the installed copy carries another. Wy Store can fetch the app anyway — everything else is still checked at install time.</string>
-    <string name="unverified_source_force">Download anyway</string>
     <string name="status_cancelled">Cancelled</string>
     <string name="status_skipped">Skipped</string>
     <string name="status_offer_next">Update next app in queue</string>
-    <string name="rustore_compat_title">Wy Store: RuStore compatibility</string>
-    <string name="rustore_compat_downloading">Downloading the RuStore APK</string>
-    <string name="rustore_compat_progress">Downloading RuStore: %1$d%%</string>
     <string name="root_error_no_artifacts">Nothing to install: the verified APK set is empty.</string>
     <string name="root_error_artifact_missing">The verified APK is no longer available. Download it again.</string>
     <string name="root_error_session">Could not open an install session through root.</string>
@@ -649,10 +591,6 @@
     <string name="details_owner_none">none, installed by hand</string>
     <string name="details_take_over">Hand updates to Wy Store</string>
     <string name="details_catalog_older">The catalogue carries version %1$s, older than the one installed.</string>
-    <string name="details_catalog_older_blocks">An update from here cannot install over what you have: Android never installs a version below the one on the phone. Handing updates over means uninstalling the app and installing it again, and its data is usually lost.</string>
-    <string name="details_replace">Uninstall and install through Wy Store</string>
-    <string name="details_signature_incompatible">The installed copy is not signed with the certificate RuStore states for this app, so an update from here cannot install over it: Android refuses that. It would have to be removed and installed again, which usually loses its data. An app installed from somewhere else looks like this — and so does a catalogue entry that is out of date.</string>
-    <string name="details_source_unconfirmed">RuStore did not confirm this app: it states one signing fingerprint and serves a file signed with another. The installed copy is the file RuStore serves, so updates from here do install over it — it is the catalogue entry that disagrees, not the app on the phone.</string>
     <string name="details_take_over_hint">Transferring update ownership requires removing and reinstalling the app. A data-loss warning will appear before removal.</string>
     <string name="details_uninstall">Uninstall</string>
     <string name="details_share">Share</string>
@@ -660,7 +598,6 @@
     <string name="details_share_chooser">Share a link to the app</string>
     <string name="github_installed_newer">Version %1$s is installed, which is newer than this release. Android does not install a version below the one on the phone, so nothing here can be installed over it.</string>
     <string name="github_share_subject">%1$s on GitHub</string>
-    <string name="check_finished_with_problems">Check finished, some apps could not be reached</string>
     <string name="queue_download_now">Download now</string>
     <string name="about_independent">Wy Store uses RuStore\'s catalogue and servers, but is developed independently of the RuStore team and is not an official RuStore client.</string>
     <string name="about_disclaimer_link">Project statement and independence</string>
@@ -695,7 +632,6 @@
     <string name="category_travelling">Travel</string>
     <string name="notif_action_install">Install</string>
     <string name="notif_action_install_all">Install all</string>
-    <string name="notif_action_open">Open</string>
     <string name="notif_error_line">%1$s — %2$s</string>
     <string name="notif_errors_fix_hint">Open Wy Store to see what to do about it.</string>
     <string name="notif_ready_hint">The APK is downloaded and checked. Android will ask you to confirm.</string>
@@ -804,7 +740,6 @@
     <string name="library_all_accepted_title">Every app is accepted</string>
     <string name="library_all_accepted_message">Wy Store already looks after the updates of every app on this phone.</string>
     <string name="library_filter_empty_message">Pick another filter.</string>
-    <string name="updates_managed_group">Accepted apps</string>
     <string name="updates_hero_ready">Ready to install: %1$d</string>
     <string name="updates_hero_waiting">In the queue: %1$d</string>
     <string name="updates_hero_problems">Unreachable: %1$d</string>
@@ -816,10 +751,6 @@
     <string name="appearance_accent_title">Accent colour</string>
     <string name="appearance_accent_text">Buttons, the open tab and progress are drawn in it.</string>
     <string name="appearance_accent_dynamic">The wallpaper\'s colours are on, so they choose the accent.</string>
-    <string name="settings_hub_updates_title">Updates</string>
-    <string name="settings_hub_updates_subtitle">Background checks, installing without asking, the queue</string>
-    <string name="settings_hub_storage_title">Storage and backup</string>
-    <string name="settings_hub_storage_subtitle">How long downloads are kept, export and import</string>
     <string name="search_failed_title">Could not search RuStore</string>
     <string name="library_frozen_short">Frozen</string>
     <string name="library_adopt_progress_title">Looking up sources</string>
@@ -861,7 +792,6 @@
     <string name="source_choose">Source</string>
     <string name="source_managed">Updates from: %1$s</string>
     <string name="source_switch_wait">Finish or cancel the current installation before changing its source.</string>
-    <string name="source_signature_verify">The signing key differs. The APK must be checked before replacement.</string>
     <string name="library_incompatible">The library does not yet have a suitable version for this device. Choose another source if one is available.</string>
     <string name="source_verify_title">Check installation files</string>
     <string name="source_verify_body">Wy Store will download and check all installation files. If the signature allows an update, the source will change without removing the app. If reinstallation is needed, you will see a separate data loss warning before removal.</string>
@@ -928,8 +858,6 @@
     <string name="notifications_sound_title">Update notification sound</string>
     <string name="notifications_sound_subtitle">Ready-to-install update notifications are silent by default</string>
     <string name="search_submit">Search</string>
-    <string name="search_source_label">Source</string>
-    <string name="search_category_label">Category</string>
     <string name="search_category_all">All categories</string>
     <string name="search_add_github_repo">Add repository %1$s</string>
     <string name="search_add_github_repo_short">Add GitHub repo</string>
@@ -1056,8 +984,8 @@
     <string name="onboarding_choice_reinstall">Reinstall</string>
     <string name="onboarding_no_source_group">No matched source (%1$d)</string>
     <string name="onboarding_no_source_hint">Not found in active catalogues. You can link them to GitHub later in the Apps tab.</string>
-    <string name="onboarding_adopt_and_continue">Adopt (%1$d) &amp; continue</string>
-    <string name="onboarding_continue_without_adopt">Continue without adopting</string>
+    <string name="onboarding_adopt_and_continue">Adopt %1$d &amp; next</string>
+    <string name="onboarding_continue_without_adopt">Skip adoption</string>
     <string name="onboarding_nothing_to_adopt">No new apps need adoption right now. You can manage everything anytime in the Apps tab.</string>
     <string name="onboarding_step4_title">Quick start</string>
     <string name="onboarding_step4_subtitle">All set! Optionally queue popular apps from your enabled sources.</string>

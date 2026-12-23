@@ -15,8 +15,6 @@
     <string name="notif_ready_summary_title">Обновления готовы к установке</string>
     <string name="notif_ready_summary_count">Готовы к установке: %1$d</string>
     <string name="notif_ready_summary_more">+ ещё %1$d</string>
-    <string name="notif_action_required_title">Требуется действие: %1$s</string>
-    <string name="notif_action_required_text">Подтвердите установку в Wy Store</string>
     <string name="notif_check_summary_title">Проверка обновлений завершена</string>
     <string name="notif_check_summary_found">Найдено обновлений: %1$d</string>
     <string name="notif_check_summary_uptodate">Все приложения обновлены</string>
@@ -29,24 +27,14 @@
     <string name="msg_settings_saved">Настройки сохранены</string>
     <string name="msg_install_permission_required">Разрешите Wy Store устанавливать приложения, затем установка продолжится</string>
     <string name="msg_install_started">Подтвердите установку %1$s в системном окне</string>
-    <string name="msg_install_not_started">Установка не запущена</string>
     <string name="msg_install_artifact_missing">Скачанное обновление больше недоступно</string>
     <string name="msg_install_reverify_failed">Повторная проверка APK перед установкой не пройдена</string>
     <string name="msg_install_signature_drift">Подпись APK больше не совпадает с проверенной при скачивании</string>
     <string name="msg_install_launch_failed">Не удалось открыть системную установку</string>
     <string name="msg_install_split_refused">Приложение доступно только частями, а установщик на этом устройстве принимает один APK</string>
-    <string name="msg_install_no_confirm_dialog">Android не открыл окно подтверждения установки</string>
     <string name="msg_install_needs_redownload">%1$s сохранено старой версией Wy Store и не может быть проверено. Скачайте заново.</string>
-    <string name="msg_search_failed">Не удалось выполнить поиск</string>
-    <string name="msg_details_failed">Не удалось открыть карточку</string>
     <string name="msg_github_open_repo_first">Сначала откройте репозиторий GitHub</string>
-    <string name="msg_backup_exported">Резервная копия успешно экспортирована</string>
-    <string name="msg_backup_restored">Резервная копия успешно восстановлена</string>
     <string name="msg_backup_restore_battery">Оптимизация батареи для приложения ещё включена: Настройки → Центр разрешений → «Фоновая активность».</string>
-    <string name="msg_backup_restore_failed">Ошибка восстановления резервной копии</string>
-    <string name="msg_app_not_installed">Приложение не установлено</string>
-    <string name="msg_no_app_to_delete">Не найдено приложение для удаления</string>
-    <string name="msg_no_active_transfers">В очереди загрузки нет активных обновлений</string>
 
     <string name="common_cancel">Отмена</string>
     <string name="common_check">Проверить</string>
@@ -70,13 +58,6 @@
     <string name="common_duration_minutes">%1$d мин</string>
     <string name="common_duration_hours">%1$d ч %2$d мин</string>
 
-    <string name="details_version">Версия: %1$s (%2$d)</string>
-    <string name="details_updated">Обновлено: %1$s</string>
-    <string name="details_size_android">Размер: %1$s · Android от %2$s</string>
-    <string name="details_rating">Рейтинг: %1$s (%2$d)</string>
-    <string name="details_downloads">Скачивания: %1$s</string>
-
-
     <string name="queue_status_preparing">Подготавливаем</string>
     <string name="queue_status_queued">В очереди</string>
     <string name="queue_status_downloading">Скачиваем</string>
@@ -94,10 +75,6 @@
 
     <string name="source_other">Другой источник</string>
     <string name="source_not_saved">Источник не сохранён</string>
-
-    <string name="queue_panel_title">Очередь загрузки</string>
-    <string name="queue_panel_queued_count">+%1$d в очереди</string>
-    <string name="queue_panel_transfer">%1$s / %2$s · %3$d%%</string>
 
     <string name="dialog_install_existing_title">Обновление существующего приложения</string>
     <string name="dialog_install_existing_text">Это приложение уже установлено из другого источника. После установки Wy Store станет управлять его обновлениями.</string>
@@ -142,14 +119,10 @@
     <string name="search_subtitle">По названию, разработчику или имени пакета</string>
     <string name="search_field_placeholder">Поиск приложений и игр</string>
     <string name="search_clear">Очистить</string>
-    <string name="search_action">Искать в RuStore</string>
-    <string name="search_action_all">Искать в доступных источниках</string>
     <string name="search_sources_all">Все</string>
     <string name="search_sources_rustore">RuStore</string>
     <string name="search_sources_github">GitHub</string>
-    <string name="search_disclaimer">Каталог RuStore и его APK запрашиваются напрямую у RuStore. Для этого Wy Store не устанавливает его клиент и не использует свой сервер.</string>
     <string name="search_results_count">Результаты: %1$d</string>
-    <string name="search_quick_install">Быстро установить</string>
     <string name="search_check_update">Проверить обновление</string>
     <string name="search_installed_version">Установлено: %1$s</string>
     <string name="search_progress_line">%1$s из %2$s · %3$s</string>
@@ -185,7 +158,6 @@
 
     <string name="github_disclaimer">Устанавливайте APK только из релизов тех проектов, которым доверяете. GitHub не является магазином и не проверяет безопасность APK.</string>
     <string name="github_repo_url_label">Ссылка на репозиторий</string>
-    <string name="github_open_releases">Открыть релизы</string>
     <string name="github_releases_section">Релизы</string>
     <string name="github_saved">Сохранённые</string>
     <string name="github_loading_releases">Получаем релизы GitHub</string>
@@ -209,15 +181,12 @@
     <string name="library_expand_all">Раскрыть все</string>
     <string name="library_collapse_all">Скрыть все</string>
     <string name="library_intro">Wy Store проверяет обновления принятых приложений. Значок показывает владельца обновлений, а если он неизвестен — установщика.</string>
-    <string name="library_search_label">Поиск среди установленных</string>
     <string name="library_search_placeholder">Название или package name</string>
-    <string name="library_sort_title">Сортировка</string>
     <string name="library_sort_wystore">Wy Store</string>
     <string name="library_sort_github">GitHub</string>
     <string name="library_sort_rustore">RuStore</string>
     <string name="library_sort_auto_on">Авто: вкл</string>
     <string name="library_sort_auto_off">Авто: выкл</string>
-    <string name="library_nothing_found">Ничего не найдено.</string>
     <string name="library_updated_at">Обновлено %1$s</string>
     <string name="library_update_available">Найдено обновление — ещё не скачано</string>
     <string name="library_update_available_version">Найдено обновление: %1$s — ещё не скачано</string>
@@ -242,16 +211,9 @@
     <string name="settings_title">Настройки</string>
     <string name="settings_hub_permissions_title">Центр разрешений</string>
     <string name="settings_hub_permissions_subtitle">Уведомления, установка APK, фоновая активность, Root</string>
-    <string name="settings_hub_appearance_title">Внешний вид</string>
-    <string name="settings_hub_appearance_subtitle">Тема оформления, тип устройства, динамические цвета Material You</string>
     <string name="settings_hub_language_title">Язык приложения</string>
-    <string name="settings_hub_language_subtitle">Выбранный или тот, что просит устройство</string>
     <string name="settings_hub_notifications_title">Уведомления</string>
-    <string name="settings_hub_notifications_subtitle">Готовые обновления, ошибки, каналы</string>
     <string name="settings_hub_sources_title">Источники приложений</string>
-    <string name="settings_hub_sources_subtitle">RuStore · GitHub · Wy Store</string>
-    <string name="settings_hub_github_subtitle_count">Репозиториев: %1$d</string>
-    <string name="settings_hub_github_subtitle_empty">Добавьте репозиторий для установки APK</string>
 
     <string name="settings_background_title">Фоновые обновления</string>
     <string name="settings_sections">Разделы каталога</string>
@@ -270,8 +232,6 @@
     <string name="settings_privacy_title">Приватность</string>
     <string name="settings_privacy_text">Wy Store не использует аккаунты, аналитику, рекламу, push-сервисы или собственный сервер. Запросы каталога и APK идут непосредственно к RuStore. Фоновая проверка работает без root; тихая root-установка выключена по умолчанию.</string>
     <string name="common_got_it">Понятно</string>
-
-    <string name="common_apply">Применить</string>
 
     <string name="appearance_theme_title">Тема оформления</string>
     <string name="appearance_theme_system">Системная</string>
@@ -305,7 +265,6 @@
     <string name="notifications_errors_subtitle">Оповещать о сбоях загрузки, нехватке памяти или несовпадении подписи</string>
     <string name="notifications_summary_title">Итоги проверки</string>
     <string name="notifications_summary_subtitle">Показывать уведомление после каждой автоматической проверки</string>
-    <string name="notifications_system_channels">Системные настройки каналов уведомлений</string>
 
     <string name="sources_rustore_description">Основной каталог и источник APK. Запросы идут напрямую к API RuStore без промежуточных серверов.</string>
     <string name="sources_github_enable">Включить источник GitHub</string>
@@ -352,7 +311,6 @@
     <string name="backup_paste">Вставить</string>
     <string name="backup_restore">Восстановить</string>
     <string name="updates_title">Обновления</string>
-    <string name="updates_intro">Фоновая служба проверяет и скачивает проверенные обновления. Без root установка требует системного подтверждения Android.</string>
     <string name="updates_queue_title">Очередь (%1$d)</string>
     <string name="queue_replace">Удалить и поставить</string>
     <string name="queue_discard">Убрать из очереди</string>
@@ -371,9 +329,7 @@
     <string name="check_problem_more">…и ещё %1$d</string>
     <string name="updates_install_all">Установить все</string>
     <string name="updates_ready_title">Готовы к установке (%1$d)</string>
-    <string name="updates_managed_title">Принятые приложения (%1$d)</string>
     <string name="updates_managed_empty">Выберите приложения во вкладке «Приложения» или установите из каталога. Обновления для них появятся здесь.</string>
-    <string name="updates_check_counts">Проверено %1$d из %2$d · обновлений: %3$d · проблем: %4$d</string>
     <string name="common_skip">Пропустить</string>
     <string name="vm_update_check_failed">Проверка обновлений не удалась</string>
     <string name="vm_searching">Ищем в RuStore</string>
@@ -396,7 +352,6 @@
     <string name="vm_backup_import_failed">Ошибка импорта резервной копии</string>
     <string name="vm_backup_restore_failed">Ошибка восстановления резервной копии</string>
     <string name="vm_signature_read_failed">Не удалось прочитать подпись установленного приложения</string>
-    <string name="vm_autoupdate_off">Автообновление для %1$s выключено — проверка его не будет скачивать или устанавливать обновление</string>
     <string name="vm_check_already_running">Проверка обновлений уже выполняется</string>
     <string name="vm_queued_app">%1$s добавлено в очередь</string>
     <string name="vm_queued_generic">Приложение добавлено в очередь</string>
@@ -414,7 +369,6 @@
     <string name="github_fact_unknown">не указано</string>
     <string name="github_archived">Репозиторий архивирован и больше не обновляется</string>
     <string name="github_loading">Загружаем данные с GitHub…</string>
-    <string name="github_install_section">Файлы для установки</string>
     <string name="github_no_apk">В этом релизе нет APK-файла</string>
     <string name="github_no_android_build">Нет версии для Android</string>
     <string name="github_about_section">О приложении</string>
@@ -445,7 +399,6 @@
     <string name="settings_queue_mode">Очередь обновлений</string>
     <string name="settings_queue_mode_smart">Умные подсказки</string>
     <string name="settings_queue_mode_manual">По одному</string>
-    <string name="settings_queue_mode_hint">В умном режиме следующее обновление предлагается сразу после установки</string>
     <string name="settings_root_background_downloads">Скачивать обновления в фоне (root)</string>
     <string name="settings_silent_updates_title">Обновлять без вопросов</string>
     <string name="settings_silent_updates_hint">Начиная с Android 12 система разрешает магазину обновлять то, что он сам установил, без окна подтверждения. На Android 9, 10 и 11 такой возможности нет — обновление скачается само, но установку придётся подтвердить. Первая установка спросит всегда, и всё, что поставил другой магазин, — тоже. Иногда система спрашивает и там, где могла бы не спрашивать: ей нужно, чтобы обновляемое приложение было собрано под достаточно свежий Android.</string>
@@ -454,8 +407,6 @@
     <string name="settings_auto_download_title">Скачивать обновления сразу</string>
     <string name="settings_auto_download_hint">Проверка нашла обновление — сразу качает, и предложение установить приходит с готовым файлом. Установка всё равно спросит.</string>
     <string name="settings_auto_download_updates">Скачивать автоматически</string>
-    <string name="settings_auto_install_title">Устанавливать сразу после скачивания</string>
-    <string name="settings_auto_install_hint">Без root Android всё равно спросит подтверждение; Wy Store покажет диалог, как только файл готов.</string>
     <string name="settings_auto_install_updates">Обновления</string>
     <string name="settings_show_excluded_updates">Показывать обновления приложений с выключенным автообновлением</string>
     <string name="settings_auto_install_new_apps">Новые приложения</string>
@@ -480,8 +431,6 @@
     <string name="disclaimer_body">Wy Store только скачивает файлы, опубликованные источником, и перед установкой проверяет имя пакета, версию и подпись. Приложения не проверяются, не модерируются и не рекомендуются: Wy Store не отвечает за их содержимое, работу и последствия использования. Установка — на ваш страх и риск, соблюдение законодательства — ваша ответственность.</string>
     <string name="disclaimer_source_rustore">Источник: RuStore. Wy Store использует каталог и серверы RuStore, но разрабатывается независимо от его команды и не является официальным клиентом RuStore.</string>
     <string name="disclaimer_source_github">Источник: релизы проекта на GitHub. Файлы публикует разработчик, а не Wy Store.</string>
-    <string name="disclaimer_sources_both">Источники: RuStore, GitHub Releases и Wy Store Library. Wy Store использует каталог и серверы RuStore, но разрабатывается независимо от его команды и не является официальным клиентом RuStore.</string>
-    <string name="library_filter_title">Показать</string>
     <string name="library_filter_all">Все</string>
     <string name="library_filter_empty">Под этот фильтр ничего не подходит</string>
     <string name="github_remove_repo">Убрать %1$s</string>
@@ -505,7 +454,6 @@
     <string name="details_label_downloads">Скачивания</string>
     <string name="details_label_fingerprint">Отпечаток подписи источника</string>
     <string name="details_min_android_value">Android от %1$s</string>
-    <string name="details_rating_value">%1$s (%2$s)</string>
     <string name="details_fingerprint_note">Указан в %1$s — проверяется перед установкой</string>
     <string name="home_tagline">Российские приложения и даже больше</string>
     <string name="home_empty_featured_title">Пока нечего показать</string>
@@ -550,7 +498,6 @@
     <string name="about_diagnostics">Отчёт для сообщения об ошибке</string>
     <string name="about_diagnostics_hint">Версия Android, модель устройства, состояние root, разрешения, очередь и последние сбои — то, о чём спросят первым делом. Ни аккаунтов, ни ссылок, ни путей к файлам в отчёте нет.</string>
     <string name="about_diagnostics_failed">Не удалось сохранить отчёт</string>
-    <string name="about_version">Установленная версия</string>
     <string name="about_source">Исходный код</string>
     <string name="about_check">Проверить обновления</string>
     <string name="about_checking">Проверка…</string>
@@ -615,14 +562,9 @@
     <string name="unverified_source_why_title">Почему так бывает</string>
     <string name="unverified_source_why">Разработчик перевыпустил приложение с новым ключом подписи, а карточка в каталоге осталась со старым отпечатком. RuStore пересобрал или переподписал файл и не обновил карточку. Данные в карточке просто устарели. Или файл по ссылке — не тот, что описан в карточке: это редкость, и отсюда она выглядит так же, как всё перечисленное, потому что сверять больше не с чем — только со словами самого источника.</string>
     <string name="unverified_source_why_open">Почему так бывает</string>
-    <string name="unverified_source_catalogue">RuStore не смог подтвердить подпись приложения в своём же каталоге: в карточке заявлен один отпечаток, а установленная копия несёт другой. Wy Store может скачать приложение принудительно — остальные проверки при установке остаются.</string>
-    <string name="unverified_source_force">Скачать принудительно</string>
     <string name="status_cancelled">Отменено</string>
     <string name="status_skipped">Пропущено</string>
     <string name="status_offer_next">Обновить следующее приложение</string>
-    <string name="rustore_compat_title">Wy Store: совместимость с RuStore</string>
-    <string name="rustore_compat_downloading">Скачиваем APK RuStore</string>
-    <string name="rustore_compat_progress">Скачиваем RuStore: %1$d%%</string>
     <string name="root_error_no_artifacts">Устанавливать нечего: комплект проверенных APK пуст.</string>
     <string name="root_error_artifact_missing">Проверенный APK больше недоступен. Скачайте заново.</string>
     <string name="root_error_session">Не удалось открыть сессию установки через root.</string>
@@ -649,10 +591,6 @@
     <string name="details_owner_none">нет, установлено вручную</string>
     <string name="details_take_over">Передать обновления Wy Store</string>
     <string name="details_catalog_older">В каталоге версия %1$s — старше установленной.</string>
-    <string name="details_catalog_older_blocks">Обновление отсюда не встанет поверх установленного: Android не ставит версию ниже той, что на телефоне. Передать обновления можно только с удалением и установкой заново — данные при этом, как правило, не сохраняются.</string>
-    <string name="details_replace">Удалить и переустановить через Wy Store</string>
-    <string name="details_signature_incompatible">Установленная копия подписана не тем ключом, который RuStore заявляет для этого приложения, поэтому обновление отсюда не встанет поверх — Android откажет. Понадобится удалить и установить заново, а данные при этом, как правило, не сохраняются. Так выглядит и приложение, поставленное из другого источника, и устаревшая карточка в каталоге.</string>
-    <string name="details_source_unconfirmed">RuStore не подтвердил это приложение: он заявляет один отпечаток подписи, а выдаёт файл с другим. Установленная копия — это и есть файл из RuStore, так что обновления отсюда встанут поверх неё. Расходится карточка в каталоге, а не приложение на телефоне.</string>
     <string name="details_take_over_hint">Для передачи владения обновлениями потребуется удалить приложение и установить заново. Перед удалением появится предупреждение о потере данных.</string>
     <string name="details_uninstall">Удалить</string>
     <string name="details_share">Поделиться</string>
@@ -660,7 +598,6 @@
     <string name="details_share_chooser">Поделиться ссылкой на приложение</string>
     <string name="github_installed_newer">Установлена версия %1$s — новее этого релиза. Android не ставит версию ниже той, что на телефоне, поэтому поверх неё отсюда ничего не встанет.</string>
     <string name="github_share_subject">%1$s на GitHub</string>
-    <string name="check_finished_with_problems">Проверка завершена, часть приложений опросить не удалось</string>
     <string name="queue_download_now">Скачать сейчас</string>
     <string name="about_independent">Wy Store использует каталог и серверы RuStore, но разрабатывается независимо от его команды и не является официальным клиентом RuStore.</string>
     <string name="about_disclaimer_link">Заявление о проекте и независимости</string>
@@ -695,7 +632,6 @@
     <string name="category_travelling">Путешествия</string>
     <string name="notif_action_install">Установить</string>
     <string name="notif_action_install_all">Установить все</string>
-    <string name="notif_action_open">Открыть</string>
     <string name="notif_error_line">%1$s — %2$s</string>
     <string name="notif_errors_fix_hint">Откройте Wy Store, чтобы решить, что с этим делать.</string>
     <string name="notif_ready_hint">APK скачан и проверен. Android спросит подтверждение.</string>
@@ -804,7 +740,6 @@
     <string name="library_all_accepted_title">Все приложения приняты</string>
     <string name="library_all_accepted_message">Wy Store уже следит за обновлениями всех приложений на телефоне.</string>
     <string name="library_filter_empty_message">Выберите другой фильтр.</string>
-    <string name="updates_managed_group">Принятые приложения</string>
     <string name="updates_hero_ready">Готовы к установке: %1$d</string>
     <string name="updates_hero_waiting">В очереди: %1$d</string>
     <string name="updates_hero_problems">Не удалось проверить: %1$d</string>
@@ -816,10 +751,6 @@
     <string name="appearance_accent_title">Цвет акцента</string>
     <string name="appearance_accent_text">В этом цвете кнопки, открытая вкладка и прогресс.</string>
     <string name="appearance_accent_dynamic">Включены цвета обоев, поэтому акцент выбирают они.</string>
-    <string name="settings_hub_updates_title">Обновления</string>
-    <string name="settings_hub_updates_subtitle">Фоновая проверка, установка без вопросов, очередь</string>
-    <string name="settings_hub_storage_title">Хранилище и копия</string>
-    <string name="settings_hub_storage_subtitle">Сколько хранить загрузки, экспорт и импорт</string>
     <string name="search_failed_title">Не удалось выполнить поиск в RuStore</string>
     <string name="library_frozen_short">Заморожено</string>
     <string name="library_adopt_progress_title">Ищем источники</string>
@@ -861,7 +792,6 @@
     <string name="source_choose">Источник</string>
     <string name="source_managed">Обновления из: %1$s</string>
     <string name="source_switch_wait">Завершите или отмените текущую установку перед сменой источника.</string>
-    <string name="source_signature_verify">Подпись отличается. Перед переустановкой нужно проверить APK.</string>
     <string name="library_incompatible">В библиотеке пока нет подходящей версии для этого устройства. Можно выбрать другой источник, если он доступен.</string>
     <string name="source_verify_title">Проверить файлы установки</string>
     <string name="source_verify_body">Wy Store скачает и проверит все файлы установки. Если подпись позволяет обновление, источник сменится без удаления приложения. Если нужна переустановка, перед удалением появится отдельное предупреждение о потере данных.</string>
@@ -928,8 +858,6 @@
     <string name="notifications_sound_title">Звук уведомлений об обновлениях</string>
     <string name="notifications_sound_subtitle">По умолчанию уведомления о готовых обновлениях приходят без звука</string>
     <string name="search_submit">Искать</string>
-    <string name="search_source_label">Источник</string>
-    <string name="search_category_label">Категория</string>
     <string name="search_category_all">Все категории</string>
     <string name="search_add_github_repo">Добавить репозиторий %1$s</string>
     <string name="search_add_github_repo_short">Добавить репо GitHub</string>
@@ -966,10 +894,10 @@
     <string name="updates_v2_all_caught_up_title">Все обновления установлены</string>
     <string name="updates_v2_all_caught_up_body">Под присмотром приложений: %1$d. Управлять списком можно во вкладке «Приложения».</string>
     <string name="updates_v2_open_apps">Открыть «Приложения»</string>
-    <string name="updates_v2_pause_hint_user">Загрузка на паузе. Нажмите «Продолжить», чтобы возобновить с сохранённого места.</string>
-    <string name="updates_v2_pause_hint_wifi">Загрузка продолжится автоматически по Wi-Fi или по нажатию «Продолжить».</string>
+    <string name="updates_v2_pause_hint_user">Загрузка на паузе. Нажмите «Возобновить», чтобы продолжить с сохранённого места.</string>
+    <string name="updates_v2_pause_hint_wifi">Загрузка продолжится автоматически по Wi-Fi или по нажатию «Возобновить».</string>
     <string name="updates_v2_pause_hint_network">Нет подключения к сети. Загрузка возобновится автоматически, когда интернет вернётся.</string>
-    <string name="updates_v2_pause_hint_metered">Мобильная сеть ограничена настройками. Дождитесь Wi-Fi или нажмите «Продолжить».</string>
+    <string name="updates_v2_pause_hint_metered">Мобильная сеть ограничена настройками. Дождитесь Wi-Fi или нажмите «Возобновить».</string>
     <string name="library_v2_filter_fdroid">F-Droid</string>
     <string name="library_v2_filter_other">Другие</string>
     <string name="library_v2_badge_update">Обновление</string>
@@ -1056,8 +984,8 @@
     <string name="onboarding_choice_reinstall">Переустановить</string>
     <string name="onboarding_no_source_group">Без найденного источника (%1$d)</string>
     <string name="onboarding_no_source_hint">Не найдены в активных каталогах. При желании их можно связать с GitHub позже во вкладке «Приложения».</string>
-    <string name="onboarding_adopt_and_continue">Принять (%1$d) и продолжить</string>
-    <string name="onboarding_continue_without_adopt">Продолжить без принятия</string>
+    <string name="onboarding_adopt_and_continue">Принять %1$d и далее</string>
+    <string name="onboarding_continue_without_adopt">Далее без принятия</string>
     <string name="onboarding_nothing_to_adopt">Новых приложений для принятия не найдено. Вы сможете настроить их в любой момент во вкладке «Приложения».</string>
     <string name="onboarding_step4_title">Быстрый старт</string>
     <string name="onboarding_step4_subtitle">Всё готово! При желании добавьте в очередь популярные приложения из выбранных источников.</string>

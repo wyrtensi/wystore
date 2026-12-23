@@ -15,8 +15,6 @@
     <string name="notif_ready_summary_title">Жаңартулар орнатуға дайын</string>
     <string name="notif_ready_summary_count">%1$d жаңарту орнатуға дайын</string>
     <string name="notif_ready_summary_more">+ тағы %1$d</string>
-    <string name="notif_action_required_title">Әрекет қажет: %1$s</string>
-    <string name="notif_action_required_text">Wy Store-да орнатуды растаңыз</string>
     <string name="notif_check_summary_title">Жаңартулар тексерілді</string>
     <string name="notif_check_summary_found">%1$d жаңарту табылды</string>
     <string name="notif_check_summary_uptodate">Барлық қолданба жаңартылған</string>
@@ -29,24 +27,14 @@
     <string name="msg_settings_saved">Параметрлер сақталды</string>
     <string name="msg_install_permission_required">Wy Store-ға қолданба орнатуға рұқсат беріңіз, сонда орнату жалғасады</string>
     <string name="msg_install_started">Жүйе терезесінде %1$s орнатуын растаңыз</string>
-    <string name="msg_install_not_started">Орнатуды бастау мүмкін болмады</string>
     <string name="msg_install_artifact_missing">Жүктеп алынған жаңарту енді қолжетімсіз</string>
     <string name="msg_install_reverify_failed">APK орнату алдындағы қайта тексеруден өтпеді</string>
     <string name="msg_install_signature_drift">APK қолтаңбасы жүктеп алу кезінде тексерілген қолтаңбамен енді сәйкес келмейді</string>
     <string name="msg_install_launch_failed">Жүйелік орнатқышты ашу мүмкін болмады</string>
     <string name="msg_install_split_refused">Қолданба тек бөліктермен қолжетімді, ал бұл құрылғының орнатқышы бір APK қабылдайды</string>
-    <string name="msg_install_no_confirm_dialog">Android орнатуды растау терезесін ашпады</string>
     <string name="msg_install_needs_redownload">%1$s Wy Store-дың ескі нұсқасымен сақталған, сондықтан оны тексеру мүмкін емес. Қайта жүктеп алыңыз.</string>
-    <string name="msg_search_failed">Іздеуді орындау мүмкін болмады</string>
-    <string name="msg_details_failed">Мәліметтерді жүктеу мүмкін болмады</string>
     <string name="msg_github_open_repo_first">Алдымен GitHub репозиторийін ашыңыз</string>
-    <string name="msg_backup_exported">Сақтық көшірме сәтті экспортталды</string>
-    <string name="msg_backup_restored">Сақтық көшірме сәтті қалпына келтірілді</string>
     <string name="msg_backup_restore_battery">Бұл қолданба үшін батарея оңтайландыруы әлі қосулы: Параметрлер → Рұқсаттар орталығы → Фондық белсенділік.</string>
-    <string name="msg_backup_restore_failed">Сақтық көшірмені қалпына келтіру сәтсіз аяқталды</string>
-    <string name="msg_app_not_installed">Қолданба орнатылмаған</string>
-    <string name="msg_no_app_to_delete">Жоятын қолданба табылмады</string>
-    <string name="msg_no_active_transfers">Кезекте белсенді жүктеп алу жоқ</string>
 
     <string name="common_cancel">Бас тарту</string>
     <string name="common_check">Тексеру</string>
@@ -70,13 +58,6 @@
     <string name="common_duration_minutes">%1$d мин</string>
     <string name="common_duration_hours">%1$d сағ %2$d мин</string>
 
-    <string name="details_version">Нұсқа: %1$s (%2$d)</string>
-    <string name="details_updated">Жаңартылды: %1$s</string>
-    <string name="details_size_android">Өлшемі: %1$s · Android %2$s және жоғары</string>
-    <string name="details_rating">Рейтинг: %1$s (%2$d)</string>
-    <string name="details_downloads">Жүктеп алулар: %1$s</string>
-
-
     <string name="queue_status_preparing">Дайындалуда</string>
     <string name="queue_status_queued">Кезекте</string>
     <string name="queue_status_downloading">Жүктелуде</string>
@@ -94,10 +75,6 @@
 
     <string name="source_other">Басқа дереккөз</string>
     <string name="source_not_saved">Дереккөз сақталмаған</string>
-
-    <string name="queue_panel_title">Жүктеп алу кезегі</string>
-    <string name="queue_panel_queued_count">+%1$d кезекте</string>
-    <string name="queue_panel_transfer">%1$s / %2$s · %3$d%%</string>
 
     <string name="dialog_install_existing_title">Бар қолданбаны жаңарту</string>
     <string name="dialog_install_existing_text">Бұл қолданба басқа дереккөзден орнатылған. Орнатудан кейін оның жаңартуларын Wy Store басқарады.</string>
@@ -142,14 +119,10 @@
     <string name="search_subtitle">Атауы, әзірлеушісі немесе пакет аты бойынша</string>
     <string name="search_field_placeholder">Қолданба мен ойын іздеу</string>
     <string name="search_clear">Тазалау</string>
-    <string name="search_action">RuStore-дан іздеу</string>
-    <string name="search_action_all">Қолжетімді дереккөздерден іздеу</string>
     <string name="search_sources_all">Барлығы</string>
     <string name="search_sources_rustore">RuStore</string>
     <string name="search_sources_github">GitHub</string>
-    <string name="search_disclaimer">RuStore каталогы мен APK файлдары тікелей RuStore дүкенінен сұралады. Ол үшін Wy Store оның клиентін орнатпайды және өз серверін пайдаланбайды.</string>
     <string name="search_results_count">Нәтиже: %1$d</string>
-    <string name="search_quick_install">Жылдам орнату</string>
     <string name="search_check_update">Жаңартуды тексеру</string>
     <string name="search_installed_version">Орнатылған: %1$s</string>
     <string name="search_progress_line">%2$s ішінен %1$s · %3$s</string>
@@ -185,7 +158,6 @@
 
     <string name="github_disclaimer">APK-ны тек өзіңіз сенетін жобалардың релиздерінен орнатыңыз. GitHub — дүкен емес және APK қауіпсіздігін тексермейді.</string>
     <string name="github_repo_url_label">Репозиторий сілтемесі</string>
-    <string name="github_open_releases">Релиздерді ашу</string>
     <string name="github_releases_section">Релиздер</string>
     <string name="github_saved">Сақталғандар</string>
     <string name="github_loading_releases">GitHub релиздері алынуда</string>
@@ -209,15 +181,12 @@
     <string name="library_expand_all">Бәрін жаю</string>
     <string name="library_collapse_all">Бәрін жию</string>
     <string name="library_intro">Wy Store қабылданған қолданбалардың жаңартуларын тексереді. Белгі жаңартулар иесін, ал ол белгісіз болса орнатушыны көрсетеді.</string>
-    <string name="library_search_label">Орнатылған қолданбалардан іздеу</string>
     <string name="library_search_placeholder">Атауы немесе package name</string>
-    <string name="library_sort_title">Сұрыптау</string>
     <string name="library_sort_wystore">Wy Store</string>
     <string name="library_sort_github">GitHub</string>
     <string name="library_sort_rustore">RuStore</string>
     <string name="library_sort_auto_on">Авто: қосулы</string>
     <string name="library_sort_auto_off">Авто: өшірулі</string>
-    <string name="library_nothing_found">Ештеңе табылмады.</string>
     <string name="library_updated_at">Жаңартылды %1$s</string>
     <string name="library_update_available">Жаңарту табылды — әлі жүктеп алынбаған</string>
     <string name="library_update_available_version">Жаңарту табылды: %1$s — әлі жүктеп алынбаған</string>
@@ -242,16 +211,9 @@
     <string name="settings_title">Параметрлер</string>
     <string name="settings_hub_permissions_title">Рұқсаттар орталығы</string>
     <string name="settings_hub_permissions_subtitle">Хабарландырулар, APK орнату, фондық белсенділік, Root</string>
-    <string name="settings_hub_appearance_title">Сыртқы түрі</string>
-    <string name="settings_hub_appearance_subtitle">Тақырып, құрылғы түрі, Material You динамикалық түстері</string>
     <string name="settings_hub_language_title">Қолданба тілі</string>
-    <string name="settings_hub_language_subtitle">Өзіңіз таңдағаны немесе құрылғы сұраған тіл</string>
     <string name="settings_hub_notifications_title">Хабарландырулар</string>
-    <string name="settings_hub_notifications_subtitle">Дайын жаңартулар, қателер, арналар</string>
     <string name="settings_hub_sources_title">Қолданба дереккөздері</string>
-    <string name="settings_hub_sources_subtitle">RuStore · GitHub · Wy Store</string>
-    <string name="settings_hub_github_subtitle_count">Репозиторий: %1$d</string>
-    <string name="settings_hub_github_subtitle_empty">APK орнату үшін репозиторий қосыңыз</string>
 
     <string name="settings_background_title">Фондық жаңартулар</string>
     <string name="settings_sections">Каталог бөлімдері</string>
@@ -270,8 +232,6 @@
     <string name="settings_privacy_title">Құпиялық</string>
     <string name="settings_privacy_text">Wy Store аккаунттарды, аналитиканы, жарнаманы, push-қызметтерді және өз серверін пайдаланбайды. Каталог пен APK сұраулары тікелей RuStore-ға барады. Фондық тексеру root-сыз жұмыс істейді; үнсіз root орнату әдепкіде өшірулі.</string>
     <string name="common_got_it">Түсінікті</string>
-
-    <string name="common_apply">Қолдану</string>
 
     <string name="appearance_theme_title">Тақырып</string>
     <string name="appearance_theme_system">Жүйелік</string>
@@ -305,7 +265,6 @@
     <string name="notifications_errors_subtitle">Жүктеп алу сәтсіздіктері, жад жетіспеуі немесе қолтаңба сәйкессіздігі туралы хабарлау</string>
     <string name="notifications_summary_title">Тексеру қорытындысы</string>
     <string name="notifications_summary_subtitle">Әр автоматты тексеруден кейін хабарландыру көрсету</string>
-    <string name="notifications_system_channels">Жүйелік хабарландыру арналарының параметрлері</string>
 
     <string name="sources_rustore_description">Негізгі каталог және APK дереккөзі. Сұраулар аралық серверлерсіз тікелей RuStore API-іне барады.</string>
     <string name="sources_github_enable">GitHub дереккөзін қосу</string>
@@ -352,7 +311,6 @@
     <string name="backup_paste">Қою</string>
     <string name="backup_restore">Қалпына келтіру</string>
     <string name="updates_title">Жаңартулар</string>
-    <string name="updates_intro">Фондық қызмет тексерілген жаңартуларды іздеп, жүктеп алады. Root-сыз орнату Android жүйелік растауын талап етеді.</string>
     <string name="updates_queue_title">Кезек (%1$d)</string>
     <string name="queue_replace">Жойып, орнату</string>
     <string name="queue_discard">Кезектен алып тастау</string>
@@ -371,9 +329,7 @@
     <string name="check_problem_more">…және тағы %1$d</string>
     <string name="updates_install_all">Бәрін орнату</string>
     <string name="updates_ready_title">Орнатуға дайын (%1$d)</string>
-    <string name="updates_managed_title">Қабылданған қолданбалар (%1$d)</string>
     <string name="updates_managed_empty">«Қолданбалар» қойындысынан қолданба таңдаңыз немесе каталогтан орнатыңыз. Олардың жаңартулары осында шығады.</string>
-    <string name="updates_check_counts">%2$d ішінен %1$d тексерілді · жаңарту: %3$d · мәселе: %4$d</string>
     <string name="common_skip">Өткізу</string>
     <string name="vm_update_check_failed">Жаңартуды тексеру сәтсіз аяқталды</string>
     <string name="vm_searching">RuStore-дан ізделуде</string>
@@ -396,7 +352,6 @@
     <string name="vm_backup_import_failed">Сақтық көшірмені импорттау сәтсіз аяқталды</string>
     <string name="vm_backup_restore_failed">Сақтық көшірмені қалпына келтіру сәтсіз аяқталды</string>
     <string name="vm_signature_read_failed">Орнатылған қолданбаның қолтаңбасын оқу мүмкін болмады</string>
-    <string name="vm_autoupdate_off">%1$s үшін автожаңарту өшірулі — тексерулер оның жаңартуын жүктеп те, орнатып та бермейді</string>
     <string name="vm_check_already_running">Жаңартуды тексеру қазір орындалуда</string>
     <string name="vm_queued_app">%1$s кезекке қосылды</string>
     <string name="vm_queued_generic">Қолданба кезекке қосылды</string>
@@ -414,7 +369,6 @@
     <string name="github_fact_unknown">көрсетілмеген</string>
     <string name="github_archived">Репозиторий мұрағатталған және енді жаңартылмайды</string>
     <string name="github_loading">GitHub-тан деректер жүктелуде…</string>
-    <string name="github_install_section">Орнататын файлдар</string>
     <string name="github_no_apk">Бұл релизде APK файлы жоқ</string>
     <string name="github_no_android_build">Android нұсқасы жоқ</string>
     <string name="github_about_section">Қолданба туралы</string>
@@ -445,7 +399,6 @@
     <string name="settings_queue_mode">Жаңарту кезегі</string>
     <string name="settings_queue_mode_smart">Ақылды ұсыныстар</string>
     <string name="settings_queue_mode_manual">Бір-бірден</string>
-    <string name="settings_queue_mode_hint">Ақылды режимде келесі жаңарту біреуі аяқталған бойда ұсынылады</string>
     <string name="settings_root_background_downloads">Жаңартуларды фонда жүктеп алу (root)</string>
     <string name="settings_silent_updates_title">Сұрамай жаңарту</string>
     <string name="settings_silent_updates_hint">Android 12-ден бастап жүйе дүкенге өзі орнатқан қолданбаны растау терезесінсіз жаңартуға рұқсат етеді. Android 9, 10 және 11-де мұндай мүмкіндік жоқ — жаңарту өзі жүктеліп алынады, бірақ орнатуды растау керек. Бірінші орнату әрқашан сұрайды, басқа дүкен орнатқанның бәрі де солай. Кейде жүйе қажет болмаса да сұрайды: ол жаңартылатын қолданбаның жеткілікті жаңа Android-қа құрастырылуын талап етеді.</string>
@@ -454,8 +407,6 @@
     <string name="settings_auto_download_title">Жаңартуларды табылған бойда жүктеп алу</string>
     <string name="settings_auto_download_hint">Жаңартуды тапқан тексеру оны сол сәтте алады, сондықтан орнату ұсынысы файл дайын күйде келеді. Орнату бәрібір сұрайды.</string>
     <string name="settings_auto_download_updates">Автоматты жүктеп алу</string>
-    <string name="settings_auto_install_title">Жүктеп алған соң бірден орнату</string>
-    <string name="settings_auto_install_hint">Root-сыз Android бәрібір растауды сұрайды; Wy Store файл дайын болған бойда терезені шығарады.</string>
     <string name="settings_auto_install_updates">Жаңартулар</string>
     <string name="settings_show_excluded_updates">Автожаңартуы өшірулі қолданбалардың жаңартуларын көрсету</string>
     <string name="settings_auto_install_new_apps">Жаңа қолданбалар</string>
@@ -480,8 +431,6 @@
     <string name="disclaimer_body">Wy Store дереккөз жариялаған файлдарды ғана жүктеп алады және орнату алдында пакет атауын, нұсқасын және қолтаңбасын тексереді. Қолданбалардың өзін қарамайды, модерацияламайды және ұсынбайды, олардың мазмұнына, жұмысына және пайдалану салдарына жауап бермейді. Орнату — өз тәуекеліңізбен, жергілікті заңды сақтау — сіздің жауапкершілігіңіз.</string>
     <string name="disclaimer_source_rustore">Дереккөз: RuStore. Wy Store RuStore каталогы мен серверлерін пайдаланады, бірақ оның командасынан тәуелсіз әзірленеді және RuStore-дың ресми клиенті емес.</string>
     <string name="disclaimer_source_github">Дереккөз: жоба жариялаған GitHub релиздері. Файлдарды Wy Store емес, әзірлеуші ұсынады.</string>
-    <string name="disclaimer_sources_both">Дереккөздер: RuStore, GitHub Releases және Wy Store Library. Wy Store RuStore каталогы мен серверлерін пайдаланады, бірақ оның командасынан тәуелсіз әзірленеді және RuStore-дың ресми клиенті емес.</string>
-    <string name="library_filter_title">Көрсету</string>
     <string name="library_filter_all">Барлығы</string>
     <string name="library_filter_empty">Бұл сүзгіге ештеңе сәйкес келмейді</string>
     <string name="github_remove_repo">%1$s алып тастау</string>
@@ -505,7 +454,6 @@
     <string name="details_label_downloads">Жүктеп алулар</string>
     <string name="details_label_fingerprint">Дереккөз қолтаңбасының ізі</string>
     <string name="details_min_android_value">Android %1$s және жоғары</string>
-    <string name="details_rating_value">%1$s (%2$s)</string>
     <string name="details_fingerprint_note">%1$s көрсеткен — орнату алдында тексеріледі</string>
     <string name="home_tagline">Ресейлік қолданбалар және одан да көбі</string>
     <string name="home_empty_featured_title">Әзірге көрсететін ештеңе жоқ</string>
@@ -550,7 +498,6 @@
     <string name="about_diagnostics">Диагностика есебі</string>
     <string name="about_diagnostics_hint">Android нұсқасы, құрылғы моделі, root күйі, рұқсаттар, кезек және соңғы сәтсіздіктер — сізден бірінші сұрайтын нәрсе. Аккаунттар, сілтемелер және файл жолдары жоқ.</string>
     <string name="about_diagnostics_failed">Есепті сақтау мүмкін болмады</string>
-    <string name="about_version">Орнатылған нұсқа</string>
     <string name="about_source">Бастапқы код</string>
     <string name="about_check">Жаңартуларды тексеру</string>
     <string name="about_checking">Тексерілуде…</string>
@@ -615,14 +562,9 @@
     <string name="unverified_source_why_title">Бұл неліктен болады</string>
     <string name="unverified_source_why">Әзірлеуші қолданбаны жаңа қол қою кілтімен қайта шығарады, ал каталогтағы жазба ескі саусақ ізімен қалады. RuStore файлды қайта құрастырады немесе қайта қол қояды да, жазбаны жаңартпайды. Жазба жай ғана ескірген. Немесе сілтеме артындағы файл — жазбада сипатталған файл емес: бұл сирек кездеседі және мұнда қалғандарынан ажыратылмайды, өйткені салыстыруға бар нәрсе — дереккөздің өзі айтқаны ғана.</string>
     <string name="unverified_source_why_open">Бұл неліктен болады</string>
-    <string name="unverified_source_catalogue">RuStore бұл қолданбаның қолтаңбасын өз каталогында растай алмады: жазбада бір саусақ ізі мәлімделген, ал орнатылған көшірме басқасын алып жүр. Wy Store қолданбаны сонда да алып бере алады — қалғанының бәрі орнату кезінде тексеріледі.</string>
-    <string name="unverified_source_force">Сонда да жүктеп алу</string>
     <string name="status_cancelled">Бас тартылды</string>
     <string name="status_skipped">Өткізілді</string>
     <string name="status_offer_next">Кезектегі келесі қолданбаны жаңарту</string>
-    <string name="rustore_compat_title">Wy Store: RuStore үйлесімділігі</string>
-    <string name="rustore_compat_downloading">RuStore APK-сы жүктелуде</string>
-    <string name="rustore_compat_progress">RuStore жүктелуде: %1$d%%</string>
     <string name="root_error_no_artifacts">Орнататын ештеңе жоқ: тексерілген APK жинағы бос.</string>
     <string name="root_error_artifact_missing">Тексерілген APK енді қолжетімсіз. Қайта жүктеп алыңыз.</string>
     <string name="root_error_session">Root арқылы орнату сеансын ашу мүмкін болмады.</string>
@@ -649,10 +591,6 @@
     <string name="details_owner_none">жоқ, қолмен орнатылған</string>
     <string name="details_take_over">Жаңартуларды Wy Store-ға беру</string>
     <string name="details_catalog_older">Каталогта %1$s нұсқасы бар, ол орнатылғаннан ескі.</string>
-    <string name="details_catalog_older_blocks">Мұндағы жаңарту сіздегінің үстіне орнатылмайды: Android телефондағыдан төмен нұсқаны ешқашан орнатпайды. Жаңартуларды беру үшін қолданбаны жойып, қайта орнату керек, ал деректері әдетте жоғалады.</string>
-    <string name="details_replace">Wy Store арқылы жойып, қайта орнату</string>
-    <string name="details_signature_incompatible">Орнатылған көшірме RuStore осы қолданба үшін мәлімдеген сертификатпен қол қойылмаған, сондықтан мұндағы жаңарту оның үстіне орнатылмайды: Android оған жол бермейді. Оны жойып, қайта орнату керек болады, ал бұл әдетте деректерін жоғалтады. Басқа жерден орнатылған қолданба да осылай көрінеді — каталогтағы ескірген жазба да.</string>
-    <string name="details_source_unconfirmed">RuStore бұл қолданбаны растамады: ол бір қолтаңба саусақ ізін мәлімдейді, ал басқасымен қол қойылған файл береді. Орнатылған көшірме — RuStore беретін файлдың дәл өзі, сондықтан мұндағы жаңартулар оның үстіне орнатылады. Келіспейтіні — телефондағы қолданба емес, каталогтағы жазба.</string>
     <string name="details_take_over_hint">Жаңартулар иелігін беру үшін қолданбаны жойып, қайта орнату қажет. Жою алдында деректердің жоғалуы туралы ескерту көрсетіледі.</string>
     <string name="details_uninstall">Жою</string>
     <string name="details_share">Бөлісу</string>
@@ -660,7 +598,6 @@
     <string name="details_share_chooser">Қолданба сілтемесімен бөлісу</string>
     <string name="github_installed_newer">%1$s нұсқасы орнатылған, ол осы релизден жаңа. Android телефондағыдан төмен нұсқаны орнатпайды, сондықтан мұндағы ештеңе оның үстіне орнатылмайды.</string>
     <string name="github_share_subject">GitHub-тағы %1$s</string>
-    <string name="check_finished_with_problems">Тексеру аяқталды, кейбір қолданбаларға қол жеткізілмеді</string>
     <string name="queue_download_now">Қазір жүктеп алу</string>
     <string name="about_independent">Wy Store RuStore каталогы мен серверлерін пайдаланады, бірақ оның командасынан тәуелсіз әзірленеді және RuStore-дың ресми клиенті емес.</string>
     <string name="about_disclaimer_link">Жоба туралы мәлімдеме және тәуелсіздік</string>
@@ -695,7 +632,6 @@
     <string name="category_travelling">Саяхат</string>
     <string name="notif_action_install">Орнату</string>
     <string name="notif_action_install_all">Бәрін орнату</string>
-    <string name="notif_action_open">Ашу</string>
     <string name="notif_error_line">%1$s — %2$s</string>
     <string name="notif_errors_fix_hint">Не істеу керегін көру үшін Wy Store-ды ашыңыз.</string>
     <string name="notif_ready_hint">APK жүктеп алынды және тексерілді. Android растауды сұрайды.</string>
@@ -804,7 +740,6 @@
     <string name="library_all_accepted_title">Барлық қолданба қабылданды</string>
     <string name="library_all_accepted_message">Wy Store телефондағы барлық қолданбаның жаңартуларын бақылап отыр.</string>
     <string name="library_filter_empty_message">Басқа сүзгіні таңдаңыз.</string>
-    <string name="updates_managed_group">Қабылданған қолданбалар</string>
     <string name="updates_hero_ready">Орнатуға дайын: %1$d</string>
     <string name="updates_hero_waiting">Кезекте: %1$d</string>
     <string name="updates_hero_problems">Тексеру мүмкін болмады: %1$d</string>
@@ -816,10 +751,6 @@
     <string name="appearance_accent_title">Екпін түсі</string>
     <string name="appearance_accent_text">Батырмалар, ашық қойынды және үдеріс осы түспен.</string>
     <string name="appearance_accent_dynamic">Тұсқағаз түстері қосулы, сондықтан екпінді солар таңдайды.</string>
-    <string name="settings_hub_updates_title">Жаңартулар</string>
-    <string name="settings_hub_updates_subtitle">Фондық тексеру, сұрамай орнату, кезек</string>
-    <string name="settings_hub_storage_title">Сақтау және көшірме</string>
-    <string name="settings_hub_storage_subtitle">Жүктеулерді қанша сақтау, экспорт және импорт</string>
     <string name="search_failed_title">RuStore-да іздеу мүмкін болмады</string>
     <string name="library_frozen_short">Мұздатылған</string>
     <string name="library_adopt_progress_title">Дереккөздерді іздеп жатырмыз</string>
@@ -861,7 +792,6 @@
     <string name="source_choose">Дереккөз</string>
     <string name="source_managed">Жаңарту көзі: %1$s</string>
     <string name="source_switch_wait">Дереккөзді өзгертпес бұрын ағымдағы орнатуды аяқтаңыз не тоқтатыңыз.</string>
-    <string name="source_signature_verify">Қолтаңба өзгеше. Қайта орнатпас бұрын APK тексерілуі керек.</string>
     <string name="library_incompatible">Кітапханада бұл құрылғыға сай нұсқа әзірге жоқ. Қолжетімді болса, басқа дереккөзді таңдаңыз.</string>
     <string name="source_verify_title">Орнату файлдарын тексеру</string>
     <string name="source_verify_body">Wy Store барлық орнату файлдарын жүктеп, тексереді. Қолтаңба жаңартуға мүмкіндік берсе, дереккөз қолданбаны жоймай ауысады. Қайта орнату қажет болса, жою алдында деректердің жоғалуы туралы бөлек ескерту көрсетіледі.</string>
@@ -928,8 +858,6 @@
     <string name="notifications_sound_title">Жаңарту хабарландыруларының дыбысы</string>
     <string name="notifications_sound_subtitle">Әдепкі бойынша орнатуға дайын жаңартулар туралы хабарландырулар дыбыссыз келеді</string>
     <string name="search_submit">Іздеу</string>
-    <string name="search_source_label">Көз</string>
-    <string name="search_category_label">Санат</string>
     <string name="search_category_all">Барлық санаттар</string>
     <string name="search_add_github_repo">%1$s репозиторийін қосу</string>
     <string name="search_add_github_repo_short">GitHub репосын қосу</string>
@@ -1056,8 +984,8 @@
     <string name="onboarding_choice_reinstall">Қайта орнату</string>
     <string name="onboarding_no_source_group">Көзі табылмағандар (%1$d)</string>
     <string name="onboarding_no_source_hint">Белсенді каталогтардан табылмады. Қаласаңыз, оларды кейін «Қолданбалар» бөлімінде GitHub-пен байланыстыруға болады.</string>
-    <string name="onboarding_adopt_and_continue">Қабылдау (%1$d) және жалғастыру</string>
-    <string name="onboarding_continue_without_adopt">Қабылдамай жалғастыру</string>
+    <string name="onboarding_adopt_and_continue">Қабылдау (%1$d) · Келесі</string>
+    <string name="onboarding_continue_without_adopt">Қабылдамай өту</string>
     <string name="onboarding_nothing_to_adopt">Қабылдауға жаңа қолданбалар табылмады. Оларды кез келген уақытта «Қолданбалар» бөлімінде баптауға болады.</string>
     <string name="onboarding_step4_title">Жылдам бастау</string>
     <string name="onboarding_step4_subtitle">Бәрі дайын! Қаласаңыз, таңдалған көздерден танымал қолданбаларды кезекке қосыңыз.</string>
