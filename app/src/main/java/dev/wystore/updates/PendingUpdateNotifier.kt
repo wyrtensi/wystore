@@ -2,9 +2,8 @@ package dev.wystore.updates
 
 import android.content.Context
 import dev.wystore.background.NotificationCoordinator
-import dev.wystore.data.PendingUpdate
-import dev.wystore.updates.model.QueueItemSnapshot
-import dev.wystore.updates.model.QueueState
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Keeps the single "ready to install" notification in step with the queue.
@@ -20,20 +19,15 @@ class PendingUpdateNotifier(
 ) {
     private val coordinator = NotificationCoordinator(context)
 
-    /** Re-renders from the queue. Reads the database, so callers must be off the main thread. */
-    suspend fun refresh() {
-        coordinator.publishReady(queueRepository.getPendingUpdates().map { it.toSnapshot() })
+    /**
+     * Re-renders from the queue. Serialized across coroutines so an older database snapshot
+     * cannot overtake a newer one and re-post an already-installed update.
+     */
+    suspend fun refresh() = refreshMutex.withLock {
+        coordinator.publishReady(queueRepository.readyToInstallSnapshots())
     }
 
-    private fun PendingUpdate.toSnapshot() = QueueItemSnapshot(
-        id = packageName,
-        packageName = packageName,
-        label = label,
-        versionName = versionName,
-        versionCode = versionCode,
-        source = source,
-        state = QueueState.READY_TO_INSTALL,
-        priority = 0,
-        position = 0
-    )
+    private companion object {
+        val refreshMutex = Mutex()
+    }
 }

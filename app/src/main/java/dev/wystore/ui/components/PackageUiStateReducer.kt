@@ -9,6 +9,7 @@ import dev.wystore.data.ManagedApp
 import dev.wystore.data.PendingUpdate
 import dev.wystore.data.StoreApp
 import dev.wystore.data.VerificationError
+import dev.wystore.updates.QueuePauseReasonPolicy
 import dev.wystore.updates.UnverifiedSourceConsent
 
 object PackageUiStateReducer {
@@ -19,8 +20,18 @@ object PackageUiStateReducer {
         queueItem: InstallQueueItem? = null,
         pendingUpdate: PendingUpdate? = null,
         deviceSdkInt: Int = android.os.Build.VERSION.SDK_INT,
-        resources: Resources? = null
-    ): PackageUiState = reduceState(app, installed, managed, queueItem, pendingUpdate, deviceSdkInt, resources).let { reduced -> reduced.copy(
+        resources: Resources? = null,
+        installedSnapshotReady: Boolean = true
+    ): PackageUiState = reduceState(
+        app,
+        installed,
+        managed,
+        queueItem,
+        pendingUpdate,
+        deviceSdkInt,
+        resources,
+        installedSnapshotReady
+    ).let { reduced -> reduced.copy(
         // What the catalogue says about the app, whatever is happening to it: a row reads like a
         // store listing - rating and section - rather than like a package dump.
         rating = app?.rating?.takeIf { it > 0.0 },
@@ -37,7 +48,8 @@ object PackageUiStateReducer {
         queueItem: InstallQueueItem?,
         pendingUpdate: PendingUpdate?,
         deviceSdkInt: Int,
-        resources: Resources?
+        resources: Resources?,
+        installedSnapshotReady: Boolean
     ): PackageUiState {
         val packageName = app?.packageName
             ?: installed?.packageName
@@ -99,6 +111,7 @@ object PackageUiStateReducer {
                     )
                 }
                 InstallQueueStatus.PAUSED -> {
+                    val reason = QueuePauseReasonPolicy.decode(queueItem.detail)
                     return PackageUiState(
                         packageName = packageName,
                         label = label,
@@ -106,7 +119,10 @@ object PackageUiStateReducer {
                         versionCode = app?.versionCode ?: installed?.versionCode,
                         iconUrl = iconUrl,
                         publisher = publisher,
-                        status = StatusMessage(StatusCode.PAUSED),
+                        status = StatusMessage(
+                            code = StatusCode.PAUSED,
+                            args = mapOf(StatusMessage.ARG_PAUSE_REASON to reason.name)
+                        ),
                         primaryAction = PrimaryAction.Resume,
                         secondaryAction = SecondaryAction.Cancel,
                         // The bytes already fetched are kept, and the bar keeps showing them:
@@ -114,7 +130,8 @@ object PackageUiStateReducer {
                         progress = progressFraction,
                         transferInfo = null,
                         sourceProvenance = managed?.source?.name ?: app?.source?.name,
-                        isCompatible = isCompatible
+                        isCompatible = isCompatible,
+                        pauseReason = reason
                     )
                 }
                 InstallQueueStatus.VERIFYING -> {
@@ -135,6 +152,11 @@ object PackageUiStateReducer {
                     )
                 }
                 InstallQueueStatus.INSTALLING -> {
+                    val statusCode = if (queueItem.awaitingConfirmation) {
+                        StatusCode.AWAITING_USER_CONFIRMATION
+                    } else {
+                        StatusCode.INSTALLING
+                    }
                     return PackageUiState(
                         packageName = packageName,
                         label = label,
@@ -142,9 +164,9 @@ object PackageUiStateReducer {
                         versionCode = app?.versionCode ?: installed?.versionCode,
                         iconUrl = iconUrl,
                         publisher = publisher,
-                        status = StatusMessage(StatusCode.INSTALLING),
+                        status = StatusMessage(statusCode),
                         primaryAction = PrimaryAction.Installing,
-                        secondaryAction = null,
+                        secondaryAction = if (queueItem.awaitingConfirmation) SecondaryAction.Cancel else null,
                         progress = null,
                         transferInfo = null,
                         sourceProvenance = managed?.source?.name ?: app?.source?.name,
@@ -153,24 +175,26 @@ object PackageUiStateReducer {
                 }
                 InstallQueueStatus.READY -> {
                     // Downloaded and verified: the only thing left is the user's confirmation, so the
-                    // card offers Install. Falls through when the durable pending record is missing.
-                    if (pendingUpdate != null) {
-                        return PackageUiState(
-                            packageName = packageName,
-                            label = label,
-                            versionName = pendingUpdate.versionName,
-                            versionCode = pendingUpdate.versionCode,
-                            iconUrl = iconUrl,
-                            publisher = publisher,
-                            status = StatusMessage(StatusCode.READY_TO_INSTALL),
-                            primaryAction = PrimaryAction.Install,
-                            secondaryAction = SecondaryAction.Cancel,
-                            progress = null,
-                            transferInfo = null,
-                            sourceProvenance = pendingUpdate.source.name,
-                            isCompatible = isCompatible
-                        )
-                    }
+                    // card offers Install. Even if pendingUpdate's separate IO flow lags briefly behind
+                    // the queue emission, keep READY_TO_INSTALL instead of flashing NOT_INSTALLED.
+                    return PackageUiState(
+                        packageName = packageName,
+                        label = label,
+                        versionName = pendingUpdate?.versionName
+                            ?: queueItem.versionName.takeIf { it.isNotBlank() }
+                            ?: app?.versionName
+                            ?: installed?.versionName,
+                        versionCode = pendingUpdate?.versionCode ?: app?.versionCode ?: installed?.versionCode,
+                        iconUrl = iconUrl,
+                        publisher = publisher,
+                        status = StatusMessage(StatusCode.READY_TO_INSTALL),
+                        primaryAction = PrimaryAction.Install,
+                        secondaryAction = SecondaryAction.Cancel,
+                        progress = null,
+                        transferInfo = null,
+                        sourceProvenance = pendingUpdate?.source?.name ?: queueItem.source.name,
+                        isCompatible = isCompatible
+                    )
                 }
                 InstallQueueStatus.CANCELED -> {
                     return PackageUiState(
@@ -316,6 +340,46 @@ object PackageUiStateReducer {
                     isCompatible = true
                 )
             }
+        }
+
+        // During an active install or a transient PackageManager failure, the bulk installed list
+        // can momentarily miss a package (or be empty) while `managed` still confirms the app is
+        // on the device. Never collapse a known-managed app or an unloaded snapshot into
+        // NOT_INSTALLED / "Install".
+        if (managed != null) {
+            return PackageUiState(
+                packageName = packageName,
+                label = label,
+                versionName = app?.versionName,
+                versionCode = app?.versionCode,
+                iconUrl = iconUrl,
+                publisher = publisher,
+                status = StatusMessage(StatusCode.INSTALLED),
+                primaryAction = PrimaryAction.Open,
+                secondaryAction = null,
+                progress = null,
+                transferInfo = null,
+                sourceProvenance = managed.source?.name ?: app?.source?.name,
+                isCompatible = true
+            )
+        }
+
+        if (!installedSnapshotReady) {
+            return PackageUiState(
+                packageName = packageName,
+                label = label,
+                versionName = app?.versionName,
+                versionCode = app?.versionCode,
+                iconUrl = iconUrl,
+                publisher = publisher,
+                status = StatusMessage(StatusCode.CHECKING),
+                primaryAction = PrimaryAction.None,
+                secondaryAction = null,
+                progress = null,
+                transferInfo = null,
+                sourceProvenance = app?.source?.name,
+                isCompatible = true
+            )
         }
 
         return PackageUiState(

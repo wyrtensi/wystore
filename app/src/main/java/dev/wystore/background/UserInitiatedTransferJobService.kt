@@ -7,12 +7,14 @@ import dev.wystore.data.classifyThrowable
 import dev.wystore.data.local.QueueBusyException
 import dev.wystore.data.logInternalFailure
 import dev.wystore.updates.QueueRepository
+import dev.wystore.updates.UnverifiedSourceConsent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -71,12 +73,21 @@ class UserInitiatedTransferJobService : JobService() {
                 if (retry) {
                     // The executor left the item mid-flight; park it so the rescheduled run can
                     // legally start a fresh download instead of throwing on its first transition.
-                    runCatching { repository.resetForRetry(queueId, failure.code, failure.detail) }
+                    // Do not call QueuePump here: jobFinished(params, true) already reschedules
+                    // this job with backoff, and pumping immediately would race with it.
+                    runCatching { repository.resetForRetry(queueId, failure.code, failure.detail, preserveProgress = true) }
                 } else {
                     runCatching { repository.markFailed(queueId, failure.code, failure.detail) }
                     runCatching { attempts.clear(queueId) }
+                    if (!UnverifiedSourceConsent.isAnswerable(failure.code, failure.detail)) {
+                        runCatching { File(applicationContext.cacheDir, "download_$queueId").deleteRecursively() }
+                    }
+                    runCatching {
+                        NotificationCoordinator(applicationContext)
+                            .publishErrors(repository.failedSnapshots())
+                    }
+                    QueuePump.startNext(applicationContext)
                 }
-                QueuePump.startNext(applicationContext)
                 jobFinished(params, retry)
             } finally {
                 runningJobs.remove(params.jobId)

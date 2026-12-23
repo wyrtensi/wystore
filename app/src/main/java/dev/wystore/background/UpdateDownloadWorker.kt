@@ -123,7 +123,7 @@ class UpdateDownloadWorker(
             // next attempt throw on its very first transition, so the row is reset to AVAILABLE
             // instead and only a terminal failure is recorded as FAILED.
             if (failure.retryable && runAttemptCount < MAX_RUN_ATTEMPTS) {
-                runCatching { queueRepository.resetForRetry(queueId, failure.code, failure.detail) }
+                runCatching { queueRepository.resetForRetry(queueId, failure.code, failure.detail, preserveProgress = true) }
                 Result.retry()
             } else {
                 runCatching { queueRepository.markFailed(queueId, failure.code, failure.detail) }
@@ -167,6 +167,9 @@ class UpdateDownloadWorker(
             // belong to whoever holds the row.
             if (!queueRepository.claimForDownload(queueId)) return@withContext
 
+            val executionToken = TransferExecutionTracker.begin(queueId)
+            val transferGeneration = coordinator.beginTransfer(queueId)
+            try {
             // Kept across attempts on purpose: partial files are what makes a resumed download
             // possible, and wiping the directory on entry meant every retry restarted from zero.
             val tempDir = File(context.cacheDir, "download_$queueId").apply { mkdirs() }
@@ -227,7 +230,7 @@ class UpdateDownloadWorker(
                                     currentCoroutineContext().ensureActive()
                                     reportProgress(queueId, progress.copy(downloadedBytes = completed + progress.downloadedBytes,
                                         totalBytes = version.totalBytes, artifactIndex = index + 1,
-                                        artifactCount = version.artifacts.size), coordinator)
+                                        artifactCount = version.artifacts.size), coordinator, transferGeneration)
                                 }
                                 completed += artifact.size
                                 file
@@ -266,7 +269,7 @@ class UpdateDownloadWorker(
                                 try {
                                     downloader.download(artifacts, tempDir) { progress ->
                                         currentCoroutineContext().ensureActive()
-                                        reportProgress(queueId, progress, coordinator)
+                                        reportProgress(queueId, progress, coordinator, transferGeneration)
                                     }
                                 } catch (error: Throwable) {
                                     if (!dev.wystore.data.RuStoreSplitFallbackPolicy.shouldFallbackToWholeApk(
@@ -291,7 +294,7 @@ class UpdateDownloadWorker(
                                     sourceArtifactHash = wholeArtifacts.firstOrNull()?.sourceHash
                                     downloader.download(wholeArtifacts, tempDir) { progress ->
                                         currentCoroutineContext().ensureActive()
-                                        reportProgress(queueId, progress, coordinator)
+                                        reportProgress(queueId, progress, coordinator, transferGeneration)
                                     }
                                 }
                             }
@@ -360,7 +363,7 @@ class UpdateDownloadWorker(
                                 asset, tempDir, requiresExactSelection = entity.requiresUpdateOwnership
                             ) { progress ->
                                 currentCoroutineContext().ensureActive()
-                                reportProgress(queueId, progress, coordinator)
+                                reportProgress(queueId, progress, coordinator, transferGeneration)
                             }
                             listOf(file)
                         }
@@ -372,13 +375,13 @@ class UpdateDownloadWorker(
                 // them for a retry and for a pause - the bytes are the whole point of pausing - and
                 // deletes them once the transfer is over for good. Deleting them here emptied the
                 // directory before that decision was ever reached.
-                coordinator.cancelTransfer()
+                coordinator.cancelTransfer(queueId, transferGeneration)
                 throw t
             }
 
             if (downloadedFiles == null) {
                 tempDir.deleteRecursively()
-                coordinator.cancelTransfer()
+                coordinator.cancelTransfer(queueId, transferGeneration)
                 return@withContext
             }
 
@@ -549,7 +552,11 @@ class UpdateDownloadWorker(
                 // and quota settings are applied. Failing to prune must not fail the download.
                 runCatching { queueRepository.cleanupWithSettings(storeRepository.settings()) }
             } finally {
-                coordinator.cancelTransfer()
+                coordinator.cancelTransfer(queueId, transferGeneration)
+            }
+            } finally {
+                coordinator.cancelTransfer(queueId, transferGeneration)
+                TransferExecutionTracker.end(queueId, executionToken)
             }
         }
 
@@ -606,7 +613,8 @@ class UpdateDownloadWorker(
         private suspend fun reportProgress(
             queueId: String,
             progress: dev.wystore.data.DownloadProgress,
-            coordinator: NotificationCoordinator
+            coordinator: NotificationCoordinator,
+            transferGeneration: Long
         ) {
             if (!queueRepository.recordProgress(queueId, progress.downloadedBytes, progress.totalBytes,
                     progress.artifactIndex, progress.artifactCount)) {
@@ -618,7 +626,8 @@ class UpdateDownloadWorker(
                 downloadedBytes = progress.downloadedBytes,
                 totalBytes = progress.totalBytes,
                 speed = progress.bytesPerSecond,
-                eta = progress.etaSeconds
+                eta = progress.etaSeconds,
+                transferGeneration = transferGeneration
             )
         }
 

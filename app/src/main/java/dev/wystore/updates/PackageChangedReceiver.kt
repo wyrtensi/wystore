@@ -59,6 +59,15 @@ class PackageChangedReceiver : BroadcastReceiver() {
                         runCatching { repository.transition(entity.id, reconcileAction) }
                     }
                 }
+                // Drop stale waiting/ready rows for the version that just landed so the app never
+                // stays stuck showing an outdated update or pending install after returning.
+                runCatching { repository.removeSettled(packageName, installedVersionCode) }
+                runCatching { repository.discardOutdated(packageName) { installedVersionCode } }
+                runCatching { dev.wystore.data.invalidateInstalledApps() }
+                val notifier = dev.wystore.background.NotificationCoordinator(context)
+                runCatching { notifier.publishReady(repository.readyToInstallSnapshots()) }
+                runCatching { notifier.publishErrors(repository.failedSnapshots()) }
+                runCatching { dev.wystore.background.QueuePump.startNext(context) }
             } finally {
                 pendingResult.finish()
             }

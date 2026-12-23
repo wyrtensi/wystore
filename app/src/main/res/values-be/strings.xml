@@ -912,4 +912,6 @@
     <string name="bottom_nav_settings">Налады</string>
     <string name="queue_previous_attempt_failed">Папярэдняя спроба: %1$s</string>
     <string name="queue_error_network_timeout">Сервер не адказаў своечасова. Праверце злучэнне або паспрабуйце іншую сетку. Калі ўключаны VPN, паспрабуйце выключыць яго або змяніць сервер і паўтарыце.</string>
+    <string name="channel_ready_sound">Гатовыя абнаўленні (са гукам)</string>
+    <string name="channel_ready_sound_description">Апавяшчэнне са гукам, калі правераныя абнаўленні чакаюць усталявання.</string>
 </resources>

@@ -46,6 +46,7 @@ object AwaitingInstallRelease {
                     }
                 }
             repository.reconcileInstallResult(queueId, success = true)
+            runCatching { dev.wystore.data.invalidateInstalledApps() }
         } else {
             // Recorded first: Android may report the dropped session as aborted at any moment, and
             // by then the user may have asked for the install again.
@@ -65,7 +66,9 @@ object AwaitingInstallRelease {
                 errorDetail = reason
             )
         }
-        runCatching { NotificationCoordinator(appContext).publishReady(repository.readyToInstallSnapshots()) }
+        val notifier = NotificationCoordinator(appContext)
+        runCatching { notifier.publishReady(repository.readyToInstallSnapshots()) }
+        runCatching { notifier.publishErrors(repository.failedSnapshots()) }
         runCatching { QueuePump.startNext(appContext) }
         true
     }

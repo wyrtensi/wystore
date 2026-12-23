@@ -32,4 +32,15 @@ class QueueRecoveryPolicyTest {
         assertFalse(QueueRecoveryPolicy.isAbandonedHandover(QueueState.INSTALLING, updatedAt = 0, now = now))
         assertFalse(QueueRecoveryPolicy.isAbandonedHandover(QueueState.READY_TO_INSTALL, updatedAt = 0, now = now))
     }
+
+    @Test
+    fun inFlightRowWithoutRunningWorkerOrActiveExecutionIsOrphaned() {
+        for (state in QueueRecoveryPolicy.INTERRUPTIBLE_STATES) {
+            assertTrue(QueueRecoveryPolicy.isOrphanedInProcess(state, activeInProcess = false, workRunning = false))
+            assertFalse(QueueRecoveryPolicy.isOrphanedInProcess(state, activeInProcess = true, workRunning = false))
+            assertFalse(QueueRecoveryPolicy.isOrphanedInProcess(state, activeInProcess = false, workRunning = true))
+        }
+        assertFalse(QueueRecoveryPolicy.isOrphanedInProcess(QueueState.PAUSED, activeInProcess = false, workRunning = false))
+        assertFalse(QueueRecoveryPolicy.isOrphanedInProcess(QueueState.AVAILABLE, activeInProcess = false, workRunning = false))
+    }
 }

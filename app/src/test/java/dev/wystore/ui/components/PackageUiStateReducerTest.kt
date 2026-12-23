@@ -343,4 +343,107 @@ class PackageUiStateReducerTest {
         assertEquals(PrimaryAction.None, state.primaryAction)
         assertEquals(false, state.isCompatible)
     }
+
+    @Test
+    fun unloadedInstalledSnapshotDoesNotFlashInstallButton() {
+        val state = PackageUiStateReducer.reduce(
+            app = catalogApp,
+            installed = null,
+            managed = null,
+            queueItem = null,
+            pendingUpdate = null,
+            installedSnapshotReady = false
+        )
+        assertEquals(StatusCode.CHECKING, state.status.code)
+        assertEquals(PrimaryAction.None, state.primaryAction)
+    }
+
+    @Test
+    fun managedAppMissingFromTransientInstalledSnapshotDoesNotShowInstall() {
+        val managed = dev.wystore.data.ManagedApp(
+            packageName = catalogApp.packageName,
+            label = catalogApp.name,
+            pinnedDigests = setOf("sha256"),
+            source = ManagedSource.RUSTORE
+        )
+        val state = PackageUiStateReducer.reduce(
+            app = catalogApp,
+            installed = null,
+            managed = managed,
+            queueItem = null,
+            pendingUpdate = null
+        )
+        assertEquals(StatusCode.INSTALLED, state.status.code)
+        assertEquals(PrimaryAction.Open, state.primaryAction)
+    }
+
+    @Test
+    fun readyQueueRowWithoutPendingUpdateStillOffersInstallDownloaded() {
+        val queueItem = InstallQueueItem(
+            packageName = catalogApp.packageName,
+            label = catalogApp.name,
+            status = InstallQueueStatus.READY,
+            versionName = "2.0.0",
+            source = ManagedSource.RUSTORE
+        )
+        val state = PackageUiStateReducer.reduce(
+            app = catalogApp,
+            installed = null,
+            managed = null,
+            queueItem = queueItem,
+            pendingUpdate = null
+        )
+        assertEquals(StatusCode.READY_TO_INSTALL, state.status.code)
+        assertEquals(PrimaryAction.Install, state.primaryAction)
+        assertEquals(SecondaryAction.Cancel, state.secondaryAction)
+        assertEquals(
+            RowAction.InstallDownloaded,
+            RowActionPolicy.actionFor(state.primaryAction, state.status.code)
+        )
+    }
+
+    @Test
+    fun pausedQueueRowExposesDecodedPauseReason() {
+        val wifiPaused = InstallQueueItem(
+            packageName = catalogApp.packageName,
+            label = catalogApp.name,
+            status = InstallQueueStatus.PAUSED,
+            detail = dev.wystore.updates.QueuePauseReasonPolicy.encode(dev.wystore.updates.QueuePauseReason.WAITING_WIFI)
+        )
+        val state = PackageUiStateReducer.reduce(
+            app = catalogApp,
+            installed = null,
+            managed = null,
+            queueItem = wifiPaused,
+            pendingUpdate = null
+        )
+        assertEquals(StatusCode.PAUSED, state.status.code)
+        assertEquals(PrimaryAction.Resume, state.primaryAction)
+        assertEquals(SecondaryAction.Cancel, state.secondaryAction)
+        assertEquals(dev.wystore.updates.QueuePauseReason.WAITING_WIFI, state.pauseReason)
+        assertEquals(
+            dev.wystore.updates.QueuePauseReason.WAITING_WIFI.name,
+            state.status.args[StatusMessage.ARG_PAUSE_REASON]
+        )
+    }
+
+    @Test
+    fun installingRowAwaitingConfirmationReportsAwaitingUserConfirmation() {
+        val awaiting = InstallQueueItem(
+            packageName = catalogApp.packageName,
+            label = catalogApp.name,
+            status = InstallQueueStatus.INSTALLING,
+            awaitingConfirmation = true
+        )
+        val state = PackageUiStateReducer.reduce(
+            app = catalogApp,
+            installed = null,
+            managed = null,
+            queueItem = awaiting,
+            pendingUpdate = null
+        )
+        assertEquals(StatusCode.AWAITING_USER_CONFIRMATION, state.status.code)
+        assertEquals(PrimaryAction.Installing, state.primaryAction)
+        assertEquals(SecondaryAction.Cancel, state.secondaryAction)
+    }
 }

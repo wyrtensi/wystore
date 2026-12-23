@@ -46,4 +46,14 @@ class ProgressNotificationLimiterTest {
         // Immediate terminal 10ms later
         assertTrue(limiter.shouldPublish(progress(50), nowMillis = 110, terminal = true))
     }
+
+    @Test
+    fun resetAllowsImmediateFirstPublishForNextTransfer() {
+        val limiter = ProgressNotificationLimiter(minIntervalMillis = 1000L)
+        assertTrue(limiter.shouldPublish(progress(50), nowMillis = 1000, terminal = false))
+        assertFalse(limiter.shouldPublish(progress(1), nowMillis = 1100, terminal = false))
+
+        limiter.reset()
+        assertTrue(limiter.shouldPublish(progress(1), nowMillis = 1100, terminal = false))
+    }
 }

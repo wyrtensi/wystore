@@ -912,4 +912,6 @@
     <string name="bottom_nav_settings">Sozlamalar</string>
     <string name="queue_previous_attempt_failed">Oldingi urinish: %1$s</string>
     <string name="queue_error_network_timeout">Server vaqtida javob bermadi. Ulanishni tekshiring yoki boshqa tarmoqdan foydalaning. VPN yoqilgan boʻlsa, uni oʻchirib yoki serverini almashtirib, qayta urinib koʻring.</string>
+    <string name="channel_ready_sound">Tayyor yangilanishlar (ovoz bilan)</string>
+    <string name="channel_ready_sound_description">Tekshirilgan yangilanishlar oʻrnatishni kutayotganda ovozli bildirishnoma.</string>
 </resources>

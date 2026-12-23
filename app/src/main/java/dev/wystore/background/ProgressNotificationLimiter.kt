@@ -9,6 +9,7 @@ class ProgressNotificationLimiter(
     private var lastPublishedPercent: Int? = null
     private var lastPublishedBytes: Long? = null
 
+    @Synchronized
     fun shouldPublish(
         progress: DownloadProgress,
         nowMillis: Long,
@@ -40,6 +41,13 @@ class ProgressNotificationLimiter(
         }
 
         return false
+    }
+
+    @Synchronized
+    fun reset() {
+        lastPublishedTime = null
+        lastPublishedPercent = null
+        lastPublishedBytes = null
     }
 
     private fun record(progress: DownloadProgress, nowMillis: Long) {

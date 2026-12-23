@@ -131,4 +131,98 @@ class InstallReconciliationTest {
             UserInstallRouting.select(sdkInt = 29, artifactCount = 1, sessionsRefused = true)
         )
     }
+
+    @Test
+    fun returningAfterCompletedInstallReconcilesImmediatelyWithoutWaitingGrace() {
+        val now = 10_000_000L
+        val askedAt = now - 3_000L // only 3s ago, well inside 60s grace
+        val decision = InstallReconciliationPolicy.reconcileReturningInstalling(
+            item = installingSnapshot(versionCode = 100L),
+            installedVersionCode = 100L,
+            installedUpdatedAt = now - 1_000L,
+            rowUpdatedAt = askedAt,
+            awaitingUserSince = askedAt,
+            nowMillis = now,
+            hasActiveAttempt = false,
+            hasLiveSession = true
+        )
+        assertEquals(InstallReconciliationPolicy.ReturningInstallDecision.MARK_INSTALLED, decision)
+    }
+
+    @Test
+    fun returningToReinstallDialogBeforeUserConfirmsStaysInGrace() {
+        val now = 10_000_000L
+        val askedAt = now - 5_000L
+        val decision = InstallReconciliationPolicy.reconcileReturningInstalling(
+            item = installingSnapshot(versionCode = 100L),
+            installedVersionCode = 100L,
+            installedUpdatedAt = askedAt - 60_000L, // old install time, before dialog was asked
+            rowUpdatedAt = askedAt,
+            awaitingUserSince = askedAt,
+            nowMillis = now,
+            hasActiveAttempt = false,
+            hasLiveSession = true
+        )
+        assertEquals(InstallReconciliationPolicy.ReturningInstallDecision.LEAVE, decision)
+    }
+
+    @Test
+    fun sessionlessStaleInstallingRowReturnsToReadyInsteadOfHangingForever() {
+        val now = 10_000_000L
+        val startedAt = now - InstallReconciliationPolicy.STALE_NO_SESSION_INSTALLING_TIMEOUT_MILLIS - 1_000L
+        val decision = InstallReconciliationPolicy.reconcileReturningInstalling(
+            item = installingSnapshot(versionCode = 100L),
+            installedVersionCode = 50L,
+            installedUpdatedAt = startedAt - 50_000L,
+            rowUpdatedAt = startedAt,
+            awaitingUserSince = null,
+            nowMillis = now,
+            hasActiveAttempt = false,
+            hasLiveSession = false
+        )
+        assertEquals(InstallReconciliationPolicy.ReturningInstallDecision.RETURN_TO_READY_OR_TIMEOUT, decision)
+    }
+
+    @Test
+    fun sessionlessActiveAttemptOrLiveSessionIsLeftAloneBeforeFullTimeout() {
+        val now = 10_000_000L
+        val startedAt = now - InstallReconciliationPolicy.STALE_NO_SESSION_INSTALLING_TIMEOUT_MILLIS - 1_000L
+        assertEquals(
+            InstallReconciliationPolicy.ReturningInstallDecision.LEAVE,
+            InstallReconciliationPolicy.reconcileReturningInstalling(
+                item = installingSnapshot(versionCode = 100L),
+                installedVersionCode = 50L,
+                installedUpdatedAt = startedAt - 50_000L,
+                rowUpdatedAt = startedAt,
+                awaitingUserSince = null,
+                nowMillis = now,
+                hasActiveAttempt = true,
+                hasLiveSession = false
+            )
+        )
+        assertEquals(
+            InstallReconciliationPolicy.ReturningInstallDecision.LEAVE,
+            InstallReconciliationPolicy.reconcileReturningInstalling(
+                item = installingSnapshot(versionCode = 100L),
+                installedVersionCode = 50L,
+                installedUpdatedAt = startedAt - 50_000L,
+                rowUpdatedAt = startedAt,
+                awaitingUserSince = null,
+                nowMillis = now,
+                hasActiveAttempt = false,
+                hasLiveSession = true
+            )
+        )
+    }
+
+    @Test
+    fun observedPackageChangeAlsoReconcilesAwaitingConfirmation() {
+        val awaiting = installingSnapshot(versionCode = 100L).copy(state = QueueState.AWAITING_USER_CONFIRMATION)
+        assertEquals(
+            QueueAction.InstallSucceeded,
+            InstallReconciliationPolicy.reconcileObservedPackageChange(awaiting, newVersionCode = 100L)
+        )
+        val zeroVersion = installingSnapshot(versionCode = 0L)
+        assertNull(InstallReconciliationPolicy.reconcileObservedPackageChange(zeroVersion, newVersionCode = 10L))
+    }
 }

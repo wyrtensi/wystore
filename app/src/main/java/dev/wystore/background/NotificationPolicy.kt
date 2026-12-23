@@ -29,6 +29,9 @@ object NotificationPolicy {
     /** Items listed by name inside a digest notification before it switches to "and N more". */
     const val MAX_LISTED_ITEMS = 5
 
+    /** New-update ready notifications are silent by default; sound is opt-in in Settings. */
+    const val DEFAULT_UPDATE_NOTIFICATION_SOUND_ENABLED = false
+
     /**
      * Whether [hourOfDay] falls inside the user's quiet window.
      *
@@ -65,12 +68,45 @@ object NotificationPolicy {
         categoryEnabled: Boolean,
         digest: String,
         lastPublishedDigest: String?,
-        quietHours: Boolean
+        quietHours: Boolean,
+        soundEnabled: Boolean = true
     ): NotificationDecision {
         if (!categoryEnabled) return NotificationDecision.SUPPRESSED
         if (digest.isEmpty()) return NotificationDecision.SUPPRESSED
         val changed = digest != lastPublishedDigest
-        return NotificationDecision(post = true, alert = changed && !quietHours)
+        return NotificationDecision(post = true, alert = changed && !quietHours && soundEnabled)
+    }
+
+    /**
+     * Ready-update notification policy: silent by default ([DEFAULT_UPDATE_NOTIFICATION_SOUND_ENABLED]),
+     * alerting audibly only when the user opted into update notification sound, the digest changed,
+     * and quiet hours are inactive.
+     */
+    fun decideReady(
+        categoryEnabled: Boolean,
+        digest: String,
+        lastPublishedDigest: String?,
+        quietHours: Boolean,
+        soundEnabled: Boolean = DEFAULT_UPDATE_NOTIFICATION_SOUND_ENABLED
+    ): NotificationDecision = decide(
+        categoryEnabled = categoryEnabled,
+        digest = digest,
+        lastPublishedDigest = lastPublishedDigest,
+        quietHours = quietHours,
+        soundEnabled = soundEnabled
+    )
+
+    /**
+     * Selects the ready-updates notification channel for the user's sound preference.
+     * Android 8+ freezes channel importance/sound at creation time, so silent and audible modes
+     * use dedicated channels.
+     */
+    fun readyChannelId(
+        soundEnabled: Boolean = DEFAULT_UPDATE_NOTIFICATION_SOUND_ENABLED
+    ): String = if (soundEnabled) {
+        NotificationCoordinator.CHANNEL_READY_SOUND
+    } else {
+        NotificationCoordinator.CHANNEL_READY
     }
 
     /**

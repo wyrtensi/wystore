@@ -30,7 +30,10 @@ class NotificationCoordinator(
     private val context: Context,
     private val limiter: ProgressNotificationLimiter = ProgressNotificationLimiter(),
     private val settingsRepository: SettingsRepository = SettingsRepository(context),
-    private val state: NotificationState = NotificationState(context)
+    private val state: NotificationState = NotificationState(context),
+    private val updateSoundEnabledReader: (AppSettings) -> Boolean = {
+        NotificationPolicy.DEFAULT_UPDATE_NOTIFICATION_SOUND_ENABLED
+    }
 ) {
     private val appContext = context.applicationContext
     private val notificationManager = appContext.getSystemService(NotificationManager::class.java)
@@ -53,61 +56,77 @@ class NotificationCoordinator(
         createChannels()
     }
 
+    /**
+     * Claims the single transfer notification slot for [queueId] and returns a generation token
+     * passed to [showTransfer] and [cancelTransfer] so stale callbacks cannot re-post or cancel
+     * a newer transfer's notification.
+     */
+    fun beginTransfer(queueId: String): Long = synchronized(COORDINATION_LOCK) {
+        limiter.reset()
+        transferGate.begin(queueId)
+    }
+
     fun showTransfer(
         item: QueueItemSnapshot,
         downloadedBytes: Long = item.downloadedBytes,
         totalBytes: Long = item.totalBytes,
         speed: Long = 0,
         eta: Long? = null,
-        nowMillis: Long = System.currentTimeMillis()
+        nowMillis: Long = System.currentTimeMillis(),
+        transferGeneration: Long? = null
     ) {
-        val progress = DownloadProgress(
-            downloadedBytes = downloadedBytes,
-            totalBytes = totalBytes,
-            artifactIndex = 1,
-            artifactCount = 1,
-            bytesPerSecond = speed,
-            etaSeconds = eta
-        )
-        if (!limiter.shouldPublish(progress, nowMillis, terminal = false)) {
-            return
+        synchronized(COORDINATION_LOCK) {
+            if (!transferGate.canPublish(item.id, item.state, transferGeneration)) {
+                return
+            }
+            val progress = DownloadProgress(
+                downloadedBytes = downloadedBytes,
+                totalBytes = totalBytes,
+                artifactIndex = 1,
+                artifactCount = 1,
+                bytesPerSecond = speed,
+                etaSeconds = eta
+            )
+            if (!limiter.shouldPublish(progress, nowMillis, terminal = false)) {
+                return
+            }
+
+            val percent = if (totalBytes > 0) ((downloadedBytes * 100) / totalBytes).toInt().coerceIn(0, 100) else 0
+            // Speed and time left were computed by the downloader, handed to this method, and then
+            // dropped on the floor: the line said only how many megabytes had arrived.
+            val contentText = if (totalBytes > 0) {
+                val mbDownloaded = downloadedBytes / 1_048_576.0
+                val mbTotal = totalBytes / 1_048_576.0
+                listOfNotNull(
+                    appContext.getString(R.string.notif_downloading_progress, mbDownloaded, mbTotal, percent),
+                    speed.takeIf { it > 0 }?.let(::speedText)
+                ).joinToString(" · ")
+            } else {
+                appContext.getString(R.string.notif_downloading_indeterminate)
+            }
+
+            val openIntent = NotificationIntentFactory.createReadyPackagePendingIntent(
+                context = appContext,
+                packageName = item.packageName,
+                queueId = item.id
+            )
+
+            val notification = NotificationCompat.Builder(appContext, CHANNEL_TRANSFERS)
+                .setSmallIcon(R.drawable.ic_stat_wystore)
+                .setLargeIcon(NotificationArt.iconFor(appContext, item.packageName))
+                .setColor(accentColor())
+                .setContentTitle(appContext.getString(R.string.notif_downloading_title, item.label))
+                .setContentText(contentText)
+                .setSubText(etaText(eta))
+                .setProgress(100, percent, totalBytes <= 0)
+                .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                .setOngoing(true)
+                .setContentIntent(openIntent)
+                .stableTransferPresentation()
+                .build()
+
+            safeNotify(NOTIFICATION_ID_TRANSFER, notification)
         }
-
-        val percent = if (totalBytes > 0) ((downloadedBytes * 100) / totalBytes).toInt().coerceIn(0, 100) else 0
-        // Speed and time left were computed by the downloader, handed to this method, and then
-        // dropped on the floor: the line said only how many megabytes had arrived.
-        val contentText = if (totalBytes > 0) {
-            val mbDownloaded = downloadedBytes / 1_048_576.0
-            val mbTotal = totalBytes / 1_048_576.0
-            listOfNotNull(
-                appContext.getString(R.string.notif_downloading_progress, mbDownloaded, mbTotal, percent),
-                speed.takeIf { it > 0 }?.let(::speedText)
-            ).joinToString(" · ")
-        } else {
-            appContext.getString(R.string.notif_downloading_indeterminate)
-        }
-
-        val openIntent = NotificationIntentFactory.createReadyPackagePendingIntent(
-            context = appContext,
-            packageName = item.packageName,
-            queueId = item.id
-        )
-
-        val notification = NotificationCompat.Builder(appContext, CHANNEL_TRANSFERS)
-            .setSmallIcon(R.drawable.ic_stat_wystore)
-            .setLargeIcon(NotificationArt.iconFor(appContext, item.packageName))
-            .setColor(accentColor())
-            .setContentTitle(appContext.getString(R.string.notif_downloading_title, item.label))
-            .setContentText(contentText)
-            .setSubText(etaText(eta))
-            .setProgress(100, percent, totalBytes <= 0)
-            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-            .setOngoing(true)
-            .setContentIntent(openIntent)
-            .stableTransferPresentation()
-            .build()
-
-        safeNotify(NOTIFICATION_ID_TRANSFER, notification)
     }
 
     /**
@@ -115,24 +134,33 @@ class NotificationCoordinator(
      *
      * Passing an empty list removes it, which is how installing the last pending update clears the
      * shade; there is no per-package notification to leave behind any more.
+     *
+     * Silent by default ([NotificationPolicy.DEFAULT_UPDATE_NOTIFICATION_SOUND_ENABLED]); when
+     * [soundEnabled] (or Settings) opts into sound, posts to [CHANNEL_READY_SOUND].
      */
-    fun publishReady(items: List<QueueItemSnapshot>) {
+    fun publishReady(
+        items: List<QueueItemSnapshot>,
+        soundEnabled: Boolean? = null
+    ) = synchronized(COORDINATION_LOCK) {
         val settings = settings()
+        val useSound = soundEnabled ?: updateSoundEnabledReader(settings)
         val digest = NotificationPolicy.digestOf(items.map { "${it.packageName}@${it.versionName}" })
         val previousDigest = state.lastDigest(NotificationState.CATEGORY_READY)
-        val decision = NotificationPolicy.decide(
+        val decision = NotificationPolicy.decideReady(
             categoryEnabled = settings.readyNotificationsEnabled,
             digest = digest,
             lastPublishedDigest = previousDigest,
-            quietHours = quietNow(settings)
+            quietHours = quietNow(settings),
+            soundEnabled = useSound
         )
         if (!decision.post) {
-            cancelReady()
+            notificationManager.cancel(NOTIFICATION_ID_READY_SUMMARY)
             state.clear(NotificationState.CATEGORY_READY)
             return
         }
 
-        val builder = NotificationCompat.Builder(appContext, CHANNEL_READY)
+        val channelId = NotificationPolicy.readyChannelId(useSound)
+        val builder = NotificationCompat.Builder(appContext, channelId)
             .setSmallIcon(R.drawable.ic_stat_wystore)
             .setColor(accentColor())
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
@@ -194,8 +222,9 @@ class NotificationCoordinator(
                 )
         }
 
-        safeNotify(NOTIFICATION_ID_READY_SUMMARY, builder.build())
-        state.recordDigest(NotificationState.CATEGORY_READY, digest)
+        if (safeNotify(NOTIFICATION_ID_READY_SUMMARY, builder.build())) {
+            state.recordDigest(NotificationState.CATEGORY_READY, digest)
+        }
     }
 
     /**
@@ -204,7 +233,7 @@ class NotificationCoordinator(
      * The error switch in Settings used to control a method nothing called; a failed background
      * download was silent and the user only found out by opening the app.
      */
-    fun publishErrors(items: List<QueueItemSnapshot>) {
+    fun publishErrors(items: List<QueueItemSnapshot>) = synchronized(COORDINATION_LOCK) {
         val settings = settings()
         val digest = NotificationPolicy.digestOf(items.map { "${it.packageName}@${it.errorCode?.name.orEmpty()}" })
         val previousDigest = state.lastDigest(NotificationState.CATEGORY_ERRORS)
@@ -255,8 +284,9 @@ class NotificationCoordinator(
         if (digest == previousDigest) builder.setWhen(0L).setShowWhen(false)
         val notification = builder.build()
 
-        safeNotify(NOTIFICATION_ID_ERRORS, notification)
-        state.recordDigest(NotificationState.CATEGORY_ERRORS, digest)
+        if (safeNotify(NOTIFICATION_ID_ERRORS, notification)) {
+            state.recordDigest(NotificationState.CATEGORY_ERRORS, digest)
+        }
     }
 
     /**
@@ -264,39 +294,41 @@ class NotificationCoordinator(
      * a background check that found nothing does not post at all.
      */
     fun showCheckSummary(manual: Boolean, updatesFound: Int, problems: Int) {
-        val settings = settings()
-        if (!NotificationPolicy.shouldReportCheck(
-                categoryEnabled = settings.checkSummaryNotificationsEnabled,
-                manual = manual,
-                updatesFound = updatesFound,
-                problems = problems
-            )
-        ) {
-            return
+        synchronized(COORDINATION_LOCK) {
+            val settings = settings()
+            if (!NotificationPolicy.shouldReportCheck(
+                    categoryEnabled = settings.checkSummaryNotificationsEnabled,
+                    manual = manual,
+                    updatesFound = updatesFound,
+                    problems = problems
+                )
+            ) {
+                return
+            }
+
+            val text = when {
+                problems > 0 -> appContext.getString(R.string.notif_check_summary_problems, updatesFound, problems)
+                updatesFound > 0 -> appContext.getString(R.string.notif_check_summary_found, updatesFound)
+                else -> appContext.getString(R.string.notif_check_summary_uptodate)
+            }
+
+            val notification = NotificationCompat.Builder(appContext, CHANNEL_CHECKS)
+                .setSmallIcon(R.drawable.ic_stat_wystore)
+                .setColor(accentColor())
+                .setContentTitle(appContext.getString(R.string.notif_check_summary_title))
+                .setContentText(text)
+                .setContentIntent(NotificationIntentFactory.createReadySummaryPendingIntent(appContext))
+                .setAutoCancel(true)
+                .setSilent(true)
+                .setWhen(0L)
+                .setShowWhen(false)
+                .build()
+
+            safeNotify(NOTIFICATION_ID_CHECK_SUMMARY, notification)
         }
-
-        val text = when {
-            problems > 0 -> appContext.getString(R.string.notif_check_summary_problems, updatesFound, problems)
-            updatesFound > 0 -> appContext.getString(R.string.notif_check_summary_found, updatesFound)
-            else -> appContext.getString(R.string.notif_check_summary_uptodate)
-        }
-
-        val notification = NotificationCompat.Builder(appContext, CHANNEL_CHECKS)
-            .setSmallIcon(R.drawable.ic_stat_wystore)
-            .setColor(accentColor())
-            .setContentTitle(appContext.getString(R.string.notif_check_summary_title))
-            .setContentText(text)
-            .setContentIntent(NotificationIntentFactory.createReadySummaryPendingIntent(appContext))
-            .setAutoCancel(true)
-            .setSilent(true)
-            .setWhen(0L)
-            .setShowWhen(false)
-            .build()
-
-        safeNotify(NOTIFICATION_ID_CHECK_SUMMARY, notification)
     }
 
-    fun publishGooglePlayPause(items: List<ManagedApp>) {
+    fun publishGooglePlayPause(items: List<ManagedApp>) = synchronized(COORDINATION_LOCK) {
         val settings = settings()
         val packages = items.mapTo(mutableSetOf()) { it.packageName }
         val currentDigest = NotificationPolicy.digestOf(packages)
@@ -337,17 +369,21 @@ class NotificationCoordinator(
         }
     }
 
-    fun cancelReady() {
+    fun cancelReady() = synchronized(COORDINATION_LOCK) {
         notificationManager.cancel(NOTIFICATION_ID_READY_SUMMARY)
+        state.clear(NotificationState.CATEGORY_READY)
     }
 
-    fun cancelErrors() {
+    fun cancelErrors() = synchronized(COORDINATION_LOCK) {
         notificationManager.cancel(NOTIFICATION_ID_ERRORS)
         state.clear(NotificationState.CATEGORY_ERRORS)
     }
 
-    fun cancelTransfer() {
-        notificationManager.cancel(NOTIFICATION_ID_TRANSFER)
+    fun cancelTransfer(queueId: String? = null, generation: Long? = null) = synchronized(COORDINATION_LOCK) {
+        if (transferGate.end(queueId, generation)) {
+            limiter.reset()
+            notificationManager.cancel(NOTIFICATION_ID_TRANSFER)
+        }
     }
 
     private fun speedText(bytesPerSecond: Long): String = if (bytesPerSecond < 1024 * 1024) {
@@ -396,6 +432,10 @@ class NotificationCoordinator(
     companion object {
         private const val EXTRA_GOOGLE_PLAY_PAUSE_DIGEST = "dev.wystore.google_play_pause_digest"
 
+        /** Process-level serialization lock for channel setup, digest decisions, and transfer slot. */
+        private val COORDINATION_LOCK = Any()
+        private val transferGate = NotificationTransferGate()
+
         /**
          * Creates the channels this app posts to, from anywhere, without building a coordinator.
          *
@@ -408,7 +448,7 @@ class NotificationCoordinator(
          *
          * Cheap to call repeatedly: creating a channel that already exists leaves it alone.
          */
-        fun ensureChannels(context: Context) {
+        fun ensureChannels(context: Context) = synchronized(COORDINATION_LOCK) {
             val appContext = context.applicationContext
             val notificationManager =
                 appContext.getSystemService(NotificationManager::class.java) ?: return
@@ -419,8 +459,8 @@ class NotificationCoordinator(
                         appContext.getString(R.string.channel_group_updates)
                     )
                 )
-                // Importance is fixed when a channel is first created and the system ignores later
-                // changes, so the rebalanced channels carry new ids and the originals are removed.
+                // Importance and sound are fixed when a channel is first created and the system
+                // ignores later changes, so migrated channels carry new ids and obsolete ones go.
                 LEGACY_CHANNELS.forEach {
                     runCatching { notificationManager.deleteNotificationChannel(it) }
                 }
@@ -431,21 +471,34 @@ class NotificationCoordinator(
                             CHANNEL_CHECKS,
                             R.string.channel_checks,
                             R.string.channel_checks_description,
-                            NotificationManager.IMPORTANCE_MIN
+                            NotificationManager.IMPORTANCE_MIN,
+                            silent = true
                         ),
                         channel(
                             appContext,
                             CHANNEL_TRANSFERS,
                             R.string.channel_transfers,
                             R.string.channel_transfers_description,
-                            NotificationManager.IMPORTANCE_LOW
+                            NotificationManager.IMPORTANCE_LOW,
+                            silent = true
                         ),
+                        // Ready updates are silent by default (IMPORTANCE_LOW, no sound/vibration).
                         channel(
                             appContext,
                             CHANNEL_READY,
                             R.string.channel_ready,
                             R.string.channel_ready_description,
-                            NotificationManager.IMPORTANCE_DEFAULT
+                            NotificationManager.IMPORTANCE_LOW,
+                            silent = true
+                        ),
+                        // Opt-in audible channel used when the user enables update notification sound.
+                        channel(
+                            appContext,
+                            CHANNEL_READY_SOUND,
+                            R.string.channel_ready_sound,
+                            R.string.channel_ready_sound_description,
+                            NotificationManager.IMPORTANCE_DEFAULT,
+                            silent = false
                         ),
                         // Errors are the one thing worth interrupting for, but not with a
                         // full-screen heads-up: DEFAULT rather than HIGH.
@@ -454,11 +507,13 @@ class NotificationCoordinator(
                             CHANNEL_ERRORS,
                             R.string.channel_errors,
                             R.string.channel_errors_description,
-                            NotificationManager.IMPORTANCE_DEFAULT
+                            NotificationManager.IMPORTANCE_DEFAULT,
+                            silent = false
                         )
                     )
                 )
             }
+            Unit
         }
 
         private fun channel(
@@ -466,23 +521,33 @@ class NotificationCoordinator(
             id: String,
             nameRes: Int,
             descriptionRes: Int,
-            importance: Int
+            importance: Int,
+            silent: Boolean
         ) = NotificationChannel(id, appContext.getString(nameRes), importance).apply {
             description = appContext.getString(descriptionRes)
             group = GROUP_UPDATES
-            setShowBadge(id == CHANNEL_READY || id == CHANNEL_ERRORS)
+            setShowBadge(id == CHANNEL_READY || id == CHANNEL_READY_SOUND || id == CHANNEL_ERRORS)
+            if (silent) {
+                setSound(null, null)
+                enableVibration(false)
+            }
         }
 
-        const val CHANNEL_CHECKS = "wy_store_update_checks_v2"
-        const val CHANNEL_TRANSFERS = "wy_store_active_transfers_v2"
-        const val CHANNEL_READY = "wy_store_ready_updates_v2"
-        const val CHANNEL_ERRORS = "wy_store_update_errors_v2"
+        const val CHANNEL_CHECKS = "wy_store_update_checks_v3"
+        const val CHANNEL_TRANSFERS = "wy_store_active_transfers_v3"
+        const val CHANNEL_READY = "wy_store_ready_updates_v3"
+        const val CHANNEL_READY_SOUND = "wy_store_ready_updates_v3_sound"
+        const val CHANNEL_ERRORS = "wy_store_update_errors_v3"
 
         private val LEGACY_CHANNELS = listOf(
             "wy_store_update_checks",
             "wy_store_active_transfers",
             "wy_store_ready_updates",
-            "wy_store_update_errors"
+            "wy_store_update_errors",
+            "wy_store_update_checks_v2",
+            "wy_store_active_transfers_v2",
+            "wy_store_ready_updates_v2",
+            "wy_store_update_errors_v2"
         )
         const val GROUP_UPDATES = "wy_store_group_updates"
 

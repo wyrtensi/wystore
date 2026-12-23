@@ -25,6 +25,21 @@ object QueueRecoveryPolicy {
         state in INTERRUPTIBLE_STATES && !workScheduled && !jobScheduled
 
     /**
+     * A row in [INTERRUPTIBLE_STATES] is orphaned whenever nothing in this process is actually
+     * executing it right now.
+     *
+     * Checking only whether a WorkManager request is unfinished or a JobScheduler job is pending
+     * missed rows left in DOWNLOADING/VERIFYING after a process kill: WorkManager/JobScheduler
+     * keep the retry ENQUEUED/pending, so [isOrphaned] answered false, and when the retry later
+     * ran `claimForDownload` rejected DOWNLOADING and exited immediately, wedging the slot.
+     */
+    fun isOrphanedInProcess(
+        state: QueueState,
+        activeInProcess: Boolean,
+        workRunning: Boolean
+    ): Boolean = state in INTERRUPTIBLE_STATES && !activeInProcess && !workRunning
+
+    /**
      * Writing the installer session takes seconds, so a row still being handed to Android long
      * after was left there by a process that died on the way. The cards read that state as an install
      * in progress and offer nothing, so it goes back to waiting with its files.
