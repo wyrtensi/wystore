@@ -15,7 +15,7 @@ const root = resolve(import.meta.dirname, '../..');
 const docs = join(root, 'docs');
 const dist = join(root, 'dist');
 const LANGS = ['en', 'uk', 'be', 'kk', 'uz', 'lv', 'zh'];
-const PUBLIC = ['index.html', '404.html', ...LANGS, 'virustotal', 'assets', '.well-known', 'favicon.ico', 'robots.txt', 'sitemap.xml', 'security.txt'];
+const PUBLIC = ['index.html', '404.html', ...LANGS, 'virustotal', 'feedback', 'assets', '.well-known', 'favicon.ico', 'robots.txt', 'sitemap.xml', 'security.txt'];
 
 await rm(dist, { recursive: true, force: true });
 await mkdir(dist);
@@ -96,6 +96,19 @@ if (!existsSync(reportPage)) {
   problems.push('virustotal/index.html is missing');
 } else {
   await writeFile(reportPage, await stampAssets(await readFile(reportPage, 'utf8'), join(dist, 'virustotal')));
+}
+
+const feedbackPage = join(dist, 'feedback', 'index.html');
+if (!existsSync(feedbackPage)) {
+  problems.push('feedback/index.html is missing');
+} else {
+  const feedbackHtml = await readFile(feedbackPage, 'utf8');
+  for (const [, ref] of feedbackHtml.matchAll(/(?:src|href)="(\.{1,2}\/[^"#?]*)/g)) {
+    const target = resolve(join(dist, 'feedback'), ref);
+    const isDir = existsSync(target) && (await stat(target)).isDirectory();
+    if (!existsSync(isDir ? join(target, 'index.html') : target)) problems.push(`/feedback/: broken link ${ref}`);
+  }
+  await writeFile(feedbackPage, await stampAssets(feedbackHtml, join(dist, 'feedback')));
 }
 
 if (problems.length > 0) {

@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<script>
+(function () {
+  try {
+    var stored = localStorage.getItem("wystore-color-scheme");
+    if (stored === "light" || stored === "dark") {
+      document.querySelector('meta[name="color-scheme"]').content = stored;
+      document.documentElement.setAttribute("data-theme", stored);
+    }
+  } catch (e) {}
+})();
+</script>
+<title>Обратная связь — Wy Store</title>
+<meta name="description" content="Анонимная форма обратной связи Wy Store: сообщить об ошибке или запросить добавление приложения из Google Play без входа в аккаунт.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#15161a" id="theme-color-meta">
+<link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+<link rel="icon" href="../assets/img/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../assets/img/icon-180.png">
+<link rel="preload" href="../assets/fonts/manrope-500.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="../assets/fonts/manrope-400.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="./feedback.css">
+</head>
+<body class="fb-page">
+
+<div class="fb-glow" aria-hidden="true"></div>
+
+<header class="fb-header">
+  <div class="fb-header-inner">
+    <a class="fb-brand" id="brand-link" href="../" aria-label="Wy Store — на главную" data-i18n-aria="brandAria">
+      <img src="../assets/img/icon-192.webp" width="32" height="32" alt="">
+      <span>Wy&nbsp;Store</span>
+    </a>
+
+    <nav class="fb-nav" aria-label="Навигация" data-i18n-aria="navAria">
+      <a class="fb-gh" href="https://github.com/wyrtensi/wystore" target="_blank" rel="noopener" aria-label="Исходный код на GitHub" title="Исходный код на GitHub" data-i18n-aria="ghAria" data-i18n-title="ghAria">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
+        <span class="fb-gh-text">GitHub</span>
+      </a>
+
+      <div class="fb-lang-toggle" role="group" aria-label="Язык интерфейса" data-i18n-aria="langGroupAria">
+        <button type="button" class="fb-lang-btn" data-lang="ru" aria-pressed="true">RU</button>
+        <button type="button" class="fb-lang-btn" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+
+      <button type="button" class="fb-theme-btn" id="theme-toggle">
+        <span class="fb-theme-icon fb-theme-to-light">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10" cy="10" r="3.6"/>
+            <path d="M10 2.2v1.8M10 16v1.8M2.2 10H4M16 10h1.8M4.5 4.5l1.3 1.3M14.2 14.2l1.3 1.3M15.5 4.5l-1.3 1.3M5.8 14.2l-1.3 1.3"/>
+          </svg>
+          <span class="vh" data-i18n="themeSwitchToLight">Включить светлую тему</span>
+        </span>
+        <span class="fb-theme-icon fb-theme-to-dark">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16.5 11.7A6.8 6.8 0 0 1 8.3 3.5a6.8 6.8 0 1 0 8.2 8.2Z"/>
+          </svg>
+          <span class="vh" data-i18n="themeSwitchToDark">Включить тёмную тему</span>
+        </span>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="fb-main">
+  <section class="fb-intro">
+    <p class="fb-eyebrow">Wy&nbsp;Store</p>
+    <h1 data-i18n="pageTitle">Обратная связь</h1>
+    <p class="fb-lead" data-i18n="pageLead">
+      Анонимно, без аккаунта и входа. Сообщите об ошибке в Wy&nbsp;Store или предложите добавить приложение из Google&nbsp;Play в каталог.
+    </p>
+  </section>
+
+  <noscript>
+    <div class="fb-panel fb-noscript">
+      <p>
+        Для работы интерактивной формы нужен JavaScript. Вы можете открыть задачу напрямую на GitHub:
+        <a href="https://github.com/wyrtensi/wystore/issues/new">сообщить об ошибке</a> или
+        <a href="https://github.com/wyrtensi/wystore-library/issues/new">запросить приложение из Google Play</a>.
+      </p>
+    </div>
+  </noscript>
+
+  <div class="fb-tabs" role="tablist" aria-label="Тип обращения" data-i18n-aria="tablistAria">
+    <button
+      type="button"
+      role="tab"
+      id="tab-bug"
+      class="fb-tab"
+      aria-selected="true"
+      aria-controls="panel-bug"
+      data-tab="bug"
+      tabindex="0"
+    >
+      <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7.5 6.5V5a2.5 2.5 0 0 1 5 0v1.5"/>
+        <rect x="6" y="6.5" width="8" height="9.5" rx="4"/>
+        <path d="M6 10H3.2M16.8 10H14M6.5 7.5 4 5.5M13.5 7.5 16 5.5M6.5 14 4 16M13.5 14 16 16"/>
+      </svg>
+      <span data-i18n="tabBug">Сообщить об ошибке</span>
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      id="tab-app"
+      class="fb-tab"
+      aria-selected="false"
+      aria-controls="panel-app"
+      data-tab="app"
+      tabindex="-1"
+    >
+      <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3.5" y="3.5" width="13" height="13" rx="3.2"/>
+        <path d="M10 7v6M7 10h6"/>
+      </svg>
+      <span data-i18n="tabApp">Добавить приложение из Google Play</span>
+    </button>
+  </div>
+
+  <!-- Tab 1: Bug report -->
+  <section id="panel-bug" class="fb-panel" role="tabpanel" aria-labelledby="tab-bug">
+    <form
+      id="bug-form"
+      class="fb-form"
+      action="/api/feedback"
+      method="POST"
+      data-endpoint="/api/feedback"
+      data-kind="bug"
+      aria-labelledby="tab-bug"
+    >
+      <div class="fb-hp" aria-hidden="true">
+        <label for="bug-website">Website</label>
+        <input id="bug-website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+
+      <p class="fb-required-note" data-i18n="requiredNote">Поля со звёздочкой * обязательны.</p>
+
+      <div class="fb-field">
+        <label for="bug-title">
+          <span data-i18n="bugTitleLabel">Коротко о проблеме</span>
+          <span class="fb-req" aria-hidden="true">*</span>
+        </label>
+        <span id="bug-title-hint" class="fb-hint" data-i18n="bugTitleHint">Например: не скачивается обновление банка на Android 14.</span>
+        <input
+          type="text"
+          id="bug-title"
+          name="title"
+          required
+          minlength="4"
+          maxlength="140"
+          enterkeyhint="next"
+          aria-describedby="bug-title-hint"
+          data-error="bug-title-error"
+          placeholder="Короткий заголовок ошибки"
+          data-i18n-placeholder="bugTitlePlaceholder"
+        >
+        <div id="bug-title-error" class="fb-error">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.8v3.6M8 11.1h.01"/></svg>
+          <span data-i18n="bugTitleError">Укажите короткий заголовок проблемы (минимум 4 символа).</span>
+        </div>
+      </div>
+
+      <div class="fb-field">
+        <label for="bug-details">
+          <span data-i18n="bugDetailsLabel">Описание и шаги воспроизведения</span>
+          <span class="fb-req" aria-hidden="true">*</span>
+        </label>
+        <span id="bug-details-hint" class="fb-hint" data-i18n="bugDetailsHint">Что вы сделали, что ожидали увидеть и что произошло на самом деле.</span>
+        <textarea
+          id="bug-details"
+          name="details"
+          rows="5"
+          required
+          minlength="10"
+          maxlength="4000"
+          aria-describedby="bug-details-hint"
+          data-error="bug-details-error"
+          placeholder="1. Открыл вкладку Обновления&#10;2. Нажал Обновить...&#10;3. Появилась ошибка..."
+          data-i18n-placeholder="bugDetailsPlaceholder"
+        ></textarea>
+        <div id="bug-details-error" class="fb-error">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.8v3.6M8 11.1h.01"/></svg>
+          <span data-i18n="bugDetailsError">Опишите проблему подробнее (минимум 10 символов).</span>
+        </div>
+      </div>
+
+      <fieldset class="fb-fieldset">
+        <legend data-i18n="bugSourceLegend">Источник</legend>
+        <span class="fb-hint" data-i18n="bugSourceHint">Где проявилась ошибка или откуда приложение.</span>
+        <div class="fb-pills">
+          <div class="fb-pill">
+            <input type="radio" id="src-wystore" name="source" value="Wy Store" checked>
+            <label for="src-wystore">Wy Store</label>
+          </div>
+          <div class="fb-pill">
+            <input type="radio" id="src-rustore" name="source" value="RuStore">
+            <label for="src-rustore">RuStore</label>
+          </div>
+          <div class="fb-pill">
+            <input type="radio" id="src-github" name="source" value="GitHub">
+            <label for="src-github">GitHub</label>
+          </div>
+          <div class="fb-pill">
+            <input type="radio" id="src-fdroid" name="source" value="F-Droid">
+            <label for="src-fdroid">F-Droid</label>
+          </div>
+          <div class="fb-pill">
+            <input type="radio" id="src-other" name="source" value="Other">
+            <label for="src-other" data-i18n="sourceOther">Другое</label>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="fb-grid-2">
+        <div class="fb-field">
+          <label for="bug-version" data-i18n="bugVersionLabel">Версия Wy Store</label>
+          <span id="bug-version-hint" class="fb-hint" data-i18n="optionalHint">Необязательно</span>
+          <input
+            type="text"
+            id="bug-version"
+            name="appVersion"
+            maxlength="40"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            enterkeyhint="next"
+            aria-describedby="bug-version-hint"
+            placeholder="0.7.0"
+          >
+        </div>
+
+        <div class="fb-field">
+          <label for="bug-device" data-i18n="bugDeviceLabel">Android и модель телефона</label>
+          <span id="bug-device-hint" class="fb-hint" data-i18n="optionalHint">Необязательно</span>
+          <input
+            type="text"
+            id="bug-device"
+            name="device"
+            maxlength="100"
+            enterkeyhint="next"
+            aria-describedby="bug-device-hint"
+            placeholder="Android 15, Pixel 8"
+          >
+        </div>
+      </div>
+
+      <div class="fb-field">
+        <label for="bug-package" data-i18n="bugPackageLabel">Package name приложения</label>
+        <span id="bug-package-hint" class="fb-hint" data-i18n="bugPackageHint">Необязательно. Например: ru.sberbankmobile или com.example.app.</span>
+        <input
+          type="text"
+          id="bug-package"
+          name="packageName"
+          maxlength="160"
+          pattern="[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          enterkeyhint="next"
+          aria-describedby="bug-package-hint"
+          data-error="bug-package-error"
+          placeholder="com.example.app"
+        >
+        <div id="bug-package-error" class="fb-error">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.8v3.6M8 11.1h.01"/></svg>
+          <span data-i18n="bugPackageError">Введите корректный package name латиницей с точкой, например com.example.app.</span>
+        </div>
+      </div>
+
+      <div class="fb-field">
+        <label for="bug-diagnostics" data-i18n="bugDiagnosticsLabel">Диагностика или фрагмент лога</label>
+        <span id="bug-diagnostics-hint" class="fb-hint" data-i18n="bugDiagnosticsHint">Необязательно. Из экрана «О приложении» или текст ошибки — без паролей и токенов.</span>
+        <textarea
+          id="bug-diagnostics"
+          name="diagnostics"
+          rows="3"
+          class="fb-mono"
+          maxlength="8000"
+          spellcheck="false"
+          aria-describedby="bug-diagnostics-hint"
+          placeholder="HTTP 403 / InstallStatus..."
+        ></textarea>
+      </div>
+
+      <div class="fb-actions">
+        <button type="submit" class="fb-btn-primary" data-submit-btn>
+          <span data-i18n="bugSubmit">Отправить отчёт</span>
+        </button>
+        <button type="reset" class="fb-btn-ghost" data-i18n="resetBtn">Очистить</button>
+      </div>
+    </form>
+
+    <div id="bug-result" class="fb-result" role="region" aria-live="polite" tabindex="-1" hidden></div>
+  </section>
+
+  <!-- Tab 2: Request Google Play app -->
+  <section id="panel-app" class="fb-panel" role="tabpanel" aria-labelledby="tab-app" hidden>
+    <form
+      id="app-form"
+      class="fb-form"
+      action="/api/feedback"
+      method="POST"
+      data-endpoint="/api/feedback"
+      data-kind="app_request"
+      aria-labelledby="tab-app"
+    >
+      <div class="fb-hp" aria-hidden="true">
+        <label for="app-website">Website</label>
+        <input id="app-website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+
+      <p class="fb-required-note" data-i18n="requiredNote">Поля со звёздочкой * обязательны.</p>
+
+      <div class="fb-field">
+        <label for="app-input">
+          <span data-i18n="appInputLabel">Ссылка на Google Play или package name</span>
+          <span class="fb-req" aria-hidden="true">*</span>
+        </label>
+        <span id="app-input-hint" class="fb-hint" data-i18n="appInputHint">
+          Вставьте полную ссылку вида https://play.google.com/store/apps/details?id=com.example.app или просто package name com.example.app.
+        </span>
+        <input
+          type="text"
+          id="app-input"
+          name="appInput"
+          required
+          maxlength="500"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          enterkeyhint="next"
+          aria-describedby="app-input-hint"
+          data-error="app-input-error"
+          placeholder="https://play.google.com/store/apps/details?id=com.example.app"
+        >
+        <div id="app-input-error" class="fb-error">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.8v3.6M8 11.1h.01"/></svg>
+          <span data-i18n="appInputError">Вставьте ссылку на Google Play с параметром ?id=... или корректный package name (например, com.example.app).</span>
+        </div>
+
+        <div id="app-preview" class="fb-pkg-preview" aria-live="polite" hidden>
+          <div class="fb-pkg-badge">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4 6.4 11.6 12.8 4.8"/></svg>
+            <span data-i18n="pkgDetectedLabel">Распознан package name</span>
+          </div>
+          <div class="fb-pkg-row">
+            <code id="app-preview-pkg" class="fb-pkg-code"></code>
+            <a id="app-preview-link" class="fb-pkg-link" href="https://play.google.com/store/apps" target="_blank" rel="noopener" data-i18n="pkgOpenPlay">Открыть в Google Play</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="fb-field">
+        <label for="app-name" data-i18n="appNameLabel">Название приложения</label>
+        <span id="app-name-hint" class="fb-hint" data-i18n="appNameHint">Необязательно — помогает быстрее проверить заявку.</span>
+        <input
+          type="text"
+          id="app-name"
+          name="appName"
+          maxlength="120"
+          enterkeyhint="next"
+          aria-describedby="app-name-hint"
+          placeholder="Spotify, ChatGPT, Notion..."
+        >
+      </div>
+
+      <div class="fb-field">
+        <label for="app-note" data-i18n="appNoteLabel">Комментарий или заметка об устройстве</label>
+        <span id="app-note-hint" class="fb-hint" data-i18n="appNoteHint">Необязательно. Например: нужна версия для Android TV или приложение недоступно в РФ.</span>
+        <textarea
+          id="app-note"
+          name="note"
+          rows="4"
+          maxlength="2000"
+          aria-describedby="app-note-hint"
+          placeholder="Дополнительные детали..."
+          data-i18n-placeholder="appNotePlaceholder"
+        ></textarea>
+      </div>
+
+      <div class="fb-actions">
+        <button type="submit" class="fb-btn-primary" data-submit-btn>
+          <span data-i18n="appSubmit">Отправить запрос</span>
+        </button>
+        <button type="reset" class="fb-btn-ghost" data-i18n="resetBtn">Очистить</button>
+      </div>
+    </form>
+
+    <div id="app-result" class="fb-result" role="region" aria-live="polite" tabindex="-1" hidden></div>
+  </section>
+
+  <footer class="fb-footer">
+    <p class="fb-privacy" data-i18n="privacyNote">
+      Анонимно: без аккаунта, cookie и трекеров. Пока серверный приёмник <code>/api/feedback</code> не подключён, всё введённое остаётся только в вашем браузере и никуда не отправляется, пока вы сами не скопируете отчёт или не откроете GitHub.
+    </p>
+    <p class="fb-footer-links">
+      <a href="../" id="footer-home-link" data-i18n="backHome">На главную Wy Store</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/wyrtensi/wystore/issues" target="_blank" rel="noopener" data-i18n="footerIssues">GitHub Issues</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/wyrtensi/wystore-library" target="_blank" rel="noopener">Wy Store Library</a>
+    </p>
+  </footer>
+</main>
+
+<div id="sr-announcer" class="vh" aria-live="polite" aria-atomic="true"></div>
+
+<script src="./feedback.js" defer></script>
+<!-- Visit counter: GoatCounter on our server, reached through this site. -->
+<script src="/assets/stats.js" defer></script>
+<script data-goatcounter="/stats/count" src="/stats/count.js" defer></script>
+
+</body>
+</html>

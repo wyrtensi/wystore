@@ -1,0 +1,1006 @@
+(() => {
+  'use strict';
+
+  const THEME_STORAGE_KEY = 'wystore-color-scheme';
+  const PAGE_LOADED_AT = Date.now();
+  const MIN_HUMAN_MS = 1500;
+  const PACKAGE_RE = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/;
+  const GITHUB_BUG_NEW = 'https://github.com/wyrtensi/wystore/issues/new';
+  const GITHUB_APP_NEW = 'https://github.com/wyrtensi/wystore-library/issues/new';
+  const MAX_GH_BODY_CHARS = 5500;
+
+  const I18N = {
+    ru: {
+      docTitle: 'Обратная связь — Wy Store',
+      brandAria: 'Wy Store — на главную',
+      navAria: 'Навигация',
+      ghAria: 'Исходный код на GitHub',
+      langGroupAria: 'Язык интерфейса',
+      themeSwitchToLight: 'Включить светлую тему',
+      themeSwitchToDark: 'Включить тёмную тему',
+      pageTitle: 'Обратная связь',
+      pageLead: 'Анонимно, без аккаунта и входа. Сообщите об ошибке в Wy Store или предложите добавить приложение из Google Play в каталог.',
+      tablistAria: 'Тип обращения',
+      tabBug: 'Сообщить об ошибке',
+      tabApp: 'Добавить приложение из Google Play',
+      requiredNote: 'Поля со звёздочкой * обязательны.',
+      bugTitleLabel: 'Коротко о проблеме',
+      bugTitleHint: 'Например: не скачивается обновление банка на Android 14.',
+      bugTitlePlaceholder: 'Короткий заголовок ошибки',
+      bugTitleError: 'Укажите короткий заголовок проблемы (минимум 4 символа).',
+      bugDetailsLabel: 'Описание и шаги воспроизведения',
+      bugDetailsHint: 'Что вы сделали, что ожидали увидеть и что произошло на самом деле.',
+      bugDetailsPlaceholder: '1. Открыл вкладку Обновления\n2. Нажал Обновить...\n3. Появилась ошибка...',
+      bugDetailsError: 'Опишите проблему подробнее (минимум 10 символов).',
+      bugSourceLegend: 'Источник',
+      bugSourceHint: 'Где проявилась ошибка или откуда приложение.',
+      sourceOther: 'Другое',
+      bugVersionLabel: 'Версия Wy Store',
+      bugDeviceLabel: 'Android и модель телефона',
+      optionalHint: 'Необязательно',
+      bugPackageLabel: 'Package name приложения',
+      bugPackageHint: 'Необязательно. Например: ru.sberbankmobile или com.example.app.',
+      bugPackageError: 'Введите корректный package name латиницей с точкой, например com.example.app.',
+      bugDiagnosticsLabel: 'Диагностика или фрагмент лога',
+      bugDiagnosticsHint: 'Необязательно. Из экрана «О приложении» или текст ошибки — без паролей и токенов.',
+      bugSubmit: 'Отправить отчёт',
+      appInputLabel: 'Ссылка на Google Play или package name',
+      appInputHint: 'Вставьте полную ссылку вида https://play.google.com/store/apps/details?id=com.example.app или просто package name com.example.app.',
+      appInputError: 'Вставьте ссылку на Google Play с параметром ?id=... или корректный package name (например, com.example.app).',
+      pkgDetectedLabel: 'Распознан package name',
+      pkgOpenPlay: 'Открыть в Google Play',
+      appNameLabel: 'Название приложения',
+      appNameHint: 'Необязательно — помогает быстрее проверить заявку.',
+      appNoteLabel: 'Комментарий или заметка об устройстве',
+      appNoteHint: 'Необязательно. Например: нужна версия для Android TV или приложение недоступно в РФ.',
+      appNotePlaceholder: 'Дополнительные детали...',
+      appSubmit: 'Отправить запрос',
+      resetBtn: 'Очистить',
+      sending: 'Отправка...',
+      privacyNoteHtml: 'Анонимно: без аккаунта, cookie и трекеров. Пока серверный приёмник <code>/api/feedback</code> не подключён, всё введённое остаётся только в вашем браузере и никуда не отправляется, пока вы сами не скопируете отчёт или не откроете GitHub.',
+      backHome: 'На главную Wy Store',
+      footerIssues: 'GitHub Issues',
+      tooFastTitle: 'Слишком быстрая отправка',
+      tooFastText: 'Подождите пару секунд и нажмите кнопку отправки ещё раз.',
+      sentTitle: 'Обращение принято',
+      sentBugText: 'Спасибо! Отчёт об ошибке отправлен анонимно.',
+      sentAppText: 'Спасибо! Запрос на добавление приложения отправлен анонимно.',
+      sentRefLabel: 'Номер обращения:',
+      sentOpenLink: 'Открыть ссылку',
+      submitAnother: 'Отправить ещё',
+      fallbackTitle: 'Отчёт готов — выберите, как его передать',
+      fallbackText: 'Анонимный приёмник /api/feedback на этом сервере пока не подключён, поэтому данные не покидали ваш браузер. Скопируйте готовый Markdown-отчёт или откройте предзаполненный GitHub Issue.',
+      copyBtn: 'Скопировать готовый отчёт',
+      copiedMsg: 'Отчёт скопирован в буфер обмена',
+      copyFailMsg: 'Не удалось скопировать автоматически — разверните текст ниже и скопируйте вручную.',
+      openGhBtn: 'Открыть предзаполненный GitHub Issue',
+      previewSummary: 'Посмотреть готовый Markdown',
+      truncatedNote: '(фрагмент диагностики сокращён для URL; полную версию можно скопировать кнопкой «Скопировать готовый отчёт»)',
+      serverErrTitle: 'Не удалось отправить на сервер',
+      serverErrText: 'Сервер вернул ошибку. Вы всё равно можете скопировать готовый отчёт или открыть предзаполненный GitHub Issue.'
+    },
+    en: {
+      docTitle: 'Feedback — Wy Store',
+      brandAria: 'Wy Store — home page',
+      navAria: 'Navigation',
+      ghAria: 'Source code on GitHub',
+      langGroupAria: 'Interface language',
+      themeSwitchToLight: 'Switch to light theme',
+      themeSwitchToDark: 'Switch to dark theme',
+      pageTitle: 'Feedback',
+      pageLead: 'Anonymous, with no account or sign-in required. Report a Wy Store bug or request a Google Play app for the catalogue.',
+      tablistAria: 'Feedback type',
+      tabBug: 'Report a bug',
+      tabApp: 'Request Google Play app',
+      requiredNote: 'Fields marked with * are required.',
+      bugTitleLabel: 'Short summary',
+      bugTitleHint: 'For example: bank app update fails to download on Android 14.',
+      bugTitlePlaceholder: 'Short bug title',
+      bugTitleError: 'Enter a short summary of the problem (at least 4 characters).',
+      bugDetailsLabel: 'Details and steps to reproduce',
+      bugDetailsHint: 'What you did, what you expected to happen, and what happened instead.',
+      bugDetailsPlaceholder: '1. Opened the Updates tab\n2. Tapped Update...\n3. Saw an error...',
+      bugDetailsError: 'Describe the issue in more detail (at least 10 characters).',
+      bugSourceLegend: 'Source',
+      bugSourceHint: 'Where the issue occurred or which source the app comes from.',
+      sourceOther: 'Other',
+      bugVersionLabel: 'Wy Store version',
+      bugDeviceLabel: 'Android version & phone model',
+      optionalHint: 'Optional',
+      bugPackageLabel: 'App package name',
+      bugPackageHint: 'Optional. For example: ru.sberbankmobile or com.example.app.',
+      bugPackageError: 'Enter a valid Android package name using Latin letters and dots, e.g. com.example.app.',
+      bugDiagnosticsLabel: 'Diagnostics or log snippet',
+      bugDiagnosticsHint: 'Optional. From the About screen or error text — please avoid passwords or tokens.',
+      bugSubmit: 'Send bug report',
+      appInputLabel: 'Google Play link or package name',
+      appInputHint: 'Paste a full link like https://play.google.com/store/apps/details?id=com.example.app or just the package name com.example.app.',
+      appInputError: 'Paste a Google Play link containing ?id=... or a valid Android package name (e.g. com.example.app).',
+      pkgDetectedLabel: 'Detected package name',
+      pkgOpenPlay: 'Open on Google Play',
+      appNameLabel: 'App name',
+      appNameHint: 'Optional — helps verify the request faster.',
+      appNoteLabel: 'Comment or device note',
+      appNoteHint: 'Optional. For example: Android TV build needed or region restriction note.',
+      appNotePlaceholder: 'Additional notes...',
+      appSubmit: 'Send request',
+      resetBtn: 'Clear',
+      sending: 'Sending...',
+      privacyNoteHtml: 'Anonymous: no account, cookies, or tracking. Until the <code>/api/feedback</code> relay is deployed, everything you type stays strictly in your browser and is not sent anywhere unless you copy the report or open GitHub.',
+      backHome: 'Back to Wy Store home',
+      footerIssues: 'GitHub Issues',
+      tooFastTitle: 'Submitted too quickly',
+      tooFastText: 'Please wait a couple of seconds and submit again.',
+      sentTitle: 'Submission received',
+      sentBugText: 'Thank you. Your bug report was sent anonymously.',
+      sentAppText: 'Thank you. Your app request was sent anonymously.',
+      sentRefLabel: 'Reference ID:',
+      sentOpenLink: 'Open link',
+      submitAnother: 'Submit another',
+      fallbackTitle: 'Report ready — choose how to send it',
+      fallbackText: 'The anonymous /api/feedback relay is not enabled on this server yet, so nothing left your browser. Copy the formatted Markdown report or open a prefilled GitHub Issue.',
+      copyBtn: 'Copy formatted report',
+      copiedMsg: 'Report copied to clipboard',
+      copyFailMsg: 'Could not copy automatically — expand the preview below and copy manually.',
+      openGhBtn: 'Open prefilled GitHub Issue',
+      previewSummary: 'View formatted Markdown',
+      truncatedNote: '(diagnostics truncated for URL length; use "Copy formatted report" for the full text)',
+      serverErrTitle: 'Could not reach the feedback relay',
+      serverErrText: 'The server returned an error. You can still copy the formatted report or open a prefilled GitHub Issue.'
+    }
+  };
+
+  let currentLang = 'ru';
+  const lastResults = { bug: null, app_request: null };
+
+  const t = (key) => (I18N[currentLang] && I18N[currentLang][key]) || I18N.ru[key] || key;
+
+  /* -------------------------------------------------------------------------
+   * Theme management (follows modern-web-guidance dark-mode-toggle)
+   * ---------------------------------------------------------------------- */
+  const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
+  const metaThemeColor = document.getElementById('theme-color-meta');
+  const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function readStoredTheme() {
+    try {
+      const value = localStorage.getItem(THEME_STORAGE_KEY);
+      return value === 'light' || value === 'dark' ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeStoredTheme(value) {
+    try {
+      if (value === 'light' || value === 'dark') {
+        localStorage.setItem(THEME_STORAGE_KEY, value);
+      } else {
+        localStorage.removeItem(THEME_STORAGE_KEY);
+      }
+    } catch {
+      // Storage blocked: still apply in-memory to document.
+    }
+  }
+
+  function getSystemTheme() {
+    return darkQuery.matches ? 'dark' : 'light';
+  }
+
+  function getResolvedTheme(stored = readStoredTheme()) {
+    return stored || getSystemTheme();
+  }
+
+  function applyTheme(stored) {
+    if (stored === 'light' || stored === 'dark') {
+      if (metaColorScheme) metaColorScheme.content = stored;
+      document.documentElement.setAttribute('data-theme', stored);
+    } else {
+      if (metaColorScheme) metaColorScheme.content = 'light dark';
+      document.documentElement.removeAttribute('data-theme');
+    }
+    const resolved = getResolvedTheme(stored);
+    if (metaThemeColor) {
+      metaThemeColor.content = resolved === 'dark' ? '#15161a' : '#f4f3ef';
+    }
+  }
+
+  applyTheme(readStoredTheme());
+
+  const themeToggle = document.getElementById('theme-toggle');
+  if (themeToggle) {
+    themeToggle.addEventListener('click', () => {
+      const currentResolved = getResolvedTheme();
+      const target = currentResolved === 'dark' ? 'light' : 'dark';
+      const system = getSystemTheme();
+      const nextStored = target === system ? null : target;
+      writeStoredTheme(nextStored);
+      applyTheme(nextStored);
+    });
+  }
+
+  // Keep meta theme-color in sync when OS scheme changes; never clear user's stored override.
+  darkQuery.addEventListener('change', () => {
+    applyTheme(readStoredTheme());
+  });
+
+  window.addEventListener('storage', (event) => {
+    if (event.key === THEME_STORAGE_KEY) {
+      applyTheme(readStoredTheme());
+    }
+  });
+
+  /* -------------------------------------------------------------------------
+   * Language toggle (default RU, respects ?lang=en)
+   * ---------------------------------------------------------------------- */
+  const brandLink = document.getElementById('brand-link');
+  const footerHomeLink = document.getElementById('footer-home-link');
+  const langButtons = [...document.querySelectorAll('.fb-lang-btn')];
+
+  function updateUrlParam(key, value) {
+    try {
+      const url = new URL(window.location.href);
+      if (value) url.searchParams.set(key, value);
+      else url.searchParams.delete(key);
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch {
+      // Ignore history API restrictions (e.g. file://).
+    }
+  }
+
+  function applyLanguage(lang, syncUrl = false) {
+    currentLang = lang === 'en' ? 'en' : 'ru';
+    document.documentElement.lang = currentLang;
+    document.title = t('docTitle');
+
+    for (const el of document.querySelectorAll('[data-i18n]')) {
+      const key = el.dataset.i18n;
+      if (key === 'privacyNote') {
+        el.innerHTML = t('privacyNoteHtml');
+      } else {
+        el.textContent = t(key);
+      }
+    }
+    for (const el of document.querySelectorAll('[data-i18n-placeholder]')) {
+      el.setAttribute('placeholder', t(el.dataset.i18nPlaceholder));
+    }
+    for (const el of document.querySelectorAll('[data-i18n-aria]')) {
+      el.setAttribute('aria-label', t(el.dataset.i18nAria));
+    }
+    for (const el of document.querySelectorAll('[data-i18n-title]')) {
+      el.setAttribute('title', t(el.dataset.i18nTitle));
+    }
+
+    const homeHref = currentLang === 'en' ? '../en/' : '../';
+    if (brandLink) brandLink.setAttribute('href', homeHref);
+    if (footerHomeLink) footerHomeLink.setAttribute('href', homeHref);
+
+    for (const btn of langButtons) {
+      btn.setAttribute('aria-pressed', btn.dataset.lang === currentLang ? 'true' : 'false');
+    }
+
+    // Re-validate smart Google Play input so custom validity message matches language.
+    validatePlayInput(false);
+
+    // Re-render any open result panels in the newly selected language.
+    if (lastResults.bug) renderResult(document.getElementById('bug-result'), lastResults.bug);
+    if (lastResults.app_request) renderResult(document.getElementById('app-result'), lastResults.app_request);
+
+    if (syncUrl) {
+      updateUrlParam('lang', currentLang === 'en' ? 'en' : null);
+    }
+  }
+
+  for (const btn of langButtons) {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.lang !== currentLang) {
+        applyLanguage(btn.dataset.lang, true);
+      }
+    });
+  }
+
+  /* -------------------------------------------------------------------------
+   * Accessible segmented tabs (role="tablist", arrow/Home/End, ?tab=app)
+   * ---------------------------------------------------------------------- */
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const panels = new Map(
+    tabs.map((tab) => [tab.dataset.tab, document.getElementById(tab.getAttribute('aria-controls'))])
+  );
+
+  function activateTab(tabName, { focus = false, syncUrl = false } = {}) {
+    const validName = panels.has(tabName) ? tabName : 'bug';
+    for (const tab of tabs) {
+      const selected = tab.dataset.tab === validName;
+      tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+      tab.tabIndex = selected ? 0 : -1;
+      const panel = panels.get(tab.dataset.tab);
+      if (panel) panel.hidden = !selected;
+      if (selected && focus) tab.focus();
+    }
+    if (syncUrl) {
+      updateUrlParam('tab', validName === 'app' ? 'app' : null);
+    }
+  }
+
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => {
+      activateTab(tab.dataset.tab, { syncUrl: true });
+    });
+
+    tab.addEventListener('keydown', (event) => {
+      const idx = tabs.indexOf(tab);
+      let nextIdx = null;
+      if (event.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+      else if (event.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+      else if (event.key === 'Home') nextIdx = 0;
+      else if (event.key === 'End') nextIdx = tabs.length - 1;
+      if (nextIdx === null) return;
+      event.preventDefault();
+      activateTab(tabs[nextIdx].dataset.tab, { focus: true, syncUrl: true });
+    });
+  }
+
+  /* -------------------------------------------------------------------------
+   * Smart Google Play URL / package name parser & live preview
+   * ---------------------------------------------------------------------- */
+  const appInput = document.getElementById('app-input');
+  const appPreview = document.getElementById('app-preview');
+  const appPreviewPkg = document.getElementById('app-preview-pkg');
+  const appPreviewLink = document.getElementById('app-preview-link');
+
+  function extractPackageName(raw) {
+    const text = (raw || '').trim();
+    if (!text) return { valid: false, empty: true, packageName: null, sourceUrl: null };
+
+    if (PACKAGE_RE.test(text)) {
+      return {
+        valid: true,
+        empty: false,
+        packageName: text,
+        sourceUrl: `https://play.google.com/store/apps/details?id=${encodeURIComponent(text)}`
+      };
+    }
+
+    // Attempt to parse as Google Play URL (with or without explicit scheme)
+    let candidate = text;
+    if (/^(?:www\.)?play\.google\.com\//i.test(candidate)) {
+      candidate = 'https://' + candidate;
+    }
+
+    try {
+      const parsed = new URL(candidate);
+      const host = parsed.hostname.toLowerCase();
+      const isPlayAppUrl = host === 'play.google.com' && /^\/store\/apps(?:\/|$)/i.test(parsed.pathname);
+      const isMarketUrl = parsed.protocol === 'market:' && (host === 'details' || parsed.pathname === '//details');
+      if (isPlayAppUrl || isMarketUrl) {
+        const id = (parsed.searchParams.get('id') || '').trim();
+        if (PACKAGE_RE.test(id)) {
+          return {
+            valid: true,
+            empty: false,
+            packageName: id,
+            sourceUrl: `https://play.google.com/store/apps/details?id=${encodeURIComponent(id)}`
+          };
+        }
+      }
+    } catch {
+      // Fall through to invalid state.
+    }
+
+    return { valid: false, empty: false, packageName: null, sourceUrl: null };
+  }
+
+  function validatePlayInput(updateVisual = true) {
+    if (!appInput) return null;
+    const parsed = extractPackageName(appInput.value);
+    if (parsed.empty) {
+      appInput.setCustomValidity('');
+      if (appPreview) appPreview.hidden = true;
+    } else if (parsed.valid) {
+      appInput.setCustomValidity('');
+      if (appPreview && appPreviewPkg && appPreviewLink) {
+        appPreviewPkg.textContent = parsed.packageName;
+        appPreviewLink.href = parsed.sourceUrl;
+        appPreview.hidden = false;
+      }
+    } else {
+      appInput.setCustomValidity(t('appInputError'));
+      if (appPreview) appPreview.hidden = true;
+    }
+    if (updateVisual) {
+      syncAria(appInput, false);
+    }
+    return parsed;
+  }
+
+  if (appInput) {
+    appInput.addEventListener('input', () => validatePlayInput(true));
+    appInput.addEventListener('blur', () => validatePlayInput(true));
+  }
+
+  /* -------------------------------------------------------------------------
+   * Accessible validation & ARIA sync (modern-web-guidance:
+   * accessible-error-announcement + validate-input-after-interaction)
+   * ---------------------------------------------------------------------- */
+  const announcer = document.getElementById('sr-announcer');
+  const supportsUserInvalid = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('selector(:user-invalid)');
+  const flagged = new WeakSet();
+  const announced = new WeakSet();
+  const fallbackDirty = new WeakMap();
+  let announceTimer = null;
+  let announcedField = null;
+
+  function linkError(el, shown) {
+    const errorId = el.dataset.error;
+    if (!errorId) return;
+    const ids = (el.getAttribute('aria-describedby') || '')
+      .split(/\s+/)
+      .filter((id) => id && id !== errorId);
+    if (shown) ids.push(errorId);
+    if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+    else el.removeAttribute('aria-describedby');
+  }
+
+  function spokenText(node) {
+    const copy = node.cloneNode(true);
+    copy.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
+    return copy.textContent.replace(/\s+/g, ' ').trim();
+  }
+
+  function announcePolite(message, delayMs = 0) {
+    if (!announcer) return;
+    clearTimeout(announceTimer);
+    announcer.textContent = '';
+    if (delayMs > 0) {
+      announceTimer = setTimeout(() => {
+        announcer.textContent = message;
+      }, delayMs);
+    } else {
+      requestAnimationFrame(() => {
+        announcer.textContent = message;
+      });
+    }
+  }
+
+  function announceError(el) {
+    const errorEl = el.dataset.error ? document.getElementById(el.dataset.error) : null;
+    if (!errorEl) return;
+    const labelText = el.labels && el.labels[0] ? `${spokenText(el.labels[0])}: ` : '';
+    announcedField = el;
+    announcePolite(labelText + spokenText(errorEl), 500);
+  }
+
+  function isFieldUserInvalid(el) {
+    return (supportsUserInvalid && el.matches(':user-invalid')) || el.classList.contains('user-invalid-fallback');
+  }
+
+  function syncAria(el, announce = false) {
+    if (!el || !el.matches || !el.matches('input, select, textarea')) return;
+    if (el.name === 'website' || el.type === 'radio') return;
+
+    const invalid = isFieldUserInvalid(el);
+    if (invalid) {
+      if (announce && !announced.has(el)) {
+        announceError(el);
+        announced.add(el);
+      }
+      el.setAttribute('aria-invalid', 'true');
+      linkError(el, true);
+      flagged.add(el);
+    } else if (flagged.has(el) || el.getAttribute('aria-invalid') !== 'true') {
+      el.setAttribute('aria-invalid', 'false');
+      linkError(el, false);
+      flagged.delete(el);
+      announced.delete(el);
+      if (announcedField === el) {
+        clearTimeout(announceTimer);
+        if (announcer) announcer.textContent = '';
+      }
+    }
+  }
+
+  function updateFallbackState(el) {
+    if (supportsUserInvalid || !el || !el.validity) return;
+    const valid = el.validity.valid;
+    el.classList.toggle('user-invalid-fallback', !valid);
+    el.classList.toggle('user-valid-fallback', valid);
+  }
+
+  // Initialize every text/textarea field at aria-invalid="false" to avoid premature AT alerts.
+  for (const el of document.querySelectorAll('form input, form select, form textarea')) {
+    syncAria(el, false);
+  }
+
+  document.addEventListener('blur', (event) => {
+    const el = event.target;
+    if (!el || !el.matches || !el.matches('input, select, textarea')) return;
+    if (el.id === 'bug-package' && el.value !== el.value.trim()) {
+      el.value = el.value.trim();
+    }
+    if (el.classList.contains('user-invalid-fallback') && el.validity && el.validity.valid) {
+      el.classList.remove('user-invalid-fallback');
+    }
+    if (!supportsUserInvalid) {
+      const state = fallbackDirty.get(el) || { interacted: false, blurred: false };
+      state.blurred = true;
+      fallbackDirty.set(el, state);
+      if (state.interacted) updateFallbackState(el);
+    }
+    syncAria(el, true);
+  }, true);
+
+  document.addEventListener('input', (event) => {
+    const el = event.target;
+    if (!el || !el.matches || !el.matches('input, select, textarea')) return;
+    if (el.classList.contains('user-invalid-fallback') && el.validity && el.validity.valid) {
+      el.classList.remove('user-invalid-fallback');
+    }
+    if (!supportsUserInvalid) {
+      const state = fallbackDirty.get(el) || { interacted: false, blurred: false };
+      state.interacted = true;
+      fallbackDirty.set(el, state);
+      if (state.blurred) updateFallbackState(el);
+    }
+    if (el.hasAttribute('aria-invalid')) syncAria(el, false);
+  });
+
+  document.addEventListener('change', (event) => {
+    const el = event.target;
+    if (!el || !el.matches || !el.matches('input, select, textarea')) return;
+    if (el.classList.contains('user-invalid-fallback') && el.validity && el.validity.valid) {
+      el.classList.remove('user-invalid-fallback');
+    }
+    if (!supportsUserInvalid) {
+      const state = fallbackDirty.get(el) || { interacted: false, blurred: false };
+      state.interacted = true;
+      fallbackDirty.set(el, state);
+      if (state.blurred) updateFallbackState(el);
+    }
+    syncAria(el, true);
+  }, true);
+
+  document.addEventListener('invalid', (event) => {
+    const el = event.target;
+    // Flag submit-failed fields explicitly since novalidate suppresses native :user-invalid promotion.
+    el.classList.add('user-invalid-fallback');
+    if (!supportsUserInvalid) {
+      fallbackDirty.set(el, { interacted: true, blurred: true });
+      updateFallbackState(el);
+    }
+    announced.add(el);
+    syncAria(el, false);
+  }, true);
+
+  document.addEventListener('reset', (event) => {
+    const form = event.target;
+    if (!form || form.tagName !== 'FORM') return;
+    const kind = form.dataset.kind;
+    if (kind) {
+      lastResults[kind] = null;
+      const resultBox = document.getElementById(kind === 'bug' ? 'bug-result' : 'app-result');
+      if (resultBox) {
+        resultBox.hidden = true;
+        resultBox.innerHTML = '';
+      }
+    }
+    if (form.id === 'app-form' && appInput) {
+      appInput.setCustomValidity('');
+      if (appPreview) appPreview.hidden = true;
+    }
+    setTimeout(() => {
+      for (const el of form.elements) {
+        fallbackDirty.delete(el);
+        el.classList.remove('user-invalid-fallback', 'user-valid-fallback');
+        syncAria(el, false);
+      }
+    });
+  }, true);
+
+  /* -------------------------------------------------------------------------
+   * Markdown formatting & GitHub prefilled issue URL builder
+   * ---------------------------------------------------------------------- */
+  function buildBugMarkdown(payload) {
+    const lines = [
+      `## ${payload.title}`,
+      '',
+      '### Details',
+      payload.details,
+      '',
+      '### Environment',
+      `- **Source:** ${payload.source}`
+    ];
+    if (payload.appVersion) lines.push(`- **Wy Store version:** ${payload.appVersion}`);
+    if (payload.device) lines.push(`- **Device / Android:** ${payload.device}`);
+    if (payload.packageName) lines.push(`- **Package name:** \`${payload.packageName}\``);
+    if (payload.diagnostics) {
+      lines.push('', '### Diagnostics', '```text', payload.diagnostics, '```');
+    }
+    return lines.join('\n');
+  }
+
+  function buildAppMarkdown(payload) {
+    const lines = [
+      `## App request: ${payload.appName ? `${payload.appName} (${payload.packageName})` : payload.packageName}`,
+      '',
+      `- **Package name:** \`${payload.packageName}\``,
+      `- **Google Play:** ${payload.playUrl}`
+    ];
+    if (payload.appName) lines.push(`- **App name:** ${payload.appName}`);
+    if (payload.note) {
+      lines.push('', '### Notes', payload.note);
+    }
+    return lines.join('\n');
+  }
+
+  function buildGitHubUrl(kind, payload, fullMarkdown) {
+    let body = fullMarkdown;
+    if (body.length > MAX_GH_BODY_CHARS) {
+      body = `${body.slice(0, MAX_GH_BODY_CHARS)}\n\n${t('truncatedNote')}`;
+    }
+
+    if (kind === 'bug') {
+      const url = new URL(GITHUB_BUG_NEW);
+      url.searchParams.set('title', payload.title);
+      url.searchParams.set('labels', 'bug');
+      url.searchParams.set('body', body);
+      return url.toString();
+    }
+
+    const url = new URL(GITHUB_APP_NEW);
+    const issueTitle = payload.appName
+      ? `Add ${payload.appName} (${payload.packageName})`
+      : `Add ${payload.packageName}`;
+    url.searchParams.set('title', issueTitle);
+    url.searchParams.set('labels', 'app-request');
+    url.searchParams.set('body', body);
+    return url.toString();
+  }
+
+  async function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // Fall through to execCommand fallback.
+      }
+    }
+    const helper = document.createElement('textarea');
+    helper.value = text;
+    helper.setAttribute('readonly', '');
+    helper.style.position = 'fixed';
+    helper.style.insetInlineStart = '-9999px';
+    document.body.appendChild(helper);
+    helper.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
+    }
+    helper.remove();
+    return ok;
+  }
+
+  /* -------------------------------------------------------------------------
+   * Result panel rendering (safe DOM nodes, zero innerHTML of user input)
+   * ---------------------------------------------------------------------- */
+  function createSvg(paths) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 20 20');
+    svg.setAttribute('width', '20');
+    svg.setAttribute('height', '20');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.7');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    for (const def of paths) {
+      const node = document.createElementNS('http://www.w3.org/2000/svg', def.tag);
+      for (const [k, v] of Object.entries(def.attrs)) node.setAttribute(k, v);
+      svg.appendChild(node);
+    }
+    return svg;
+  }
+
+  const ICON_OK = [
+    { tag: 'circle', attrs: { cx: '10', cy: '10', r: '7.5' } },
+    { tag: 'path', attrs: { d: 'M6.8 10.2 9 12.4 13.4 7.8' } }
+  ];
+  const ICON_INFO = [
+    { tag: 'circle', attrs: { cx: '10', cy: '10', r: '7.5' } },
+    { tag: 'path', attrs: { d: 'M10 9v4.5M10 6.4h.01' } }
+  ];
+  const ICON_WARN = [
+    { tag: 'circle', attrs: { cx: '10', cy: '10', r: '7.5' } },
+    { tag: 'path', attrs: { d: 'M10 6.2v4.6M10 13.6h.01' } }
+  ];
+
+  function renderResult(container, state) {
+    if (!container || !state) return;
+    container.innerHTML = '';
+    container.className = 'fb-result';
+
+    if (state.mode === 'ok') {
+      container.classList.add('fb-result--ok');
+      const head = document.createElement('div');
+      head.className = 'fb-result-head';
+      head.appendChild(createSvg(ICON_OK));
+
+      const title = document.createElement('h2');
+      title.className = 'fb-result-title';
+      title.textContent = t('sentTitle');
+      head.appendChild(title);
+      container.appendChild(head);
+
+      const text = document.createElement('p');
+      text.className = 'fb-result-text';
+      text.textContent = state.kind === 'bug' ? t('sentBugText') : t('sentAppText');
+      container.appendChild(text);
+
+      if (state.ref || state.issueUrl) {
+        const refRow = document.createElement('p');
+        refRow.className = 'fb-result-ref';
+        if (state.ref) {
+          const label = document.createElement('span');
+          label.textContent = `${t('sentRefLabel')} ${state.ref}`;
+          refRow.appendChild(label);
+        }
+        if (state.issueUrl && /^https:\/\//i.test(state.issueUrl)) {
+          const link = document.createElement('a');
+          link.href = state.issueUrl;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.textContent = t('sentOpenLink');
+          refRow.appendChild(link);
+        }
+        container.appendChild(refRow);
+      }
+
+      const actions = document.createElement('div');
+      actions.className = 'fb-result-actions';
+      const anotherBtn = document.createElement('button');
+      anotherBtn.type = 'button';
+      anotherBtn.className = 'fb-btn-secondary';
+      anotherBtn.textContent = t('submitAnother');
+      anotherBtn.addEventListener('click', () => {
+        const form = document.getElementById(state.kind === 'bug' ? 'bug-form' : 'app-form');
+        if (form) {
+          form.reset();
+          const firstField = form.querySelector('input:not([tabindex="-1"]), textarea');
+          if (firstField) firstField.focus();
+        }
+      });
+      actions.appendChild(anotherBtn);
+      container.appendChild(actions);
+    } else if (state.mode === 'too-fast') {
+      container.classList.add('fb-result--warn');
+      const head = document.createElement('div');
+      head.className = 'fb-result-head';
+      head.appendChild(createSvg(ICON_WARN));
+      const title = document.createElement('h2');
+      title.className = 'fb-result-title';
+      title.textContent = t('tooFastTitle');
+      head.appendChild(title);
+      container.appendChild(head);
+
+      const text = document.createElement('p');
+      text.className = 'fb-result-text';
+      text.textContent = t('tooFastText');
+      container.appendChild(text);
+    } else {
+      // 'fallback' (404/405/network) or 'server-error' (5xx/4xx with fallback actions)
+      container.classList.add(state.mode === 'server-error' ? 'fb-result--warn' : 'fb-result--fallback');
+      const head = document.createElement('div');
+      head.className = 'fb-result-head';
+      head.appendChild(createSvg(state.mode === 'server-error' ? ICON_WARN : ICON_INFO));
+
+      const title = document.createElement('h2');
+      title.className = 'fb-result-title';
+      title.textContent = state.mode === 'server-error' ? t('serverErrTitle') : t('fallbackTitle');
+      head.appendChild(title);
+      container.appendChild(head);
+
+      const text = document.createElement('p');
+      text.className = 'fb-result-text';
+      text.textContent = state.serverMessage || (state.mode === 'server-error' ? t('serverErrText') : t('fallbackText'));
+      container.appendChild(text);
+
+      const actions = document.createElement('div');
+      actions.className = 'fb-result-actions';
+
+      const copyStatus = document.createElement('span');
+      copyStatus.className = 'fb-copy-status';
+      copyStatus.setAttribute('aria-live', 'polite');
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'fb-btn-primary';
+      copyBtn.textContent = t('copyBtn');
+      copyBtn.addEventListener('click', async () => {
+        const copied = await copyText(state.markdown);
+        copyStatus.textContent = copied ? t('copiedMsg') : t('copyFailMsg');
+        announcePolite(copyStatus.textContent);
+      });
+      actions.appendChild(copyBtn);
+
+      const ghLink = document.createElement('a');
+      ghLink.className = 'fb-btn-secondary';
+      ghLink.href = buildGitHubUrl(state.kind, state.payload, state.markdown);
+      ghLink.target = '_blank';
+      ghLink.rel = 'noopener';
+      ghLink.textContent = t('openGhBtn');
+      actions.appendChild(ghLink);
+
+      container.appendChild(actions);
+      container.appendChild(copyStatus);
+
+      const details = document.createElement('details');
+      details.className = 'fb-md-details';
+      const summary = document.createElement('summary');
+      summary.textContent = t('previewSummary');
+      const pre = document.createElement('pre');
+      pre.className = 'fb-md-pre';
+      pre.textContent = state.markdown;
+      details.appendChild(summary);
+      details.appendChild(pre);
+      container.appendChild(details);
+    }
+
+    container.hidden = false;
+  }
+
+  /* -------------------------------------------------------------------------
+   * Form submission handler (anti-spam + pluggable POST endpoint + fallback)
+   * ---------------------------------------------------------------------- */
+  function collectPayload(form) {
+    const kind = form.dataset.kind;
+    const data = new FormData(form);
+    const honeypot = String(data.get('website') || '').trim();
+
+    if (kind === 'bug') {
+      const payload = {
+        kind: 'bug',
+        lang: currentLang,
+        title: String(data.get('title') || '').trim(),
+        details: String(data.get('details') || '').trim(),
+        source: String(data.get('source') || 'Wy Store').trim(),
+        appVersion: String(data.get('appVersion') || '').trim(),
+        device: String(data.get('device') || '').trim(),
+        packageName: String(data.get('packageName') || '').trim(),
+        diagnostics: String(data.get('diagnostics') || '').trim()
+      };
+      return { kind, honeypot, payload, markdown: buildBugMarkdown(payload) };
+    }
+
+    const parsed = extractPackageName(String(data.get('appInput') || ''));
+    const payload = {
+      kind: 'app_request',
+      lang: currentLang,
+      packageName: parsed.packageName || '',
+      playUrl: parsed.sourceUrl || '',
+      rawInput: String(data.get('appInput') || '').trim(),
+      appName: String(data.get('appName') || '').trim(),
+      note: String(data.get('note') || '').trim()
+    };
+    return { kind, honeypot, payload, markdown: buildAppMarkdown(payload) };
+  }
+
+  async function submitFeedbackForm(form) {
+    if (form.id === 'app-form') {
+      validatePlayInput(true);
+    }
+
+    // Native constraint validation; focus first invalid control on failure.
+    if (!form.checkValidity()) {
+      const firstInvalid = form.querySelector(':invalid');
+      if (firstInvalid) {
+        firstInvalid.focus();
+      }
+      return;
+    }
+
+    const { kind, honeypot, payload, markdown } = collectPayload(form);
+    const resultBox = document.getElementById(kind === 'bug' ? 'bug-result' : 'app-result');
+    const elapsedMs = Date.now() - PAGE_LOADED_AT;
+
+    // Silent honeypot drop: do not contact backend if hidden trap field was filled.
+    if (honeypot) {
+      const state = { mode: 'ok', kind, ref: null, issueUrl: null };
+      lastResults[kind] = state;
+      renderResult(resultBox, state);
+      resultBox.focus();
+      return;
+    }
+
+    // Load timestamp guard against instant bot submissions.
+    if (elapsedMs < MIN_HUMAN_MS) {
+      const state = { mode: 'too-fast', kind };
+      lastResults[kind] = state;
+      renderResult(resultBox, state);
+      resultBox.focus();
+      return;
+    }
+
+    const submitBtn = form.querySelector('[data-submit-btn]');
+    const submitLabel = submitBtn ? submitBtn.querySelector('span') : null;
+    const originalKey = kind === 'bug' ? 'bugSubmit' : 'appSubmit';
+    if (submitBtn) submitBtn.disabled = true;
+    if (submitLabel) submitLabel.textContent = t('sending');
+
+    const endpoint = form.dataset.endpoint || form.getAttribute('action') || '/api/feedback';
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({
+          ...payload,
+          website: '',
+          elapsedMs,
+          submittedAt: new Date().toISOString()
+        }),
+        signal: controller.signal
+      });
+
+      const contentType = (response.headers.get('content-type') || '').toLowerCase();
+      const isJson = contentType.includes('application/json');
+
+      if (response.ok && isJson) {
+        const body = await response.json().catch(() => ({}));
+        const ref = body.id || body.ticket || body.reference || body.number || null;
+        const issueUrl = body.issueUrl || body.url || null;
+        const state = { mode: 'ok', kind, ref: ref ? String(ref) : null, issueUrl };
+        lastResults[kind] = state;
+        renderResult(resultBox, state);
+        resultBox.focus();
+      } else if (response.status === 404 || response.status === 405 || response.status === 501 || !isJson) {
+        // Expected while backend relay is not yet deployed (including static 404/HTML rewrite).
+        const state = { mode: 'fallback', kind, payload, markdown };
+        lastResults[kind] = state;
+        renderResult(resultBox, state);
+        resultBox.focus();
+      } else {
+        const body = await response.json().catch(() => ({}));
+        const serverMessage = typeof body.error === 'string' && body.error.trim() ? body.error.trim() : null;
+        const state = { mode: 'server-error', kind, payload, markdown, serverMessage };
+        lastResults[kind] = state;
+        renderResult(resultBox, state);
+        resultBox.focus();
+      }
+    } catch {
+      const state = { mode: 'fallback', kind, payload, markdown };
+      lastResults[kind] = state;
+      renderResult(resultBox, state);
+      resultBox.focus();
+    } finally {
+      clearTimeout(timeoutId);
+      if (submitBtn) submitBtn.disabled = false;
+      if (submitLabel) submitLabel.textContent = t(originalKey);
+    }
+  }
+
+  for (const form of document.querySelectorAll('form[data-endpoint]')) {
+    form.setAttribute('novalidate', '');
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      submitFeedbackForm(form);
+    });
+  }
+
+  /* -------------------------------------------------------------------------
+   * Initial URL params (?lang=en, ?tab=app)
+   * ---------------------------------------------------------------------- */
+  const params = new URLSearchParams(window.location.search);
+  const initialLang = (params.get('lang') || '').toLowerCase() === 'en' ? 'en' : 'ru';
+  const initialTab = (params.get('tab') || '').toLowerCase() === 'app' ? 'app' : 'bug';
+
+  applyLanguage(initialLang, false);
+  activateTab(initialTab, { syncUrl: false });
+})();
