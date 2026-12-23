@@ -2,6 +2,8 @@ package dev.wystore.background
 
 import androidx.work.Data
 import androidx.work.workDataOf
+import dev.wystore.data.CheckProblemReason
+import dev.wystore.data.UpdateCheckProblem
 
 /** How a finished check should be summed up in one line. */
 enum class CheckOutcome {
@@ -56,4 +58,14 @@ object UpdateCheckReport {
         updates > 0 -> CheckOutcome.UPDATES_FOUND
         else -> CheckOutcome.UP_TO_DATE
     }
+
+    /**
+     * Catalogue-declared signature differences are not check failures: sources manage their own
+     * signing metadata, and actual installability is only determined from the downloaded APK.
+     */
+    fun shouldReportProblem(reason: CheckProblemReason): Boolean =
+        reason != CheckProblemReason.SIGNATURE_CHANGED
+
+    fun filterReportedProblems(problems: List<UpdateCheckProblem>): List<UpdateCheckProblem> =
+        problems.filter { shouldReportProblem(it.reason) }
 }

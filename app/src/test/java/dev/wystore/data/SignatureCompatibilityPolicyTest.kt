@@ -1,6 +1,7 @@
 package dev.wystore.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class SignatureCompatibilityPolicyTest {
@@ -41,6 +42,39 @@ class SignatureCompatibilityPolicyTest {
         assertEquals(
             SignatureCompatibility.UNKNOWN,
             SignatureCompatibilityPolicy.evaluate(emptySet(), installed)
+        )
+    }
+
+    @Test
+    fun declaredCatalogueFingerprintNeverBlocksUpdateChecks() {
+        assertFalse(SignatureCompatibilityPolicy.shouldBlockUpdateForCatalogueFingerprint())
+    }
+
+    @Test
+    fun evaluateArchiveAcceptsMatchingCertOrLineageAndRejectsIncompatibleCert() {
+        assertEquals(
+            SignatureCompatibility.COMPATIBLE,
+            SignatureCompatibilityPolicy.evaluateArchive(setOf(installed), setOf(installed.uppercase()))
+        )
+        assertEquals(
+            SignatureCompatibility.COMPATIBLE,
+            SignatureCompatibilityPolicy.evaluateArchive(
+                installedDigests = setOf(installed),
+                archiveDigests = setOf(other),
+                archiveLineage = setOf(installed, other)
+            )
+        )
+        assertEquals(
+            SignatureCompatibility.MISMATCH,
+            SignatureCompatibilityPolicy.evaluateArchive(
+                installedDigests = setOf(installed),
+                archiveDigests = setOf(other),
+                archiveLineage = emptySet()
+            )
+        )
+        assertEquals(
+            SignatureCompatibility.UNKNOWN,
+            SignatureCompatibilityPolicy.evaluateArchive(emptySet(), setOf(other))
         )
     }
 }

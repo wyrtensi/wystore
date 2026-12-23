@@ -24,8 +24,6 @@ import dev.wystore.data.RuStoreSource
 import dev.wystore.data.SourceError
 import dev.wystore.data.SourceFormatException
 import dev.wystore.data.UpdateCheckProblem
-import dev.wystore.data.SignatureCompatibility
-import dev.wystore.data.SignatureCompatibilityPolicy
 import dev.wystore.R
 import dev.wystore.data.StoreRepository
 import dev.wystore.data.StoreSettings
@@ -35,7 +33,6 @@ import dev.wystore.selfupdate.SelfUpdateStatus
 import dev.wystore.root.RootInstaller
 import dev.wystore.updates.QueueOrigin
 import dev.wystore.updates.QueueRepository
-import dev.wystore.updates.UnverifiedSourceStore
 import dev.wystore.updates.model.QueueState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -185,28 +182,7 @@ class UpdateCheckWorker(
                     0
                 }
                 val queuedId = when (managed.source) {
-                    ManagedSource.RUSTORE -> when (val outcome = checkRuStoreUpdate(managed, local, priority)) {
-                        is RuStoreCheck.Queued -> outcome.id
-                        RuStoreCheck.UpToDate -> null
-                        // Not a failure, and emphatically not "up to date": no update from this
-                        // source can install over the app at all until it is reinstalled.
-                        RuStoreCheck.SignatureChanged -> {
-                            problems++
-                            problemApps += UpdateCheckProblem(
-                                packageName = managed.packageName,
-                                label = managed.label.ifBlank { managed.packageName },
-                                reason = CheckProblemReason.SIGNATURE_CHANGED
-                            )
-                            runCatching {
-                                EventLog(applicationContext).record(
-                                    packageName = managed.packageName,
-                                    code = "SIGNATURE_CHANGED",
-                                    detail = "Source signs with a different certificate"
-                                )
-                            }
-                            null
-                        }
-                    }
+                    ManagedSource.RUSTORE -> checkRuStoreUpdate(managed, local, priority)
                     ManagedSource.GITHUB -> checkGitHubUpdate(managed, local.versionName, priority)
                     ManagedSource.WY_STORE -> checkLibraryUpdate(managed, local, priority, requireNotNull(libraryBatch).getOrThrow())
                     null -> null
@@ -297,11 +273,12 @@ class UpdateCheckWorker(
         val missingStore = MissingFromSourceStore(applicationContext)
         val knownMissing = runCatching { missingStore.read() }.getOrDefault(emptySet())
         val newlyMissing = MissingFromSourcePolicy.newlyMissing(knownMissing, missingNow)
-        val reportedProblems = problemApps.filterNot { problem ->
-            problem.reason == CheckProblemReason.NOT_IN_SOURCE &&
-                problem.packageName !in newlyMissing
-        }
-        problems -= problemApps.size - reportedProblems.size
+        val reportedProblems = UpdateCheckReport.filterReportedProblems(problemApps)
+            .filterNot { problem ->
+                problem.reason == CheckProblemReason.NOT_IN_SOURCE &&
+                    problem.packageName !in newlyMissing
+            }
+        problems = reportedProblems.size
         runCatching {
             missingStore.write(
                 MissingFromSourcePolicy.remember(knownMissing, missingNow, answeredNow)
@@ -363,13 +340,6 @@ class UpdateCheckWorker(
                 applicationContext.getString(R.string.check_result_problems, checked, updates, problems)
         }
 
-    /** What a RuStore check found. "Nothing to do" and "cannot be done" are different answers. */
-    private sealed interface RuStoreCheck {
-        data class Queued(val id: String) : RuStoreCheck
-        data object UpToDate : RuStoreCheck
-        data object SignatureChanged : RuStoreCheck
-    }
-
     private suspend fun checkLibraryUpdate(
         managed: ManagedApp, local: InstalledApp, priority: Int,
         index: dev.wystore.data.library.LibraryIndex
@@ -382,11 +352,6 @@ class UpdateCheckWorker(
             ?: throw dev.wystore.data.TransferFailure(false, dev.wystore.updates.model.QueueErrorCode.INCOMPATIBLE,
                 detail = "No published library variant supports this device")
         if (!dev.wystore.data.library.LibraryUpdatePolicy.isNewer(local.versionCode, version)) return null
-        val certificates = version.preliminaryCertificates(android.os.Build.VERSION.SDK_INT)
-        if (certificates.isNotEmpty() && certificates != local.signingDigests) {
-            throw dev.wystore.data.TransferFailure(false, dev.wystore.updates.model.QueueErrorCode.SIGNATURE,
-                detail = "Library signing identity differs; manual verification is required")
-        }
         return queueRepository.enqueueLibraryUpdate(app, version.variantId, priority, managed.sourceRevision)?.id
     }
 
@@ -394,47 +359,26 @@ class UpdateCheckWorker(
         managed: ManagedApp,
         local: InstalledApp,
         priority: Int
-    ): RuStoreCheck {
+    ): String? {
         // Not caught here on purpose. Swallowing the failure made an unreachable source look like
         // an app that is already current: the run counted no problem, and the summary said
         // "everything up to date" while every request had failed. The loop above counts it and
         // decides whether the whole check is worth retrying.
         val app = ruStoreSource.details(managed.packageName, includeReviews = false)
-        if (app.versionCode <= local.versionCode) return RuStoreCheck.UpToDate
+        if (app.versionCode <= local.versionCode) return null
 
-        // The store states the certificate it signs with, and the phone knows the one it installed
-        // under. When they are different, Android will not update in place whatever we download,
-        // so an automatic check has no business fetching a hundred megabytes to find that out at
-        // the end. The app's page says so instead, and a download the user starts by hand still
-        // goes through - only the archive itself carries the signing lineage that could prove the
-        // two certificates are the same developer after a key rotation.
-        // Unless the user has already been asked about this app and answered: the phone then holds
-        // the file the source serves, an update from there installs over it, and stopping here
-        // would turn one accepted refusal into an app that never updates again.
-        val accepted = runCatching {
-            UnverifiedSourceStore(applicationContext)
-                .acceptedArchiveDigest(managed.packageName, app.signatureHint)
-        }.getOrNull()
-        if (SignatureCompatibilityPolicy.evaluate(
-                installedDigests = local.signingDigests,
-                declaredFingerprint = app.signatureHint,
-                acceptedFingerprint = accepted
-            ) == SignatureCompatibility.MISMATCH
-        ) {
-            // Reported rather than passed over in silence. There is a newer version and it cannot
-            // be installed over this one; saying nothing made that look like an app with no update.
-            return RuStoreCheck.SignatureChanged
-        }
-        return RuStoreCheck.Queued(
-            queueRepository.enqueueAvailableUpdate(
-                packageName = managed.packageName,
-                label = app.name.ifBlank { managed.label },
-                versionName = app.versionName,
-                versionCode = app.versionCode,
-                source = ManagedSource.RUSTORE,
-                priority = priority
-            ).id
-        )
+        // Do not reject or skip updates based on the catalogue's declared signatureHint: stores
+        // manage their own signing keys and listing metadata often lags behind actual APK builds
+        // or key-rotation lineages. Actual install compatibility is checked once the APK is on
+        // disk (and enforced by Android during install).
+        return queueRepository.enqueueAvailableUpdate(
+            packageName = managed.packageName,
+            label = app.name.ifBlank { managed.label },
+            versionName = app.versionName,
+            versionCode = app.versionCode,
+            source = ManagedSource.RUSTORE,
+            priority = priority
+        ).id
     }
 
     /** Returns the queue id when an update was queued for this app, or null when it is current. */

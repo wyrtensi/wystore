@@ -1,6 +1,10 @@
 package dev.wystore.background
 
+import dev.wystore.data.CheckProblemReason
+import dev.wystore.data.UpdateCheckProblem
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -50,5 +54,20 @@ class UpdateCheckReportTest {
         // its own would read as a clean bill of health.
         assertEquals(CheckOutcome.PROBLEMS, UpdateCheckReport.outcome(updates = 2, problems = 1))
         assertEquals(CheckOutcome.PROBLEMS, UpdateCheckReport.outcome(updates = 0, problems = 3))
+    }
+
+    @Test
+    fun declaredSignatureDifferencesAreNotReportedAsCheckProblems() {
+        assertFalse(UpdateCheckReport.shouldReportProblem(CheckProblemReason.SIGNATURE_CHANGED))
+        assertTrue(UpdateCheckReport.shouldReportProblem(CheckProblemReason.UNREACHABLE))
+        assertTrue(UpdateCheckReport.shouldReportProblem(CheckProblemReason.NOT_IN_SOURCE))
+
+        val filtered = UpdateCheckReport.filterReportedProblems(
+            listOf(
+                UpdateCheckProblem("ru.russianpost.android", "Russian Post", CheckProblemReason.SIGNATURE_CHANGED),
+                UpdateCheckProblem("com.example.down", "Down App", CheckProblemReason.UNREACHABLE)
+            )
+        )
+        assertEquals(listOf("com.example.down"), filtered.map { it.packageName })
     }
 }

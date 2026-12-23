@@ -2,22 +2,28 @@ package dev.wystore.updates
 
 import android.content.Context
 import android.os.Build
+import dev.wystore.data.EventLog
+import dev.wystore.data.SigningVerifier
 import dev.wystore.data.StoreRepository
+import dev.wystore.data.invalidateInstalledApps
 import dev.wystore.updates.model.QueueAction
 import dev.wystore.updates.model.QueueErrorCode
 import dev.wystore.updates.model.QueueState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 /**
  * Finishes an update while nobody is looking.
  *
  * Committing a PackageInstaller session needs no Activity - only Android's confirmation dialog
- * did. So an update Wy Store is allowed to install without that dialog can be installed the moment
- * its download finishes, instead of leaving a note for the next time the app happens to be opened.
+ * did. When Shizuku is selected and ready, updates and installs can also be committed directly
+ * through [ShizukuInstaller] without root and without waiting for the app to be opened.
  *
- * Everything this cannot do falls back to that note: a first install, an app another store owns,
- * or a system that declines the request after all.
+ * Everything this cannot do falls back cleanly: a first install under standard mode, an app
+ * another store owns without Shizuku/root, or a Shizuku/system refusal leaves the verified row
+ * ready for the standard confirmation dialog.
  */
 class BackgroundInstaller(context: Context) {
 
@@ -25,87 +31,271 @@ class BackgroundInstaller(context: Context) {
     private val sessionWriter = InstallSessionWriter(appContext)
     private val queueRepository = QueueRepository.getInstance(appContext)
     private val storeRepository = StoreRepository(appContext)
+    private val shizukuInstaller = ShizukuInstaller(appContext)
 
-    /** True when the install was handed to Android here and needs no further help. */
-    suspend fun install(queueId: String, packageName: String): Boolean = withContext(Dispatchers.IO) {
+    /** True when the install was handed off or finished here and needs no further help. */
+    suspend fun install(queueId: String, packageName: String): Boolean =
+        install(queueId, packageName, PreferredInstallMethod.STANDARD)
+
+    /**
+     * Attempts silent installation using [preferredInstallMethod] (trying Shizuku first when
+     * selected and ready, then falling back to Android's session-based silent update when allowed).
+     */
+    suspend fun install(
+        queueId: String,
+        packageName: String,
+        preferredInstallMethod: PreferredInstallMethod
+    ): Boolean = withContext(Dispatchers.IO) {
         val attempt = InstallAttemptTracker.begin(queueId) ?: return@withContext false
         try {
             // A silent install must not read as one waiting on a dialog from an earlier attempt: its
             // Cancel would drop a session nobody is asked about. See UserConfirmedInstaller.install.
             ConfirmationDialogs.closed(queueId)
-            val settings = storeRepository.settings()
-            if (!mayInstallAutomatically(queueId, packageName)) return@withContext false
-            if (!SilentUpdatePolicy.allows(
-                    enabled = settings.silentUpdatesEnabled,
-                    refusedOnThisFirmware = SilentInstallRefusal(appContext).refusedOnThisFirmware(),
-                    isUpdate = isInstalled(packageName),
-                    installerOfRecord = installerOfRecord(packageName),
-                    ownPackageName = appContext.packageName
-                )
-            ) {
-                return@withContext false
-            }
-
-            queueRepository.transitionIfIn(
-                id = queueId,
-                allowedFrom = setOf(QueueState.READY_TO_INSTALL),
-                action = QueueAction.RequestInstallConfirmation
+            val chosenMode = InstallModePolicy.choose(
+                preferred = preferredInstallMethod,
+                shizukuAvailable = shizukuInstaller.isReady(),
+                rootAvailable = false
             )
-
-            val prepared = try {
-                sessionWriter.prepare(queueId)
-            } catch (error: Throwable) {
-                queueRepository.resetReadyToInstall(queueId)
-                return@withContext false
+            if (chosenMode == InstallMode.SILENT_SHIZUKU) {
+                val handledByShizuku = installWithShizukuInternal(queueId, packageName, explicitRequest = false)
+                if (handledByShizuku) return@withContext true
             }
+            installWithPackageInstaller(queueId, packageName)
+        } finally {
+            InstallAttemptTracker.end(queueId, attempt)
+        }
+    }
 
-            // The legacy route hands Android an Intent, and an Intent needs an Activity. Old enough
-            // devices keep the behaviour they always had.
-            if (prepared !is PreparedInstall.Session) {
-                runCatching { sessionWriter.abandon(queueId) }
-                queueRepository.resetReadyToInstall(queueId)
-                return@withContext false
-            }
+    /**
+     * Installs a verified queue item directly via Shizuku, for both background updates and
+     * user-initiated installs when the user configured Shizuku as their install method.
+     *
+     * Returns true when the install succeeded or terminated with an authoritative Android refusal
+     * (such as `INSTALL_FAILED_UPDATE_INCOMPATIBLE`). Returns false when Shizuku is unavailable or
+     * refused, leaving the row ready for the standard confirmation flow.
+     */
+    suspend fun installViaShizuku(
+        queueId: String,
+        packageName: String,
+        explicitRequest: Boolean = false
+    ): Boolean = withContext(Dispatchers.IO) {
+        val attempt = InstallAttemptTracker.begin(queueId) ?: return@withContext false
+        try {
+            ConfirmationDialogs.closed(queueId)
+            installWithShizukuInternal(queueId, packageName, explicitRequest = explicitRequest)
+        } finally {
+            InstallAttemptTracker.end(queueId, attempt)
+        }
+    }
 
-            // Another install is in progress; this one keeps its verified files and waits its turn.
-            if (!queueRepository.transitionIfFree(
-                    id = queueId,
-                    allowedFrom = setOf(QueueState.AWAITING_USER_CONFIRMATION),
-                    action = QueueAction.StartInstall
+    private suspend fun installWithShizukuInternal(
+        queueId: String,
+        packageName: String,
+        explicitRequest: Boolean
+    ): Boolean {
+        if (!shizukuInstaller.isReady()) return false
+        val item = queueRepository.getEntityById(queueId) ?: return false
+        if (item.requiresUpdateOwnership || item.requiresUserConfirmation || item.sourceReplacement) {
+            return false
+        }
+        val settings = storeRepository.settings()
+        val installed = storeRepository.installedAppFresh(packageName)
+        val userRequested = explicitRequest || QueueOrigin.isUserRequested(item.priority)
+        if (!explicitRequest) {
+            val managed = storeRepository.observeGooglePlayUpdates(listOfNotNull(installed))
+                .firstOrNull { it.packageName == packageName }
+            if (!AutomaticInstallPolicy.mayInstallSilently(
+                    managed = managed,
+                    installed = installed,
+                    settings = settings,
+                    userRequested = userRequested,
+                    installMode = InstallMode.SILENT_SHIZUKU,
+                    requiresUpdateOwnership = item.requiresUpdateOwnership,
+                    requiresUserConfirmation = item.requiresUserConfirmation
                 )
             ) {
-                runCatching { sessionWriter.abandon(queueId) }
-                queueRepository.resetReadyToInstall(queueId)
-                return@withContext false
+                return false
             }
+        }
+        if (!SilentUpdatePolicy.allows(
+                enabled = true,
+                isUpdate = isInstalled(packageName),
+                installerOfRecord = installerOfRecord(packageName),
+                ownPackageName = appContext.packageName,
+                requiresUpdateOwnership = item.requiresUpdateOwnership,
+                requiresUserConfirmation = item.requiresUserConfirmation,
+                installMode = InstallMode.SILENT_SHIZUKU
+            )
+        ) {
+            return false
+        }
 
-            try {
-                // Preparing the session copies the APKs and may take long enough for Play or the
-                // user's settings to change. Ask again immediately before committing to Android.
-                if (!mayInstallAutomatically(queueId, packageName)) {
-                    sessionWriter.abandon(queueId)
-                    queueRepository.resetReadyToInstall(queueId)
-                    return@withContext false
-                }
-                sessionWriter.commitSession(prepared)
-                // Whether it actually installs is decided by InstallResultReceiver. If Android asks
-                // for confirmation after all, that receiver puts the row back where the user can
-                // reach it rather than leaving it mid-install.
-                true
-            } catch (error: Throwable) {
-                if (!sessionWriter.abandon(queueId)) {
-                    dev.wystore.data.EventLog(appContext).record(packageName, "INSTALL_COMMIT_UNCERTAIN", error.message)
-                    return@withContext true
-                }
+        val files = queueRepository.verifiedArtifactFilesFor(queueId)
+        if (files.isEmpty()) return false
+        val recheck = SigningVerifier.verifyArtifacts(
+            packageManager = appContext.packageManager,
+            files = files,
+            installed = installed,
+            expectedPackageName = item.packageName,
+            allowReinstall = userRequested
+        )
+        val plan = recheck.plan
+        if (!recheck.isValid || plan == null) {
+            if (recheck.error != null) {
                 queueRepository.reconcileInstallResult(
                     id = queueId,
                     success = false,
-                    errorCode = QueueErrorCode.INSTALL_FAILED,
-                    errorDetail = error.message
+                    errorCode = QueueErrorCode.SIGNATURE,
+                    errorDetail = recheck.error.name
                 )
-                false
+                return true
             }
-        } finally { InstallAttemptTracker.end(queueId, attempt) }
+            return false
+        }
+
+        queueRepository.transitionIfIn(
+            id = queueId,
+            allowedFrom = setOf(QueueState.READY_TO_INSTALL),
+            action = QueueAction.RequestInstallConfirmation
+        )
+        if (!queueRepository.transitionIfFree(
+                id = queueId,
+                allowedFrom = setOf(QueueState.AWAITING_USER_CONFIRMATION),
+                action = QueueAction.StartInstall
+            )
+        ) {
+            queueRepository.resetReadyToInstall(queueId)
+            return false
+        }
+
+        val outcome = try {
+            shizukuInstaller.install(
+                plan = plan,
+                update = isInstalled(packageName),
+                installerPackageName = appContext.packageName
+            )
+        } catch (c: CancellationException) {
+            withContext(NonCancellable) {
+                runCatching { queueRepository.resetReadyToInstall(queueId) }
+            }
+            throw c
+        } catch (error: Throwable) {
+            EventLog(appContext).record(packageName, "SHIZUKU_INSTALL_FALLBACK", error.message)
+            queueRepository.resetReadyToInstall(queueId)
+            return false
+        }
+
+        if (outcome.success) {
+            runCatching { InstalledAppRegistrar.register(appContext, item) }
+                .onFailure { error ->
+                    runCatching {
+                        EventLog(appContext).record(
+                            packageName = item.packageName,
+                            code = "REGISTER_FAILED",
+                            detail = error.message ?: error::class.java.simpleName
+                        )
+                    }
+                }
+            queueRepository.reconcileInstallResult(queueId, success = true)
+            invalidateInstalledApps()
+            return true
+        }
+
+        if (outcome.shouldFallbackToStandardInstaller) {
+            runCatching {
+                EventLog(appContext).record(
+                    packageName = packageName,
+                    code = "SHIZUKU_INSTALL_FALLBACK",
+                    detail = outcome.output.ifBlank { outcome.failure?.name }
+                )
+            }
+            queueRepository.resetReadyToInstall(queueId)
+            return false
+        }
+
+        queueRepository.reconcileInstallResult(
+            id = queueId,
+            success = false,
+            errorCode = outcome.errorCode ?: QueueErrorCode.INSTALL_FAILED,
+            errorDetail = outcome.output.ifBlank { outcome.failure?.name }
+        )
+        return true
+    }
+
+    private suspend fun installWithPackageInstaller(queueId: String, packageName: String): Boolean {
+        val settings = storeRepository.settings()
+        if (!mayInstallAutomatically(queueId, packageName)) return false
+        if (!SilentUpdatePolicy.allows(
+                enabled = settings.silentUpdatesEnabled,
+                refusedOnThisFirmware = SilentInstallRefusal(appContext).refusedOnThisFirmware(),
+                isUpdate = isInstalled(packageName),
+                installerOfRecord = installerOfRecord(packageName),
+                ownPackageName = appContext.packageName,
+                installMode = InstallMode.USER_CONFIRMATION
+            )
+        ) {
+            return false
+        }
+
+        queueRepository.transitionIfIn(
+            id = queueId,
+            allowedFrom = setOf(QueueState.READY_TO_INSTALL),
+            action = QueueAction.RequestInstallConfirmation
+        )
+
+        val prepared = try {
+            sessionWriter.prepare(queueId)
+        } catch (error: Throwable) {
+            queueRepository.resetReadyToInstall(queueId)
+            return false
+        }
+
+        // The legacy route hands Android an Intent, and an Intent needs an Activity. Old enough
+        // devices keep the behaviour they always had.
+        if (prepared !is PreparedInstall.Session) {
+            runCatching { sessionWriter.abandon(queueId) }
+            queueRepository.resetReadyToInstall(queueId)
+            return false
+        }
+
+        // Another install is in progress; this one keeps its verified files and waits its turn.
+        if (!queueRepository.transitionIfFree(
+                id = queueId,
+                allowedFrom = setOf(QueueState.AWAITING_USER_CONFIRMATION),
+                action = QueueAction.StartInstall
+            )
+        ) {
+            runCatching { sessionWriter.abandon(queueId) }
+            queueRepository.resetReadyToInstall(queueId)
+            return false
+        }
+
+        return try {
+            // Preparing the session copies the APKs and may take long enough for Play or the
+            // user's settings to change. Ask again immediately before committing to Android.
+            if (!mayInstallAutomatically(queueId, packageName)) {
+                sessionWriter.abandon(queueId)
+                queueRepository.resetReadyToInstall(queueId)
+                return false
+            }
+            sessionWriter.commitSession(prepared)
+            // Whether it actually installs is decided by InstallResultReceiver. If Android asks
+            // for confirmation after all, that receiver puts the row back where the user can
+            // reach it rather than leaving it mid-install.
+            true
+        } catch (error: Throwable) {
+            if (!sessionWriter.abandon(queueId)) {
+                EventLog(appContext).record(packageName, "INSTALL_COMMIT_UNCERTAIN", error.message)
+                return true
+            }
+            queueRepository.reconcileInstallResult(
+                id = queueId,
+                success = false,
+                errorCode = QueueErrorCode.INSTALL_FAILED,
+                errorDetail = error.message
+            )
+            false
+        }
     }
 
     private suspend fun mayInstallAutomatically(queueId: String, packageName: String): Boolean {
@@ -119,7 +309,8 @@ class BackgroundInstaller(context: Context) {
         return AutomaticInstallPolicy.mayOffer(managed, installed, settings, QueueOrigin.isUserRequested(item.priority))
     }
 
-    private fun isInstalled(packageName: String): Boolean = dev.wystore.data.InstalledPackageLookup.isInstalled(appContext.packageManager, packageName)
+    private fun isInstalled(packageName: String): Boolean =
+        dev.wystore.data.InstalledPackageLookup.isInstalled(appContext.packageManager, packageName)
 
     private fun installerOfRecord(packageName: String): String? = runCatching {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

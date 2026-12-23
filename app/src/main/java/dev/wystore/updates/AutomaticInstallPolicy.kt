@@ -26,4 +26,31 @@ object AutomaticInstallPolicy {
             (managed.source == ManagedSource.WY_STORE && !settings.libraryEnabled)) return false
         return !GooglePlayUpdatePolicy.isPaused(managed, installed, settings.continueChecksAfterGooglePlayUpdate)
     }
+
+    /**
+     * Whether a verified download may be installed silently in the background under [installMode].
+     *
+     * Explicit replacement and ownership-handover rows always stay on Android's confirmation dialog
+     * even when Shizuku or root is active. For privileged modes ([InstallMode.SILENT_SHIZUKU] and
+     * [InstallMode.SILENT_ROOT]), user-requested first installs respect [StoreSettings.autoInstallNewApps]
+     * while updates follow the same automatic-update and Play-pause rules as [mayOffer].
+     */
+    fun mayInstallSilently(
+        managed: ManagedApp?,
+        installed: InstalledApp?,
+        settings: StoreSettings,
+        userRequested: Boolean,
+        installMode: InstallMode,
+        requiresUpdateOwnership: Boolean = false,
+        requiresUserConfirmation: Boolean = false
+    ): Boolean {
+        if (requiresUpdateOwnership || requiresUserConfirmation) return false
+        if (installMode == InstallMode.SILENT_SHIZUKU || installMode == InstallMode.SILENT_ROOT) {
+            if (userRequested) {
+                return if (installed == null) settings.autoInstallNewApps else settings.autoInstallUpdates
+            }
+            return mayOffer(managed, installed, settings, userRequested = false)
+        }
+        return mayOffer(managed, installed, settings, userRequested)
+    }
 }

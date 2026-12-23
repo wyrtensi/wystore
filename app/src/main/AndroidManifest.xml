@@ -195,6 +195,14 @@
             android:name=".agent.AgentProvider"
             android:authorities="${applicationId}.agent"
             android:exported="true" />
+        <!-- Receives the Shizuku binder from the Shizuku manager process for silent installs without root. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
         <receiver
             android:name=".updates.BootReceiver"
             android:exported="false">

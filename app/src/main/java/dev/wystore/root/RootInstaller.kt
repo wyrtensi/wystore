@@ -2,9 +2,14 @@ package dev.wystore.root
 
 import android.os.Build
 import dev.wystore.data.VerifiedInstallPlan
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.InputStream
 import java.util.concurrent.TimeUnit
 
 /**
@@ -30,9 +35,51 @@ data class RootResult(
 )
 
 object RootShellPolicy {
+    private val SESSION_ID = Regex("""\[(\d+)]""")
+
     /** An `id` run through su that did not print uid=0 ran as the app, whatever it exited with. */
     fun grantsRoot(idOutput: String): Boolean =
         Regex("""(^|\s)uid=0\(""").containsMatchIn(idOutput)
+
+    /** Parses a non-negative `PackageInstaller` session ID from `pm install-create` output. */
+    fun parseSessionId(output: String): Int? =
+        SESSION_ID.find(output)?.groupValues?.getOrNull(1)?.toIntOrNull()?.takeIf { it >= 0 }
+
+    /**
+     * Expands entries from [pathEnv] into explicit `<dir>/su` candidates right after `"su"` so a
+     * denied stub binary earlier on PATH cannot shadow a Magisk/KernelSU `su` placed in a dynamic
+     * tmpfs directory (such as `/debug_ramdisk` or `/dev/<random>`) later on PATH.
+     */
+    fun candidatesWithPath(candidates: List<String>, pathEnv: String?): List<String> {
+        val pathEntries = pathEnv.orEmpty()
+            .split(File.pathSeparatorChar, ':')
+            .map { it.trim().trimEnd('/') }
+            .filter { it.startsWith("/") }
+            .map { "$it/su" }
+        return buildList {
+            val first = candidates.firstOrNull()
+            if (first != null) add(first)
+            addAll(pathEntries)
+            addAll(candidates)
+        }.distinct()
+    }
+
+    /**
+     * Whether a failed path-based `pm install-write` should be retried by streaming the APK bytes
+     * over stdin (`pm install-write -S <size> <session> <split> -`).
+     *
+     * On Magisk Android 16/17 with isolated mount namespaces or strict SELinux MCS categories on
+     * `/data/user/0/<pkg>/...`, `pm` may be unable to open the app's private file by path even as
+     * uid 0, whereas streaming bytes from the app process over stdin always bypasses path/SELinux
+     * access checks.
+     */
+    fun shouldRetryWriteViaStdin(result: RootResult): Boolean {
+        if (result.success) return false
+        if (result.failure == RootFailure.TIMED_OUT || result.failure == RootFailure.ROOT_UNAVAILABLE) {
+            return false
+        }
+        return true
+    }
 
     /**
      * Tries [candidates] (starting with [cached], if present) until one actually executes `id`
@@ -67,10 +114,11 @@ class RootInstaller {
      * or denied binary earlier on PATH never blocks later candidates from being tried.
      */
     suspend fun isAvailable(): Boolean = withContext(Dispatchers.IO) {
+        val candidates = RootShellPolicy.candidatesWithPath(CANDIDATES, System.getenv("PATH"))
         val probed = RootShellPolicy.probeCandidates(
             cached = resolved,
-            candidates = CANDIDATES,
-            runId = { path -> runWithPath(path, "id") }
+            candidates = candidates,
+            runId = { path -> runWithPath(path, "id", timeoutSeconds = PROBE_TIMEOUT_SECONDS) }
         )
         if (probed != null) {
             resolved = probed.first
@@ -99,88 +147,186 @@ class RootInstaller {
         if (files.any { !it.isFile || it.length() <= 0L }) {
             return@withContext RootResult(false, "A verified APK is no longer on disk", RootFailure.ARTIFACT_MISSING)
         }
-        val create = execute(createSessionCommand(
-            update = update,
-            installerPackageName = installerPackageName,
-            sdkInt = Build.VERSION.SDK_INT,
-            userId = userIdForUid(android.os.Process.myUid())
-        ))
-        val session = Regex("\\[(\\d+)]").find(create.output)?.groupValues?.getOrNull(1)
-            ?: return@withContext RootResult(false, create.output, RootFailure.SESSION_NOT_CREATED)
+        val create = execute(
+            createSessionCommand(
+                update = update,
+                installerPackageName = installerPackageName,
+                sdkInt = Build.VERSION.SDK_INT,
+                userId = userIdForUid(android.os.Process.myUid())
+            ),
+            timeoutSeconds = CONTROL_TIMEOUT_SECONDS
+        )
+        val sessionId = RootShellPolicy.parseSessionId(create.output)
+            ?: return@withContext RootResult(
+                success = false,
+                output = create.output,
+                failure = create.failure ?: RootFailure.SESSION_NOT_CREATED
+            )
         var committed = false
         try {
-            onSessionCreated(session.toInt())
+            onSessionCreated(sessionId)
             for ((index, file) in files.withIndex()) {
+                currentCoroutineContext().ensureActive()
                 val split = if (index == 0) "base.apk" else "split_$index.apk"
-                val command = "pm install-write -S ${file.length()} $session $split ${shellQuote(file.absolutePath)}"
-                val write = execute(command)
+                val pathCommand =
+                    "pm install-write -S ${file.length()} $sessionId $split ${shellQuote(file.absolutePath)}"
+                var write = execute(pathCommand, timeoutSeconds = INSTALL_TIMEOUT_SECONDS)
+                if (!write.success && RootShellPolicy.shouldRetryWriteViaStdin(write)) {
+                    val stdinCommand = writeSplitStdinCommand(file.length(), sessionId, split)
+                    write = execute(
+                        command = stdinCommand,
+                        stdinFile = file,
+                        timeoutSeconds = INSTALL_TIMEOUT_SECONDS
+                    )
+                }
                 if (!write.success) {
-                    return@withContext RootResult(false, write.output, RootFailure.WRITE_FAILED)
+                    return@withContext RootResult(
+                        success = false,
+                        output = write.output,
+                        failure = write.failure ?: RootFailure.WRITE_FAILED
+                    )
                 }
             }
-            beforeCommit(session.toInt())
-            val commit = execute("pm install-commit $session")
+            beforeCommit(sessionId)
+            val commit = execute("pm install-commit $sessionId", timeoutSeconds = INSTALL_TIMEOUT_SECONDS)
             committed = commit.success && commit.output.contains("Success", true)
-            RootResult(committed, commit.output)
+            RootResult(
+                success = committed,
+                output = commit.output,
+                failure = if (committed) null else commit.failure
+            )
         } finally {
-            if (!committed) execute("pm install-abandon $session")
+            if (!committed) {
+                // NonCancellable ensures split-APK sessions are abandoned even when the caller's
+                // coroutine is cancelled mid-install.
+                withContext(NonCancellable) {
+                    runCatching { execute("pm install-abandon $sessionId", timeoutSeconds = CONTROL_TIMEOUT_SECONDS) }
+                }
+            }
         }
     }
 
     suspend fun abandon(sessionId: Int): RootResult {
         require(sessionId >= 0)
-        return execute("pm install-abandon $sessionId")
+        return execute("pm install-abandon $sessionId", timeoutSeconds = CONTROL_TIMEOUT_SECONDS)
     }
 
     suspend fun uninstall(packageName: String): RootResult = withContext(Dispatchers.IO) {
         if (!packageName.matches(PACKAGE_NAME)) {
             return@withContext RootResult(false, "Rejected package name: $packageName", RootFailure.INVALID_PACKAGE_NAME)
         }
-        val result = execute(uninstallCommand(packageName, userIdForUid(android.os.Process.myUid())))
+        val result = execute(
+            uninstallCommand(packageName, userIdForUid(android.os.Process.myUid())),
+            timeoutSeconds = CONTROL_TIMEOUT_SECONDS
+        )
         result.copy(success = result.success && result.output.contains("Success", ignoreCase = true))
     }
 
-    private suspend fun execute(command: String): RootResult = withContext(Dispatchers.IO) {
+    private suspend fun execute(
+        command: String,
+        stdinFile: File? = null,
+        timeoutSeconds: Long = INSTALL_TIMEOUT_SECONDS
+    ): RootResult = withContext(Dispatchers.IO) {
+        val candidates = RootShellPolicy.candidatesWithPath(CANDIDATES, System.getenv("PATH"))
         val path = resolved ?: run {
             val probed = RootShellPolicy.probeCandidates(
                 cached = null,
-                candidates = CANDIDATES,
-                runId = { candidate -> runWithPath(candidate, "id") }
+                candidates = candidates,
+                runId = { candidate -> runWithPath(candidate, "id", timeoutSeconds = PROBE_TIMEOUT_SECONDS) }
             ) ?: return@withContext RootResult(false, "su not found or root denied", RootFailure.ROOT_UNAVAILABLE)
             resolved = probed.first
             probed.first
         }
-        val result = runWithPath(path, command)
+        val result = runWithPath(path, command, stdinFile = stdinFile, timeoutSeconds = timeoutSeconds)
         if (result != null) return@withContext result
         // The cached binary disappeared or failed to spawn; clear and re-probe once.
         resolved = null
         val reprobed = RootShellPolicy.probeCandidates(
             cached = null,
-            candidates = CANDIDATES,
-            runId = { candidate -> runWithPath(candidate, "id") }
+            candidates = candidates,
+            runId = { candidate -> runWithPath(candidate, "id", timeoutSeconds = PROBE_TIMEOUT_SECONDS) }
         ) ?: return@withContext RootResult(false, "su not found", RootFailure.ROOT_UNAVAILABLE)
         resolved = reprobed.first
-        runWithPath(reprobed.first, command)
+        runWithPath(reprobed.first, command, stdinFile = stdinFile, timeoutSeconds = timeoutSeconds)
             ?: RootResult(false, "su not found", RootFailure.ROOT_UNAVAILABLE)
     }
 
-    private fun runWithPath(path: String, command: String): RootResult? {
+    private fun runWithPath(
+        path: String,
+        command: String,
+        stdinFile: File? = null,
+        timeoutSeconds: Long
+    ): RootResult? {
         val process = runCatching { spawn(path, command) }.getOrNull() ?: return null
-        return runCatching {
-            val finished = process.waitFor(90, TimeUnit.SECONDS)
+        val outputBuffer = StringBuilder()
+        var reader: Thread? = null
+        return try {
+            // Drain merged stdout/stderr concurrently so verbose su/pm output cannot fill the OS
+            // pipe buffer and deadlock waitFor().
+            reader = startDrainThread(process.inputStream, outputBuffer)
+            process.outputStream.use { stdin ->
+                if (stdinFile != null) {
+                    stdinFile.inputStream().use { input ->
+                        val buffer = ByteArray(STREAM_BUFFER_BYTES)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            stdin.write(buffer, 0, count)
+                        }
+                        stdin.flush()
+                    }
+                }
+            }
+            val finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS)
             if (!finished) {
                 process.destroy()
                 if (!process.waitFor(2, TimeUnit.SECONDS)) process.destroyForcibly()
-                return@runCatching RootResult(false, "su timed out after 90s", RootFailure.TIMED_OUT)
+                reader.join(DRAIN_JOIN_MILLIS)
+                val captured = outputBuffer.toString().trim()
+                val detail = if (captured.isNotEmpty()) {
+                    "su timed out after ${timeoutSeconds}s: $captured".take(MAX_OUTPUT_CHARS)
+                } else {
+                    "su timed out after ${timeoutSeconds}s"
+                }
+                return RootResult(false, detail, RootFailure.TIMED_OUT)
             }
-            val output = process.inputStream.bufferedReader().use { it.readText() }.take(2000)
+            reader.join(DRAIN_JOIN_MILLIS)
+            val output = outputBuffer.toString().take(MAX_OUTPUT_CHARS)
             val exitVal = process.exitValue()
             android.util.Log.d("WyStoreRoot", "su ($path) exited with value $exitVal, output: $output")
             RootResult(exitVal == 0, output)
-        }.getOrElse {
-            android.util.Log.e("WyStoreRoot", "Root execution error ($path)", it)
-            RootResult(false, it.message.orEmpty(), RootFailure.ROOT_UNAVAILABLE)
+        } catch (c: CancellationException) {
+            process.destroyForcibly()
+            throw c
+        } catch (error: Throwable) {
+            process.destroyForcibly()
+            reader?.join(DRAIN_JOIN_MILLIS)
+            android.util.Log.e("WyStoreRoot", "Root execution error ($path)", error)
+            RootResult(
+                success = false,
+                output = outputBuffer.toString().trim().ifBlank { error.message.orEmpty() },
+                failure = RootFailure.ROOT_UNAVAILABLE
+            )
         }
+    }
+
+    private fun startDrainThread(stream: InputStream, target: StringBuilder): Thread = Thread({
+        runCatching {
+            stream.bufferedReader().use { reader ->
+                val chunk = CharArray(1024)
+                while (true) {
+                    val count = reader.read(chunk)
+                    if (count < 0) break
+                    val remaining = MAX_OUTPUT_CHARS - target.length
+                    if (remaining > 0) {
+                        target.append(chunk, 0, minOf(count, remaining))
+                    }
+                }
+            }
+        }
+    }, "wystore-root-stdout").apply {
+        isDaemon = true
+        start()
     }
 
     private fun shellQuote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
@@ -208,6 +354,13 @@ class RootInstaller {
             }.joinToString(" ")
         }
 
+        fun writeSplitStdinCommand(sizeBytes: Long, sessionId: Int, splitName: String): String {
+            require(sizeBytes > 0L) { "Rejected split size: $sizeBytes" }
+            require(sessionId >= 0) { "Rejected session id: $sessionId" }
+            require(splitName.matches(SPLIT_NAME)) { "Rejected split name: $splitName" }
+            return "pm install-write -S $sizeBytes $sessionId $splitName -"
+        }
+
         fun uninstallCommand(packageName: String, userId: Int): String {
             require(packageName.matches(PACKAGE_NAME)) { "Rejected package name: $packageName" }
             require(userId >= 0) { "Rejected user id: $userId" }
@@ -223,8 +376,15 @@ class RootInstaller {
         // Android allocates each user's UIDs in this range; UserHandle.getIdentifier is hidden:
         // https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android14-release/core/java/android/os/UserHandle.java
         private const val UID_RANGE_PER_USER = 100_000
+        private const val PROBE_TIMEOUT_SECONDS = 15L
+        private const val CONTROL_TIMEOUT_SECONDS = 30L
+        private const val INSTALL_TIMEOUT_SECONDS = 120L
+        private const val DRAIN_JOIN_MILLIS = 1_500L
+        private const val STREAM_BUFFER_BYTES = 64 * 1024
+        private const val MAX_OUTPUT_CHARS = 4_000
 
         private val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
+        private val SPLIT_NAME = Regex("[A-Za-z0-9._-]+")
 
         /** Where an su binary is actually found, in the order worth trying. */
         val CANDIDATES = listOf(

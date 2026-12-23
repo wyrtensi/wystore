@@ -26,6 +26,7 @@ gson = "2.13.2"
 coil = "2.7.0"
 # Deliberately 1.0.x: 1.1.0 requires Compose 1.10 and would upgrade Compose under the phone UI too.
 tvMaterial = "1.0.1"
+shizuku = "13.1.5"
 junit = "4.13.2"
 
 [libraries]
@@ -64,6 +65,8 @@ gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 androidx-tv-material = { group = "androidx.tv", name = "tv-material", version.ref = "tvMaterial" }
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
 coil-svg = { group = "io.coil-kt", name = "coil-svg", version.ref = "coil" }
+shizuku-api = { group = "dev.rikka.shizuku", name = "api", version.ref = "shizuku" }
+shizuku-provider = { group = "dev.rikka.shizuku", name = "provider", version.ref = "shizuku" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]

@@ -2,46 +2,71 @@ package dev.wystore.data
 
 /** Whether an update from a source can install over what is already on the phone. */
 enum class SignatureCompatibility {
-    /** The source's certificate is the one the installed app carries. */
+    /** The certificate matches what the installed app carries (or proves continuity via lineage). */
     COMPATIBLE,
 
-    /** The source declares a different certificate: Android will refuse to update in place. */
+    /** The certificate is incompatible: Android will refuse to update in place. */
     MISMATCH,
 
     /**
-     * The installed copy carries the signature the user accepted from this source in place of the
-     * one it advertises - so the phone holds the file the source actually serves, and an update
-     * from there installs over it. The disagreement is between the source's catalogue and the
-     * source's own file, and saying "this app is signed with a different key" about it puts the
-     * fault on the phone, where it is not.
+     * The installed copy carries the signature previously accepted from this source in place of
+     * the one its catalogue advertises.
      */
     SOURCE_UNCONFIRMED,
 
-    /** Not enough is known - no declared fingerprint, or the installed signature is unreadable. */
+    /** Not enough is known - no comparable certificate, or the installed signature is unreadable. */
     UNKNOWN
 }
 
 /**
- * Compares what a source says it signs with against what the phone already has.
+ * Evaluates signing compatibility between an installed app and either a downloaded archive or a
+ * source's declared metadata.
  *
- * RuStore declares a fingerprint in the app's details, and the check already fetches those details,
- * so a package the store cannot install over can be recognised before a single byte is downloaded.
- * Without this the mismatch surfaced only after the whole APK had arrived - as a red row saying the
- * signature did not pass, which reads as tampering rather than as "this app came from somewhere
- * else and has to be reinstalled to move".
- *
- * [MISMATCH] is a strong signal, not a proof: a developer who rotated their signing key ships an
- * APK whose lineage covers the old certificate, and that lineage is only readable from the file
- * itself. So this decides what to start on its own, never what to forbid - an update the user asks
- * for by hand is still downloaded, and [SigningVerifier] rules on it with the archive in hand.
+ * Catalogue metadata (`signatureHint`) is frequently stale when developers rotate keys or stores
+ * re-sign/rebuild packages without updating listing metadata, so a declared-only disagreement must
+ * never block update checks or automatic downloads. Actual installability is decided only from the
+ * downloaded APK's signing certificates and v3 signing lineage via [evaluateArchive] (and ultimately
+ * enforced by Android's PackageManager).
  */
 object SignatureCompatibilityPolicy {
 
     private val FINGERPRINT = Regex("[0-9a-f]{64}")
 
     /**
-     * @param acceptedFingerprint the signature the user has accepted from this source in place of
-     * the one it advertises, when they have - see [dev.wystore.updates.UnverifiedSourceConsent].
+     * Evaluates whether an actual downloaded archive can be installed over an already-installed
+     * package. This is the authoritative check that may surface a replace/reinstall warning.
+     */
+    fun evaluateArchive(
+        installedDigests: Set<String>,
+        archiveDigests: Set<String>,
+        archiveLineage: Set<String> = emptySet()
+    ): SignatureCompatibility {
+        if (installedDigests.isEmpty() || archiveDigests.isEmpty()) {
+            return SignatureCompatibility.UNKNOWN
+        }
+        val normalizedInstalled = installedDigests.mapTo(mutableSetOf()) { it.trim().lowercase() }
+        val normalizedArchive = archiveDigests.mapTo(mutableSetOf()) { it.trim().lowercase() }
+        val normalizedLineage = archiveLineage.mapTo(mutableSetOf()) { it.trim().lowercase() }
+        return if (SigningContinuity.allows(normalizedInstalled, normalizedArchive, normalizedLineage)) {
+            SignatureCompatibility.COMPATIBLE
+        } else {
+            SignatureCompatibility.MISMATCH
+        }
+    }
+
+    /**
+     * Declared catalogue fingerprints never block update checks or automatic downloads: sources
+     * manage their own signing metadata, and only an actual APK incompatibility (checked after
+     * download via [evaluateArchive] or Android's `INSTALL_FAILED_UPDATE_INCOMPATIBLE`) warrants
+     * warning the user.
+     */
+    fun shouldBlockUpdateForCatalogueFingerprint(): Boolean = false
+
+    /**
+     * Compares a source's catalogue-declared fingerprint against what is installed on the phone.
+     *
+     * Kept for legacy callers (adoption/takeover hints); update checks and verification must use
+     * [evaluateArchive] rather than blocking on catalogue-declared fingerprints.
      */
     fun evaluate(
         installedDigests: Set<String>,

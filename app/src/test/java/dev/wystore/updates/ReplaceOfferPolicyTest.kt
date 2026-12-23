@@ -80,4 +80,36 @@ class ReplaceOfferPolicyTest {
             }
         }
     }
+
+    @Test
+    fun `android update incompatible refusal offers replace only when the app is installed`() {
+        assertTrue(
+            ReplaceOfferPolicy.offersReplace(
+                QueueErrorCode.INSTALL_CONFLICT,
+                "INSTALL_FAILED_UPDATE_INCOMPATIBLE",
+                appInstalled = true
+            )
+        )
+        assertFalse(
+            ReplaceOfferPolicy.offersReplace(
+                QueueErrorCode.INSTALL_CONFLICT,
+                "INSTALL_FAILED_UPDATE_INCOMPATIBLE",
+                appInstalled = false
+            )
+        )
+        assertTrue(
+            ReplaceOfferPolicy.offersReplace(
+                QueueErrorCode.INSTALL_FAILED,
+                "Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: signatures do not match]",
+                appInstalled = true
+            )
+        )
+        assertFalse(
+            ReplaceOfferPolicy.offersReplace(
+                QueueErrorCode.INSTALL_FAILED,
+                "INSTALL_FAILED_INTERNAL_ERROR",
+                appInstalled = true
+            )
+        )
+    }
 }

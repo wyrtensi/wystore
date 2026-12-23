@@ -105,6 +105,8 @@ dependencies {
     implementation(libs.coil.compose)
     // RuStore serves its category icons as SVG, which Coil cannot decode without this.
     implementation(libs.coil.svg)
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
     implementation(libs.kotlinx.coroutines.android)
 
     debugImplementation(libs.androidx.compose.ui.tooling)

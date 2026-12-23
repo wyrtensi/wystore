@@ -65,12 +65,26 @@ object ReplaceOfferPolicy {
         VerificationError.WRONG_PACKAGE_FOR_UPDATE
     )
 
+    /** Android install errors that mean the APK cannot install over the existing app as-is. */
+    private val CONFLICT_DETAIL_TOKENS = listOf(
+        "INSTALL_FAILED_UPDATE_INCOMPATIBLE",
+        "INSTALL_PARSE_FAILED_INCONSISTENT_CERTIFICATES"
+    )
+
     fun offersReplace(
         errorCode: QueueErrorCode?,
         detail: String?,
         appInstalled: Boolean
     ): Boolean {
-        if (!appInstalled || errorCode != QueueErrorCode.SIGNATURE) return false
+        if (!appInstalled) return false
+        if (errorCode == QueueErrorCode.INSTALL_CONFLICT) return true
+        if (errorCode == QueueErrorCode.INSTALL_FAILED &&
+            detail != null &&
+            CONFLICT_DETAIL_TOKENS.any { detail.contains(it) }
+        ) {
+            return true
+        }
+        if (errorCode != QueueErrorCode.SIGNATURE) return false
         // A row that does not name which check refused it cannot be shown to be one an uninstall
         // clears, and is not offered the one action that costs the app's data.
         val error = detail?.let { name -> VerificationError.entries.firstOrNull { it.name == name } }

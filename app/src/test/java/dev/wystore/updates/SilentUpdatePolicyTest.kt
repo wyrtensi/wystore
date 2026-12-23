@@ -68,4 +68,53 @@ class SilentUpdatePolicyTest {
         // ended in nothing and the row went quietly back to ready.
         assertFalse(allows(refusedOnThisFirmware = true))
     }
+
+    @Test
+    fun shizukuAndRootModesAllowSilentInstallAcrossApiLevelsAndInstallers() {
+        for (mode in listOf(InstallMode.SILENT_SHIZUKU, InstallMode.SILENT_ROOT)) {
+            assertTrue(
+                SilentUpdatePolicy.allows(
+                    enabled = true,
+                    refusedOnThisFirmware = true,
+                    sdkInt = 28,
+                    isUpdate = false,
+                    installerOfRecord = "com.android.vending",
+                    ownPackageName = "app.wystore",
+                    installMode = mode
+                )
+            )
+            assertFalse(
+                SilentUpdatePolicy.allows(
+                    enabled = false,
+                    sdkInt = 34,
+                    isUpdate = true,
+                    installerOfRecord = "app.wystore",
+                    ownPackageName = "app.wystore",
+                    installMode = mode
+                )
+            )
+            assertFalse(
+                SilentUpdatePolicy.allows(
+                    enabled = true,
+                    sdkInt = 34,
+                    isUpdate = true,
+                    installerOfRecord = "app.wystore",
+                    ownPackageName = "app.wystore",
+                    requiresUpdateOwnership = true,
+                    installMode = mode
+                )
+            )
+            assertFalse(
+                SilentUpdatePolicy.allows(
+                    enabled = true,
+                    sdkInt = 34,
+                    isUpdate = true,
+                    installerOfRecord = "app.wystore",
+                    ownPackageName = "app.wystore",
+                    requiresUserConfirmation = true,
+                    installMode = mode
+                )
+            )
+        }
+    }
 }

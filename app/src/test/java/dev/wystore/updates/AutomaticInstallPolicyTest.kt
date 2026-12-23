@@ -70,4 +70,56 @@ class AutomaticInstallPolicyTest {
         assertTrue(AutomaticInstallPolicy.mayOffer(app.copy(googlePlayUpdateDetected = true), installed,
             settings.copy(continueChecksAfterGooglePlayUpdate = true), false))
     }
+
+    @Test fun `shizuku and root silent installs honor auto-install flags and never bypass explicit confirmation`() {
+        for (mode in listOf(InstallMode.SILENT_SHIZUKU, InstallMode.SILENT_ROOT)) {
+            assertTrue(
+                AutomaticInstallPolicy.mayInstallSilently(
+                    managed = app,
+                    installed = installed,
+                    settings = settings,
+                    userRequested = false,
+                    installMode = mode
+                )
+            )
+            assertTrue(
+                AutomaticInstallPolicy.mayInstallSilently(
+                    managed = null,
+                    installed = null,
+                    settings = settings.copy(autoInstallNewApps = true),
+                    userRequested = true,
+                    installMode = mode
+                )
+            )
+            assertFalse(
+                AutomaticInstallPolicy.mayInstallSilently(
+                    managed = null,
+                    installed = null,
+                    settings = settings.copy(autoInstallNewApps = false),
+                    userRequested = true,
+                    installMode = mode
+                )
+            )
+            assertFalse(
+                AutomaticInstallPolicy.mayInstallSilently(
+                    managed = app,
+                    installed = installed,
+                    settings = settings,
+                    userRequested = true,
+                    installMode = mode,
+                    requiresUpdateOwnership = true
+                )
+            )
+            assertFalse(
+                AutomaticInstallPolicy.mayInstallSilently(
+                    managed = app,
+                    installed = installed,
+                    settings = settings,
+                    userRequested = true,
+                    installMode = mode,
+                    requiresUserConfirmation = true
+                )
+            )
+        }
+    }
 }

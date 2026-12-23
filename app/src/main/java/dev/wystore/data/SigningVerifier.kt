@@ -2,7 +2,6 @@ package dev.wystore.data
 
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
-import android.os.Build
 import java.io.File
 import java.security.MessageDigest
 import java.util.zip.ZipFile
@@ -92,20 +91,71 @@ object SigningVerifier {
     }
 
     /**
-     * @param allowReinstall lets the same version through. A reinstall is what "hand updates to Wy
-     * Store" and "reinstall" actually are: the file is not newer, and that is the point - the
-     * install is what makes Wy Store the installer of record. Refusing it as a downgrade meant
-     * those buttons could never do anything. An older version is still refused either way.
+     * Pure JVM-testable verification logic over parsed [identities].
+     *
+     * Source-declared catalogue fingerprints (`expectedSourceDigest` / `acceptedSourceDigest`) are
+     * intentionally not treated as a blocker: stores manage their own signing certificates and
+     * listing metadata frequently lags behind actual APK releases. Only an actual incompatibility
+     * between the downloaded archive and the installed package (checked through [SigningContinuity])
+     * triggers [VerificationError.SIGNATURE_MISMATCH].
      */
+    @Suppress("UNUSED_PARAMETER")
+    fun verifyIdentities(
+        identities: List<ArchiveIdentity?>,
+        installed: InstalledApp?,
+        expectedPackageName: String?,
+        expectedSourceDigest: String? = null,
+        allowReinstall: Boolean = false,
+        acceptedSourceDigest: String? = null
+    ): VerificationResult {
+        val parsed = identities.filterNotNull()
+        val base = parsed.singleOrNull { it.splitName.isNullOrBlank() }
+            ?: return invalid(VerificationError.NO_BASE_APK)
+        if (parsed.any { it.packageName != base.packageName || it.versionCode != base.versionCode }) {
+            return invalid(VerificationError.MIXED_VERSIONS)
+        }
+        if (expectedPackageName != null && base.packageName != expectedPackageName) {
+            return invalid(VerificationError.WRONG_PACKAGE)
+        }
+        if (base.signingDigests.isEmpty()) {
+            return invalid(VerificationError.UNREADABLE_SIGNATURE)
+        }
+        // Some Android 16/17 builds return a PackageInfo with empty signingDigests for standalone
+        // split APKs. Only reject splits whose readable signature actually disagrees with base;
+        // PackageManager still enforces identical signing across every split at session commit.
+        if (parsed.any { it !== base && it.signingDigests.isNotEmpty() && it.signingDigests != base.signingDigests }) {
+            return invalid(VerificationError.MIXED_SIGNATURES)
+        }
+        if (installed != null) {
+            if (installed.packageName != base.packageName) {
+                return invalid(VerificationError.WRONG_PACKAGE_FOR_UPDATE)
+            }
+            if (base.versionCode < installed.versionCode) {
+                return invalid(VerificationError.DOWNGRADE)
+            }
+            if (base.versionCode == installed.versionCode && !allowReinstall) {
+                return invalid(VerificationError.DOWNGRADE)
+            }
+            if (!SigningContinuity.allows(
+                    installedDigests = installed.signingDigests,
+                    archiveDigests = base.signingDigests,
+                    archiveLineage = base.signingLineage
+                )
+            ) {
+                return invalid(VerificationError.SIGNATURE_MISMATCH, base)
+            }
+        }
+        return VerificationResult(base)
+    }
+
     /**
-     * @param acceptedSourceDigest a signature the user has already accepted for this app in place
-     * of the one [expectedSourceDigest] advertises. The source's own metadata disagreeing with the
-     * file the source served is the one refusal a user can answer for - see
-     * [dev.wystore.updates.UnverifiedSourceConsent] - and they are only ever asked after this check
-     * has refused the file once, with both fingerprints in front of them. It waives that one
-     * comparison and no other: a file signed by anyone else still does not match what was accepted,
-     * and every remaining check runs, including the signature of an installed app, which Android
-     * enforces again.
+     * Verifies downloaded APK [files] against [expectedPackageName] and [installed].
+     *
+     * @param allowReinstall lets the same version through for user-requested reinstalls and
+     * ownership handovers; older versions are still refused as [VerificationError.DOWNGRADE].
+     * @param expectedSourceDigest kept for signature compatibility with callers; catalogue-declared
+     * fingerprints do not reject valid installable APKs.
+     * @param acceptedSourceDigest kept for signature compatibility with callers.
      */
     fun verifyArtifacts(
         packageManager: PackageManager,
@@ -120,42 +170,16 @@ object SigningVerifier {
             return invalid(VerificationError.NOT_AN_APK)
         }
         val identities = files.map { archiveIdentity(packageManager, it) }
-        val base = identities.filterNotNull().singleOrNull { it.splitName.isNullOrBlank() }
-            ?: return invalid(VerificationError.NO_BASE_APK)
-        if (identities.filterNotNull().any { it.packageName != base.packageName || it.versionCode != base.versionCode }) {
-            return invalid(VerificationError.MIXED_VERSIONS)
-        }
-        if (expectedPackageName != null && base.packageName != expectedPackageName) return invalid(VerificationError.WRONG_PACKAGE)
-        if (base.signingDigests.isEmpty()) return invalid(VerificationError.UNREADABLE_SIGNATURE)
-        if (identities.filterNotNull().any { it.signingDigests != base.signingDigests || it.signingDigests.isEmpty() }) {
-            return invalid(VerificationError.MIXED_SIGNATURES)
-        }
-        expectedSourceDigest?.lowercase()?.takeIf { it.matches(Regex("[0-9a-f]{64}")) }?.let { digest ->
-            val accepted = acceptedSourceDigest?.lowercase()
-            if (digest !in base.signingDigests && accepted !in base.signingDigests) {
-                // Carries the identity, so whoever asks the user about this can tell them - and
-                // later recognise - which signature the file actually has.
-                return invalid(VerificationError.SOURCE_FINGERPRINT_MISMATCH, base)
-            }
-        }
-        if (installed != null) {
-            if (installed.packageName != base.packageName) return invalid(VerificationError.WRONG_PACKAGE_FOR_UPDATE)
-            if (base.versionCode < installed.versionCode) return invalid(VerificationError.DOWNGRADE)
-            if (base.versionCode == installed.versionCode && !allowReinstall) {
-                return invalid(VerificationError.DOWNGRADE)
-            }
-            if (!SigningContinuity.allows(
-                    installedDigests = installed.signingDigests,
-                    archiveDigests = base.signingDigests,
-                    archiveLineage = base.signingLineage
-                )
-            ) {
-                return invalid(VerificationError.SIGNATURE_MISMATCH)
-            }
-        }
-        // Some Android 16 builds do not expose signing data for standalone split APKs.
-        // The base APK is checked here; Package Manager revalidates every split and its signature at session commit.
-        return VerificationResult(base, plan = VerifiedInstallPlan(files.map { it.canonicalFile }, base))
+        val result = verifyIdentities(
+            identities = identities,
+            installed = installed,
+            expectedPackageName = expectedPackageName,
+            expectedSourceDigest = expectedSourceDigest,
+            allowReinstall = allowReinstall,
+            acceptedSourceDigest = acceptedSourceDigest
+        )
+        if (!result.isValid) return result
+        return result.copy(plan = VerifiedInstallPlan(files.map { it.canonicalFile }, result.identity))
     }
 
     private fun isApkContainer(file: File): Boolean = runCatching {

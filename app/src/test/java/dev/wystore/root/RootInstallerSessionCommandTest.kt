@@ -83,4 +83,17 @@ class RootInstallerSessionCommandTest {
     fun `an installer name that is not a package name never reaches the shell`() {
         RootInstaller.createSessionCommand(update = false, installerPackageName = "app.wystore; reboot", sdkInt = 34)
     }
+
+    @Test
+    fun `stdin split write command streams bytes cleanly`() {
+        assertEquals(
+            "pm install-write -S 512000 77 split_1.apk -",
+            RootInstaller.writeSplitStdinCommand(512_000L, 77, "split_1.apk")
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `split name with shell characters is rejected`() {
+        RootInstaller.writeSplitStdinCommand(512_000L, 77, "split_1.apk; id")
+    }
 }

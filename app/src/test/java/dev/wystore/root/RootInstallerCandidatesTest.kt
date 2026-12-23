@@ -82,4 +82,30 @@ class RootInstallerCandidatesTest {
     fun `no place is searched twice`() {
         assertEquals(RootInstaller.CANDIDATES.size, RootInstaller.CANDIDATES.distinct().size)
     }
+
+    @Test
+    fun `dynamic PATH directories are expanded right after su without duplicates`() {
+        val expanded = RootShellPolicy.candidatesWithPath(
+            candidates = listOf("su", "/system/bin/su", "/debug_ramdisk/su"),
+            pathEnv = "/dev/magisk_tmp:/system/bin:/vendor/bin/"
+        )
+        assertEquals(
+            listOf("su", "/dev/magisk_tmp/su", "/system/bin/su", "/vendor/bin/su", "/debug_ramdisk/su"),
+            expanded
+        )
+    }
+
+    @Test
+    fun `session id parsing rejects missing or invalid values`() {
+        assertEquals(1024, RootShellPolicy.parseSessionId("Success: created install session [1024]"))
+        assertEquals(null, RootShellPolicy.parseSessionId("Error: failed"))
+    }
+
+    @Test
+    fun `stdin fallback triggers on path write failure but not on timeout or missing root`() {
+        assertTrue(RootShellPolicy.shouldRetryWriteViaStdin(RootResult(false, "Permission denied")))
+        assertFalse(RootShellPolicy.shouldRetryWriteViaStdin(RootResult(true, "Success")))
+        assertFalse(RootShellPolicy.shouldRetryWriteViaStdin(RootResult(false, "timed out", RootFailure.TIMED_OUT)))
+        assertFalse(RootShellPolicy.shouldRetryWriteViaStdin(RootResult(false, "no su", RootFailure.ROOT_UNAVAILABLE)))
+    }
 }
