@@ -1,48 +1,39 @@
 package dev.wystore.ui.library
 
-import dev.wystore.ui.components.HubChoiceChip
-import dev.wystore.ui.components.HubTextAction
+import android.os.Build
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.unit.sp
-import dev.wystore.ui.components.HubHeader
-import dev.wystore.ui.components.HubHeaderPill
-import dev.wystore.ui.components.HubPanel
-import dev.wystore.ui.components.HubWideButton
-import dev.wystore.ui.components.fadingTopEdge
-import dev.wystore.ui.components.groupPosition
-import dev.wystore.ui.theme.LocalHubStyle
-import dev.wystore.ui.components.bleedToScreenEdges
-import dev.wystore.rowFor
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -61,39 +52,56 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import androidx.annotation.StringRes
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
-import androidx.compose.material3.Button
 import dev.wystore.AdoptionBatch
 import dev.wystore.InstallQueueItem
 import dev.wystore.R
 import dev.wystore.UpdateCheckTask
 import dev.wystore.data.InstalledApp
 import dev.wystore.data.ManagedApp
-import dev.wystore.data.ManagedSource
 import dev.wystore.data.PendingUpdate
-import dev.wystore.ui.components.LocalBottomBarInset
+import dev.wystore.data.SentenceJoin
+import dev.wystore.rowFor
+import dev.wystore.ui.components.DialogButton
 import dev.wystore.ui.components.EmptyState
+import dev.wystore.ui.components.HubAlertDialog
+import dev.wystore.ui.components.HubChoiceChip
+import dev.wystore.ui.components.HubHeader
+import dev.wystore.ui.components.HubHeaderPill
+import dev.wystore.ui.components.HubPanel
+import dev.wystore.ui.components.HubProgressPanel
+import dev.wystore.ui.components.HubRing
+import dev.wystore.ui.components.HubTextAction
+import dev.wystore.ui.components.HubWideButton
+import dev.wystore.ui.components.LocalBottomBarInset
 import dev.wystore.ui.components.ScreenPadding
-import dev.wystore.ui.components.WyCard
+import dev.wystore.ui.components.bleedToScreenEdges
+import dev.wystore.ui.components.fadingTopEdge
+import dev.wystore.ui.components.groupPosition
+import dev.wystore.ui.components.switchRow
+import dev.wystore.ui.theme.LocalHubStyle
+import dev.wystore.ui.updates.UpdateCheckText
 import java.text.DateFormat
 import java.util.Date
 
 /**
- * Library filters. These used only to float matches to the top of the full installed list, which
- * with a couple of hundred apps meant picking "GitHub" still showed Google Play apps first. They
- * now narrow the list, with [ALL] as the unfiltered default.
+ * Source and management filters for the Apps tab.
+ *
+ * Leads with the compact source filters (All, RuStore, Wy Store, GitHub, F-Droid, Other) followed
+ * by adoption and auto-update filters.
  */
 enum class LibrarySort(@StringRes val labelRes: Int) {
     ALL(R.string.library_filter_all),
-    NOT_ADOPTED(R.string.library_filter_not_adopted),
+    RUSTORE(R.string.library_sort_rustore),
     WY_STORE(R.string.library_sort_wystore),
     GITHUB(R.string.library_sort_github),
-    RUSTORE(R.string.library_sort_rustore),
+    FDROID(R.string.library_v2_filter_fdroid),
+    OTHER(R.string.library_v2_filter_other),
+    NOT_ADOPTED(R.string.library_filter_not_adopted),
     AUTO_ON(R.string.library_sort_auto_on),
     AUTO_OFF(R.string.library_sort_auto_off)
 }
@@ -142,32 +150,18 @@ fun LibraryScreen(
     val queueByPackage = remember(queue) { queue.map { it.packageName }.distinct().associateWith { queue.rowFor(it) } }
     var query by remember { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf(LibrarySort.ALL) }
-    // Which rows are open lives here rather than in the rows themselves. A row that is scrolled
-    // out of a LazyColumn leaves the composition and restores its own saved value when it comes
-    // back, so "collapse all" reached the handful of rows on screen and nothing else. The screen
-    // holds the whole answer; the row only reports taps.
+    var bulkAdoptionSummary by remember { mutableStateOf<BulkAdoptionSummaryPolicy.Summary?>(null) }
+
     var expandedPackages by rememberSaveable(
         stateSaver = listSaver<Set<String>, String>(
             save = { it.toList() },
             restore = { it.toSet() }
         )
     ) { mutableStateOf(emptySet<String>()) }
+
     val orderedInstalled = remember(installed, managedByPackage, sort) {
-        val sourceOf: (InstalledApp) -> ManagedSource? = { managedByPackage[it.packageName]?.source }
-        val selected: (InstalledApp) -> Boolean = { app ->
-            val management = managedByPackage[app.packageName]
-            when (sort) {
-                LibrarySort.ALL -> true
-                LibrarySort.NOT_ADOPTED -> management == null
-                LibrarySort.WY_STORE -> management?.lastUpdatedAt != null
-                LibrarySort.GITHUB -> management != null && sourceOf(app) == ManagedSource.GITHUB
-                LibrarySort.RUSTORE -> management != null && sourceOf(app) == ManagedSource.RUSTORE
-                LibrarySort.AUTO_ON -> management?.autoUpdate == true
-                LibrarySort.AUTO_OFF -> management != null && !management.autoUpdate
-            }
-        }
         installed
-            .filter(selected)
+            .filter { app -> LibraryGrouping.matchesFilter(app, managedByPackage[app.packageName], sort) }
             .sortedWith(
                 compareByDescending<InstalledApp> { managedByPackage[it.packageName]?.lastUpdatedAt ?: 0L }
                     .thenByDescending { managedByPackage.containsKey(it.packageName) }
@@ -182,7 +176,6 @@ fun LibraryScreen(
     }
     val packageSetSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() })
     var collapsedGroups by rememberSaveable(stateSaver = packageSetSaver) { mutableStateOf(emptySet<String>()) }
-    // Selecting is for accepting, so only apps that are not accepted yet can be picked.
     var selecting by rememberSaveable { mutableStateOf(false) }
     var selectedPackages by rememberSaveable(stateSaver = packageSetSaver) { mutableStateOf(emptySet<String>()) }
     fun stopSelecting() {
@@ -193,19 +186,16 @@ fun LibraryScreen(
     val groups = remember(filteredInstalled, managedByPackage, sort, selecting) {
         LibraryGrouping.groups(filteredInstalled, managedByPackage.keys, sort, selecting)
     }
-    // Rows hidden in a collapsed group are not on screen, so open-everything leaves them alone.
     val visibleInstalled = remember(groups, collapsedGroups) {
         groups.filterNot { it.key in collapsedGroups }.flatMap { it.apps }
     }
-    // An app accepted, removed or filtered away since it was picked is no longer selected.
     val selectable = remember(groups) {
         groups.filter { it.key == LibraryGrouping.NOT_ADOPTED }.flatMap { it.apps }
     }
     val selectedApps = selectable.filter { it.packageName in selectedPackages }
-    Scaffold(modifier = modifier, topBar = {
+
+    Scaffold(modifier = modifier, containerColor = Color.Transparent, topBar = {
         if (selecting) {
-            // The check button gives way rather than gaining a neighbour: two text buttons and a
-            // title do not fit the compact phone at its font scale.
             TopAppBar(
                 navigationIcon = {
                     IconButton(onClick = ::stopSelecting) {
@@ -222,8 +212,10 @@ fun LibraryScreen(
                 actions = {
                     Button(
                         onClick = {
-                            onAdoptMany(selectedApps)
-                            stopSelecting()
+                            val summary = BulkAdoptionSummaryPolicy.summarize(selectedApps, Build.VERSION.SDK_INT)
+                            if (summary.totalSelected > 0) {
+                                bulkAdoptionSummary = summary
+                            }
                         },
                         enabled = selectedApps.isNotEmpty() && adoptionBatch == null,
                         modifier = Modifier.padding(end = 8.dp)
@@ -237,16 +229,11 @@ fun LibraryScreen(
             title = stringResource(R.string.library_title),
             eyebrow = "Wy Store",
             trailing = {
-                // "Install (5)" used to run a check: the label counted downloads waiting and the
-                // press went looking for more. Once something is downloaded, the button does what
-                // it says instead.
                 val installsWaiting = pendingUpdates.isNotEmpty()
                 HubHeaderPill(
                     text = when {
                         installsWaiting -> stringResource(R.string.library_install_count, pendingUpdates.size)
                         updateCheckTask?.running == true -> stringResource(R.string.library_checking)
-                        // The label used to promise an install unconditionally, on a phone where
-                        // the switch for it may well be off.
                         installsWhatItFinds -> stringResource(R.string.library_check_and_install)
                         else -> stringResource(R.string.updates_check_now)
                     },
@@ -257,7 +244,10 @@ fun LibraryScreen(
         )
     }) { contentPadding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding()).fadingTopEdge(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = contentPadding.calculateTopPadding())
+                .fadingTopEdge(),
             contentPadding = PaddingValues(
                 start = ScreenPadding,
                 end = ScreenPadding,
@@ -265,9 +255,7 @@ fun LibraryScreen(
                 bottom = 24.dp + LocalBottomBarInset.current
             )
         ) {
-            // The Permissions screen of the concept: how much is looked after, as a sentence and a
-            // ring, with the way to look after the rest.
-            if (!selecting) item {
+            if (!selecting) item(key = "library_hero") {
                 val notAccepted = installed.count { it.packageName !in managedByPackage }
                 LibraryHero(
                     accepted = installed.size - notAccepted,
@@ -281,18 +269,22 @@ fun LibraryScreen(
                     modifier = Modifier.padding(bottom = 10.dp)
                 )
             }
-            if (!selecting && installed.isNotEmpty()) item {
+            if (!selecting && installed.isNotEmpty()) item(key = "backup_nudge") {
                 Box(Modifier.padding(bottom = 10.dp)) {
-                    BackupNudge(hasAccepted = managed.isNotEmpty(), onExportUri = onExportBackup, onImportUri = onImportBackup)
+                    BackupNudge(
+                        hasAccepted = managed.isNotEmpty(),
+                        onExportUri = onExportBackup,
+                        onImportUri = onImportBackup
+                    )
                 }
             }
             updateCheckTask?.takeIf { it.active }?.let { task ->
-                item { Box(Modifier.padding(bottom = 10.dp)) { UpdateCheckStatusCard(task) } }
+                item(key = "update_check_card") { Box(Modifier.padding(bottom = 10.dp)) { UpdateCheckStatusCard(task) } }
             }
             adoptionBatch?.let { batch ->
-                item { Box(Modifier.padding(bottom = 10.dp)) { AdoptionBatchCard(batch) } }
+                item(key = "adoption_batch_card") { Box(Modifier.padding(bottom = 10.dp)) { AdoptionBatchCard(batch) } }
             }
-            item {
+            item(key = "library_search") {
                 val allExpanded = visibleInstalled.isNotEmpty() &&
                     visibleInstalled.all { expandedPackages.contains(it.packageName) }
                 TextField(
@@ -308,8 +300,6 @@ fun LibraryScreen(
                             ) else Modifier
                         ),
                     singleLine = true,
-                    // One line with an ellipsis: the hint wrapped to two lines on the compact phone and
-                    // made the field taller than its neighbours.
                     placeholder = {
                         Text(
                             stringResource(R.string.library_search_placeholder),
@@ -318,11 +308,6 @@ fun LibraryScreen(
                         )
                     },
                     leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                    // Open-everything rides in the search field rather than beside the filters,
-                    // where it was a bare chevron the filter rail scrolled underneath. Here it
-                    // lines up with the chevron on each row, which is what it operates, and costs
-                    // the screen no height of its own. While something is typed the slot does the
-                    // more obvious job and clears the query.
                     trailingIcon = {
                         if (query.isNotEmpty()) {
                             IconButton(onClick = { query = "" }) {
@@ -362,12 +347,11 @@ fun LibraryScreen(
                     )
                 )
             }
-            item {
-                // The filter rail scrolls sideways instead of wrapping onto three lines and
-                // pushing the list itself below the fold. It gets the whole width: sharing the row
-                // with a button cut the last chip in half at that button's edge.
+            item(key = "library_filters") {
                 LazyRow(
-                    modifier = Modifier.bleedToScreenEdges().padding(bottom = 12.dp),
+                    modifier = Modifier
+                        .bleedToScreenEdges()
+                        .padding(bottom = 12.dp),
                     contentPadding = PaddingValues(horizontal = ScreenPadding),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -381,7 +365,7 @@ fun LibraryScreen(
                 }
             }
             if (filteredInstalled.isEmpty()) {
-                item {
+                item(key = "library_empty") {
                     val reason = LibraryGrouping.emptyReason(query, sort)
                     EmptyState(
                         icon = Icons.AutoMirrored.Outlined.List,
@@ -405,7 +389,6 @@ fun LibraryScreen(
             groups.forEach { group ->
                 val collapsed = group.key in collapsedGroups
                 if (group.titled) item(key = "group:${group.key}") {
-                    // Groups after the first stand apart, as the concept's sections do.
                     if (group.key != groups.first().key) Spacer(Modifier.height(16.dp))
                     val notAdopted = group.key == LibraryGrouping.NOT_ADOPTED
                     val allSelected = notAdopted && group.apps.all { it.packageName in selectedPackages }
@@ -437,7 +420,23 @@ fun LibraryScreen(
                         selectedPackages = if (app.packageName in selectedPackages) selectedPackages - app.packageName
                         else selectedPackages + app.packageName
                     }
-                    LibraryAppRow(app, managedApp, pendingByPackage[app.packageName], queueByPackage[app.packageName], onAdopt, onUpdateManaged, onRequestForce, onRemoveManaged, onUninstall, onCheck, onOpenDetails, onOpenStorePage, onLaunch, onInstallPending, onDownloadUpdate,
+                    LibraryAppRow(
+                        app = app,
+                        managed = managedApp,
+                        pendingUpdate = pendingByPackage[app.packageName],
+                        queueItem = queueByPackage[app.packageName],
+                        onAdopt = onAdopt,
+                        onUpdateManaged = onUpdateManaged,
+                        onRequestForce = onRequestForce,
+                        onRemoveManaged = onRemoveManaged,
+                        onUninstall = onUninstall,
+                        onCheck = onCheck,
+                        onOpenDetails = onOpenDetails,
+                        onOpenStorePage = onOpenStorePage,
+                        onLaunch = onLaunch,
+                        onInstallPending = onInstallPending,
+                        onDownloadUpdate = onDownloadUpdate,
+                        modifier = Modifier.animateItem(),
                         expanded = !selecting && expandedPackages.contains(app.packageName),
                         onExpandedChange = { open ->
                             expandedPackages = if (open) expandedPackages + app.packageName
@@ -450,7 +449,6 @@ fun LibraryScreen(
                         position = groupPosition(index, group.apps.size),
                         continueChecksAfterGooglePlayUpdate = continueChecksAfterGooglePlayUpdate,
                         onOpenUpdateSettings = onOpenUpdateSettings,
-                        // A long press on an app not accepted yet starts choosing several at once.
                         onStartSelection = if (managedApp == null && !selecting && adoptionBatch == null) {
                             {
                                 selecting = true
@@ -462,6 +460,99 @@ fun LibraryScreen(
             }
         }
     }
+
+    // Issue #22: single summary & confirmation before bulk adoption explains Google Play conflicts
+    // and Android < 14 in-place tracking without repetitive per-app modal loops.
+    bulkAdoptionSummary?.let { summary ->
+        BulkAdoptionConfirmDialog(
+            summary = summary,
+            onConfirm = { chosen ->
+                bulkAdoptionSummary = null
+                if (chosen.isNotEmpty()) {
+                    onAdoptMany(chosen)
+                }
+                stopSelecting()
+            },
+            onDismiss = { bulkAdoptionSummary = null }
+        )
+    }
+}
+
+@Composable
+private fun BulkAdoptionConfirmDialog(
+    summary: BulkAdoptionSummaryPolicy.Summary,
+    onConfirm: (List<InstalledApp>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var includeGooglePlay by remember(summary) { mutableStateOf(summary.defaultIncludeGooglePlay) }
+    val effective = summary.effectiveSelection(includeGooglePlay)
+
+    HubAlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(stringResource(R.string.library_v2_bulk_title, summary.totalSelected))
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    stringResource(
+                        R.string.library_v2_bulk_summary,
+                        summary.nonGooglePlayApps.size,
+                        summary.googlePlayApps.size
+                    ),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                if (summary.hasGooglePlayApps) {
+                    Text(
+                        stringResource(R.string.library_v2_bulk_google_warning),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .switchRow(includeGooglePlay) { includeGooglePlay = it },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            stringResource(R.string.library_v2_bulk_include_google, summary.googlePlayApps.size),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Switch(checked = includeGooglePlay, onCheckedChange = null)
+                    }
+                    if (!includeGooglePlay) {
+                        Text(
+                            stringResource(R.string.library_v2_bulk_skip_google_note),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                if (summary.isPreAndroid14) {
+                    Text(
+                        stringResource(R.string.library_v2_bulk_pre14_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            DialogButton(
+                primary = true,
+                enabled = effective.isNotEmpty(),
+                onClick = { onConfirm(effective) }
+            ) {
+                Text(stringResource(R.string.library_v2_bulk_confirm, effective.size))
+            }
+        },
+        dismissButton = {
+            DialogButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_cancel))
+            }
+        }
+    )
 }
 
 /** A group's title, which opens and closes it, and the one action the group offers. */
@@ -488,7 +579,7 @@ private fun LibraryGroupHeader(
                 title,
                 modifier = Modifier.weight(1f, fill = false),
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                    fontWeight = FontWeight.Medium,
                     fontSize = 18.sp
                 ),
                 maxLines = 1,
@@ -510,9 +601,11 @@ private fun LibraryGroupHeader(
 
 @Composable
 private fun AdoptionBatchCard(batch: AdoptionBatch) {
-    dev.wystore.ui.components.HubProgressPanel(
+    HubProgressPanel(
         title = stringResource(R.string.library_adopt_progress_title),
-        line = null,
+        line = if (Build.VERSION.SDK_INT < BulkAdoptionSummaryPolicy.ANDROID_14_API) {
+            stringResource(R.string.library_v2_bulk_pre14_note)
+        } else null,
         done = batch.checked,
         total = batch.total
     )
@@ -520,9 +613,9 @@ private fun AdoptionBatchCard(batch: AdoptionBatch) {
 
 @Composable
 fun UpdateCheckStatusCard(task: UpdateCheckTask) {
-    dev.wystore.ui.components.HubProgressPanel(
-        title = stringResource(dev.wystore.ui.updates.UpdateCheckText.titleRes(task.status)),
-        line = if (dev.wystore.ui.updates.UpdateCheckText.showsCount(task)) {
+    HubProgressPanel(
+        title = stringResource(UpdateCheckText.titleRes(task.status)),
+        line = if (UpdateCheckText.showsCount(task)) {
             stringResource(R.string.library_check_progress, task.checked, task.total, task.updates)
         } else {
             task.detail
@@ -556,12 +649,11 @@ private fun LibraryHero(accepted: Int, total: Int, onPick: (() -> Unit)?, modifi
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    // The ring takes width, so the title wrapped as "1 из" / "4"; the value stays whole.
-                    dev.wystore.data.SentenceJoin.keepValueTogether(
+                    SentenceJoin.keepValueTogether(
                         stringResource(R.string.library_hero_title, accepted, total)
                     ),
                     style = MaterialTheme.typography.headlineSmall.copy(
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
+                        fontWeight = FontWeight.Medium
                     )
                 )
                 Text(
@@ -572,7 +664,7 @@ private fun LibraryHero(accepted: Int, total: Int, onPick: (() -> Unit)?, modifi
             }
             if (total > 0) {
                 Spacer(Modifier.width(14.dp))
-                dev.wystore.ui.components.HubRing(done = accepted, total = total)
+                HubRing(done = accepted, total = total)
             }
         }
         onPick?.let {

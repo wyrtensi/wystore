@@ -54,7 +54,10 @@ import dev.wystore.settings.DeviceType
 import dev.wystore.device.DeviceTraits
 import dev.wystore.device.DeviceProfile
 import dev.wystore.device.DeviceProfilePolicy
+import dev.wystore.localization.AppLocaleController
+import dev.wystore.settings.AppLanguage
 import dev.wystore.settings.TvCatalog
+import dev.wystore.ui.components.HubPanel
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.remember
@@ -72,11 +75,12 @@ fun AppearanceSettingsScreen(
     val deviceTraits = remember(context) { DeviceTraits.read(context) }
     Scaffold(
         modifier = modifier,
+        containerColor = Color.Transparent,
         topBar = {
             // The concept's page header: a round back button, where the page belongs as the
             // accent line, the title in plain weight.
             HubPageHeader(
-                title = stringResource(R.string.settings_hub_appearance_title),
+                title = stringResource(R.string.settings_v2_cat_appearance_title),
                 eyebrow = stringResource(R.string.settings_title),
                 onBack = onBack
             )
@@ -90,6 +94,19 @@ fun AppearanceSettingsScreen(
                 .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 16.dp + LocalBottomBarInset.current),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Live Light / Dark surface & gradient accent preview so theme and accent picks are felt immediately.
+            HubPanel(tint = MaterialTheme.colorScheme.primary) {
+                Text(
+                    stringResource(R.string.settings_v2_gradient_preview_title),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    stringResource(R.string.settings_v2_gradient_preview_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
             // One panel per question, as the concept groups its settings.
             SettingsPanel {
                 Text(stringResource(R.string.appearance_theme_title), style = MaterialTheme.typography.titleMedium)
@@ -188,6 +205,40 @@ fun AppearanceSettingsScreen(
                                 onClick = { onUpdateSettings(settings.copy(layoutDensity = density)) },
                                 label = { Text(stringResource(label)) })
                         }
+                    }
+                }
+            }
+
+            SettingsPanel {
+                Text(stringResource(R.string.settings_hub_language_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.language_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                val chosenLanguage = AppLocaleController.inForce(settings.language)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AppLanguage.entries.forEach { language ->
+                        HubChoiceChip(
+                            selected = chosenLanguage == language,
+                            onClick = {
+                                AppLocaleController.apply(language)
+                                onUpdateSettings(settings.copy(language = language))
+                            },
+                            label = {
+                                Text(
+                                    if (language == AppLanguage.SYSTEM) {
+                                        stringResource(R.string.language_system)
+                                    } else {
+                                        language.endonym
+                                    }
+                                )
+                            }
+                        )
                     }
                 }
             }

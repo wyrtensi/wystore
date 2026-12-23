@@ -79,9 +79,12 @@ import dev.wystore.data.ReviewSummary
 import dev.wystore.data.StoreReview
 import dev.wystore.data.StoreApp
 import dev.wystore.data.ManagedSource
+import dev.wystore.localization.StatusTextResolver
+import dev.wystore.ui.components.HubTag
+import dev.wystore.ui.components.StatusTone
 import dev.wystore.ui.components.UninstallIconButton
-import dev.wystore.data.SignatureCompatibility
-import dev.wystore.data.SignatureCompatibilityPolicy
+import dev.wystore.updates.QueuePauseReason
+import dev.wystore.updates.ReplaceOfferPolicy
 import dev.wystore.updates.SessionInstallSupport
 import dev.wystore.updates.UnverifiedSourceStore
 import dev.wystore.ui.components.installerLabel
@@ -123,6 +126,8 @@ fun AppDetailsScreen(
     onCancelInstall: (String) -> Unit = {},
     /** Carries a paused download on, by queue row. */
     onResume: (String) -> Unit = {},
+    /** Pauses an active download without losing bytes already fetched. */
+    onPause: (String) -> Unit = {},
     managedApp: dev.wystore.data.ManagedApp? = null,
     continueChecksAfterGooglePlayUpdate: Boolean = false,
     onOpenUpdateSettings: () -> Unit = {},
@@ -166,7 +171,7 @@ fun AppDetailsScreen(
         }
     }
 
-    Scaffold(topBar = {
+    Scaffold(containerColor = Color.Transparent, topBar = {
         HubPageHeader(
             title = stringResource(R.string.details_title),
             eyebrow = sourceDisplayName(app.source.name),
@@ -233,6 +238,7 @@ fun AppDetailsScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                             itemVerticalAlignment = Alignment.CenterVertically
                         ) {
+                            SourceLabel(app.source)
                             app.rating?.let { RatingPill(it, app.ratingCount) }
                             app.categories.firstOrNull()?.let { CategoryPill(it) }
                         }
@@ -395,21 +401,111 @@ fun AppDetailsScreen(
                 }
             }
 
+            // Paused download: show explicit pause reason, saved progress, and Resume/Cancel controls.
+            paused?.let { pausedItem ->
+                item(key = "details_paused_status") {
+                    val reason = pausedItem.pauseReason ?: QueuePauseReason.USER
+                    WyCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                HubTag(
+                                    stringResource(StatusTextResolver.pausedStringRes(reason)),
+                                    tint = StatusTone.PAUSED.color()
+                                )
+                            }
+                            Text(
+                                stringResource(
+                                    when (reason) {
+                                        QueuePauseReason.USER -> R.string.updates_v2_pause_hint_user
+                                        QueuePauseReason.WAITING_WIFI -> R.string.updates_v2_pause_hint_wifi
+                                        QueuePauseReason.WAITING_NETWORK -> R.string.updates_v2_pause_hint_network
+                                        QueuePauseReason.METERED_NETWORK -> R.string.updates_v2_pause_hint_metered
+                                    }
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            pausedItem.progress?.takeIf { it.totalBytes > 0 }?.let { progress ->
+                                LinearProgressIndicator(
+                                    progress = { progress.fraction.coerceIn(0f, 1f) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(6.dp)
+                                        .clip(MaterialTheme.shapes.extraSmall),
+                                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    strokeCap = StrokeCap.Round,
+                                    gapSize = 0.dp,
+                                    drawStopIndicator = {}
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                            ) {
+                                FilledTonalButton(onClick = { onCancelInstall(pausedItem.id) }) {
+                                    Text(stringResource(R.string.common_cancel))
+                                }
+                                Button(onClick = { onResume(pausedItem.id) }) {
+                                    Text(stringResource(R.string.common_resume))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // Only while something is happening, or when it stopped with an error. A finished row
             // stays in the queue until cleanup, and rendering it left a transfer card sitting on the
             // page of an app that had been up to date for days.
             queueItem
                 ?.takeIf { it.status.isInFlight || it.status == InstallQueueStatus.FAILED ||
                     it.errorCode == dev.wystore.updates.model.QueueErrorCode.UPDATE_OWNERSHIP_UNCONFIRMED }
-                ?.let {
-                    item {
-                        OperationProgress(
-                            item = it,
-                            onConfirmUnverifiedSource = { onConfirmUnverifiedSource(app.packageName) },
-                            onRetry = onInstall,
-                            onShowInstallDialog = onShowInstallDialog,
-                            onCancelInstall = onCancelInstall
-                        )
+                ?.let { activeItem ->
+                    item(key = "details_queue_progress") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OperationProgress(
+                                item = activeItem,
+                                onConfirmUnverifiedSource = { onConfirmUnverifiedSource(app.packageName) },
+                                onRetry = onInstall,
+                                onShowInstallDialog = onShowInstallDialog,
+                                onCancelInstall = onCancelInstall
+                            )
+                            if (activeItem.status == InstallQueueStatus.DOWNLOADING) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                                ) {
+                                    FilledTonalButton(onClick = { onCancelInstall(activeItem.id) }) {
+                                        Text(stringResource(R.string.common_cancel))
+                                    }
+                                    FilledTonalButton(onClick = { onPause(activeItem.id) }) {
+                                        Text(stringResource(R.string.common_pause))
+                                    }
+                                }
+                            }
+                            // Only offer replacement for a real verified APK/install signature conflict,
+                            // never for stale catalogue signatureHint strings.
+                            val realConflict = activeItem.status == InstallQueueStatus.FAILED &&
+                                ReplaceOfferPolicy.offersReplace(
+                                    errorCode = activeItem.errorCode,
+                                    detail = activeItem.detail,
+                                    appInstalled = installed != null
+                                )
+                            if (realConflict) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    Button(onClick = onReplace, enabled = !busy) {
+                                        Text(stringResource(R.string.queue_replace))
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -591,7 +687,7 @@ fun AppDetailsScreen(
                         }
                     )
                 )
-                if (app.source == dev.wystore.data.ManagedSource.WY_STORE) {
+                if (app.source == ManagedSource.WY_STORE) {
                     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
                     androidx.compose.material3.TextButton(onClick = { uriHandler.openUri(dev.wystore.data.AppSourceLinks.LIBRARY) }) {
                         Text(stringResource(R.string.library_repository))
@@ -600,6 +696,11 @@ fun AppDetailsScreen(
                         androidx.compose.material3.TextButton(onClick = { uriHandler.openUri(url) }) {
                             Text(stringResource(R.string.library_upstream))
                         }
+                    }
+                } else if (app.source == ManagedSource.FDROID && !app.upstreamUrl.isNullOrBlank()) {
+                    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+                    androidx.compose.material3.TextButton(onClick = { uriHandler.openUri(app.upstreamUrl) }) {
+                        Text(stringResource(R.string.library_upstream))
                     }
                 }
             }

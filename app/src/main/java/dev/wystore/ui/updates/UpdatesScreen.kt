@@ -1,81 +1,106 @@
 package dev.wystore.ui.updates
 
-import dev.wystore.ui.components.HubRing
-import dev.wystore.ui.components.HubTextAction
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.ui.text.font.FontWeight
-import dev.wystore.ui.components.HubGroupTitle
-import dev.wystore.ui.components.color
-import dev.wystore.ui.components.fadingTopEdge
-import dev.wystore.ui.components.HubHeader
-import dev.wystore.ui.components.HubHeaderPill
-import dev.wystore.ui.components.HubNote
-import dev.wystore.ui.components.HubPanel
-import dev.wystore.ui.components.HubWideButton
-import dev.wystore.ui.components.groupPosition
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
-import dev.wystore.R
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.wystore.InstallQueueItem
 import dev.wystore.InstallQueueStatus
-import dev.wystore.rowFor
+import dev.wystore.R
 import dev.wystore.UpdateCheckTask
-import dev.wystore.background.CheckOutcome
-import dev.wystore.background.UpdateCheckReport
 import dev.wystore.data.CheckProblemReason
 import dev.wystore.data.GitHubRepository
 import dev.wystore.data.InstalledApp
 import dev.wystore.data.ManagedApp
 import dev.wystore.data.PendingUpdate
 import dev.wystore.data.UpdateCheckSummary
-import dev.wystore.ui.components.LocalBottomBarInset
-import dev.wystore.ui.components.EmptyState
+import dev.wystore.localization.StatusTextResolver
+import dev.wystore.rowFor
 import dev.wystore.ui.components.AppIcon
-import androidx.compose.ui.text.style.TextOverflow
+import dev.wystore.ui.components.AwaitingConfirmationActions
+import dev.wystore.ui.components.EmptyState
+import dev.wystore.ui.components.GroupPosition
+import dev.wystore.ui.components.HubGroupRow
+import dev.wystore.ui.components.HubGroupTitle
+import dev.wystore.ui.components.HubHeader
+import dev.wystore.ui.components.HubHeaderPill
+import dev.wystore.ui.components.HubNote
+import dev.wystore.ui.components.HubPanel
+import dev.wystore.ui.components.HubTag
+import dev.wystore.ui.components.HubTextAction
+import dev.wystore.ui.components.HubWideButton
+import dev.wystore.ui.components.LocalBottomBarInset
+import dev.wystore.ui.components.LocalCompactLayout
+import dev.wystore.ui.components.QueueRetryError
 import dev.wystore.ui.components.ScreenPadding
-import dev.wystore.ui.components.SectionHeader
+import dev.wystore.ui.components.SourceLabel
+import dev.wystore.ui.components.StatusTone
+import dev.wystore.ui.components.StatusTones
+import dev.wystore.ui.components.TransferProgressText
 import dev.wystore.ui.components.WyCard
+import dev.wystore.ui.components.color
+import dev.wystore.ui.components.fadingTopEdge
+import dev.wystore.ui.components.groupPosition
+import dev.wystore.ui.components.isNarrowScreen
+import dev.wystore.ui.components.minimumTouchTarget
 import dev.wystore.ui.components.queueStatusLabel
+import dev.wystore.ui.components.rowButtonPadding
+import dev.wystore.ui.components.shortVersionName
+import dev.wystore.updates.PreferredInstallMethod
+import dev.wystore.updates.QueuePauseReason
+import dev.wystore.updates.ReplaceOfferPolicy
+import dev.wystore.updates.SourceFailurePolicy
+import dev.wystore.updates.UnverifiedSourceConsent
+import dev.wystore.updates.model.QueueErrorCode
 import java.text.DateFormat
 import java.util.Date
 
@@ -90,6 +115,7 @@ fun UpdatesScreen(
     lastUpdateCheck: UpdateCheckSummary?,
     queue: List<InstallQueueItem> = emptyList(),
     packageIcons: Map<String, String> = emptyMap(),
+    @Suppress("UNUSED_PARAMETER")
     onOpen: (ManagedApp) -> Unit,
     onCheckUpdates: () -> Unit = {},
     /**
@@ -129,17 +155,18 @@ fun UpdatesScreen(
      */
     onOpenAppPage: (String, String, GitHubRepository?) -> Unit = { _, _, _ -> },
     /** Shows the source's notes for the version waiting here; same arguments as [onOpenAppPage]. */
-    onWhatsNew: (String, String, GitHubRepository?) -> Unit = { _, _, _ -> }
+    onWhatsNew: (String, String, GitHubRepository?) -> Unit = { _, _, _ -> },
+    /** Active install method so the intro note explains how updates will actually be installed. */
+    preferredInstallMethod: PreferredInstallMethod = PreferredInstallMethod.STANDARD,
+    /** Live Shizuku readiness, used when [preferredInstallMethod] is [PreferredInstallMethod.SHIZUKU]. */
+    shizukuReady: Boolean = false,
+    /** Live Root availability, used when [preferredInstallMethod] is [PreferredInstallMethod.ROOT]. */
+    rootAvailable: Boolean? = null,
+    /** Optional navigation shortcut to the Apps tab from the empty or all-caught-up states. */
+    onOpenLibrary: (() -> Unit)? = null
 ) {
-    val installedByPackage = remember(installed) { installed.associateBy { it.packageName } }
-    val orderedManaged = remember(managed, installedByPackage) {
-        managed.sortedByDescending { managedApp ->
-            installedByPackage[managedApp.packageName]?.lastUpdateTime ?: managedApp.lastUpdatedAt ?: 0L
-        }
-    }
-    val pendingByPackage = remember(pendingUpdates) { pendingUpdates.associateBy { it.packageName } }
-    // Items that are transferring, waiting, failed or canceled have no other home in the UI;
-    // without this section a failed download is invisible and unrecoverable.
+    // Only active transfers, waiting rows, paused rows, and actionable errors belong on Updates.
+    // The full list of accepted apps lives on the Apps tab rather than repeating here.
     val actionableQueue = remember(queue) {
         queue.filter { item ->
             when (item.status) {
@@ -147,29 +174,30 @@ fun UpdatesScreen(
                 InstallQueueStatus.VERIFYING,
                 InstallQueueStatus.RESOLVING,
                 InstallQueueStatus.QUEUED,
-                // A paused download has Resume and Cancel below; left out here, it could only be
-                // reached from a catalogue card.
                 InstallQueueStatus.PAUSED,
                 InstallQueueStatus.CANCELED,
                 InstallQueueStatus.FAILED -> true
-                // Only while Android's dialog waits off screen: the card is where its Cancel is.
                 InstallQueueStatus.INSTALLING -> item.awaitingConfirmation
-                InstallQueueStatus.COMPLETE -> item.errorCode == dev.wystore.updates.model.QueueErrorCode.UPDATE_OWNERSHIP_UNCONFIRMED
+                InstallQueueStatus.COMPLETE -> item.errorCode == QueueErrorCode.UPDATE_OWNERSHIP_UNCONFIRMED
                 else -> false
             }
         }
     }
 
-    // Wy Hub's screen: no top bar - an accent line and a large plain title - then one panel saying
-    // how things stand, then the lists. Rows of a list sit in one panel, so the list is laid out
-    // without the gap that used to stand between every card; sections keep theirs.
+    val readyUpdates = remember(pendingUpdates, queue) {
+        pendingUpdates.filterNot { queue.rowFor(it.packageName)?.awaitingConfirmation == true }
+    }
+
+    val checkingTask = updateCheckTask?.takeIf { it.active }
+    val effectiveProblems = remember(lastUpdateCheck) {
+        UpdatesHeroPolicy.effectiveProblemCount(lastUpdateCheck)
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
         HubHeader(
             title = stringResource(R.string.updates_title),
             eyebrow = "Wy Store",
             trailing = {
-                // The only way to ask for a check used to be the Library tab, which is not where
-                // anyone looks for it.
                 HubHeaderPill(
                     text = stringResource(
                         when {
@@ -184,50 +212,54 @@ fun UpdatesScreen(
             }
         )
         LazyColumn(
-            modifier = Modifier.fillMaxSize().fadingTopEdge(),
+            modifier = Modifier
+                .fillMaxSize()
+                .fadingTopEdge(),
             contentPadding = PaddingValues(
                 start = ScreenPadding,
                 end = ScreenPadding,
-                // As deep as the fade, so at rest nothing sits in it.
                 top = 20.dp,
                 bottom = 24.dp + LocalBottomBarInset.current
             )
         ) {
-            // With no accepted apps the panel used to say "all up to date" with a full ring right
-            // above the empty state that says there is nothing here; now it steps aside.
-            val checkingTask = updateCheckTask?.takeIf { it.active }
             val heroHeadline = UpdatesHeroPolicy.headline(
-                tracked = orderedManaged.size,
-                ready = pendingUpdates.size,
+                tracked = managed.size,
+                ready = readyUpdates.size,
                 waiting = actionableQueue.size,
-                problems = lastUpdateCheck?.problems ?: 0,
+                problems = effectiveProblems,
                 checking = checkingTask != null
             )
             if (heroHeadline != null) {
-                item {
+                item(key = "updates_hero") {
                     UpdatesHero(
                         headline = heroHeadline,
                         summary = lastUpdateCheck,
+                        effectiveProblems = effectiveProblems,
                         checking = checkingTask,
-                        ready = pendingUpdates.size,
+                        ready = readyUpdates.size,
                         waiting = actionableQueue.size,
                         onOpenApp = onOpenPackage,
                         onInstallAll = onUpdateAll,
-                        modifier = Modifier.padding(bottom = 8.dp)
+                        modifier = Modifier.padding(bottom = 10.dp)
                     )
                 }
             }
 
-            item {
+            item(key = "updates_intro_note") {
+                val introMode = UpdatesHeroPolicy.introMode(
+                    preferredInstallMethod = preferredInstallMethod,
+                    shizukuReady = shizukuReady,
+                    rootAvailable = rootAvailable == true
+                )
                 HubNote(
-                    text = stringResource(R.string.updates_intro),
+                    text = stringResource(introNoteStringRes(introMode)),
                     icon = Icons.Outlined.Info,
                     modifier = Modifier.padding(bottom = 16.dp)
                 )
             }
 
             if (actionableQueue.isNotEmpty()) {
-                item {
+                item(key = "queue_header") {
                     val canStart = actionableQueue.any { it.status == InstallQueueStatus.QUEUED }
                     HubGroupTitle(
                         title = stringResource(R.string.updates_queue_title, actionableQueue.size),
@@ -237,7 +269,11 @@ fun UpdatesScreen(
                     )
                 }
                 items(actionableQueue, key = { "queue:${it.id}" }) { item ->
-                    Box(Modifier.padding(bottom = 10.dp)) {
+                    Box(
+                        Modifier
+                            .animateItem()
+                            .padding(bottom = 10.dp)
+                    ) {
                         QueueItemCard(
                             item = item,
                             iconUrl = packageIcons[item.packageName],
@@ -249,7 +285,7 @@ fun UpdatesScreen(
                             onReplace = { onQueueReplace(item) },
                             onSourceFailureHelp = onSourceFailureHelp,
                             onConfirmUnverifiedSource = { onConfirmUnverifiedSource(item.packageName) },
-                            canReplace = dev.wystore.updates.ReplaceOfferPolicy.offersReplace(
+                            canReplace = ReplaceOfferPolicy.offersReplace(
                                 errorCode = item.errorCode,
                                 detail = item.detail,
                                 appInstalled = installed.any { it.packageName == item.packageName }
@@ -263,93 +299,130 @@ fun UpdatesScreen(
                         )
                     }
                 }
-                item { Spacer(Modifier.height(10.dp)) }
+                item(key = "queue_spacer") { Spacer(Modifier.height(10.dp)) }
             }
 
-            // An install waiting on Android's dialog has its card in the queue above, with its
-            // Cancel; listed here as well it would be the same app twice.
-            val readyUpdates = pendingUpdates.filterNot { queue.rowFor(it.packageName)?.awaitingConfirmation == true }
             if (readyUpdates.isNotEmpty()) {
-                item {
-                    // Installing everything already downloaded lived on Home, and in the Library it
-                    // lived in a label only. This is the screen those downloads are listed on, so it
-                    // was the one place the action was missing.
-                    // "Install all" is the panel's button above; a second one here was the same
-                    // action twice on one screen.
+                item(key = "ready_header") {
                     HubGroupTitle(
                         title = stringResource(R.string.updates_ready_title, readyUpdates.size),
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
                 }
                 itemsIndexed(readyUpdates, key = { _, it -> "pending:${it.listKey}" }) { index, pending ->
-                    PendingUpdateRow(
-                        update = pending,
-                        position = groupPosition(index, readyUpdates.size),
-                        installing = queue.rowFor(pending.packageName)?.status == InstallQueueStatus.INSTALLING,
-                        iconUrl = packageIcons[pending.packageName],
-                        onInstallPending = onInstallPending,
-                        onDiscardPending = onDiscardPending,
-                        onOpen = { onOpenAppPage(pending.packageName, pending.label, pending.githubRepository) },
-                        onWhatsNew = { onWhatsNew(pending.packageName, pending.label, pending.githubRepository) }
-                    )
+                    Box(Modifier.animateItem()) {
+                        PendingUpdateRow(
+                            update = pending,
+                            position = groupPosition(index, readyUpdates.size),
+                            installing = queue.rowFor(pending.packageName)?.status == InstallQueueStatus.INSTALLING,
+                            iconUrl = packageIcons[pending.packageName],
+                            onInstallPending = onInstallPending,
+                            onDiscardPending = onDiscardPending,
+                            onOpen = { onOpenAppPage(pending.packageName, pending.label, pending.githubRepository) },
+                            onWhatsNew = { onWhatsNew(pending.packageName, pending.label, pending.githubRepository) }
+                        )
+                    }
                 }
-                item { Spacer(Modifier.height(18.dp)) }
+                item(key = "ready_spacer") { Spacer(Modifier.height(18.dp)) }
             }
 
-            if (orderedManaged.isNotEmpty()) {
-                item {
-                    HubGroupTitle(
-                        title = stringResource(R.string.updates_managed_group),
-                        meta = orderedManaged.size.toString(),
-                        modifier = Modifier.padding(bottom = 8.dp)
+            if (UpdatesHeroPolicy.showsAllCaughtUp(managed.size, readyUpdates.size, actionableQueue.size, checkingTask != null)) {
+                item(key = "all_caught_up") {
+                    AllCaughtUpCard(
+                        trackedCount = managed.size,
+                        onOpenLibrary = onOpenLibrary
                     )
                 }
-                itemsIndexed(orderedManaged, key = { _, app -> app.packageName }) { index, managedApp ->
-                    val local = installedByPackage[managedApp.packageName]
-                    val pending = pendingByPackage[managedApp.packageName]
-                    UpdateStatusRow(
-                        managed = managedApp,
-                        installed = local,
-                        pendingUpdate = pending,
-                        // Transfers have their own cards with their own actions in the queue section
-                        // above; here only the install itself is shown, so the row stops offering
-                        // Install while Android already has it.
-                        installingItem = queue.rowFor(managedApp.packageName)
-                            ?.takeIf { it.status == InstallQueueStatus.INSTALLING },
-                        onOpen = { onOpen(managedApp) },
-                        onAction = {
-                            if (pending != null) onInstallPending(pending.packageName)
-                            else onOpen(managedApp)
-                        },
-                        onWhatsNew = { onWhatsNew(managedApp.packageName, managedApp.label, null) },
-                        groupPosition = groupPosition(index, orderedManaged.size)
-                    )
-                }
-            } else if (UpdatesHeroPolicy.showsEmptyState(orderedManaged.size, pendingUpdates.size, actionableQueue.size)) {
-                item {
-                    EmptyState(
-                        icon = Icons.Outlined.CheckCircle,
-                        // Not "all up to date": that was the panel's line, and with nothing accepted
-                        // it was untrue as well as repeated.
-                        title = stringResource(R.string.updates_managed_empty_title),
-                        message = stringResource(R.string.updates_managed_empty)
-                    )
+            } else if (UpdatesHeroPolicy.showsEmptyState(managed.size, readyUpdates.size, actionableQueue.size)) {
+                item(key = "updates_empty") {
+                    HubPanel(tint = MaterialTheme.colorScheme.primary) {
+                        EmptyState(
+                            icon = Icons.Outlined.CheckCircle,
+                            title = stringResource(R.string.updates_managed_empty_title),
+                            message = stringResource(R.string.updates_managed_empty),
+                            actionLabel = onOpenLibrary?.let { stringResource(R.string.updates_v2_open_apps) },
+                            onActionClick = onOpenLibrary
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+private fun introNoteStringRes(mode: UpdatesHeroPolicy.IntroMode): Int = when (mode) {
+    UpdatesHeroPolicy.IntroMode.STANDARD -> R.string.updates_v2_intro_standard
+    UpdatesHeroPolicy.IntroMode.SHIZUKU_READY -> R.string.updates_v2_intro_shizuku_ready
+    UpdatesHeroPolicy.IntroMode.SHIZUKU_FALLBACK -> R.string.updates_v2_intro_shizuku_fallback
+    UpdatesHeroPolicy.IntroMode.ROOT_READY -> R.string.updates_v2_intro_root_ready
+    UpdatesHeroPolicy.IntroMode.ROOT_FALLBACK -> R.string.updates_v2_intro_root_fallback
+}
+
+private fun pauseHintStringRes(reason: QueuePauseReason): Int = when (reason) {
+    QueuePauseReason.USER -> R.string.updates_v2_pause_hint_user
+    QueuePauseReason.WAITING_WIFI -> R.string.updates_v2_pause_hint_wifi
+    QueuePauseReason.WAITING_NETWORK -> R.string.updates_v2_pause_hint_network
+    QueuePauseReason.METERED_NETWORK -> R.string.updates_v2_pause_hint_metered
+}
+
+@Composable
+private fun AllCaughtUpCard(
+    trackedCount: Int,
+    onOpenLibrary: (() -> Unit)?
+) {
+    val readyTint = StatusTone.READY.color() ?: MaterialTheme.colorScheme.primary
+    HubPanel(tint = readyTint) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp, horizontal = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(MaterialTheme.shapes.extraLarge)
+                    .background(readyTint.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.CheckCircle,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint = readyTint
+                )
+            }
+            Text(
+                stringResource(R.string.updates_v2_all_caught_up_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                textAlign = TextAlign.Center
+            )
+            Text(
+                stringResource(R.string.updates_v2_all_caught_up_body, trackedCount),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            onOpenLibrary?.let { openApps ->
+                Spacer(Modifier.height(2.dp))
+                HubWideButton(
+                    text = stringResource(R.string.updates_v2_open_apps),
+                    onClick = openApps
+                )
+            }
+        }
+    }
+}
+
 /**
- * How things stand, in one sentence and one ring - the panel every Wy Hub screen opens with.
- *
- * It replaces the "last check" card, which led with a heading ("Last background check") and left
- * the answer to its third line.
+ * How things stand, in one sentence and one animated ring - the panel every Wy Hub screen opens with.
  */
 @Composable
 private fun UpdatesHero(
     headline: UpdatesHeroPolicy.Headline,
     summary: UpdateCheckSummary?,
+    effectiveProblems: Int,
     checking: UpdateCheckTask?,
     ready: Int,
     waiting: Int,
@@ -357,25 +430,44 @@ private fun UpdatesHero(
     onInstallAll: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    HubPanel(modifier = modifier) {
+    val animatedReady by animateIntAsState(
+        targetValue = ready,
+        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+        label = "heroReadyCount"
+    )
+    val animatedWaiting by animateIntAsState(
+        targetValue = waiting,
+        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+        label = "heroWaitingCount"
+    )
+    val heroTint = when (headline) {
+        UpdatesHeroPolicy.Headline.READY -> StatusTone.READY.color() ?: MaterialTheme.colorScheme.primary
+        UpdatesHeroPolicy.Headline.PROBLEMS -> MaterialTheme.colorScheme.error
+        UpdatesHeroPolicy.Headline.UP_TO_DATE -> StatusTone.READY.color() ?: MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.primary
+    }
+
+    HubPanel(modifier = modifier, tint = heroTint) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    when (headline) {
-                        UpdatesHeroPolicy.Headline.READY -> stringResource(R.string.updates_hero_ready, ready)
-                        UpdatesHeroPolicy.Headline.WAITING -> stringResource(R.string.updates_hero_waiting, waiting)
-                        UpdatesHeroPolicy.Headline.PROBLEMS ->
-                            stringResource(R.string.updates_hero_problems, summary?.problems ?: 0)
-                        // "All up to date" while a check is still looking would be a guess.
-                        UpdatesHeroPolicy.Headline.CHECKING ->
-                            stringResource(UpdateCheckText.titleRes(checking?.status.orEmpty()))
-                        UpdatesHeroPolicy.Headline.UP_TO_DATE -> stringResource(R.string.home_all_up_to_date)
-                    },
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium)
-                )
-                // A running check stood in a card of its own above this panel, so the screen said
-                // "checking" in one box and the previous check's result in the next. The panel now
-                // says how far the running check has got where the last one's line was.
+                AnimatedContent(
+                    targetState = headline,
+                    transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(180)) },
+                    label = "heroHeadline"
+                ) { targetHeadline ->
+                    Text(
+                        when (targetHeadline) {
+                            UpdatesHeroPolicy.Headline.READY -> stringResource(R.string.updates_hero_ready, animatedReady)
+                            UpdatesHeroPolicy.Headline.WAITING -> stringResource(R.string.updates_hero_waiting, animatedWaiting)
+                            UpdatesHeroPolicy.Headline.PROBLEMS ->
+                                stringResource(R.string.updates_hero_problems, effectiveProblems)
+                            UpdatesHeroPolicy.Headline.CHECKING ->
+                                stringResource(UpdateCheckText.titleRes(checking?.status.orEmpty()))
+                            UpdatesHeroPolicy.Headline.UP_TO_DATE -> stringResource(R.string.home_all_up_to_date)
+                        },
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium)
+                    )
+                }
                 if (checking != null) {
                     val line = if (UpdateCheckText.showsCount(checking)) {
                         stringResource(R.string.library_check_progress, checking.checked, checking.total, checking.updates)
@@ -398,14 +490,12 @@ private fun UpdatesHero(
                     )
                 }
             }
-            // The ring is about the check, so it stands beside a sentence about the check. Beside
-            // "ready to install: 3" it read as "3 of 8" and said nothing about the three.
             if (checking != null) {
                 Spacer(Modifier.width(14.dp))
-                HubRing(done = checking.checked, total = checking.total)
+                AnimatedUpdatesRing(done = checking.checked, total = checking.total, color = MaterialTheme.colorScheme.primary)
             } else summary?.takeIf { it.total > 0 && ready == 0 && waiting == 0 }?.let {
                 Spacer(Modifier.width(14.dp))
-                HubRing(done = it.checked, total = it.total)
+                AnimatedUpdatesRing(done = it.checked, total = it.total, color = heroTint)
             }
         }
         summary?.let { ProblemLines(it, onOpenApp) }
@@ -420,14 +510,61 @@ private fun UpdatesHero(
     }
 }
 
+/** Smoothly animated ring for update check progress and completion counts. */
+@Composable
+private fun AnimatedUpdatesRing(
+    done: Int,
+    total: Int,
+    color: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 56.dp
+) {
+    val targetFraction = if (total > 0) (done.toFloat() / total).coerceIn(0f, 1f) else 0f
+    val animatedFraction by animateFloatAsState(
+        targetValue = targetFraction,
+        animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
+        label = "updatesRingProgress"
+    )
+    val animatedDone by animateIntAsState(
+        targetValue = done,
+        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+        label = "updatesRingDone"
+    )
+    Box(contentAlignment = Alignment.Center, modifier = modifier.size(size)) {
+        val stroke = if (size < 48.dp) 4.dp else 5.dp
+        if (total > 0) {
+            CircularProgressIndicator(
+                progress = { animatedFraction },
+                modifier = Modifier.matchParentSize(),
+                strokeWidth = stroke,
+                strokeCap = StrokeCap.Round,
+                gapSize = 4.dp,
+                color = color,
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+            )
+            Text(
+                "$animatedDone/$total",
+                style = (if (size < 48.dp) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium)
+                    .copy(fontWeight = FontWeight.SemiBold)
+            )
+        } else {
+            CircularProgressIndicator(
+                modifier = Modifier.matchParentSize(),
+                strokeWidth = stroke,
+                strokeCap = StrokeCap.Round,
+                color = color,
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+            )
+        }
+    }
+}
+
 /**
- * Which apps the check could not handle, and why. A count is not something anyone can act on: it
- * does not say which apps, nor whether they are unreachable now or cannot be updated from here.
+ * Which apps the check could not handle, and why. Stale catalogue signature problems are filtered
+ * so only actionable issues appear here.
  */
 @Composable
 private fun ProblemLines(summary: UpdateCheckSummary, onOpenApp: (String) -> Unit) {
-    // Catalogue-declared signature changes are no longer reported as check problems; filter them
-    // here as well so a summary saved by an older build stops showing stale signature warnings.
     val visibleProblems = summary.problemApps.filterNot { it.reason == CheckProblemReason.SIGNATURE_CHANGED }
     visibleProblems.take(PROBLEMS_SHOWN).forEach { problem ->
         Text(
@@ -453,13 +590,13 @@ private fun ProblemLines(summary: UpdateCheckSummary, onOpenApp: (String) -> Uni
 }
 
 /**
- * A downloaded update as one row of the "ready to install" group. The card it replaces was a
- * block of the accent's container colour per app, which in a list of three filled half the screen.
+ * A downloaded update as one row of the "ready to install" group.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PendingUpdateRow(
     update: PendingUpdate,
-    position: dev.wystore.ui.components.GroupPosition,
+    position: GroupPosition,
     installing: Boolean,
     iconUrl: String?,
     onInstallPending: (String) -> Unit,
@@ -467,10 +604,10 @@ private fun PendingUpdateRow(
     onOpen: () -> Unit,
     onWhatsNew: () -> Unit
 ) {
-    val narrow = dev.wystore.ui.components.isNarrowScreen()
-    val compact = dev.wystore.ui.components.LocalCompactLayout.current
+    val narrow = isNarrowScreen()
+    val compact = LocalCompactLayout.current
     val notes: @Composable () -> Unit = {
-        IconButton(onClick = onWhatsNew, modifier = dev.wystore.ui.components.minimumTouchTarget()) {
+        IconButton(onClick = onWhatsNew, modifier = minimumTouchTarget()) {
             Icon(
                 Icons.Outlined.Info,
                 contentDescription = stringResource(R.string.details_changelog),
@@ -479,9 +616,8 @@ private fun PendingUpdateRow(
             )
         }
     }
-    // A downloaded APK used to be a one-way street: install it or live with it.
     val discard: @Composable () -> Unit = {
-        IconButton(onClick = { onDiscardPending(update.packageName) }, modifier = dev.wystore.ui.components.minimumTouchTarget()) {
+        IconButton(onClick = { onDiscardPending(update.packageName) }, modifier = minimumTouchTarget()) {
             Icon(
                 imageVector = Icons.Outlined.Close,
                 contentDescription = stringResource(R.string.updates_discard_pending),
@@ -490,9 +626,14 @@ private fun PendingUpdateRow(
             )
         }
     }
-    dev.wystore.ui.components.HubGroupRow(position = position, onClick = onOpen) {
+    HubGroupRow(position = position, onClick = onOpen) {
         Row(
-            modifier = Modifier.padding(start = if (compact) 8.dp else 12.dp, end = if (narrow) 10.dp else 4.dp, top = if (compact) 4.dp else 9.dp, bottom = if (compact) 4.dp else 9.dp),
+            modifier = Modifier.padding(
+                start = if (compact) 8.dp else 12.dp,
+                end = if (narrow) 10.dp else 4.dp,
+                top = if (compact) 4.dp else 9.dp,
+                bottom = if (compact) 4.dp else 9.dp
+            ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             AppIcon(model = iconUrl, contentDescription = null, size = 40.dp, fallbackPackageName = update.packageName)
@@ -504,30 +645,27 @@ private fun PendingUpdateRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    dev.wystore.ui.components.HubTag(
-                        dev.wystore.ui.components.shortVersionName(update.versionName) ?: update.versionName,
-                        modifier = Modifier.weight(1f, fill = false),
-                        // Every row in this group is downloaded and ready; the tag was grey, so
-                        // Updates was the one screen where "ready" did not read as ready.
-                        tint = dev.wystore.ui.components.StatusTone.READY.color()
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically
+                ) {
+                    HubTag(
+                        shortVersionName(update.versionName) ?: update.versionName,
+                        tint = StatusTone.READY.color()
                     )
-                    // On a narrow screen the two small controls move under the name, so the name is
-                    // not left two words wide between them and the button.
+                    SourceLabel(update.source)
                     if (narrow) {
-                        Spacer(Modifier.width(6.dp))
                         notes()
                         discard()
                     }
                 }
             }
             if (!narrow) notes()
-            // Grey: "Install all" in the panel above is the step the screen is asking for, and a
-            // column of accent buttons under it shouted the same thing four times.
             FilledTonalButton(
                 onClick = { onInstallPending(update.packageName) },
                 enabled = !installing,
-                contentPadding = dev.wystore.ui.components.rowButtonPadding()
+                contentPadding = rowButtonPadding()
             ) {
                 Text(
                     stringResource(if (installing) R.string.common_installing else R.string.common_install),
@@ -543,8 +681,7 @@ fun formatCheckTime(time: Long): String =
     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(time))
 
 /**
- * One durable queue row with the actions its state actually allows. Retry is only meaningful once
- * the item has stopped, and cancel only while it is still moving.
+ * One durable queue row with explicit pause-reason labels and the actions its state allows.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -565,27 +702,25 @@ fun QueueItemCard(
     onResume: () -> Unit = {},
     onShowInstallDialog: () -> Unit = {},
     onCancelAwaitingInstall: () -> Unit = {},
-    /** The app's page: a row in the queue had no way to it, and so no way to its notes either. */
     onOpen: () -> Unit = {},
     onWhatsNew: (() -> Unit)? = null
 ) {
-    val ownershipUnconfirmed = item.errorCode == dev.wystore.updates.model.QueueErrorCode.UPDATE_OWNERSHIP_UNCONFIRMED
+    val ownershipUnconfirmed = item.errorCode == QueueErrorCode.UPDATE_OWNERSHIP_UNCONFIRMED
     val stopped = item.status == InstallQueueStatus.FAILED || item.status == InstallQueueStatus.CANCELED || ownershipUnconfirmed
     val failed = item.status == InstallQueueStatus.FAILED || ownershipUnconfirmed
-    // The row said "uninstall it and install it again" and offered Retry, which does the same
-    // thing again and fails the same way. A signature that does not match is the one failure a
-    // retry can never get past, and the only way through it is the removal - so it is a button.
-    // The source would not vouch for its own file. Answerable by the user, and never the same row
-    // as the one below: nothing about it is about the installed copy.
-    val unconfirmed = failed &&
-        dev.wystore.updates.UnverifiedSourceConsent.isAnswerable(item.errorCode, item.detail)
+    val unconfirmed = failed && UnverifiedSourceConsent.isAnswerable(item.errorCode, item.detail)
     val needsReplace = failed && canReplace
-    // A failure the user cannot retry their way out of, because it is not theirs. Offered as one
-    // more line on the row rather than a banner: it belongs to this app, not to the whole screen.
-    val sourceProblem = failed &&
-        dev.wystore.updates.SourceFailurePolicy.looksLikeSourceProblem(item.errorCode)
-    // One surface for every state. A failed row used to be an error-coloured block; the Wy Hub
-    // way is a coloured word, so the failure is told by its line rather than by painting the card.
+    val sourceProblem = failed && SourceFailurePolicy.looksLikeSourceProblem(item.errorCode)
+    val pauseReason = if (item.status == InstallQueueStatus.PAUSED) {
+        item.pauseReason ?: QueuePauseReason.USER
+    } else null
+
+    val statusText = if (pauseReason != null) {
+        stringResource(StatusTextResolver.pausedStringRes(pauseReason))
+    } else {
+        queueStatusLabel(item)
+    }
+
     WyCard(
         modifier = Modifier.fillMaxWidth(),
         onClick = onOpen
@@ -606,29 +741,22 @@ fun QueueItemCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    // The version waiting, and where the row stands, in tags. A stopped row's state is
-                    // the sentence below instead: a reason does not fit in a tag.
-                    // Wraps rather than cuts: the awaiting-confirmation tag lost its end beside the
-                    // version tag on the compact phone.
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        dev.wystore.ui.components.shortVersionName(item.versionName)?.let {
-                            dev.wystore.ui.components.HubTag(it)
-                        }
+                        shortVersionName(item.versionName)?.let { HubTag(it) }
+                        SourceLabel(item.source)
                         if (!failed) {
-                            dev.wystore.ui.components.HubTag(
-                                queueStatusLabel(item),
-                                tint = dev.wystore.ui.components.StatusTones.of(item.status, item.awaitingConfirmation).color()
+                            HubTag(
+                                statusText,
+                                tint = StatusTones.of(item.status, item.awaitingConfirmation).color()
                             )
                         }
                     }
                 }
-                // Beside the name, quiet, as on every other row. Not on a failed row, whose page is
-                // a tap away and whose line below is about the failure.
                 if (onWhatsNew != null && !failed) {
-                    IconButton(onClick = onWhatsNew, modifier = dev.wystore.ui.components.minimumTouchTarget()) {
+                    IconButton(onClick = onWhatsNew, modifier = minimumTouchTarget()) {
                         Icon(
                             Icons.Outlined.Info,
                             contentDescription = stringResource(R.string.details_changelog),
@@ -637,9 +765,6 @@ fun QueueItemCard(
                         )
                     }
                 }
-                // A row that has stopped had no way off this screen. Skip and cancel both leave it
-                // sitting there as "canceled" with "Retry" as the only thing on offer, so an item
-                // the user had finished with stayed in the queue for good.
                 if (stopped) {
                     IconButton(onClick = onDiscard) {
                         Icon(
@@ -649,6 +774,13 @@ fun QueueItemCard(
                     }
                 }
             }
+            if (pauseReason != null) {
+                Text(
+                    stringResource(pauseHintStringRes(pauseReason)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             if (failed) Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     queueStatusLabel(item),
@@ -656,7 +788,6 @@ fun QueueItemCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
-                // The reasons, reachable without pressing the button that answers the question.
                 if (unconfirmed) {
                     IconButton(onClick = onConfirmUnverifiedSource) {
                         Icon(
@@ -666,21 +797,26 @@ fun QueueItemCard(
                     }
                 }
             }
-            dev.wystore.ui.components.QueueRetryError(item)
+            QueueRetryError(item)
             item.progress?.takeIf { it.totalBytes > 0 }?.let { progress ->
+                val animatedFraction by animateFloatAsState(
+                    targetValue = progress.fraction.coerceIn(0f, 1f),
+                    animationSpec = tween(durationMillis = 220),
+                    label = "queueProgress"
+                )
                 LinearProgressIndicator(
-                    progress = { progress.fraction },
+                    progress = { animatedFraction },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(MaterialTheme.shapes.extraSmall),
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    strokeCap = StrokeCap.Round,
                     gapSize = 0.dp,
                     drawStopIndicator = {}
                 )
                 if (item.status == InstallQueueStatus.DOWNLOADING) {
-                    dev.wystore.ui.components.TransferProgressText(
+                    TransferProgressText(
                         progress,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -693,52 +829,68 @@ fun QueueItemCard(
                 ) { Text(stringResource(R.string.source_failure_help)) }
             }
             if (item.awaitingConfirmation) {
-                dev.wystore.ui.components.AwaitingConfirmationActions(
+                AwaitingConfirmationActions(
                     item = item,
                     onShowInstallDialog = onShowInstallDialog,
                     onCancelInstall = onCancelAwaitingInstall
                 )
             } else FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                // Grey pills for the way out, the accent for the step the row is waiting on - the
-                // concept's pair, instead of a text button beside an outlined one beside a filled one.
-                // A flow, not a Row: "Download now" beside "Skip" did not fit the compact phone and
-                // wrapped inside its own button; now the second button drops to a line of its own.
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 when {
                     ownershipUnconfirmed -> Unit
                     unconfirmed -> {
-                        FilledTonalButton(onClick = onRetry) { Text(stringResource(R.string.common_retry), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                        FilledTonalButton(onClick = onRetry) {
+                            Text(stringResource(R.string.common_retry), textAlign = TextAlign.Center)
+                        }
                         Button(onClick = onConfirmUnverifiedSource) {
-                            Text(stringResource(R.string.unverified_source_confirm), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            Text(stringResource(R.string.unverified_source_confirm), textAlign = TextAlign.Center)
                         }
                     }
                     needsReplace -> {
-                        FilledTonalButton(onClick = onRetry) { Text(stringResource(R.string.common_retry), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-                        Button(onClick = onReplace) { Text(stringResource(R.string.queue_replace), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                        FilledTonalButton(onClick = onRetry) {
+                            Text(stringResource(R.string.common_retry), textAlign = TextAlign.Center)
+                        }
+                        Button(onClick = onReplace) {
+                            Text(stringResource(R.string.queue_replace), textAlign = TextAlign.Center)
+                        }
                     }
-                    stopped -> Button(onClick = onRetry) { Text(stringResource(R.string.common_retry), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-                    // An item merely waiting in line can be started on its own, rather than only
-                    // by starting the whole queue.
+                    stopped -> Button(onClick = onRetry) {
+                        Text(stringResource(R.string.common_retry), textAlign = TextAlign.Center)
+                    }
                     item.status == InstallQueueStatus.QUEUED -> {
-                        FilledTonalButton(onClick = onSkip) { Text(stringResource(R.string.common_skip), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-                        Button(onClick = onDownload) { Text(stringResource(R.string.queue_download_now), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                        FilledTonalButton(onClick = onSkip) {
+                            Text(stringResource(R.string.common_skip), textAlign = TextAlign.Center)
+                        }
+                        Button(onClick = onDownload) {
+                            Text(stringResource(R.string.queue_download_now), textAlign = TextAlign.Center)
+                        }
                     }
-                    // A transfer running now can be stopped without losing what it has fetched.
                     item.status == InstallQueueStatus.DOWNLOADING -> {
-                        FilledTonalButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-                        // Nothing is asked of the user while it runs, so neither button is the accent.
-                        FilledTonalButton(onClick = onPause) { Text(stringResource(R.string.common_pause), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                        FilledTonalButton(onClick = onCancel) {
+                            Text(stringResource(R.string.common_cancel), textAlign = TextAlign.Center)
+                        }
+                        FilledTonalButton(onClick = onPause) {
+                            Text(stringResource(R.string.common_pause), textAlign = TextAlign.Center)
+                        }
                     }
                     item.status == InstallQueueStatus.PAUSED -> {
-                        FilledTonalButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-                        Button(onClick = onResume) { Text(stringResource(R.string.common_resume), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                        FilledTonalButton(onClick = onCancel) {
+                            Text(stringResource(R.string.common_cancel), textAlign = TextAlign.Center)
+                        }
+                        Button(onClick = onResume) {
+                            Text(stringResource(R.string.common_resume), textAlign = TextAlign.Center)
+                        }
                     }
                     else -> {
-                        FilledTonalButton(onClick = onSkip) { Text(stringResource(R.string.common_skip), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
-                        FilledTonalButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+                        FilledTonalButton(onClick = onSkip) {
+                            Text(stringResource(R.string.common_skip), textAlign = TextAlign.Center)
+                        }
+                        FilledTonalButton(onClick = onCancel) {
+                            Text(stringResource(R.string.common_cancel), textAlign = TextAlign.Center)
+                        }
                     }
                 }
             }
