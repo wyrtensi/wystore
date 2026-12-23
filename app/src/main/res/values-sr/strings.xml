@@ -139,7 +139,7 @@
     <string name="home_categories_unavailable">Категорије каталога нису доступне</string>
 
     <string name="search_title">Пронађи апликацију</string>
-    <string name="search_subtitle">Тражите по називу, банци, програмеру или називу пакета</string>
+    <string name="search_subtitle">По називу, програмеру или имену пакета</string>
     <string name="search_field_placeholder">Претрага апликација и игара</string>
     <string name="search_clear">Обриши</string>
     <string name="search_action">Претражи RuStore</string>
@@ -927,4 +927,35 @@
     <string name="vm_github_repo_added">GitHub репозиторијум је додат: %1$s</string>
     <string name="notifications_sound_title">Звук обавештења о ажурирањима</string>
     <string name="notifications_sound_subtitle">Подразумевано, обавештења о спремним ажурирањима стижу без звука</string>
+    <string name="search_submit">Претражи</string>
+    <string name="search_source_label">Извор</string>
+    <string name="search_category_label">Категорија</string>
+    <string name="search_category_all">Све категорије</string>
+    <string name="search_add_github_repo">Додај репозиторијум %1$s</string>
+    <string name="search_add_github_repo_short">Додај GitHub репо</string>
+    <string name="search_add_github_repo_hint">GitHub репозиторијум биће додат у каталог и провере ажурирања</string>
+    <string name="search_github_section_count">GitHub (%1$d)</string>
+    <string name="search_github_show_all">Сви на GitHub (%1$d)</string>
+    <string name="search_category_empty_title">У овој категорији још нема ничега</string>
+    <string name="search_category_empty_message">Покушајте да изаберете други извор или да уклоните филтер категорије.</string>
+    <string name="search_expand_section">Прошири</string>
+    <string name="search_collapse_section">Скупи</string>
+    <string name="home_search_hint_sources">Каталози и категорије</string>
+    <string name="home_highlights_title">Издвојено</string>
+    <string name="home_highlights_subtitle">Апликације из укључених каталога</string>
+    <string name="home_status_downloads_active">Преузимање: %1$d</string>
+    <string name="home_status_downloads_paused">Паузирано: %1$d</string>
+    <string name="home_status_checking">Провера ажурирања…</string>
+    <string name="home_status_checking_progress">Проверено %1$d од %2$d</string>
+    <string name="home_status_open_queue">Додирните да отворите ред преузимања</string>
+    <string name="home_open_settings">Подешавања</string>
+    <string name="github_ui_add_title">Додај репозиторијум</string>
+    <string name="github_ui_add_placeholder">owner/repo или GitHub веза</string>
+    <string name="github_ui_add_button">Додај</string>
+    <string name="github_ui_input_valid">Спремно за додавање: %1$s</string>
+    <string name="github_ui_input_already_saved">Већ је на листи: %1$s</string>
+    <string name="github_ui_input_invalid">Унесите owner/repo или везу https://github.com/owner/repo</string>
+    <string name="github_ui_saved_empty">Ручно додати репозиторијуми појавиће се овде</string>
+    <string name="github_ui_search_in_catalog">Пронађи у претрази</string>
+    <string name="github_ui_catalog_count">Апликација у каталогу: %1$d</string>
 </resources>

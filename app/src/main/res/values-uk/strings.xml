@@ -139,7 +139,7 @@
     <string name="home_categories_unavailable">Категорії каталогу недоступні</string>
 
     <string name="search_title">Знайти застосунок</string>
-    <string name="search_subtitle">Шукайте за назвою, банком, розробником або package name</string>
+    <string name="search_subtitle">За назвою, розробником або іменем пакета</string>
     <string name="search_field_placeholder">Пошук застосунків та ігор</string>
     <string name="search_clear">Очистити</string>
     <string name="search_action">Шукати в RuStore</string>
@@ -927,4 +927,35 @@
     <string name="vm_github_repo_added">Репозиторій GitHub додано: %1$s</string>
     <string name="notifications_sound_title">Звук сповіщень про оновлення</string>
     <string name="notifications_sound_subtitle">За замовчуванням сповіщення про готові оновлення надходять без звуку</string>
+    <string name="search_submit">Шукати</string>
+    <string name="search_source_label">Джерело</string>
+    <string name="search_category_label">Категорія</string>
+    <string name="search_category_all">Усі категорії</string>
+    <string name="search_add_github_repo">Додати репозиторій %1$s</string>
+    <string name="search_add_github_repo_short">Додати репо GitHub</string>
+    <string name="search_add_github_repo_hint">Репозиторій GitHub буде додано до каталогу та перевірок оновлень</string>
+    <string name="search_github_section_count">GitHub (%1$d)</string>
+    <string name="search_github_show_all">Усі на GitHub (%1$d)</string>
+    <string name="search_category_empty_title">У цій категорії поки порожньо</string>
+    <string name="search_category_empty_message">Спробуйте вибрати інше джерело або скинути фільтр категорії.</string>
+    <string name="search_expand_section">Розгорнути</string>
+    <string name="search_collapse_section">Згорнути</string>
+    <string name="home_search_hint_sources">Каталоги та категорії</string>
+    <string name="home_highlights_title">Добірка дня</string>
+    <string name="home_highlights_subtitle">Застосунки з підключених каталогів</string>
+    <string name="home_status_downloads_active">Завантаження: %1$d</string>
+    <string name="home_status_downloads_paused">На паузі: %1$d</string>
+    <string name="home_status_checking">Перевірка оновлень…</string>
+    <string name="home_status_checking_progress">Перевірено %1$d з %2$d</string>
+    <string name="home_status_open_queue">Натисніть, щоб відкрити чергу завантажень</string>
+    <string name="home_open_settings">Налаштування</string>
+    <string name="github_ui_add_title">Додати репозиторій</string>
+    <string name="github_ui_add_placeholder">owner/repo або посилання GitHub</string>
+    <string name="github_ui_add_button">Додати</string>
+    <string name="github_ui_input_valid">Готово до додавання: %1$s</string>
+    <string name="github_ui_input_already_saved">Уже в списку: %1$s</string>
+    <string name="github_ui_input_invalid">Укажіть owner/repo або посилання https://github.com/owner/repo</string>
+    <string name="github_ui_saved_empty">Додані вручну репозиторії з’являться тут</string>
+    <string name="github_ui_search_in_catalog">Знайти в Пошуку</string>
+    <string name="github_ui_catalog_count">Застосунків у добірці: %1$d</string>
 </resources>

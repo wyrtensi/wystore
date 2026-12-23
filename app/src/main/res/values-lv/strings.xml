@@ -139,7 +139,7 @@
     <string name="home_categories_unavailable">Kataloga kategorijas nav pieejamas</string>
 
     <string name="search_title">Atrast lietotni</string>
-    <string name="search_subtitle">Meklē pēc nosaukuma, bankas, izstrādātāja vai pakotnes nosaukuma</string>
+    <string name="search_subtitle">Pēc nosaukuma, izstrādātāja vai pakotnes nosaukuma</string>
     <string name="search_field_placeholder">Meklē lietotnes un spēles</string>
     <string name="search_clear">Notīrīt</string>
     <string name="search_action">Meklēt RuStore</string>
@@ -927,4 +927,35 @@
     <string name="vm_github_repo_added">GitHub krātuve pievienota: %1$s</string>
     <string name="notifications_sound_title">Atjauninājumu paziņojumu skaņa</string>
     <string name="notifications_sound_subtitle">Pēc noklusējuma paziņojumi par gataviem atjauninājumiem ir bez skaņas</string>
+    <string name="search_submit">Meklēt</string>
+    <string name="search_source_label">Avots</string>
+    <string name="search_category_label">Kategorija</string>
+    <string name="search_category_all">Visas kategorijas</string>
+    <string name="search_add_github_repo">Pievienot repozitoriju %1$s</string>
+    <string name="search_add_github_repo_short">Pievienot GitHub repo</string>
+    <string name="search_add_github_repo_hint">GitHub repozitorijs tiks pievienots katalogam un atjauninājumu pārbaudēm</string>
+    <string name="search_github_section_count">GitHub (%1$d)</string>
+    <string name="search_github_show_all">Visi GitHub (%1$d)</string>
+    <string name="search_category_empty_title">Šajā kategorijā vēl nekā nav</string>
+    <string name="search_category_empty_message">Mēģiniet izvēlēties citu avotu vai notīrīt kategorijas filtru.</string>
+    <string name="search_expand_section">Izvērst</string>
+    <string name="search_collapse_section">Sakļaut</string>
+    <string name="home_search_hint_sources">Katalogi un kategorijas</string>
+    <string name="home_highlights_title">Izlasītie ieteikumi</string>
+    <string name="home_highlights_subtitle">Lietotnes no ieslēgtajiem katalogiem</string>
+    <string name="home_status_downloads_active">Lejupielādē: %1$d</string>
+    <string name="home_status_downloads_paused">Pauzēts: %1$d</string>
+    <string name="home_status_checking">Pārbauda atjauninājumus…</string>
+    <string name="home_status_checking_progress">Pārbaudītas %1$d no %2$d</string>
+    <string name="home_status_open_queue">Pieskarieties, lai atvērtu lejupielāžu rindu</string>
+    <string name="home_open_settings">Iestatījumi</string>
+    <string name="github_ui_add_title">Pievienot repozitoriju</string>
+    <string name="github_ui_add_placeholder">owner/repo vai GitHub saite</string>
+    <string name="github_ui_add_button">Pievienot</string>
+    <string name="github_ui_input_valid">Gatavs pievienošanai: %1$s</string>
+    <string name="github_ui_input_already_saved">Jau saglabāts: %1$s</string>
+    <string name="github_ui_input_invalid">Ievadiet owner/repo vai saiti https://github.com/owner/repo</string>
+    <string name="github_ui_saved_empty">Manuāli pievienotie repozitoriji parādīsies šeit</string>
+    <string name="github_ui_search_in_catalog">Atrast meklēšanā</string>
+    <string name="github_ui_catalog_count">Lietotnes katalogā: %1$d</string>
 </resources>

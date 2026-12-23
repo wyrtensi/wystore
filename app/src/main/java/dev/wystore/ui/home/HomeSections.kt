@@ -1,44 +1,41 @@
 package dev.wystore.ui.home
 
-import androidx.compose.foundation.layout.PaddingValues
-import dev.wystore.ui.components.ScreenPadding
-import dev.wystore.ui.components.bleedToScreenEdges
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,15 +45,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,17 +63,20 @@ import androidx.compose.ui.unit.sp
 import androidx.core.graphics.ColorUtils
 import coil.compose.AsyncImage
 import dev.wystore.R
-import dev.wystore.ui.components.CategoryLabels
-import dev.wystore.ui.components.fontScaledWidth
 import dev.wystore.data.PendingUpdate
+import dev.wystore.data.StoreApp
 import dev.wystore.data.StoreCategory
 import dev.wystore.ui.components.AppIcon
-import dev.wystore.ui.components.SectionHeader
-import dev.wystore.ui.components.WyCard
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.text.font.FontWeight
+import dev.wystore.ui.components.CategoryLabels
 import dev.wystore.ui.components.HubPanel
+import dev.wystore.ui.components.HubRing
 import dev.wystore.ui.components.HubWideButton
+import dev.wystore.ui.components.ScreenPadding
+import dev.wystore.ui.components.SectionHeader
+import dev.wystore.ui.components.SourceLabel
+import dev.wystore.ui.components.WySpinner
+import dev.wystore.ui.components.bleedToScreenEdges
+import dev.wystore.ui.components.fontScaledWidth
 import dev.wystore.ui.theme.LocalHubStyle
 
 @Composable
@@ -84,49 +85,236 @@ fun PersistentSearchBar(
     onSearchClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // A capsule of grey glass with the hairline, the concept's control shape.
+    val colors = MaterialTheme.colorScheme
     Surface(
         onClick = onSearchClick,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(percent = 50),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = if (LocalHubStyle.current) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
+        color = colors.surfaceContainerHigh,
+        shadowElevation = 3.dp,
+        border = BorderStroke(
+            1.dp,
+            if (LocalHubStyle.current) colors.outlineVariant else colors.outlineVariant.copy(alpha = 0.5f)
+        )
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 13.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(colors.primary.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Search,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = colors.primary
+                )
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    text = query.ifBlank { stringResource(R.string.home_search_placeholder) },
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    color = if (query.isBlank()) colors.onSurface else colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (query.isBlank()) {
+                    Text(
+                        text = stringResource(R.string.home_search_hint_sources),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
             Icon(
-                imageVector = Icons.Outlined.Search,
+                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.width(12.dp))
-            Text(
-                text = query.ifBlank { stringResource(R.string.home_search_placeholder) },
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (query.isBlank()) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                tint = colors.onSurfaceVariant
             )
         }
     }
 }
 
 /**
- * The one thing Home has to answer at a glance: is anything waiting to be updated.
- *
- * The Wy Hub panel: a sentence and a glyph in a tile, with the accent button only when there is
- * something to install. It used to turn the whole card the accent's container colour, which on the
- * dark palette was a brown block at the top of the store.
+ * Live status strip shown on Home ONLY when updates are ready, downloads are active/paused, or an
+ * update check is running. Nothing is rendered when everything is quiet.
  */
+@Composable
+fun HomeLiveStatusBanner(
+    banner: HomeBannerState,
+    onUpdateAll: () -> Unit,
+    onOpenUpdates: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    when (banner) {
+        is HomeBannerState.UpdatesReady -> {
+            HubPanel(
+                modifier = modifier,
+                tint = colors.primary,
+                onClick = onOpenUpdates
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(colors.primary.copy(alpha = 0.15f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(21.dp),
+                            tint = colors.primary
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.home_updates_available),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = stringResource(R.string.home_ready_to_install_count, banner.readyCount),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                HubWideButton(
+                    text = stringResource(R.string.home_update_all),
+                    onClick = onUpdateAll,
+                    primary = true
+                )
+            }
+        }
+        is HomeBannerState.DownloadsActive -> {
+            val pausedOnly = banner.activeCount == 0 && banner.pausedCount > 0
+            val accent = if (pausedOnly) colors.tertiary else colors.primary
+            HubPanel(
+                modifier = modifier,
+                tint = accent,
+                onClick = onOpenUpdates
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(accent.copy(alpha = 0.14f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (pausedOnly) Icons.Outlined.Info else Icons.Outlined.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = accent
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = if (pausedOnly) {
+                                stringResource(R.string.home_status_downloads_paused, banner.pausedCount)
+                            } else {
+                                stringResource(R.string.home_status_downloads_active, banner.activeCount)
+                            },
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = banner.activeLabel ?: stringResource(R.string.home_status_open_queue),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (!pausedOnly && banner.progressFraction == null) {
+                        Spacer(Modifier.width(8.dp))
+                        WySpinner(size = 18.dp, strokeWidth = 2.dp)
+                    }
+                }
+                banner.progressFraction?.let { fraction ->
+                    LinearProgressIndicator(
+                        progress = { fraction },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
+                            .clip(MaterialTheme.shapes.extraSmall)
+                    )
+                }
+            }
+        }
+        is HomeBannerState.Checking -> {
+            HubPanel(
+                modifier = modifier,
+                tint = colors.primary,
+                onClick = onOpenUpdates
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.home_status_checking),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (banner.total > 0) {
+                            Text(
+                                text = stringResource(R.string.home_status_checking_progress, banner.done, banner.total),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    HubRing(done = banner.done, total = banner.total, size = 38.dp)
+                }
+            }
+        }
+    }
+}
+
+/** Kept for source compatibility with any external caller; delegates to [HomeLiveStatusBanner]. */
 @Composable
 fun UpdateHeroSection(
     pendingUpdates: List<PendingUpdate>,
@@ -134,61 +322,122 @@ fun UpdateHeroSection(
     onOpenUpdates: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val hasUpdates = pendingUpdates.isNotEmpty()
-    val accent = if (hasUpdates) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-    HubPanel(
-        modifier = modifier,
-        tint = if (hasUpdates) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        onClick = onOpenUpdates
+    if (pendingUpdates.isEmpty()) return
+    HomeLiveStatusBanner(
+        banner = HomeBannerState.UpdatesReady(readyCount = pendingUpdates.size, activeDownloads = 0),
+        onUpdateAll = onUpdateAll,
+        onOpenUpdates = onOpenUpdates,
+        modifier = modifier
+    )
+}
+
+/**
+ * Multi-source curated highlights carousel across RuStore, Wy Store Library, and F-Droid.
+ */
+@Composable
+internal fun HomeHighlightsCarousel(
+    apps: List<StoreApp>,
+    installedPackages: Set<String>,
+    onAppClick: (StoreApp) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+        SectionHeader(
+            title = stringResource(R.string.home_highlights_title),
+            subtitle = stringResource(R.string.home_highlights_subtitle)
+        )
+        LazyRow(
+            modifier = Modifier.bleedToScreenEdges(),
+            contentPadding = PaddingValues(horizontal = ScreenPadding),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(accent.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (hasUpdates) Icons.Outlined.Refresh else Icons.Outlined.CheckCircle,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                    tint = accent
+            items(apps, key = { "highlight:${it.source.name}:${it.packageName}" }) { app ->
+                HighlightPickCard(
+                    app = app,
+                    installed = app.packageName in installedPackages,
+                    onClick = { onAppClick(app) }
                 )
             }
-            Spacer(Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = stringResource(
-                        if (hasUpdates) R.string.home_updates_available else R.string.home_all_up_to_date
-                    ),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium)
-                )
-                Text(
-                    text = if (hasUpdates) {
-                        stringResource(R.string.home_ready_to_install_count, pendingUpdates.size)
-                    } else {
-                        stringResource(R.string.home_background_checks)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        if (hasUpdates) {
-            Spacer(Modifier.height(4.dp))
-            HubWideButton(
-                text = stringResource(R.string.home_update_all),
-                onClick = onUpdateAll,
-                primary = true
-            )
         }
     }
 }
 
+@Composable
+private fun HighlightPickCard(
+    app: StoreApp,
+    installed: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.width(fontScaledWidth(172.dp)),
+        shape = MaterialTheme.shapes.large,
+        color = colors.surfaceContainerLow,
+        border = BorderStroke(
+            1.dp,
+            if (LocalHubStyle.current) colors.outlineVariant else colors.outlineVariant.copy(alpha = 0.45f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(13.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AppIcon(
+                    model = app.iconUrl,
+                    contentDescription = stringResource(R.string.common_app_icon, app.name),
+                    size = 46.dp
+                )
+                Spacer(Modifier.weight(1f))
+                if (installed) {
+                    Icon(
+                        imageVector = Icons.Outlined.CheckCircle,
+                        contentDescription = stringResource(R.string.github_fact_installed),
+                        modifier = Modifier.size(18.dp),
+                        tint = colors.primary
+                    )
+                }
+            }
+            Text(
+                text = app.name,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = app.shortDescription.ifBlank { app.publisher },
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                SourceLabel(app.source)
+                app.rating?.let { rating ->
+                    Text(
+                        text = "★ " + String.format(java.util.Locale.getDefault(), "%.1f", rating),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Visual multi-column category grid on Home. Tapping any tile routes straight into Search
+ * pre-filtered to that category when [onOpenCategoryInSearch] is supplied.
+ */
 @Composable
 fun CategoriesSection(
     categories: List<StoreCategory>,
@@ -199,8 +448,13 @@ fun CategoriesSection(
     previews: Map<String, List<String>> = emptyMap(),
     onNeedPreview: (String) -> Unit = {},
     githubEnabled: Boolean = true,
-    onGitHubClick: () -> Unit = {}
+    onGitHubClick: () -> Unit = {},
+    onOpenCategoryInSearch: ((String) -> Unit)? = null
 ) {
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val columns = HomeLayoutPolicy.categoryColumns(screenWidthDp)
+    val previewCount = HomeLayoutPolicy.homeCategoryPreviewCount(screenWidthDp)
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -220,96 +474,74 @@ fun CategoriesSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
-            // Categories carry their own icons from the source; a horizontal rail shows more of
-            // them than a wrapped chip grid and keeps the section a fixed height.
-            // GitHub is a section here rather than a place of its own: from the rail it is the
-            // same kind of choice as any other - somewhere else to look.
             val githubTitle = stringResource(R.string.categories_github_tile)
-            val tiles = remember(categories, githubEnabled, githubTitle) {
+            val tiles = remember(categories, githubEnabled, githubTitle, previewCount) {
                 buildList {
-                    // First, not last: at the end of thirty sections nobody would ever reach it.
                     if (githubEnabled) {
                         add(StoreCategory(slug = GITHUB_CATEGORY_SLUG, title = githubTitle, iconUrl = null))
                     }
                     addAll(categories)
-                }.distinctBy { it.slug }
+                }.distinctBy { it.slug }.take(previewCount)
             }
-            // Which tiles may draw a watermark: the first to use a given picture, and no other.
             val watermarked = remember(tiles) {
                 val seen = mutableSetOf<String>()
                 tiles.map { it.iconUrl == null || seen.add(it.iconUrl) }
             }
-            LazyRow(
-                modifier = Modifier.bleedToScreenEdges(),
-                contentPadding = PaddingValues(horizontal = ScreenPadding),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                itemsIndexed(tiles, key = { _, category -> category.slug }) { index, category ->
-                    CategoryTile(
-                        category = category,
-                        accent = index,
-                        showWatermark = watermarked.getOrElse(index) { true },
-                        fallbackIcon = if (category.slug == GITHUB_CATEGORY_SLUG) R.drawable.ic_github else null,
-                        onClick = {
-                            if (category.slug == GITHUB_CATEGORY_SLUG) onGitHubClick()
-                            else onCategoryClick(category)
-                        },
-                        previewIcons = previews[category.slug].orEmpty(),
-                        previewLimit = 3,
-                        onNeedPreview = onNeedPreview
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                tiles.chunked(columns).forEachIndexed { rowIndex, rowItems ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        rowItems.forEachIndexed { colIndex, category ->
+                            val tileIndex = rowIndex * columns + colIndex
+                            CategoryTile(
+                                category = category,
+                                accent = tileIndex,
+                                showWatermark = watermarked.getOrElse(tileIndex) { true },
+                                fallbackIcon = if (category.slug == GITHUB_CATEGORY_SLUG) R.drawable.ic_github else null,
+                                onClick = {
+                                    when (val action = HomeCategoryRouting.resolveCategoryTap(category, onOpenCategoryInSearch != null)) {
+                                        CategoryTapAction.OpenGitHub -> onGitHubClick()
+                                        is CategoryTapAction.OpenInSearch -> onOpenCategoryInSearch?.invoke(action.slug)
+                                        is CategoryTapAction.OpenCategoryFallback -> onCategoryClick(action.category)
+                                        CategoryTapAction.OpenAllAppsFallback -> onAllCategoriesClick()
+                                    }
+                                },
+                                previewIcons = previews[category.slug].orEmpty(),
+                                previewLimit = if (columns == 2) 4 else 3,
+                                onNeedPreview = onNeedPreview,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        repeat(columns - rowItems.size) {
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
                 }
             }
         }
     }
 }
 
-/**
- * One catalog section.
- *
- * The tiles used to be identical grey squares with a small monochrome glyph, which read as one
- * undifferentiated block of chrome. Each one now carries its own tone from the theme's container
- * colours, so the rail is scannable by colour as well as by reading every label.
- *
- * The tone alone left them flat. The tile is built up instead: a gradient that settles into the
- * page at the bottom, light falling from the top-left corner, two rings bleeding off the opposite
- * one, and the icon on a lit disc. The rings are drawn rather than borrowed from the section's own
- * picture - those are small bitmaps, and one blown up to fill a tile is a smudge, however low the
- * opacity.
- *
- * Only the light is a fixed colour, white above and black below, because that is what light does
- * in a light theme and a dark one alike. Everything else comes from the container colour, so
- * Material You gets tiles that belong to it.
- */
 @Composable
 internal fun CategoryTile(
     category: StoreCategory,
     accent: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier.width(fontScaledWidth(124.dp)),
-    /** For a tile that stands for something other than a section of the source, such as GitHub. */
     fallbackIcon: Int? = null,
-    /** Icons of the first few apps in the section; the tile shows these instead of its own glyph. */
     previewIcons: List<String> = emptyList(),
     previewLimit: Int = 3,
     onNeedPreview: (String) -> Unit = {},
-    /**
-     * Off for a tile whose glyph an earlier tile has already used. Sections that Wy Store builds
-     * out of a source section share that section's picture, and the two sit next to each other on
-     * purpose - drawing the same watermark on both makes them look like one tile duplicated.
-     */
     showWatermark: Boolean = true
 ) {
     val scheme = MaterialTheme.colorScheme
     val (container, onContainer) = categoryTone(accent)
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    // Decorative, so it follows the system animation setting like everything else that is.
     val scale by animateFloatAsState(if (pressed) 0.96f else 1f, label = "categoryTile")
     Surface(
-        // Wide enough for the longest curated category name to break between words rather than
-        // mid-word ("Здоровье и / аптеки"), and it grows with the system font size so that stays
-        // true when the text does not fit the width it was measured for.
         modifier = modifier
             .graphicsLayer {
                 scaleX = scale
@@ -317,25 +549,21 @@ internal fun CategoryTile(
             }
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         shape = MaterialTheme.shapes.large,
-        color = Color.Transparent
+        color = Color.Transparent,
+        border = if (LocalHubStyle.current) BorderStroke(1.dp, scheme.outlineVariant) else null
     ) {
         Box(
             modifier = Modifier.background(
-                // Deepening towards the ink would invert in dark mode, where the ink is the
-                // lighter colour. The scrim is black in both, so the tile settles either way.
                 Brush.verticalGradient(
                     listOf(container, lerp(container, scheme.scrim, 0.12f))
                 )
             )
         ) {
-            // The section's own glyph, in the tile's ink, half out of the corner. Big enough to
-            // be the tile's face and small enough not to blur: these are little bitmaps, and one
-            // stretched across the whole tile is a stain whatever the opacity.
             if (showWatermark) Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .offset(x = 16.dp, y = 14.dp)
-                    .size(68.dp)
+                    .offset(x = 14.dp, y = 12.dp)
+                    .size(64.dp)
                     .rotate(-8f)
                     .alpha(0.18f)
             ) {
@@ -347,21 +575,13 @@ internal fun CategoryTile(
                     fallbackIcon = fallbackIcon
                 )
             }
-            // Ranged along the leading edge rather than centred on it. The disc that used to sit
-            // behind the icon was a second shape competing with the tile's own, and centring left
-            // every label floating between two ragged margins.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    // The horizontal padding is what the tile width was measured against: at 12dp
-                    // "Маркетплейсы" no longer fits the line and breaks mid-word.
-                    .padding(vertical = 14.dp, horizontal = 10.dp),
+                    .padding(vertical = 13.dp, horizontal = 12.dp),
                 horizontalAlignment = Alignment.Start,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // What is inside the section, not the section's own pictogram: that already fills
-                // the corner as the watermark, and drawing it twice made a grid of tiles look like
-                // twenty of the same thing.
                 LaunchedEffect(category.slug) {
                     if (fallbackIcon == null) onNeedPreview(category.slug)
                 }
@@ -380,9 +600,10 @@ internal fun CategoryTile(
                 }
                 Text(
                     CategoryLabels.titleRes(category)?.let { stringResource(it) } ?: category.title,
-                    // Hyphenated rather than split: a name longer than the tile is wide -
-                    // "Государственные" - was broken wherever the line ran out, mid-syllable.
-                    style = MaterialTheme.typography.labelLarge.copy(hyphens = Hyphens.Auto),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Medium,
+                        hyphens = Hyphens.Auto
+                    ),
                     color = onContainer,
                     textAlign = TextAlign.Start,
                     maxLines = 2,
@@ -395,24 +616,6 @@ internal fun CategoryTile(
     }
 }
 
-/**
- * A tile colour, and an ink that is legible on it.
- *
- * The palette gives three container colours, and three tones over twenty tiles is a wall of the
- * same three. Blending pairs of them to widen the set looked varied and read badly: the ink belongs
- * to one of the two and halfway between them it no longer has the contrast it was chosen for.
- *
- * The hue is rotated instead, keeping the saturation and lightness of the theme's own container -
- * so a light theme gets pastels, a dark one deep tones, and a Material You phone its own colour
- * rather than ours. The step is the golden angle rather than an even division of the circle: any
- * fixed number of tones repeats as soon as the list is longer than it, while this one keeps
- * landing between the hues already used, so a screenful of twenty sections has twenty colours and
- * neighbours are never close.
- *
- * The ink is then decided by measuring the result: near-black on a light tile, near-white on a
- * dark one, in the tile's own hue so it reads as part of it. Nothing here can come out illegible,
- * whatever the theme turns out to be.
- */
 @Composable
 internal fun categoryTone(index: Int): Pair<Color, Color> {
     val base = MaterialTheme.colorScheme.primaryContainer
@@ -420,14 +623,7 @@ internal fun categoryTone(index: Int): Pair<Color, Color> {
         val hsl = FloatArray(3)
         ColorUtils.colorToHSL(base.toArgb(), hsl)
         val hue = (hsl[0] + index * GOLDEN_ANGLE_DEGREES) % 360f
-        // Hue alone still read as one colour repeated: every tile had the theme's saturation and
-        // the theme's lightness, so a screenful was twenty shades of the same pastel. These two
-        // cycle as well, over three and four steps against the hue's own step, so the combination
-        // comes back around only after twelve tiles - and by then the hue is somewhere else.
         val saturation = (hsl[1] * SATURATION_STEPS[index.mod(SATURATION_STEPS.size)])
-            // Capped well below full: the point is that a rail is not one colour repeated, not
-            // that it shouts. Above about half, these stop being a background for five app icons
-            // and start competing with them.
             .coerceIn(0.14f, 0.46f)
         val lightness = (hsl[2] * LIGHTNESS_STEPS[index.mod(LIGHTNESS_STEPS.size)])
             .coerceIn(0.20f, 0.92f)
@@ -441,20 +637,10 @@ internal fun categoryTone(index: Int): Pair<Color, Color> {
     }
 }
 
-/** 360 / phi: the step that spreads any number of hues as evenly as they can be spread. */
 private const val GOLDEN_ANGLE_DEGREES = 137.50776f
-
-/** Three weights and four depths against that step: the three cycles line up again after twelve. */
 private val SATURATION_STEPS = floatArrayOf(0.92f, 1.12f, 0.74f)
 private val LIGHTNESS_STEPS = floatArrayOf(1.0f, 0.88f, 1.06f, 0.94f)
 
-/**
- * The first apps of a section, overlapped like a hand of cards.
- *
- * Overlapped rather than spaced out because the tile is 124dp wide and has a name to fit under
- * them: five icons in a row would each be too small to recognise, and the point of showing them is
- * that they are recognised.
- */
 @Composable
 internal fun CategoryPreviewRow(icons: List<String>, ring: Color) {
     Row(
@@ -475,7 +661,6 @@ internal fun CategoryPreviewRow(icons: List<String>, ring: Color) {
     }
 }
 
-/** The section's picture: what the source publishes, or a stand-in when it publishes none. */
 @Composable
 internal fun CategoryGlyph(
     category: StoreCategory,
@@ -509,13 +694,6 @@ internal fun CategoryGlyph(
     }
 }
 
-/**
- * A GitHub entry for the Home rail: icon, name, what it is for and its section.
- *
- * It showed the owner's nickname under the name and nothing else, so "romanvht" was all a tile said
- * about ByeByeDPI. The summary is what tells someone whether to open it; a tile already on the
- * phone says so, the way a RuStore row does.
- */
 @Composable
 internal fun GitHubPickTile(
     iconUrl: String?,
@@ -525,10 +703,16 @@ internal fun GitHubPickTile(
     installed: Boolean,
     onClick: () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = Modifier.width(fontScaledWidth(176.dp)).clickable(onClick = onClick),
+        modifier = Modifier.width(fontScaledWidth(176.dp)),
+        onClick = onClick,
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+        color = colors.surfaceContainerLow,
+        border = BorderStroke(
+            1.dp,
+            if (LocalHubStyle.current) colors.outlineVariant else colors.outlineVariant.copy(alpha = 0.45f)
+        )
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -542,7 +726,7 @@ internal fun GitHubPickTile(
                         imageVector = Icons.Outlined.CheckCircle,
                         contentDescription = stringResource(R.string.github_fact_installed),
                         modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = colors.primary
                     )
                 }
             }
@@ -552,22 +736,21 @@ internal fun GitHubPickTile(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            // Always two lines tall, so the tiles in the rail stay one height.
             Text(
                 summary,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = colors.onSurfaceVariant,
                 minLines = 2,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 category?.let { slug ->
-                    dev.wystore.ui.components.CategoryLabels.stringRes(slug)?.let { stringResource(it) }
-                        ?: dev.wystore.ui.components.CategoryLabels.humanize(slug)
+                    CategoryLabels.stringRes(slug)?.let { stringResource(it) }
+                        ?: CategoryLabels.humanize(slug)
                 }.orEmpty(),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
+                color = colors.primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

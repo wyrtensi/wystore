@@ -139,7 +139,7 @@
     <string name="home_categories_unavailable">Категории каталога недоступны</string>
 
     <string name="search_title">Найти приложение</string>
-    <string name="search_subtitle">Ищите по названию, банку, разработчику или package name</string>
+    <string name="search_subtitle">По названию, разработчику или имени пакета</string>
     <string name="search_field_placeholder">Поиск приложений и игр</string>
     <string name="search_clear">Очистить</string>
     <string name="search_action">Искать в RuStore</string>
@@ -927,4 +927,35 @@
     <string name="vm_github_repo_added">Репозиторий GitHub добавлен: %1$s</string>
     <string name="notifications_sound_title">Звук уведомлений об обновлениях</string>
     <string name="notifications_sound_subtitle">По умолчанию уведомления о готовых обновлениях приходят без звука</string>
+    <string name="search_submit">Искать</string>
+    <string name="search_source_label">Источник</string>
+    <string name="search_category_label">Категория</string>
+    <string name="search_category_all">Все категории</string>
+    <string name="search_add_github_repo">Добавить репозиторий %1$s</string>
+    <string name="search_add_github_repo_short">Добавить репо GitHub</string>
+    <string name="search_add_github_repo_hint">Репозиторий GitHub будет добавлен в каталог и проверки обновлений</string>
+    <string name="search_github_section_count">GitHub (%1$d)</string>
+    <string name="search_github_show_all">Все в GitHub (%1$d)</string>
+    <string name="search_category_empty_title">В этой категории пока пусто</string>
+    <string name="search_category_empty_message">Попробуйте выбрать другой источник или сбросить фильтр категории.</string>
+    <string name="search_expand_section">Развернуть</string>
+    <string name="search_collapse_section">Свернуть</string>
+    <string name="home_search_hint_sources">Каталоги и категории</string>
+    <string name="home_highlights_title">Подборка дня</string>
+    <string name="home_highlights_subtitle">Приложения из подключённых каталогов</string>
+    <string name="home_status_downloads_active">Загрузка: %1$d</string>
+    <string name="home_status_downloads_paused">На паузе: %1$d</string>
+    <string name="home_status_checking">Проверка обновлений…</string>
+    <string name="home_status_checking_progress">Проверено %1$d из %2$d</string>
+    <string name="home_status_open_queue">Нажмите, чтобы открыть очередь загрузок</string>
+    <string name="home_open_settings">Настройки</string>
+    <string name="github_ui_add_title">Добавить репозиторий</string>
+    <string name="github_ui_add_placeholder">owner/repo или ссылка GitHub</string>
+    <string name="github_ui_add_button">Добавить</string>
+    <string name="github_ui_input_valid">Готово к добавлению: %1$s</string>
+    <string name="github_ui_input_already_saved">Уже в списке: %1$s</string>
+    <string name="github_ui_input_invalid">Укажите owner/repo или ссылку https://github.com/owner/repo</string>
+    <string name="github_ui_saved_empty">Добавленные вручную репозитории появятся здесь</string>
+    <string name="github_ui_search_in_catalog">Найти в Поиске</string>
+    <string name="github_ui_catalog_count">Приложений в подборке: %1$d</string>
 </resources>

@@ -139,7 +139,7 @@
     <string name="home_categories_unavailable">Каталог санаттары қолжетімсіз</string>
 
     <string name="search_title">Қолданба табу</string>
-    <string name="search_subtitle">Атауы, банкі, әзірлеушісі немесе package name бойынша іздеңіз</string>
+    <string name="search_subtitle">Атауы, әзірлеушісі немесе пакет аты бойынша</string>
     <string name="search_field_placeholder">Қолданба мен ойын іздеу</string>
     <string name="search_clear">Тазалау</string>
     <string name="search_action">RuStore-дан іздеу</string>
@@ -927,4 +927,35 @@
     <string name="vm_github_repo_added">GitHub репозиторийі қосылды: %1$s</string>
     <string name="notifications_sound_title">Жаңарту хабарландыруларының дыбысы</string>
     <string name="notifications_sound_subtitle">Әдепкі бойынша орнатуға дайын жаңартулар туралы хабарландырулар дыбыссыз келеді</string>
+    <string name="search_submit">Іздеу</string>
+    <string name="search_source_label">Көз</string>
+    <string name="search_category_label">Санат</string>
+    <string name="search_category_all">Барлық санаттар</string>
+    <string name="search_add_github_repo">%1$s репозиторийін қосу</string>
+    <string name="search_add_github_repo_short">GitHub репосын қосу</string>
+    <string name="search_add_github_repo_hint">GitHub репозиторийі каталогқа және жаңарту тексерістеріне қосылады</string>
+    <string name="search_github_section_count">GitHub (%1$d)</string>
+    <string name="search_github_show_all">GitHub-тағы барлығы (%1$d)</string>
+    <string name="search_category_empty_title">Бұл санатта әзірге ештеңе жоқ</string>
+    <string name="search_category_empty_message">Басқа көзді таңдап немесе санат сүзгісін тазалап көріңіз.</string>
+    <string name="search_expand_section">Ашу</string>
+    <string name="search_collapse_section">Жию</string>
+    <string name="home_search_hint_sources">Каталогтар мен санаттар</string>
+    <string name="home_highlights_title">Күн таңдауы</string>
+    <string name="home_highlights_subtitle">Қосылған каталогтардағы қолданбалар</string>
+    <string name="home_status_downloads_active">Жүктелуде: %1$d</string>
+    <string name="home_status_downloads_paused">Кідіртілді: %1$d</string>
+    <string name="home_status_checking">Жаңартулар тексерілуде…</string>
+    <string name="home_status_checking_progress">%2$d ішінен %1$d тексерілді</string>
+    <string name="home_status_open_queue">Жүктеу кезегін ашу үшін түртіңіз</string>
+    <string name="home_open_settings">Баптаулар</string>
+    <string name="github_ui_add_title">Репозиторий қосу</string>
+    <string name="github_ui_add_placeholder">owner/repo немесе GitHub сілтемесі</string>
+    <string name="github_ui_add_button">Қосу</string>
+    <string name="github_ui_input_valid">Қосуға дайын: %1$s</string>
+    <string name="github_ui_input_already_saved">Тізімде бар: %1$s</string>
+    <string name="github_ui_input_invalid">owner/repo немесе https://github.com/owner/repo сілтемесін енгізіңіз</string>
+    <string name="github_ui_saved_empty">Қолмен қосылған репозиторийлер осында көрінеді</string>
+    <string name="github_ui_search_in_catalog">Іздеуден табу</string>
+    <string name="github_ui_catalog_count">Топтамадағы қолданбалар: %1$d</string>
 </resources>

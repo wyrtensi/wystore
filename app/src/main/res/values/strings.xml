@@ -139,7 +139,7 @@
     <string name="home_categories_unavailable">Catalog categories are unavailable</string>
 
     <string name="search_title">Find an app</string>
-    <string name="search_subtitle">Search by name, bank, developer or package name</string>
+    <string name="search_subtitle">By name, developer or package name</string>
     <string name="search_field_placeholder">Search apps and games</string>
     <string name="search_clear">Clear</string>
     <string name="search_action">Search RuStore</string>
@@ -927,4 +927,35 @@
     <string name="vm_github_repo_added">GitHub repository added: %1$s</string>
     <string name="notifications_sound_title">Update notification sound</string>
     <string name="notifications_sound_subtitle">Ready-to-install update notifications are silent by default</string>
+    <string name="search_submit">Search</string>
+    <string name="search_source_label">Source</string>
+    <string name="search_category_label">Category</string>
+    <string name="search_category_all">All categories</string>
+    <string name="search_add_github_repo">Add repository %1$s</string>
+    <string name="search_add_github_repo_short">Add GitHub repo</string>
+    <string name="search_add_github_repo_hint">Adds the GitHub repository to the catalogue and update checks</string>
+    <string name="search_github_section_count">GitHub (%1$d)</string>
+    <string name="search_github_show_all">All on GitHub (%1$d)</string>
+    <string name="search_category_empty_title">Nothing in this category yet</string>
+    <string name="search_category_empty_message">Try choosing another source or clearing the category filter.</string>
+    <string name="search_expand_section">Expand</string>
+    <string name="search_collapse_section">Collapse</string>
+    <string name="home_search_hint_sources">Catalogues and categories</string>
+    <string name="home_highlights_title">Featured picks</string>
+    <string name="home_highlights_subtitle">Apps from your enabled catalogues</string>
+    <string name="home_status_downloads_active">Downloading: %1$d</string>
+    <string name="home_status_downloads_paused">Paused: %1$d</string>
+    <string name="home_status_checking">Checking for updates…</string>
+    <string name="home_status_checking_progress">Checked %1$d of %2$d</string>
+    <string name="home_status_open_queue">Tap to open the download queue</string>
+    <string name="home_open_settings">Settings</string>
+    <string name="github_ui_add_title">Add repository</string>
+    <string name="github_ui_add_placeholder">owner/repo or GitHub URL</string>
+    <string name="github_ui_add_button">Add</string>
+    <string name="github_ui_input_valid">Ready to add: %1$s</string>
+    <string name="github_ui_input_already_saved">Already saved: %1$s</string>
+    <string name="github_ui_input_invalid">Enter owner/repo or a https://github.com/owner/repo link</string>
+    <string name="github_ui_saved_empty">Repositories you add yourself will appear here</string>
+    <string name="github_ui_search_in_catalog">Find in Search</string>
+    <string name="github_ui_catalog_count">Apps in catalogue: %1$d</string>
 </resources>
