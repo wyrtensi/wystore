@@ -19,6 +19,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +52,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -72,6 +74,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -98,10 +101,12 @@ import dev.wystore.ui.components.StatusTone
 import dev.wystore.ui.components.WyCard
 import dev.wystore.ui.components.WyDivider
 import dev.wystore.ui.components.color
+import dev.wystore.ui.components.fadingTopEdge
 import dev.wystore.ui.components.sourceTint
 import dev.wystore.ui.components.switchRow
 import dev.wystore.ui.library.InstalledAppIcon
 import dev.wystore.ui.settings.InstallMethodGroup
+import dev.wystore.ui.theme.LocalHubStyle
 import dev.wystore.updates.PreferredInstallMethod
 import dev.wystore.updates.ShizukuSnapshot
 import dev.wystore.updates.ShizukuStatus
@@ -251,8 +256,78 @@ fun OnboardingScreen(
                     drawStopIndicator = {}
                 )
             }
-        },
-        bottomBar = {
+        }
+    ) { contentPadding ->
+        val listBottomPadding = 104.dp + contentPadding.calculateBottomPadding()
+        Box(modifier = Modifier.fillMaxSize()) {
+            AnimatedContent(
+                targetState = step,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = contentPadding.calculateTopPadding()),
+                transitionSpec = {
+                    val forward = targetState.ordinal >= initialState.ordinal
+                    val slideIn = slideInHorizontally(tween(260)) { if (forward) it / 4 else -it / 4 } + fadeIn(tween(220))
+                    val slideOut = slideOutHorizontally(tween(200)) { if (forward) -it / 5 else it / 5 } + fadeOut(tween(160))
+                    slideIn togetherWith slideOut
+                },
+                label = "onboardingStepContent"
+            ) { currentStep ->
+                when (currentStep) {
+                    OnboardingStep.SOURCES -> StepSources(
+                        settings = settings,
+                        onSaveSettings = onSaveSettings,
+                        onSetFDroidEnabled = onSetFDroidEnabled,
+                        onSetFDroidIzzyEnabled = onSetFDroidIzzyEnabled,
+                        bottomContentPadding = listBottomPadding
+                    )
+                    OnboardingStep.INSTALL_METHOD_AND_PERMISSIONS -> StepInstallAndPermissions(
+                        settings = settings,
+                        shizukuStatus = shizukuStatus,
+                        rootAvailable = rootAvailable,
+                        onSelectMethod = selectMethod,
+                        onRefreshShizuku = onRefreshShizuku,
+                        onRequestShizukuPermission = { onRequestShizukuPermission() },
+                        onCheckRoot = onCheckRoot,
+                        bottomContentPadding = listBottomPadding
+                    )
+                    OnboardingStep.SMART_ADOPTION -> StepSmartAdoption(
+                        buckets = buckets,
+                        selectedPackages = selectedPackages,
+                        onTogglePackage = { pkg ->
+                            selectedPackages = if (pkg in selectedPackages) selectedPackages - pkg
+                            else selectedPackages + pkg
+                        },
+                        onSelectAllClean = {
+                            val cleanPkgs = buckets.cleanMatches.mapTo(mutableSetOf()) { it.packageName }
+                            val allCleanSelected = cleanPkgs.isNotEmpty() && cleanPkgs.all { it in selectedPackages }
+                            selectedPackages = if (allCleanSelected) selectedPackages - cleanPkgs
+                            else selectedPackages + cleanPkgs
+                        },
+                        signatureChoices = signatureChoices,
+                        onSignatureChoice = { pkg, choice ->
+                            signatureChoices = signatureChoices + (pkg to choice)
+                        },
+                        bottomContentPadding = listBottomPadding
+                    )
+                    OnboardingStep.QUICK_START -> StepQuickStart(
+                        starterApps = OnboardingPolicy.filterStarterPicks(
+                            picks = starterApps,
+                            rustoreEnabled = true,
+                            libraryEnabled = settings.libraryEnabled,
+                            githubEnabled = settings.githubEnabled,
+                            fdroidEnabled = settings.fdroidEnabled
+                        ),
+                        installedPackages = installedPackages,
+                        queuedPackages = queuedStarterPackages + queue.mapTo(mutableSetOf()) { it.packageName },
+                        onQueueStarter = { starter ->
+                            queuedStarterPackages = queuedStarterPackages + starter.packageName
+                            onQueueStarterApp(starter)
+                        },
+                        bottomContentPadding = listBottomPadding
+                    )
+                }
+            }
             OnboardingBottomBar(
                 step = step,
                 selectedAdoptCount = selectedPackages.size,
@@ -271,73 +346,9 @@ fun OnboardingScreen(
                     }
                     OnboardingPolicy.next(step)?.let { step = it } ?: onComplete()
                 },
-                onFinish = onComplete
+                onFinish = onComplete,
+                modifier = Modifier.align(Alignment.BottomCenter)
             )
-        }
-    ) { contentPadding ->
-        AnimatedContent(
-            targetState = step,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(contentPadding),
-            transitionSpec = {
-                val forward = targetState.ordinal >= initialState.ordinal
-                val slideIn = slideInHorizontally(tween(260)) { if (forward) it / 4 else -it / 4 } + fadeIn(tween(220))
-                val slideOut = slideOutHorizontally(tween(200)) { if (forward) -it / 5 else it / 5 } + fadeOut(tween(160))
-                slideIn togetherWith slideOut
-            },
-            label = "onboardingStepContent"
-        ) { currentStep ->
-            when (currentStep) {
-                OnboardingStep.SOURCES -> StepSources(
-                    settings = settings,
-                    onSaveSettings = onSaveSettings,
-                    onSetFDroidEnabled = onSetFDroidEnabled,
-                    onSetFDroidIzzyEnabled = onSetFDroidIzzyEnabled
-                )
-                OnboardingStep.INSTALL_METHOD_AND_PERMISSIONS -> StepInstallAndPermissions(
-                    settings = settings,
-                    shizukuStatus = shizukuStatus,
-                    rootAvailable = rootAvailable,
-                    onSelectMethod = selectMethod,
-                    onRefreshShizuku = onRefreshShizuku,
-                    onRequestShizukuPermission = { onRequestShizukuPermission() },
-                    onCheckRoot = onCheckRoot
-                )
-                OnboardingStep.SMART_ADOPTION -> StepSmartAdoption(
-                    buckets = buckets,
-                    selectedPackages = selectedPackages,
-                    onTogglePackage = { pkg ->
-                        selectedPackages = if (pkg in selectedPackages) selectedPackages - pkg
-                        else selectedPackages + pkg
-                    },
-                    onSelectAllClean = {
-                        val cleanPkgs = buckets.cleanMatches.mapTo(mutableSetOf()) { it.packageName }
-                        val allCleanSelected = cleanPkgs.isNotEmpty() && cleanPkgs.all { it in selectedPackages }
-                        selectedPackages = if (allCleanSelected) selectedPackages - cleanPkgs
-                        else selectedPackages + cleanPkgs
-                    },
-                    signatureChoices = signatureChoices,
-                    onSignatureChoice = { pkg, choice ->
-                        signatureChoices = signatureChoices + (pkg to choice)
-                    }
-                )
-                OnboardingStep.QUICK_START -> StepQuickStart(
-                    starterApps = OnboardingPolicy.filterStarterPicks(
-                        picks = starterApps,
-                        rustoreEnabled = true,
-                        libraryEnabled = settings.libraryEnabled,
-                        githubEnabled = settings.githubEnabled,
-                        fdroidEnabled = settings.fdroidEnabled
-                    ),
-                    installedPackages = installedPackages,
-                    queuedPackages = queuedStarterPackages + queue.mapTo(mutableSetOf()) { it.packageName },
-                    onQueueStarter = { starter ->
-                        queuedStarterPackages = queuedStarterPackages + starter.packageName
-                        onQueueStarterApp(starter)
-                    }
-                )
-            }
         }
     }
 }
@@ -347,12 +358,18 @@ private fun StepSources(
     settings: StoreSettings,
     onSaveSettings: (StoreSettings) -> Unit,
     onSetFDroidEnabled: ((Boolean) -> Unit)?,
-    onSetFDroidIzzyEnabled: ((Boolean) -> Unit)?
+    onSetFDroidIzzyEnabled: ((Boolean) -> Unit)?,
+    bottomContentPadding: Dp
 ) {
     val context = LocalContext.current
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 12.dp),
+        modifier = Modifier.fillMaxSize().fadingTopEdge(),
+        contentPadding = PaddingValues(
+            start = ScreenPadding,
+            end = ScreenPadding,
+            top = 12.dp,
+            bottom = bottomContentPadding
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "welcome_hero") {
@@ -526,7 +543,8 @@ private fun StepInstallAndPermissions(
     onSelectMethod: (PreferredInstallMethod) -> Unit,
     onRefreshShizuku: () -> Unit,
     onRequestShizukuPermission: () -> Unit,
-    onCheckRoot: () -> Unit
+    onCheckRoot: () -> Unit,
+    bottomContentPadding: Dp
 ) {
     val context = LocalContext.current
     val permissionRepository = remember(context) { PermissionRepository(context) }
@@ -552,8 +570,13 @@ private fun StepInstallAndPermissions(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 12.dp),
+        modifier = Modifier.fillMaxSize().fadingTopEdge(),
+        contentPadding = PaddingValues(
+            start = ScreenPadding,
+            end = ScreenPadding,
+            top = 12.dp,
+            bottom = bottomContentPadding
+        ),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item(key = "step2_header") {
@@ -689,7 +712,8 @@ private fun StepSmartAdoption(
     onTogglePackage: (String) -> Unit,
     onSelectAllClean: () -> Unit,
     signatureChoices: Map<String, SignatureConflictChoice>,
-    onSignatureChoice: (String, SignatureConflictChoice) -> Unit
+    onSignatureChoice: (String, SignatureConflictChoice) -> Unit,
+    bottomContentPadding: Dp
 ) {
     // Google Play and no-source groups stay collapsed by default so users focus on safe matches first.
     var googleExpanded by rememberSaveable { mutableStateOf(false) }
@@ -699,8 +723,13 @@ private fun StepSmartAdoption(
         buckets.cleanMatches.all { it.packageName in selectedPackages }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 12.dp),
+        modifier = Modifier.fillMaxSize().fadingTopEdge(),
+        contentPadding = PaddingValues(
+            start = ScreenPadding,
+            end = ScreenPadding,
+            top = 12.dp,
+            bottom = bottomContentPadding
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "step3_header") {
@@ -1002,12 +1031,18 @@ private fun StepQuickStart(
     starterApps: List<OnboardingStarterApp>,
     installedPackages: Set<String>,
     queuedPackages: Set<String>,
-    onQueueStarter: (OnboardingStarterApp) -> Unit
+    onQueueStarter: (OnboardingStarterApp) -> Unit,
+    bottomContentPadding: Dp
 ) {
     val readyTint = StatusTone.READY.color() ?: MaterialTheme.colorScheme.primary
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 12.dp),
+        modifier = Modifier.fillMaxSize().fadingTopEdge(),
+        contentPadding = PaddingValues(
+            start = ScreenPadding,
+            end = ScreenPadding,
+            top = 12.dp,
+            bottom = bottomContentPadding
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item(key = "step4_hero") {
@@ -1118,40 +1153,54 @@ private fun OnboardingBottomBar(
     reinstallCount: Int,
     onBack: () -> Unit,
     onNext: () -> Unit,
-    onFinish: () -> Unit
+    onFinish: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val hasPrevious = OnboardingPolicy.previous(step) != null
     val isLast = OnboardingPolicy.next(step) == null
-    Row(
-        modifier = Modifier
+    val colors = MaterialTheme.colorScheme
+    // Floating capsule matching FloatingNavigationBar so scrolled step cards pass smoothly under
+    // the controls without a hard horizontal Scaffold divider.
+    Surface(
+        modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = ScreenPadding, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = ScreenPadding, vertical = 10.dp),
+        shape = RoundedCornerShape(28.dp),
+        color = colors.surfaceContainer,
+        shadowElevation = 6.dp,
+        border = if (LocalHubStyle.current) BorderStroke(1.dp, colors.outlineVariant) else null
     ) {
-        if (hasPrevious) {
-            FilledTonalButton(onClick = onBack) {
-                Text(stringResource(R.string.onboarding_back), maxLines = 1)
-            }
-        }
-        Button(
-            onClick = if (isLast) onFinish else onNext,
-            modifier = Modifier.weight(1f)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            val totalAdoptActions = selectedAdoptCount + reinstallCount
-            Text(
-                when {
-                    isLast -> stringResource(R.string.onboarding_finish)
-                    step == OnboardingStep.SMART_ADOPTION && totalAdoptActions > 0 ->
-                        stringResource(R.string.onboarding_adopt_and_continue, totalAdoptActions)
-                    step == OnboardingStep.SMART_ADOPTION ->
-                        stringResource(R.string.onboarding_continue_without_adopt)
-                    else -> stringResource(R.string.onboarding_next)
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (hasPrevious) {
+                FilledTonalButton(onClick = onBack) {
+                    Text(stringResource(R.string.onboarding_back), maxLines = 1)
+                }
+            }
+            Button(
+                onClick = if (isLast) onFinish else onNext,
+                modifier = Modifier.weight(1f)
+            ) {
+                val totalAdoptActions = selectedAdoptCount + reinstallCount
+                Text(
+                    when {
+                        isLast -> stringResource(R.string.onboarding_finish)
+                        step == OnboardingStep.SMART_ADOPTION && totalAdoptActions > 0 ->
+                            stringResource(R.string.onboarding_adopt_and_continue, totalAdoptActions)
+                        step == OnboardingStep.SMART_ADOPTION ->
+                            stringResource(R.string.onboarding_continue_without_adopt)
+                        else -> stringResource(R.string.onboarding_next)
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }

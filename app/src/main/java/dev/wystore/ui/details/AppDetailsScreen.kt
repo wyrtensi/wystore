@@ -95,6 +95,7 @@ import dev.wystore.ui.components.RatingPill
 import dev.wystore.ui.components.ReviewCard
 import dev.wystore.ui.components.ScreenPadding
 import dev.wystore.ui.components.SectionHeader
+import dev.wystore.ui.components.formatDownloads
 import dev.wystore.ui.components.shareLink
 import dev.wystore.ui.components.SourceDisclaimer
 import dev.wystore.ui.components.SourceLabel
@@ -307,6 +308,16 @@ fun AppDetailsScreen(
                         }
                     }
 
+                    app.downloadsText?.takeIf { it.isNotBlank() }?.let { downloads ->
+                        Text(
+                            text = stringResource(R.string.details_downloads_caption, formatDownloads(downloads)),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                    }
+
                     // Everything the user needs to know about the local state of this app, in one
                     // quiet block rather than four loose lines under the button.
                     val notes = buildList {
@@ -514,6 +525,34 @@ fun AppDetailsScreen(
 
             item { DetailFacts(app) }
 
+            // What changed in the version being offered - placed right above screenshots so users
+            // see release notes before scrolling past media and reviews.
+            app.changelog?.let { changelog ->
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SectionHeader(
+                            title = stringResource(R.string.details_changelog),
+                            subtitle = if (changelog.versionName != null || changelog.publishedAt != null) {
+                                stringResource(
+                                    R.string.details_changelog_meta,
+                                    changelog.versionName.orEmpty(),
+                                    changelog.publishedAt.orEmpty()
+                                )
+                            } else {
+                                null
+                            }
+                        )
+                        WyCard(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                changelog.notes,
+                                modifier = Modifier.padding(14.dp),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                }
+            }
+
             if (app.screenshots.isNotEmpty()) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -635,34 +674,6 @@ fun AppDetailsScreen(
                                     canLoadMoreReviews -> stringResource(R.string.details_reviews_load_all)
                                     else -> stringResource(R.string.details_reviews_show_less)
                                 }
-                            )
-                        }
-                    }
-                }
-            }
-
-            // What changed in the version being offered - the thing a user actually wants before
-            // accepting an update. Parsed from the page already fetched for reviews.
-            app.changelog?.let { changelog ->
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SectionHeader(
-                            title = stringResource(R.string.details_changelog),
-                            subtitle = if (changelog.versionName != null || changelog.publishedAt != null) {
-                                stringResource(
-                                    R.string.details_changelog_meta,
-                                    changelog.versionName.orEmpty(),
-                                    changelog.publishedAt.orEmpty()
-                                )
-                            } else {
-                                null
-                            }
-                        )
-                        WyCard(modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                changelog.notes,
-                                modifier = Modifier.padding(14.dp),
-                                style = MaterialTheme.typography.bodyMedium
                             )
                         }
                     }

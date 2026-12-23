@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.wystore.R
@@ -86,7 +87,7 @@ fun AppRow(
         }
     if (groupPosition != null) {
         HubGroupRow(position = groupPosition, modifier = described, onClick = onRowClick) {
-            AppGroupRowContent(state, onPrimaryActionClick, implicitSource, onWhatsNew)
+            AppGroupRowContent(state, onPrimaryActionClick, onSecondaryActionClick, implicitSource, onWhatsNew)
         }
     } else {
         WyCard(modifier = described, onClick = onRowClick) {
@@ -119,62 +120,71 @@ private fun AppRowContent(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AppIcon(
-                    model = state.iconUrl,
-                    contentDescription = null,
-                    fallbackPackageName = state.packageName
-                )
-                Spacer(Modifier.width(12.dp))
-                Column(
+                Row(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                    verticalAlignment = Alignment.Top
                 ) {
-                    // Two lines: catalogue names run long ("VK Видео: кино, сериалы, ТВ...") and one
-                    // line cut every one of them after the first word or two.
-                    Text(
-                        text = state.label,
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                    AppIcon(
+                        model = state.iconUrl,
+                        contentDescription = null,
+                        size = 48.dp,
+                        fallbackPackageName = state.packageName
                     )
-                    val version = shortVersionName(state.versionName)
-                    val shownSource = state.sourceProvenance
-                        ?.takeUnless { implicitSource != null && it.equals(implicitSource, ignoreCase = true) }
-                    if (version != null || shownSource != null || state.availableSources.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
-                        // The catalogue does not state a version for every app, and a lone dash
-                        // in front of the badge says nothing worth a line.
-                        version?.let { version ->
-                            Text(
-                                text = version,
-                                // A long version string used to claim the whole line and squeeze
-                                // the source badge down to nothing: the badge is a word, the
-                                // version is the part that can be cut.
-                                modifier = Modifier.weight(1f, fill = false),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        state.availableSources.filter { it.name != state.sourceProvenance }.forEach { SourceLabel(it) }
-                        shownSource?.let { source ->
+                        // Two lines: catalogue names run long ("VK Видео: кино, сериалы, ТВ...") and one
+                        // line cut every one of them after the first word or two.
+                        Text(
+                            text = state.label,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                platformStyle = PlatformTextStyle(includeFontPadding = false)
+                            ),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        val version = shortVersionName(state.versionName)
+                        val shownSource = state.sourceProvenance
+                            ?.takeUnless { implicitSource != null && it.equals(implicitSource, ignoreCase = true) }
+                        if (version != null || shownSource != null || state.availableSources.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            // The catalogue does not state a version for every app, and a lone dash
+                            // in front of the badge says nothing worth a line.
+                            version?.let { version ->
+                                Text(
+                                    text = version,
+                                    // A long version string used to claim the whole line and squeeze
+                                    // the source badge down to nothing: the badge is a word, the
+                                    // version is the part that can be cut.
+                                    modifier = Modifier.weight(1f, fill = false),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            state.availableSources.filter { it.name != state.sourceProvenance }.forEach { SourceLabel(it) }
+                            shownSource?.let { source ->
                                 // The reducer carries the raw enum name; the card shows the name the
                                 // source actually goes by.
                                 SourceLabel(text = sourceDisplayName(source))
                             }
+                        }
+                        // A catalogue row says what a store listing says - rating and section. The
+                        // package name stays for rows the catalogue knows nothing about.
+                        val listing = listingLine(state.rating, state.category)
+                        Text(
+                            text = listing.ifEmpty { state.packageName },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
-                    // A catalogue row says what a store listing says - rating and section. The
-                    // package name stays for rows the catalogue knows nothing about.
-                    val listing = listingLine(state.rating, state.category)
-                    Text(
-                        text = listing.ifEmpty { state.packageName },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
 
                 if (state.primaryAction != PrimaryAction.None) {
@@ -280,95 +290,87 @@ private fun AppRowContent(
 private fun AppGroupRowContent(
     state: PackageUiState,
     onPrimaryActionClick: () -> Unit,
+    onSecondaryActionClick: (() -> Unit)?,
     implicitSource: String?,
     onWhatsNew: (() -> Unit)?
 ) {
     val compact = LocalCompactLayout.current
+    val reported = state.status.code in REPORTED_STATES
+    val failure = state.status.code in FAILURE_STATES
+    val statusText = if (reported && !failure) StatusTextResolver.resolve(LocalContext.current, state.status) else null
+    val secondaryClick = onSecondaryActionClick?.takeIf {
+        state.secondaryAction != null && state.secondaryAction != SecondaryAction.None
+    }
+
     Column(
         Modifier
-            .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = if (compact) 4.dp else 9.dp)
+            .padding(horizontal = if (compact) 8.dp else 12.dp, vertical = if (compact) 5.dp else 9.dp)
             .animateContentSize(
                 animationSpec = spring(
                     dampingRatio = 0.86f,
                     stiffness = Spring.StiffnessMediumLow
                 )
             ),
-        verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp)
+        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AppIcon(
-                model = state.iconUrl,
-                contentDescription = null,
-                size = 40.dp,
-                fallbackPackageName = state.packageName
-            )
-            Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 3.dp)) {
-                // Up to two lines: catalogue names run long, and on a compact phone one line left
-                // "VK Муз..." of them.
-                Text(
-                    state.label,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.Top
+            ) {
+                AppIcon(
+                    model = state.iconUrl,
+                    contentDescription = null,
+                    size = 44.dp,
+                    fallbackPackageName = state.packageName
                 )
-                val source = state.sourceProvenance
-                    ?.takeUnless { implicitSource != null && it.equals(implicitSource, ignoreCase = true) }
-                    ?.let { sourceDisplayName(it) }
-                val version = shortVersionName(state.versionName)
-                val category = state.category?.let { slug ->
-                    CategoryLabels.stringRes(slug)?.let { stringResource(it) } ?: CategoryLabels.humanize(slug)
-                }
-                // What is happening to the app, as a coloured tag at the head of the line rather
-                // than a sentence under the row; a failure keeps its sentence, below.
-                val reported = state.status.code in REPORTED_STATES
-                val failure = state.status.code in FAILURE_STATES
-                val statusText = if (reported && !failure) StatusTextResolver.resolve(LocalContext.current, state.status) else null
-                // A catalogue row is told by its rating and section, an installed one by its
-                // version; with both, the section was cut down to "Развлече...".
-                val shownVersion = version.takeIf { state.rating == null && category == null }
-                // Facts in faint tags, the rating as plain text beside them: a line of grey words
-                // separated by dots was hard to take in at a glance.
-                if (shownVersion != null || source != null || category != null || state.rating != null) androidx.compose.foundation.layout.FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    shownVersion?.let { HubTag(it, Modifier.weight(1f, fill = false)) }
-                    source?.let { HubTag(it, tint = sourceTint(it)) }
-                    state.availableSources.filter { it.name != state.sourceProvenance }.forEach { SourceLabel(it) }
-                    state.rating?.let {
-                        Text(
-                            "★ " + String.format(java.util.Locale.getDefault(), "%.1f", it),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
-                        )
+                Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 4.dp)) {
+                    // Up to two lines: catalogue names run long, and on a compact phone one line left
+                    // "VK Муз..." of them.
+                    Text(
+                        state.label,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                        ),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    val source = state.sourceProvenance
+                        ?.takeUnless { implicitSource != null && it.equals(implicitSource, ignoreCase = true) }
+                        ?.let { sourceDisplayName(it) }
+                    val version = shortVersionName(state.versionName)
+                    val category = state.category?.let { slug ->
+                        CategoryLabels.stringRes(slug)?.let { stringResource(it) } ?: CategoryLabels.humanize(slug)
                     }
-                    category?.let { HubTag(it, Modifier.weight(1f, fill = false)) }
-                } else Text(
-                    state.packageName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                // A third line for the state, when there is one. Squeezed into the line of facts it
-                // and the section cut each other down to "Готово к..." and "Р...".
-                AnimatedContent(
-                    targetState = if (statusText != null) StatusTransitionKey(state.status.code, state.pauseReason) else null,
-                    transitionSpec = {
-                        fadeIn(tween(180)) togetherWith fadeOut(tween(120))
-                    },
-                    label = "appGroupRowStatusTag"
-                ) { statusKey ->
-                    if (statusKey != null && statusText != null) {
-                        HubTag(
-                            text = statusText,
-                            tint = statusTint(statusKey.code, statusKey.pauseReason),
-                            leadingDot = TransferVisualPolicy.showsStatusDot(statusKey.code),
-                            pulsing = TransferVisualPolicy.isPulsingStatus(statusKey.code)
-                        )
-                    }
+                    // A catalogue row is told by its rating and section, an installed one by its
+                    // version; with both, the section was cut down to "Развлече...".
+                    val shownVersion = version.takeIf { state.rating == null && category == null }
+                    // Facts in faint tags, the rating as plain text beside them: a line of grey words
+                    // separated by dots was hard to take in at a glance.
+                    if (shownVersion != null || source != null || category != null || state.rating != null) androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        shownVersion?.let { HubTag(it, Modifier.weight(1f, fill = false)) }
+                        source?.let { HubTag(it, tint = sourceTint(it)) }
+                        state.availableSources.filter { it.name != state.sourceProvenance }.forEach { SourceLabel(it) }
+                        state.rating?.let {
+                            Text(
+                                "★ " + String.format(java.util.Locale.getDefault(), "%.1f", it),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
+                        category?.let { HubTag(it, Modifier.weight(1f, fill = false)) }
+                    } else Text(
+                        state.packageName,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
             // Quiet: an icon in the grey of the text beside it, the way the concept keeps
@@ -384,8 +386,54 @@ private fun AppGroupRowContent(
                 }
             }
             if (state.primaryAction != PrimaryAction.None) {
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(6.dp))
                 AnimatedPrimaryActionButton(action = state.primaryAction, onClick = onPrimaryActionClick)
+            }
+        }
+        // Full-width status + optional secondary action below the header row so transfer statuses
+        // ("Скачивание 42% (18.4 МБ/43.2 МБ)", "Пауза: мобильная сеть", "Проверка пакета…") never
+        // clip beside a wide primary button on compact 393dp @ 1.15x screens.
+        if (statusText != null || secondaryClick != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AnimatedContent(
+                    targetState = if (statusText != null) StatusTransitionKey(state.status.code, state.pauseReason) else null,
+                    transitionSpec = {
+                        fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                    },
+                    modifier = Modifier.weight(1f),
+                    label = "appGroupRowStatusTag"
+                ) { statusKey ->
+                    if (statusKey != null && statusText != null) {
+                        HubTag(
+                            text = statusText,
+                            tint = statusTint(statusKey.code, statusKey.pauseReason),
+                            leadingDot = TransferVisualPolicy.showsStatusDot(statusKey.code),
+                            pulsing = TransferVisualPolicy.isPulsingStatus(statusKey.code)
+                        )
+                    }
+                }
+                if (secondaryClick != null) {
+                    HubTextAction(
+                        onClick = secondaryClick,
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 36.dp)
+                    ) {
+                        Text(
+                            when (state.secondaryAction) {
+                                SecondaryAction.Cancel -> stringResource(R.string.common_cancel)
+                                SecondaryAction.Retry -> stringResource(R.string.common_retry)
+                                SecondaryAction.CheckUpdate -> stringResource(R.string.common_check)
+                                SecondaryAction.None, null -> ""
+                            },
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
         }
         if (state.status.code in FAILURE_STATES) {
@@ -436,31 +484,79 @@ fun listingLine(rating: Double?, categorySlug: String?): String {
 @Composable
 private fun PrimaryActionButton(action: PrimaryAction, onClick: () -> Unit) {
     val contentPadding = rowButtonPadding()
-    val sizing = Modifier.defaultMinSize(minWidth = 76.dp, minHeight = 40.dp)
+    val narrow = isNarrowScreen()
+    val sizing = Modifier.defaultMinSize(minWidth = if (narrow) 68.dp else 76.dp, minHeight = 40.dp)
     when (action) {
         PrimaryAction.Install -> OutlinedButton(onClick, sizing, contentPadding = contentPadding) {
-            Text(stringResource(R.string.common_install), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(
+                stringResource(R.string.common_install),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
         PrimaryAction.Update -> Button(onClick, sizing, contentPadding = contentPadding) {
-            Text(stringResource(R.string.common_update), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(
+                stringResource(R.string.common_update),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
         PrimaryAction.Resume -> Button(onClick, sizing, contentPadding = contentPadding) {
-            Text(stringResource(R.string.common_resume), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(
+                stringResource(R.string.common_resume),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
         PrimaryAction.Retry -> Button(onClick, sizing, contentPadding = contentPadding) {
-            Text(stringResource(R.string.common_retry), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(
+                stringResource(R.string.common_retry),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
         PrimaryAction.ConfirmSource -> Button(onClick, sizing, contentPadding = contentPadding) {
-            Text(stringResource(R.string.unverified_source_confirm), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(
+                stringResource(R.string.unverified_source_confirm),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
         PrimaryAction.DownloadNow -> Button(onClick, sizing, contentPadding = contentPadding) {
-            Text(stringResource(R.string.queue_download_now), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(
+                stringResource(R.string.queue_download_now),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
         PrimaryAction.Open -> FilledTonalButton(onClick, sizing, contentPadding = contentPadding) {
-            Text(stringResource(R.string.common_open), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(
+                stringResource(R.string.common_open),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
         PrimaryAction.Pause -> FilledTonalButton(onClick, sizing, contentPadding = contentPadding) {
-            Text(stringResource(R.string.common_pause), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(
+                stringResource(R.string.common_pause),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
         PrimaryAction.Installing -> FilledTonalButton(
             onClick = {},
@@ -469,8 +565,14 @@ private fun PrimaryActionButton(action: PrimaryAction, onClick: () -> Unit) {
             contentPadding = contentPadding
         ) {
             WySpinner(size = 14.dp, strokeWidth = 2.dp)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.common_installing), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Spacer(Modifier.width(if (narrow) 6.dp else 8.dp))
+            Text(
+                stringResource(R.string.common_installing),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
         PrimaryAction.None -> Unit
     }

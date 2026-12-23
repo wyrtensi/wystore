@@ -1000,4 +1000,9 @@
     <string name="search_github_dialog_search">GitHub’da qidirish</string>
     <string name="search_github_dialog_suggestions">GitHub katalogidagi mosliklar</string>
     <string name="search_github_dialog_no_matches">Toʻplamda hech narsa topilmadi — «GitHub’da qidirish» tugmasini bosing</string>
+    <string name="details_downloads_caption">Yuklab olishlar: %1$s</string>
+    <string name="details_extra_info_title">Qoʻshimcha maʼlumot</string>
+    <string name="details_extra_info_expand">Ochish</string>
+    <string name="details_extra_info_collapse">Yigʻish</string>
+    <string name="details_label_package_id">Paket ID</string>
 </resources>
