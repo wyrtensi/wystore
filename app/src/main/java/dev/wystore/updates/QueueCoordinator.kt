@@ -1,7 +1,10 @@
 package dev.wystore.updates
 
 import android.content.Context
+import dev.wystore.background.NotificationCoordinator
+import dev.wystore.background.QueuePump
 import dev.wystore.background.TransferDispatcher
+import dev.wystore.background.TransferExecutionTracker
 import dev.wystore.data.QueueMode
 import dev.wystore.data.StoreRepository
 import dev.wystore.permissions.PermissionRepository
@@ -60,28 +63,55 @@ class QueueCoordinator(
      */
     suspend fun downloadNow(id: String) {
         val target = repository.getById(id) ?: return
-        if (target.state == QueueState.DOWNLOADING || target.state == QueueState.VERIFYING) return
+        when (target.state) {
+            QueueState.DOWNLOADING, QueueState.VERIFYING, QueueState.CHECKING -> {
+                if (TransferExecutionTracker.isActive(id)) return
+                // Orphaned row with no live runner: release it so the fresh dispatch can claim it.
+                repository.releaseInterrupted(id)
+            }
+            QueueState.PAUSED -> {
+                waitUntilInactive(id)
+                repository.resume(id)
+            }
+            QueueState.FAILED, QueueState.CANCELED -> {
+                repository.transition(id, QueueAction.Retry)
+            }
+            QueueState.SKIPPED -> {
+                repository.resetForRetry(id, errorCode = null, errorDetail = null)
+            }
+            QueueState.AVAILABLE -> Unit
+            else -> return
+        }
         repository.snapshotAll()
-            .filter { it.id != id && it.state == QueueState.DOWNLOADING }
+            .filter { it.id != id && it.state in QueueRecoveryPolicy.INTERRUPTIBLE_STATES }
             .forEach { active -> displace(active.id) }
         runCatching { repository.markUserRequested(id) }
         download(id)
     }
 
     /**
-     * Stops a transfer and puts its row back in line.
+     * Stops a transfer and puts its row back in line, keeping partial bytes on disk so it resumes
+     * cleanly when its turn returns.
      *
      * The reset waits for the worker to finish unwinding: a stopped worker puts its row back in line
      * on its way out, and resetting before that lands would be overwritten by it.
      */
     private suspend fun displace(id: String) {
         TransferDispatcher.cancel(context, id)
+        runCatching { NotificationCoordinator(context).cancelTransfer(queueId = id) }
+        waitUntilInactive(id)
+        repository.resetForRetry(id, errorCode = null, errorDetail = null, preserveProgress = true)
+    }
+
+    private suspend fun waitUntilInactive(id: String) {
         var waited = 0
-        while (waited < DISPLACE_POLLS && repository.getById(id)?.state == QueueState.DOWNLOADING) {
+        while (waited < DISPLACE_POLLS &&
+            (TransferExecutionTracker.isActive(id) ||
+                repository.getById(id)?.state in QueueRecoveryPolicy.INTERRUPTIBLE_STATES)
+        ) {
             delay(DISPLACE_POLL_MILLIS)
             waited++
         }
-        repository.resetForRetry(id, errorCode = null, errorDetail = null)
     }
 
     /**
@@ -93,18 +123,28 @@ class QueueCoordinator(
      * disk back to the server as a range, which the downloader has always been able to do - it
      * simply had no way to be asked.
      */
-    suspend fun pause(id: String) {
+    suspend fun pause(id: String, reason: QueuePauseReason = QueuePauseReason.USER) {
         val current = repository.getById(id) ?: return
-        if (current.state != QueueState.DOWNLOADING) return
-        repository.transition(id, QueueAction.Pause)
+        if (current.state !in setOf(QueueState.DOWNLOADING, QueueState.CHECKING, QueueState.AVAILABLE)) return
+        repository.pause(id, reason)
         TransferDispatcher.cancel(context, id)
+        runCatching { NotificationCoordinator(context).cancelTransfer(queueId = id) }
+        // Let the next eligible item in the queue run while this one is paused.
+        runCatching { QueuePump.startNext(context) }
     }
 
     /** Puts a paused row back in line and starts it, taking the slot as "download now" does. */
     suspend fun resume(id: String) {
         val current = repository.getById(id) ?: return
         if (current.state != QueueState.PAUSED) return
-        repository.transition(id, QueueAction.Resume)
+        // Wait for any unwinding previous worker of this row before re-dispatching, so two runners
+        // never race on the same partial file.
+        var waited = 0
+        while (waited < DISPLACE_POLLS && TransferExecutionTracker.isActive(id)) {
+            delay(DISPLACE_POLL_MILLIS)
+            waited++
+        }
+        repository.resume(id)
         downloadNow(id)
     }
 
@@ -119,16 +159,18 @@ class QueueCoordinator(
         repository.endHandoff(id)
         repository.transition(id, QueueAction.Skip)
         TransferDispatcher.cancel(context, id)
+        runCatching { NotificationCoordinator(context).cancelTransfer(queueId = id) }
         advanceSmartPromptIfNeeded(id)
+        runCatching { QueuePump.startNext(context) }
     }
 
     suspend fun retry(id: String) {
-        // Retry is offered from FAILED, CANCELED and SKIPPED; only the first two are legal Retry
-        // inputs, so a skipped item is put back through the same reset the worker uses.
+        // Retry is offered from FAILED, CANCELED, SKIPPED and PAUSED.
         val current = repository.getById(id) ?: return
         when (current.state) {
             QueueState.FAILED, QueueState.CANCELED -> repository.transition(id, QueueAction.Retry)
             QueueState.SKIPPED -> repository.resetForRetry(id, errorCode = null, errorDetail = null)
+            QueueState.PAUSED -> repository.resume(id)
             QueueState.AVAILABLE -> Unit
             else -> return
         }
@@ -160,12 +202,14 @@ class QueueCoordinator(
         // Row first, then the work - see skip.
         repository.transition(id, QueueAction.Cancel)
         TransferDispatcher.cancel(context, id)
+        runCatching { NotificationCoordinator(context).cancelTransfer(queueId = id) }
         // A row with no runner has nobody to clean up after it: a paused row's partial files are
         // what pausing kept, a waiting or failed row can hold an interrupted attempt's. Cancelling
         // is the answer that they are no longer wanted.
         if (current.state in setOf(QueueState.PAUSED, QueueState.AVAILABLE, QueueState.FAILED)) {
             runCatching { java.io.File(context.cacheDir, "download_$id").deleteRecursively() }
         }
+        runCatching { QueuePump.startNext(context) }
     }
 
     /**

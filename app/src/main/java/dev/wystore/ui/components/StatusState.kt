@@ -42,5 +42,7 @@ data class StatusMessage(
          */
         const val ARG_ERROR_CODE = "errorCode"
         const val ARG_VERIFICATION_ERROR = "verificationError"
+        /** Name of [dev.wystore.updates.QueuePauseReason] when [code] is [StatusCode.PAUSED]. */
+        const val ARG_PAUSE_REASON = "pauseReason"
     }
 }

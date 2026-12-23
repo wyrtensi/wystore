@@ -912,4 +912,6 @@
     <string name="bottom_nav_settings">Settings</string>
     <string name="queue_previous_attempt_failed">Previous attempt: %1$s</string>
     <string name="queue_error_network_timeout">The server did not respond in time. Check your connection or try another network. If VPN is on, try turning it off or changing its server, then retry.</string>
+    <string name="channel_ready_sound">Ready updates (with sound)</string>
+    <string name="channel_ready_sound_description">Audible notification when verified updates are waiting to be installed.</string>
 </resources>

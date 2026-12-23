@@ -1,18 +1,26 @@
 package dev.wystore.background
 
-import android.app.job.JobScheduler
 import android.content.Context
-import android.os.Build
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import dev.wystore.data.MeteredDownloadConsent
+import dev.wystore.data.MeteredDownloadPolicy
 import dev.wystore.data.StoreRepository
+import dev.wystore.data.invalidateInstalledApps
+import dev.wystore.data.isActiveNetworkMetered
 import dev.wystore.data.local.WyStoreDatabase
+import dev.wystore.updates.InstallAttemptTracker
+import dev.wystore.updates.InstallReconciliationPolicy
 import dev.wystore.updates.InstallSessionWriter
 import dev.wystore.updates.InstalledAppRegistrar
 import dev.wystore.updates.QueueOrigin
-import dev.wystore.updates.StuckInstallPolicy
-import dev.wystore.updates.model.QueueItemSnapshot
+import dev.wystore.updates.QueuePauseReasonPolicy
 import dev.wystore.updates.QueueRecoveryPolicy
 import dev.wystore.updates.QueueRepository
+import dev.wystore.updates.model.QueueErrorCode
+import dev.wystore.updates.model.QueueItemSnapshot
 import dev.wystore.updates.model.QueueState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,7 +40,6 @@ object QueueRecovery {
         val repository = QueueRepository.getInstance(appContext)
         dev.wystore.updates.InstallSessionRecovery.recoverAll(appContext)
         val workManager = WorkManager.getInstance(appContext)
-        val jobs = if (Build.VERSION.SDK_INT >= 34) appContext.getSystemService(JobScheduler::class.java) else null
 
         // Older builds kept every download of an app; the extra ones crashed the Updates tab.
         runCatching { repository.discardAllSuperseded() }
@@ -48,27 +55,54 @@ object QueueRecovery {
         rows
             .filter { it.state in QueueRecoveryPolicy.INTERRUPTIBLE_STATES }
             .forEach { row ->
-                val workScheduled = runCatching {
+                val workRunning = runCatching {
                     workManager.getWorkInfosForUniqueWork(TransferDispatcher.downloadWorkName(row.id)).get()
-                        .any { !it.state.isFinished }
-                }.getOrDefault(true)
-                val jobScheduled = runCatching {
-                    jobs?.getPendingJob(TransferDispatcher.jobIdFor(row.id)) != null
-                }.getOrDefault(true)
-                if (QueueRecoveryPolicy.isOrphaned(row.state, workScheduled, jobScheduled)) {
+                        .any { it.state == WorkInfo.State.RUNNING }
+                }.getOrDefault(false)
+                val activeInProcess = TransferExecutionTracker.isActive(row.id)
+                if (QueueRecoveryPolicy.isOrphanedInProcess(row.state, activeInProcess, workRunning)) {
                     runCatching { repository.releaseInterrupted(row.id) }
                 }
             }
 
         releaseStuckInstalls(appContext, repository, rows)
         releaseAbandonedHandovers(appContext, repository)
+        autoResumeNetworkPaused(appContext, repository)
 
-        // With auto-download off a check only lists what it found, and opening the app must not
-        // turn that into downloads. A row someone pressed a button for is started either way.
+        // Re-read after recovery releases: orphaned user-requested rows released above are now
+        // AVAILABLE and must be pumped even when auto-download is turned off.
+        val refreshedRows = runCatching { repository.snapshotAll() }.getOrDefault(emptyList())
         val autoDownload = runCatching { StoreRepository(appContext).settings().autoDownloadUpdates }.getOrDefault(false)
-        val requestedWaiting = rows.any { it.state == QueueState.AVAILABLE && QueueOrigin.isUserRequested(it.priority) }
+        val requestedWaiting = refreshedRows.any {
+            it.state == QueueState.AVAILABLE && QueueOrigin.isUserRequested(it.priority)
+        }
         if (autoDownload || requestedWaiting) {
             runCatching { QueuePump.startNext(appContext) }
+        }
+    }
+
+    /**
+     * Automatically resumes rows that were paused for network/Wi-Fi reasons once the current
+     * connection satisfies their constraint. User-paused rows are never auto-resumed.
+     */
+    private suspend fun autoResumeNetworkPaused(context: Context, repository: QueueRepository) {
+        val settings = runCatching { StoreRepository(context).settings() }.getOrNull() ?: return
+        val cm = context.getSystemService(ConnectivityManager::class.java)
+        val capabilities = cm?.activeNetwork?.let { cm.getNetworkCapabilities(it) }
+        val networkAvailable = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        val networkMetered = isActiveNetworkMetered(context)
+        val allowMobileData = MeteredDownloadPolicy.allowsMobileData(
+            allowMobileData = settings.allowMobileData || !settings.wifiOnly,
+            allowedThisSession = MeteredDownloadConsent.isAllowedThisSession()
+        )
+        val pausedRows = runCatching { repository.snapshotAll() }
+            .getOrDefault(emptyList())
+            .filter { it.state == QueueState.PAUSED }
+        for (row in pausedRows) {
+            val reason = QueuePauseReasonPolicy.decode(row.errorDetail)
+            if (QueuePauseReasonPolicy.canAutoResume(reason, networkAvailable, networkMetered, allowMobileData)) {
+                runCatching { repository.resume(row.id) }
+            }
         }
     }
 
@@ -87,15 +121,23 @@ object QueueRecovery {
             } }
     }
 
-    /** Frees an install slot a dialog nobody answered left taken - see [StuckInstallPolicy]. */
+    /**
+     * Reconciles INSTALLING rows when returning to the app: immediately closes installs whose
+     * version has already landed, releases unanswered dialogs past grace, and recovers stale
+     * sessionless INSTALLING rows so they cannot wedge the install slot forever.
+     */
     private suspend fun releaseStuckInstalls(
         context: Context,
         repository: QueueRepository,
         rows: List<QueueItemSnapshot>
     ) {
         val dao = WyStoreDatabase.getInstance(context).updateQueueDao
+        val installer = context.packageManager.packageInstaller
+        var reconciledAny = false
         rows.filter { it.state == QueueState.INSTALLING }.forEach { row ->
             runCatching {
+                val entity = dao.getById(row.id) ?: return@runCatching
+                if (entity.state != QueueState.INSTALLING.name) return@runCatching
                 val session = dao.getSession(row.id)
                 val awaitingUserSince = session
                     ?.takeIf { it.state == InstallSessionWriter.SESSION_AWAITING_USER }
@@ -103,30 +145,65 @@ object QueueRecovery {
                 // The app is in front, so the dialog is not: the row can offer its own way out now
                 // instead of only after the grace below.
                 if (awaitingUserSince != null) dev.wystore.updates.ConfirmationDialogs.noticed(row.id)
-                val installedVersion = dev.wystore.data.InstalledPackageLookup.versionCode(context.packageManager, row.packageName)
-                val outcome = StuckInstallPolicy.decide(
-                    expectedVersionCode = row.versionCode,
-                    awaitingUserSince = awaitingUserSince,
-                    now = System.currentTimeMillis(),
-                    installedVersionCode = installedVersion
+                val installedInfo = dev.wystore.data.InstalledPackageLookup.packageInfo(
+                    context.packageManager,
+                    row.packageName
                 )
-                if (outcome == StuckInstallPolicy.Outcome.LEAVE) return@runCatching
+                val hasLiveSession = session != null &&
+                    session.sessionId >= 0 &&
+                    runCatching { installer.getSessionInfo(session.sessionId) != null }.getOrDefault(false)
+                val hasActiveAttempt = session != null &&
+                    InstallAttemptTracker.isActive(row.id, session.callbackToken)
+                val decision = InstallReconciliationPolicy.reconcileReturningInstalling(
+                    item = row,
+                    installedVersionCode = installedInfo?.longVersionCode,
+                    installedUpdatedAt = installedInfo?.lastUpdateTime,
+                    rowUpdatedAt = entity.updatedAt,
+                    awaitingUserSince = awaitingUserSince,
+                    nowMillis = System.currentTimeMillis(),
+                    hasActiveAttempt = hasActiveAttempt,
+                    hasLiveSession = hasLiveSession
+                )
+                if (decision == InstallReconciliationPolicy.ReturningInstallDecision.LEAVE) return@runCatching
                 // Read again: the result receiver may have closed the row since the snapshot, and
                 // its answer is better than this guess.
                 val current = dao.getById(row.id) ?: return@runCatching
                 if (current.state != QueueState.INSTALLING.name) return@runCatching
-                when (outcome) {
-                    StuckInstallPolicy.Outcome.SUCCEEDED -> {
+                when (decision) {
+                    InstallReconciliationPolicy.ReturningInstallDecision.MARK_INSTALLED -> {
                         runCatching { InstalledAppRegistrar.register(context, current) }
                         repository.reconcileInstallResult(row.id, success = true)
+                        invalidateInstalledApps()
+                        reconciledAny = true
                     }
-                    else -> dev.wystore.updates.AwaitingInstallRelease.release(
-                        context,
-                        row.id,
-                        reason = "Install confirmation was left unanswered"
-                    )
+                    InstallReconciliationPolicy.ReturningInstallDecision.RELEASE_AWAITING_DIALOG -> {
+                        dev.wystore.updates.AwaitingInstallRelease.release(
+                            context,
+                            row.id,
+                            reason = "Install confirmation was left unanswered"
+                        )
+                        reconciledAny = true
+                    }
+                    InstallReconciliationPolicy.ReturningInstallDecision.RETURN_TO_READY_OR_TIMEOUT -> {
+                        val ready = repository.resetReadyToInstall(row.id)
+                        if (ready?.state != QueueState.READY_TO_INSTALL) {
+                            repository.reconcileInstallResult(
+                                id = row.id,
+                                success = false,
+                                errorCode = QueueErrorCode.TIMEOUT,
+                                errorDetail = "Install confirmation timed out"
+                            )
+                        }
+                        reconciledAny = true
+                    }
+                    InstallReconciliationPolicy.ReturningInstallDecision.LEAVE -> Unit
                 }
             }
+        }
+        if (reconciledAny) {
+            val notifier = NotificationCoordinator(context)
+            runCatching { notifier.publishReady(repository.readyToInstallSnapshots()) }
+            runCatching { notifier.publishErrors(repository.failedSnapshots()) }
         }
     }
 }

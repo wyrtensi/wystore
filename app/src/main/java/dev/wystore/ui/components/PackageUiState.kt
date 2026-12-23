@@ -18,5 +18,7 @@ data class PackageUiState(
     val rating: Double? = null,
     /** The catalogue section the app is listed in, as the source names it. */
     val category: String? = null,
-    val availableSources: Set<dev.wystore.data.ManagedSource> = emptySet()
+    val availableSources: Set<dev.wystore.data.ManagedSource> = emptySet(),
+    /** Non-null when [status] is [StatusCode.PAUSED], distinguishing user vs network pause. */
+    val pauseReason: dev.wystore.updates.QueuePauseReason? = null
 )

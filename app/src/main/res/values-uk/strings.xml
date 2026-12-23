@@ -912,4 +912,6 @@
     <string name="bottom_nav_settings">Опції</string>
     <string name="queue_previous_attempt_failed">Попередня спроба: %1$s</string>
     <string name="queue_error_network_timeout">Сервер не відповів вчасно. Перевірте з’єднання або спробуйте іншу мережу. Якщо ввімкнено VPN, спробуйте вимкнути його або змінити сервер і повторіть.</string>
+    <string name="channel_ready_sound">Готові оновлення (зі звуком)</string>
+    <string name="channel_ready_sound_description">Сповіщення зі звуком, коли перевірені оновлення чекають на встановлення.</string>
 </resources>

@@ -912,4 +912,6 @@
     <string name="bottom_nav_settings">Баптау</string>
     <string name="queue_previous_attempt_failed">Алдыңғы әрекет: %1$s</string>
     <string name="queue_error_network_timeout">Сервер уақытында жауап бермеді. Қосылымды тексеріңіз немесе басқа желіні қолданып көріңіз. VPN қосулы болса, оны өшіріп немесе серверін ауыстырып, қайталап көріңіз.</string>
+    <string name="channel_ready_sound">Дайын жаңартулар (дыбыспен)</string>
+    <string name="channel_ready_sound_description">Тексерілген жаңартулар орнатуды күткенде дыбысты хабарландыру.</string>
 </resources>

@@ -173,4 +173,53 @@ class NotificationPolicyTest {
             )
         )
     }
+
+    @Test
+    fun readyUpdatesAreSilentByDefaultAndOptIntoSound() {
+        assertFalse(NotificationPolicy.DEFAULT_UPDATE_NOTIFICATION_SOUND_ENABLED)
+        assertEquals(NotificationCoordinator.CHANNEL_READY, NotificationPolicy.readyChannelId())
+        assertEquals(NotificationCoordinator.CHANNEL_READY, NotificationPolicy.readyChannelId(soundEnabled = false))
+        assertEquals(NotificationCoordinator.CHANNEL_READY_SOUND, NotificationPolicy.readyChannelId(soundEnabled = true))
+
+        val silentDefault = NotificationPolicy.decideReady(
+            categoryEnabled = true,
+            digest = "app@2.0",
+            lastPublishedDigest = null,
+            quietHours = false
+        )
+        assertTrue(silentDefault.post)
+        assertFalse(silentDefault.alert)
+
+        val optInSound = NotificationPolicy.decideReady(
+            categoryEnabled = true,
+            digest = "app@2.0",
+            lastPublishedDigest = null,
+            quietHours = false,
+            soundEnabled = true
+        )
+        assertTrue(optInSound.post)
+        assertTrue(optInSound.alert)
+
+        // Quiet hours still silence opt-in sound.
+        val quietOptIn = NotificationPolicy.decideReady(
+            categoryEnabled = true,
+            digest = "app@2.0",
+            lastPublishedDigest = null,
+            quietHours = true,
+            soundEnabled = true
+        )
+        assertTrue(quietOptIn.post)
+        assertFalse(quietOptIn.alert)
+
+        // Same digest with sound enabled does not re-alert.
+        val repeatedOptIn = NotificationPolicy.decideReady(
+            categoryEnabled = true,
+            digest = "app@2.0",
+            lastPublishedDigest = "app@2.0",
+            quietHours = false,
+            soundEnabled = true
+        )
+        assertTrue(repeatedOptIn.post)
+        assertFalse(repeatedOptIn.alert)
+    }
 }

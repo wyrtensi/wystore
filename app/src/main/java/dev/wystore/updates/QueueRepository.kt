@@ -214,6 +214,50 @@ class QueueRepository(
     }
 
     /**
+     * Moves a downloading/queued/checking row into [QueueState.PAUSED] with an explicit [reason],
+     * keeping its downloaded byte counters intact for resume.
+     */
+    suspend fun pause(
+        id: String,
+        reason: QueuePauseReason = QueuePauseReason.USER
+    ): QueueItemSnapshot? = withContext(Dispatchers.IO) {
+        database.withTransaction {
+            val entity = dao.getById(id) ?: return@withTransaction null
+            val current = runCatching { QueueState.valueOf(entity.state) }.getOrNull()
+            if (current !in setOf(QueueState.DOWNLOADING, QueueState.CHECKING, QueueState.AVAILABLE)) {
+                return@withTransaction entity.toSnapshot()
+            }
+            val paused = entity.copy(
+                state = QueueState.PAUSED.name,
+                errorCode = null,
+                errorDetail = QueuePauseReasonPolicy.encode(reason),
+                updatedAt = System.currentTimeMillis()
+            )
+            dao.update(paused)
+            paused.toSnapshot()
+        }
+    }
+
+    /**
+     * Moves a paused row back to [QueueState.AVAILABLE], clearing the pause marker while preserving
+     * downloaded byte counters so the UI and resumed transfer continue cleanly from disk.
+     */
+    suspend fun resume(id: String): QueueItemSnapshot? = withContext(Dispatchers.IO) {
+        database.withTransaction {
+            val entity = dao.getById(id) ?: return@withTransaction null
+            if (entity.state != QueueState.PAUSED.name) return@withTransaction entity.toSnapshot()
+            val resumed = entity.copy(
+                state = QueueState.AVAILABLE.name,
+                errorCode = null,
+                errorDetail = null,
+                updatedAt = System.currentTimeMillis()
+            )
+            dao.update(resumed)
+            resumed.toSnapshot()
+        }
+    }
+
+    /**
      * Parks a retryable failure back in AVAILABLE while keeping the diagnosis visible.
      *
      * WorkManager reruns [dev.wystore.background.UpdateDownloadWorker.doWork] from the top, and its
@@ -223,7 +267,8 @@ class QueueRepository(
     suspend fun resetForRetry(
         id: String,
         errorCode: QueueErrorCode?,
-        errorDetail: String?
+        errorDetail: String?,
+        preserveProgress: Boolean = false
     ): QueueItemSnapshot? = withContext(Dispatchers.IO) {
         val entity = dao.getById(id) ?: return@withContext null
         if (errorCode != null) {
@@ -231,8 +276,8 @@ class QueueRepository(
         }
         val reset = entity.copy(
             state = QueueState.AVAILABLE.name,
-            downloadedBytes = 0L,
-            totalBytes = 0L,
+            downloadedBytes = if (preserveProgress) entity.downloadedBytes else 0L,
+            totalBytes = if (preserveProgress) entity.totalBytes else 0L,
             errorCode = errorCode?.name,
             errorDetail = errorDetail,
             updatedAt = System.currentTimeMillis()
@@ -944,7 +989,24 @@ class QueueRepository(
         requiresUserConfirmation: Boolean = false
     ): UpdateQueueEntity? = withContext(Dispatchers.IO) {
         database.withTransaction {
-            val rows = dao.getByPackage(packageName).filter { it.source == source.name }
+            val initialRows = dao.getByPackage(packageName).filter { it.source == source.name }
+            // An orphaned in-flight row left behind by a killed runner must not block a fresh
+            // manual tap on Update/Install. Release it back to AVAILABLE before checking policy.
+            val rows = initialRows.map { row ->
+                val state = runCatching { QueueState.valueOf(row.state) }.getOrNull()
+                if (state in QueueRecoveryPolicy.INTERRUPTIBLE_STATES &&
+                    !dev.wystore.background.TransferExecutionTracker.isActive(row.id)
+                ) {
+                    row.copy(
+                        state = QueueState.AVAILABLE.name,
+                        errorCode = null,
+                        errorDetail = null,
+                        updatedAt = System.currentTimeMillis()
+                    ).also { dao.update(it) }
+                } else {
+                    row
+                }
+            }
             val states = rows.mapNotNull { runCatching { QueueState.valueOf(it.state) }.getOrNull() }
             if (ManualEnqueuePolicy.decide(states) == ManualEnqueueAction.IGNORE) {
                 // An explicit handover must adopt the existing work before its uninstall intent is
@@ -963,6 +1025,7 @@ class QueueRepository(
             }
 
             val target = rows.maxByOrNull { it.versionCode }
+            val preservePausedProgress = target?.state == QueueState.PAUSED.name
             val prepared = QueueRequestRetention.merge(if (target == null) {
                 UpdateQueueEntity(
                     id = UUID.randomUUID().toString(),
@@ -982,8 +1045,8 @@ class QueueRepository(
                     label = label.takeIf { it.isNotBlank() && it != packageName } ?: target.label,
                     state = QueueState.AVAILABLE.name,
                     priority = priority,
-                    downloadedBytes = 0L,
-                    totalBytes = 0L,
+                    downloadedBytes = if (preservePausedProgress) target.downloadedBytes else 0L,
+                    totalBytes = if (preservePausedProgress) target.totalBytes else 0L,
                     errorCode = null,
                     errorDetail = null,
                     // A new request: the install it leads to is judged against when it was made (see
