@@ -1,46 +1,56 @@
 package dev.wystore.ui.settings
 
-import dev.wystore.ui.components.fadingTopEdge
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.foundation.clickable
-import dev.wystore.ui.components.HubPageHeader
-import dev.wystore.ui.components.switchRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.wystore.ui.components.WySpinner
 import dev.wystore.R
-import dev.wystore.ui.components.LocalBottomBarInset
-import dev.wystore.ui.components.WyCard
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import dev.wystore.data.GitHubRepository
 import dev.wystore.data.StoreSettings
+import dev.wystore.data.fdroid.FDroidRepositories
+import dev.wystore.ui.components.HubPageHeader
+import dev.wystore.ui.components.HubTag
+import dev.wystore.ui.components.HubWideButton
+import dev.wystore.ui.components.LocalBottomBarInset
+import dev.wystore.ui.components.ScreenPadding
+import dev.wystore.ui.components.WyCard
+import dev.wystore.ui.components.WyDivider
+import dev.wystore.ui.components.fadingTopEdge
+import dev.wystore.ui.components.sourceTint
+import dev.wystore.ui.components.switchRow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,13 +59,67 @@ fun SourceSettingsScreen(
     githubRepositoriesCount: Int,
     onUpdateSettings: (StoreSettings) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    githubRepositories: List<GitHubRepository> = emptyList(),
+    onAddGitHubRepository: ((String) -> Unit)? = null,
+    onRemoveGitHubRepository: ((GitHubRepository) -> Unit)? = null,
+    onOpenGitHub: (() -> Unit)? = null,
+    onSetFDroidEnabled: ((Boolean) -> Unit)? = null,
+    onSetFDroidIzzyEnabled: ((Boolean) -> Unit)? = null,
+    onAddFDroidRepository: ((String, String?, String?) -> Boolean)? = null,
+    onRemoveFDroidRepository: ((String) -> Unit)? = null,
+    onToggleFDroidRepository: ((String, Boolean) -> Unit)? = null
 ) {
+    var githubInput by rememberSaveable { mutableStateOf("") }
+    var githubInputError by rememberSaveable { mutableStateOf(false) }
+
+    var fdroidUrlInput by rememberSaveable { mutableStateOf("") }
+    var fdroidNameInput by rememberSaveable { mutableStateOf("") }
+    var fdroidUrlError by rememberSaveable { mutableStateOf(false) }
+
+    val submitGitHub = {
+        val trimmed = githubInput.trim()
+        if (SettingsPolicy.isValidGitHubInput(trimmed)) {
+            githubInputError = false
+            onAddGitHubRepository?.invoke(trimmed)
+            githubInput = ""
+        } else {
+            githubInputError = true
+        }
+    }
+
+    val submitFDroidRepo = {
+        val rawUrl = fdroidUrlInput.trim()
+        val rawName = fdroidNameInput.trim().takeIf { it.isNotEmpty() }
+        if (SettingsPolicy.isValidFDroidUrl(rawUrl)) {
+            val ok = if (onAddFDroidRepository != null) {
+                onAddFDroidRepository(rawUrl, rawName, null)
+            } else {
+                val created = runCatching { FDroidRepositories.createCustom(rawUrl, rawName) }.getOrNull()
+                if (created != null) {
+                    val updated = settings.fdroidRepositories.filterNot {
+                        it.baseUrl.equals(created.baseUrl, ignoreCase = true) || it.id == created.id
+                    } + created
+                    onUpdateSettings(settings.copy(fdroidRepositories = updated))
+                    true
+                } else false
+            }
+            if (ok) {
+                fdroidUrlError = false
+                fdroidUrlInput = ""
+                fdroidNameInput = ""
+            } else {
+                fdroidUrlError = true
+            }
+        } else {
+            fdroidUrlError = true
+        }
+    }
+
     Scaffold(
         modifier = modifier,
+        containerColor = Color.Transparent,
         topBar = {
-            // The concept's page header: a round back button, where the page belongs as the
-            // accent line, the title in plain weight.
             HubPageHeader(
                 title = stringResource(R.string.settings_hub_sources_title),
                 eyebrow = stringResource(R.string.settings_title),
@@ -66,54 +130,351 @@ fun SourceSettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = contentPadding.calculateTopPadding()).fadingTopEdge()
+                .padding(top = contentPadding.calculateTopPadding())
+                .fadingTopEdge()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 16.dp + LocalBottomBarInset.current),
+                .padding(
+                    start = ScreenPadding,
+                    end = ScreenPadding,
+                    top = 20.dp,
+                    bottom = 24.dp + LocalBottomBarInset.current
+                ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // 1. RuStore
             WyCard(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(Modifier.fillMaxWidth().switchRow(settings.libraryEnabled) {
-                        onUpdateSettings(settings.copy(libraryEnabled = it))
-                    }, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Wy Store", modifier = Modifier.weight(1f))
-                        Switch(checked = settings.libraryEnabled, onCheckedChange = null)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        HubTag("RuStore", tint = sourceTint("RuStore"))
+                        HubTag(stringResource(R.string.onboarding_rustore_included))
                     }
-                    Text(stringResource(R.string.sources_library_description), style = MaterialTheme.typography.bodySmall)
-                }
-            }
-            // A panel per source, each named by its own coloured tag.
-            dev.wystore.ui.components.WyCard(modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            dev.wystore.ui.components.HubTag("RuStore", tint = dev.wystore.ui.components.sourceTint("RuStore"))
-            Text(
-                stringResource(R.string.sources_rustore_description),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            }
-            }
-
-            dev.wystore.ui.components.WyCard(modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            dev.wystore.ui.components.HubTag("GitHub Releases", tint = dev.wystore.ui.components.sourceTint("GitHub"))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .switchRow(settings.githubEnabled) { onUpdateSettings(settings.copy(githubEnabled = it)) },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.sources_github_enable), style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        stringResource(R.string.sources_github_enable_subtitle, githubRepositoriesCount),
+                        stringResource(R.string.sources_rustore_description),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Switch(checked = settings.githubEnabled, onCheckedChange = null)
             }
+
+            // 2. Wy Store Library
+            WyCard(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HubTag("Wy Store", tint = sourceTint("Wy Store"))
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .switchRow(settings.libraryEnabled) {
+                                onUpdateSettings(settings.copy(libraryEnabled = it))
+                            },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Wy Store", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        Switch(checked = settings.libraryEnabled, onCheckedChange = null)
+                    }
+                    Text(
+                        stringResource(R.string.sources_library_description),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
+
+            // 3. GitHub Releases + inline custom repo add/manage
+            WyCard(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    HubTag("GitHub Releases", tint = sourceTint("GitHub"))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .switchRow(settings.githubEnabled) { onUpdateSettings(settings.copy(githubEnabled = it)) },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.sources_github_enable), style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                stringResource(
+                                    R.string.sources_github_enable_subtitle,
+                                    githubRepositories.size.coerceAtLeast(githubRepositoriesCount)
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(checked = settings.githubEnabled, onCheckedChange = null)
+                    }
+
+                    if (settings.githubEnabled) {
+                        WyDivider()
+                        Text(
+                            stringResource(R.string.settings_v2_github_add_title),
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        OutlinedTextField(
+                            value = githubInput,
+                            onValueChange = {
+                                githubInput = it
+                                if (githubInputError) githubInputError = false
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            placeholder = {
+                                Text(
+                                    stringResource(R.string.settings_v2_github_add_placeholder),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            isError = githubInputError,
+                            supportingText = if (githubInputError) {
+                                { Text(stringResource(R.string.settings_v2_github_invalid)) }
+                            } else null,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Uri,
+                                imeAction = ImeAction.Done
+                            ),
+                            keyboardActions = KeyboardActions(onDone = { submitGitHub() })
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                        ) {
+                            Button(
+                                onClick = submitGitHub,
+                                enabled = githubInput.isNotBlank() && onAddGitHubRepository != null
+                            ) {
+                                Text(stringResource(R.string.settings_v2_github_add_button))
+                            }
+                        }
+
+                        if (githubRepositories.isNotEmpty()) {
+                            WyDivider()
+                            Text(
+                                stringResource(R.string.settings_v2_github_saved_repos, githubRepositories.size),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            githubRepositories.forEachIndexed { index, repo ->
+                                if (index > 0) WyDivider()
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            repo.displayName,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            repo.url,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    if (onRemoveGitHubRepository != null) {
+                                        IconButton(onClick = { onRemoveGitHubRepository(repo) }) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Delete,
+                                                contentDescription = stringResource(R.string.settings_v2_fdroid_remove),
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (onOpenGitHub != null) {
+                            HubWideButton(
+                                text = stringResource(R.string.settings_v2_github_open_catalog),
+                                onClick = onOpenGitHub
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 4. F-Droid + IzzyOnDroid preset + custom HTTPS repositories
+            WyCard(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    HubTag(stringResource(R.string.source_fdroid))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .switchRow(settings.fdroidEnabled) { enabled ->
+                                if (onSetFDroidEnabled != null) onSetFDroidEnabled(enabled)
+                                else onUpdateSettings(settings.copy(fdroidEnabled = enabled))
+                            },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.settings_v2_fdroid_enable),
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            Text(
+                                stringResource(R.string.settings_v2_fdroid_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(checked = settings.fdroidEnabled, onCheckedChange = null)
+                    }
+
+                    if (settings.fdroidEnabled) {
+                        WyDivider()
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .switchRow(settings.fdroidIzzyEnabled) { enabled ->
+                                    if (onSetFDroidIzzyEnabled != null) onSetFDroidIzzyEnabled(enabled)
+                                    else onUpdateSettings(settings.copy(fdroidIzzyEnabled = enabled))
+                                },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    stringResource(R.string.settings_v2_fdroid_izzy_title),
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                                Text(
+                                    stringResource(R.string.settings_v2_fdroid_izzy_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(checked = settings.fdroidIzzyEnabled, onCheckedChange = null)
+                        }
+
+                        WyDivider()
+                        Text(
+                            stringResource(R.string.settings_v2_fdroid_custom_title),
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        if (settings.fdroidRepositories.isNotEmpty()) {
+                            settings.fdroidRepositories.forEachIndexed { index, repo ->
+                                if (index > 0) WyDivider()
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            repo.name,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            repo.baseUrl,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Switch(
+                                        checked = repo.enabled,
+                                        onCheckedChange = { enabled ->
+                                            if (onToggleFDroidRepository != null) {
+                                                onToggleFDroidRepository(repo.id, enabled)
+                                            } else {
+                                                onUpdateSettings(
+                                                    settings.copy(
+                                                        fdroidRepositories = settings.fdroidRepositories.map {
+                                                            if (it.id == repo.id) it.copy(enabled = enabled) else it
+                                                        }
+                                                    )
+                                                )
+                                            }
+                                        }
+                                    )
+                                    IconButton(
+                                        onClick = {
+                                            if (onRemoveFDroidRepository != null) {
+                                                onRemoveFDroidRepository(repo.id)
+                                            } else {
+                                                onUpdateSettings(
+                                                    settings.copy(
+                                                        fdroidRepositories = settings.fdroidRepositories.filterNot {
+                                                            it.id == repo.id
+                                                        }
+                                                    )
+                                                )
+                                            }
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Delete,
+                                            contentDescription = stringResource(R.string.settings_v2_fdroid_remove),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                            WyDivider()
+                        }
+
+                        OutlinedTextField(
+                            value = fdroidUrlInput,
+                            onValueChange = {
+                                fdroidUrlInput = it
+                                if (fdroidUrlError) fdroidUrlError = false
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            placeholder = {
+                                Text(
+                                    stringResource(R.string.settings_v2_fdroid_url_placeholder),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            isError = fdroidUrlError,
+                            supportingText = if (fdroidUrlError) {
+                                { Text(stringResource(R.string.settings_v2_fdroid_https_error)) }
+                            } else null,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Uri,
+                                imeAction = ImeAction.Next
+                            )
+                        )
+                        OutlinedTextField(
+                            value = fdroidNameInput,
+                            onValueChange = { fdroidNameInput = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            placeholder = {
+                                Text(
+                                    stringResource(R.string.settings_v2_fdroid_name_placeholder),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { submitFDroidRepo() })
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            FilledTonalButton(
+                                onClick = submitFDroidRepo,
+                                enabled = fdroidUrlInput.isNotBlank()
+                            ) {
+                                Text(stringResource(R.string.settings_v2_github_add_button))
+                            }
+                        }
+                    }
+                }
             }
         }
     }

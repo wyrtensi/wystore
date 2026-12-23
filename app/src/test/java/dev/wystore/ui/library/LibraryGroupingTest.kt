@@ -2,12 +2,17 @@ package dev.wystore.ui.library
 
 import dev.wystore.data.InstallSource
 import dev.wystore.data.InstalledApp
+import dev.wystore.data.ManagedApp
+import dev.wystore.data.ManagedSource
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LibraryGroupingTest {
 
-    private fun app(name: String) = InstalledApp(name, name, "1", 1, 0, InstallSource.OTHER, emptySet())
+    private fun app(name: String, source: InstallSource = InstallSource.OTHER) =
+        InstalledApp(name, name, "1", 1, 0, source, emptySet())
     private val apps = listOf(app("a"), app("b"), app("c"), app("d"))
     private val adopted = setOf("b", "d")
 
@@ -44,9 +49,22 @@ class LibraryGroupingTest {
     }
 
     @Test
+    fun sourceFiltersMatchFDroidWyStoreAndOtherAccurately() {
+        val fdroidApp = app("org.fdroid.app")
+        val fdroidManaged = ManagedApp("org.fdroid.app", "F", emptySet(), source = ManagedSource.FDROID)
+        val wyApp = app("org.wy.app", InstallSource.WY_STORE)
+        val playApp = app("com.google.app", InstallSource.GOOGLE_PLAY)
+
+        assertTrue(LibraryGrouping.matchesFilter(fdroidApp, fdroidManaged, LibrarySort.FDROID))
+        assertFalse(LibraryGrouping.matchesFilter(fdroidApp, fdroidManaged, LibrarySort.RUSTORE))
+        assertTrue(LibraryGrouping.matchesFilter(wyApp, null, LibrarySort.WY_STORE))
+        assertFalse(LibraryGrouping.matchesFilter(wyApp, null, LibrarySort.OTHER))
+        assertTrue(LibraryGrouping.matchesFilter(playApp, null, LibrarySort.OTHER))
+    }
+
+    @Test
     fun anEmptyListIsExplainedByWhatEmptiedIt() {
         assertEquals(LibraryGrouping.EmptyReason.SEARCH, LibraryGrouping.emptyReason("sber", LibrarySort.NOT_ADOPTED))
-        // Nothing searched for: an empty "Not accepted" means everything is accepted.
         assertEquals(LibraryGrouping.EmptyReason.ALL_ACCEPTED, LibraryGrouping.emptyReason(" ", LibrarySort.NOT_ADOPTED))
         assertEquals(LibraryGrouping.EmptyReason.FILTER, LibraryGrouping.emptyReason("", LibrarySort.GITHUB))
     }

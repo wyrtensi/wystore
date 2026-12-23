@@ -55,12 +55,14 @@ fun NotificationSettingsScreen(
     settings: StoreSettings,
     onUpdateSettings: (StoreSettings) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSetUpdateNotificationSoundEnabled: ((Boolean) -> Unit)? = null
 ) {
     val context = LocalContext.current
 
     Scaffold(
         modifier = modifier,
+        containerColor = Color.Transparent,
         topBar = {
             // The concept's page header: a round back button, where the page belongs as the
             // accent line, the title in plain weight.
@@ -100,7 +102,13 @@ fun NotificationSettingsScreen(
                             title = stringResource(R.string.notifications_sound_title),
                             subtitle = stringResource(R.string.notifications_sound_subtitle),
                             checked = settings.updateNotificationSoundEnabled,
-                            onChange = { onUpdateSettings(settings.copy(updateNotificationSoundEnabled = it)) }
+                            onChange = { enabled ->
+                                if (onSetUpdateNotificationSoundEnabled != null) {
+                                    onSetUpdateNotificationSoundEnabled(enabled)
+                                } else {
+                                    onUpdateSettings(settings.copy(updateNotificationSoundEnabled = enabled))
+                                }
+                            }
                         )
                         WyDivider(modifier = Modifier.padding(horizontal = 14.dp))
                         CategoryRow(

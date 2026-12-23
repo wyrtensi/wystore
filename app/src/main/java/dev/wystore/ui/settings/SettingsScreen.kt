@@ -1,103 +1,118 @@
 package dev.wystore.ui.settings
 
-import dev.wystore.ui.components.fadingTopEdge
-import dev.wystore.ui.components.HubPageHeader
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Refresh
-import dev.wystore.ui.components.HubChoiceChip
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.size
-import androidx.compose.ui.draw.clip
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Place
-import androidx.compose.material.icons.outlined.Face
-import androidx.compose.material.icons.outlined.Lock
-import dev.wystore.ui.components.HubHeader
-import dev.wystore.ui.components.HubTextAction
-import dev.wystore.ui.components.DialogButton
-import dev.wystore.ui.components.HubAlertDialog
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.ScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Face
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Box
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
-import kotlin.math.roundToInt
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import dev.wystore.BuildConfig
 import dev.wystore.InstallQueueItem
 import dev.wystore.R
-import dev.wystore.selfupdate.SelfUpdateStatus
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material3.Icon
+import dev.wystore.data.GitHubRepository
 import dev.wystore.data.PendingUpdate
 import dev.wystore.data.StoreSettings
-import dev.wystore.updates.model.QueueMode
-import dev.wystore.ui.components.LocalBottomBarInset
+import dev.wystore.selfupdate.SelfUpdateStatus
 import dev.wystore.ui.components.CompactSettingSwitch
+import dev.wystore.ui.components.DialogButton
+import dev.wystore.ui.components.HubAlertDialog
+import dev.wystore.ui.components.HubChoiceChip
+import dev.wystore.ui.components.HubHeader
+import dev.wystore.ui.components.HubPageHeader
+import dev.wystore.ui.components.HubTag
+import dev.wystore.ui.components.HubTextAction
+import dev.wystore.ui.components.HubWideButton
+import dev.wystore.ui.components.LocalBottomBarInset
 import dev.wystore.ui.components.ScreenPadding
 import dev.wystore.ui.components.SectionHeader
 import dev.wystore.ui.components.SectionSpacing
 import dev.wystore.ui.components.SourceDisclaimer
+import dev.wystore.ui.components.StatusTone
 import dev.wystore.ui.components.WyCard
 import dev.wystore.ui.components.WyDivider
+import dev.wystore.ui.components.color
+import dev.wystore.ui.components.fadingTopEdge
+import dev.wystore.ui.components.glyphTint
+import dev.wystore.updates.PreferredInstallMethod
+import dev.wystore.updates.ShizukuSnapshot
+import dev.wystore.updates.ShizukuStatus
+import dev.wystore.updates.SilentInstallRefusal
+import dev.wystore.updates.model.QueueMode
+import kotlin.math.roundToInt
 
-enum class SettingsEntry { SOURCES, ABOUT }
-
-private enum class SettingsSubScreen {
-    PERMISSIONS,
-    APPEARANCE,
-    LANGUAGE,
-    NOTIFICATIONS,
+enum class SettingsEntry {
     SOURCES,
     ABOUT,
+    INSTALL_AND_UPDATES,
+    NOTIFICATIONS,
+    APPEARANCE,
+    DEVICE_AND_DATA
+}
+
+private enum class SettingsSubScreen {
     UPDATES,
-    STORAGE
+    SOURCES,
+    NOTIFICATIONS,
+    APPEARANCE,
+    DEVICE_AND_DATA,
+    PERMISSIONS,
+    ABOUT
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -123,30 +138,55 @@ fun SettingsScreen(
     onInstallDownloadedSelfUpdate: () -> Unit = {},
     onCancelSelfUpdateDownload: (String) -> Unit = {},
     openGooglePlayUpdates: Boolean = false,
-    initialEntry: SettingsEntry? = null
+    initialEntry: SettingsEntry? = null,
+    shizukuStatus: ShizukuSnapshot = ShizukuSnapshot(
+        status = ShizukuStatus.NOT_INSTALLED,
+        isInstalled = false,
+        binderAlive = false,
+        permissionGranted = false
+    ),
+    onRefreshShizuku: () -> Unit = {},
+    onRequestShizukuPermission: () -> Boolean = { false },
+    onSetPreferredInstallMethod: ((PreferredInstallMethod) -> Unit)? = null,
+    githubRepositories: List<GitHubRepository> = emptyList(),
+    onAddGitHubRepository: ((String) -> Unit)? = null,
+    onRemoveGitHubRepository: ((GitHubRepository) -> Unit)? = null,
+    onSetFDroidEnabled: ((Boolean) -> Unit)? = null,
+    onSetFDroidIzzyEnabled: ((Boolean) -> Unit)? = null,
+    onAddFDroidRepository: ((String, String?, String?) -> Boolean)? = null,
+    onRemoveFDroidRepository: ((String) -> Unit)? = null,
+    onToggleFDroidRepository: ((String, Boolean) -> Unit)? = null,
+    onSetUpdateNotificationSoundEnabled: ((Boolean) -> Unit)? = null,
+    onRunOnboarding: () -> Unit = {}
 ) {
     var subScreen by rememberSaveable {
-        mutableStateOf(when {
-            openGooglePlayUpdates -> SettingsSubScreen.UPDATES
-            initialEntry == SettingsEntry.SOURCES -> SettingsSubScreen.SOURCES
-            initialEntry == SettingsEntry.ABOUT -> SettingsSubScreen.ABOUT
-            else -> null
-        })
+        mutableStateOf(
+            when {
+                openGooglePlayUpdates -> SettingsSubScreen.UPDATES
+                initialEntry == SettingsEntry.SOURCES -> SettingsSubScreen.SOURCES
+                initialEntry == SettingsEntry.ABOUT -> SettingsSubScreen.ABOUT
+                initialEntry == SettingsEntry.INSTALL_AND_UPDATES -> SettingsSubScreen.UPDATES
+                initialEntry == SettingsEntry.NOTIFICATIONS -> SettingsSubScreen.NOTIFICATIONS
+                initialEntry == SettingsEntry.APPEARANCE -> SettingsSubScreen.APPEARANCE
+                initialEntry == SettingsEntry.DEVICE_AND_DATA -> SettingsSubScreen.DEVICE_AND_DATA
+                else -> null
+            }
+        )
     }
+    var returnTarget by rememberSaveable { mutableStateOf<SettingsSubScreen?>(null) }
     var googlePlayEntryPending by rememberSaveable { mutableStateOf(openGooglePlayUpdates) }
     val updatesScrollState = rememberScrollState()
     var googlePlayGroupTop by remember { mutableIntStateOf(-1) }
     val googlePlayFocus = remember { FocusRequester() }
 
-    // Back out of a sub-screen to the hub, not out of Settings altogether. These screens are local
-    // state rather than destinations, so the root handler saw only "not Home" and went there -
-    // opening Permissions and pressing back dropped the user on the home screen.
-    BackHandler(enabled = subScreen != null) { subScreen = null }
+    val navigateBack: () -> Unit = {
+        val parent = returnTarget
+        returnTarget = null
+        subScreen = parent
+    }
 
-    // With a remote or a keyboard the focus has to be put somewhere when the screen under it is
-    // swapped: left alone it fell into the menu above, one press away from where the user was.
-    // Opening a sub-screen moves it into that screen, and coming back returns it to the row that
-    // opened it. Touch has no focus to move, so nothing happens there.
+    BackHandler(enabled = subScreen != null) { navigateBack() }
+
     val inputModeManager = LocalInputModeManager.current
     val subScreenFocus = remember { FocusRequester() }
     val hubFocus = remember { SettingsSubScreen.entries.associateWith { FocusRequester() } }
@@ -157,7 +197,6 @@ fun SettingsScreen(
         if (inputModeManager.inputMode != InputMode.Keyboard) return@LaunchedEffect
         val target = if (opened != null) subScreenFocus else lastSubScreen?.let(hubFocus::getValue)
         target ?: return@LaunchedEffect
-        // The screen being focused is composed but may not be laid out yet on the first frame.
         repeat(FOCUS_ATTEMPTS) {
             if (runCatching { target.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
             withFrameNanos { }
@@ -166,15 +205,34 @@ fun SettingsScreen(
     LaunchedEffect(subScreen, googlePlayEntryPending, googlePlayGroupTop) {
         if (subScreen != SettingsSubScreen.UPDATES || !googlePlayEntryPending || googlePlayGroupTop < 0) return@LaunchedEffect
         withFrameNanos { }
-        // Bring-into-view aligns the group with the bottom of the scrolling viewport, where the
-        // floating navigation bar can cover its switch. Start at the section heading instead.
         updatesScrollState.scrollTo(googlePlayGroupTop)
         if (inputModeManager.inputMode == InputMode.Keyboard) googlePlayFocus.requestFocus()
         googlePlayEntryPending = false
     }
+
     var editedSettings by remember(settings) { mutableStateOf(settings) }
     var showPrivacyDialog by remember { mutableStateOf(false) }
-    val haptic = LocalHapticFeedback.current
+
+    val applySettings: (StoreSettings) -> Unit = { next ->
+        editedSettings = next
+        onSave(next)
+    }
+
+    val selectInstallMethod: (PreferredInstallMethod) -> Unit = { method ->
+        val isRoot = method == PreferredInstallMethod.ROOT
+        editedSettings = editedSettings.copy(
+            preferredInstallMethod = method,
+            rootSilentInstallEnabled = isRoot,
+            backgroundRootUpdates = isRoot
+        )
+        if (onSetPreferredInstallMethod != null) {
+            onSetPreferredInstallMethod(method)
+        } else {
+            onSave(editedSettings)
+            if (method == PreferredInstallMethod.SHIZUKU) onRefreshShizuku()
+            if (method == PreferredInstallMethod.ROOT && rootAvailable == null) onCheckRoot()
+        }
+    }
 
     val current = subScreen
     if (current != null) {
@@ -184,382 +242,346 @@ fun SettingsScreen(
                 .focusRequester(subScreenFocus)
                 .focusGroup()
         ) {
-        when (current) {
-        SettingsSubScreen.PERMISSIONS -> {
-            PermissionCenterScreen(
-                onBack = { subScreen = null },
-                rootAvailable = rootAvailable,
-                onCheckRoot = onCheckRoot
-            )
-        }
-        SettingsSubScreen.APPEARANCE -> {
-            AppearanceSettingsScreen(
-                settings = editedSettings,
-                onUpdateSettings = {
-                    editedSettings = it
-                    onSave(it)
-                },
-                onBack = { subScreen = null }
-            )
-        }
-        SettingsSubScreen.LANGUAGE -> {
-            LanguageSettingsScreen(
-                settings = editedSettings,
-                onUpdateSettings = {
-                    editedSettings = it
-                    onSave(it)
-                },
-                onBack = { subScreen = null }
-            )
-        }
-        SettingsSubScreen.NOTIFICATIONS -> {
-            NotificationSettingsScreen(
-                settings = editedSettings,
-                onUpdateSettings = {
-                    editedSettings = it
-                    onSave(it)
-                },
-                onBack = { subScreen = null }
-            )
-        }
-        SettingsSubScreen.SOURCES -> {
-            SourceSettingsScreen(
-                settings = editedSettings,
-                githubRepositoriesCount = githubCount,
-                onUpdateSettings = {
-                    editedSettings = it
-                    onSave(it)
-                },
-                onBack = { subScreen = null }
-            )
-        }
-        // The update behaviour and the storage used to follow the menu on this one page, a screen
-        // and a half of paragraphs under it; each is a section of its own now, like the others.
-        SettingsSubScreen.UPDATES -> SettingsSubPage(
-            title = stringResource(R.string.settings_hub_updates_title),
-            scrollState = updatesScrollState,
-            onBack = { subScreen = null }
-        ) {
-            SettingsGroup(
-                title = stringResource(R.string.settings_background_title),
-                subtitle = stringResource(R.string.settings_background_hint)
-            ) {
-                SettingsChoiceRow(label = stringResource(R.string.settings_network)) {
-                    HubChoiceChip(
-                        selected = editedSettings.wifiOnly,
-                        onClick = {
-                            editedSettings = editedSettings.copy(wifiOnly = true, allowMobileData = false)
-                            onSave(editedSettings)
-                        },
-                        label = { Text("Wi‑Fi") }
+            when (current) {
+                SettingsSubScreen.UPDATES -> SettingsSubPage(
+                    title = stringResource(R.string.settings_v2_cat_install_title),
+                    scrollState = updatesScrollState,
+                    onBack = navigateBack
+                ) {
+                    InstallMethodGroup(
+                        selectedMethod = editedSettings.preferredInstallMethod,
+                        shizukuStatus = shizukuStatus,
+                        rootAvailable = rootAvailable,
+                        onSelectMethod = selectInstallMethod,
+                        onRefreshShizuku = onRefreshShizuku,
+                        onRequestShizukuPermission = { onRequestShizukuPermission() },
+                        onCheckRoot = onCheckRoot
                     )
-                    HubChoiceChip(
-                        selected = editedSettings.allowMobileData,
-                        onClick = {
-                            editedSettings = editedSettings.copy(wifiOnly = false, allowMobileData = true)
-                            onSave(editedSettings)
-                        },
-                        label = { Text(stringResource(R.string.settings_network_any)) }
-                    )
-                }
 
-                // Both sets are already merged into what the catalogue returns, so this decides
-                // which of them a screen draws rather than what is fetched.
-                SettingsChoiceRow(label = stringResource(R.string.settings_sections)) {
-                    HubChoiceChip(
-                        selected = editedSettings.sourceCategories,
-                        onClick = {
-                            editedSettings = editedSettings.copy(sourceCategories = true)
-                            onSave(editedSettings)
-                        },
-                        label = { Text("RuStore") }
-                    )
-                    HubChoiceChip(
-                        selected = !editedSettings.sourceCategories,
-                        onClick = {
-                            editedSettings = editedSettings.copy(sourceCategories = false)
-                            onSave(editedSettings)
-                        },
-                        label = { Text("Wy Store") }
-                    )
-                }
-
-                SettingsChoiceRow(label = stringResource(R.string.settings_interval)) {
-                    listOf(6L, 12L, 24L).forEach { hours ->
-                        HubChoiceChip(
-                            selected = editedSettings.updateIntervalHours == hours,
-                            onClick = {
-                                editedSettings = editedSettings.copy(updateIntervalHours = hours)
-                                onSave(editedSettings)
-                            },
-                            label = { Text(stringResource(R.string.settings_interval_hours, hours)) }
+                    if (SettingsPolicy.showsRootAdvancedSwitches(
+                            preferredInstallMethod = editedSettings.preferredInstallMethod,
+                            rootSilentUninstallEnabled = editedSettings.rootSilentUninstallEnabled,
+                            rootBackgroundDownloadsEnabled = editedSettings.rootBackgroundDownloadsEnabled,
+                            backgroundRootUpdates = editedSettings.backgroundRootUpdates
                         )
+                    ) {
+                        SettingsGroup(
+                            title = stringResource(R.string.settings_v2_method_root),
+                            subtitle = stringResource(R.string.settings_v2_method_root_desc)
+                        ) {
+                            CompactSettingSwitch(
+                                stringResource(R.string.settings_silent_root_install),
+                                editedSettings.backgroundRootUpdates,
+                                enabled = rootAvailable == true || editedSettings.backgroundRootUpdates
+                            ) {
+                                applySettings(
+                                    editedSettings.copy(
+                                        backgroundRootUpdates = it,
+                                        rootSilentInstallEnabled = it
+                                    )
+                                )
+                            }
+                            CompactSettingSwitch(
+                                stringResource(R.string.settings_silent_root_uninstall),
+                                editedSettings.rootSilentUninstallEnabled,
+                                enabled = rootAvailable == true || editedSettings.rootSilentUninstallEnabled
+                            ) {
+                                applySettings(editedSettings.copy(rootSilentUninstallEnabled = it))
+                            }
+                            CompactSettingSwitch(
+                                stringResource(R.string.settings_root_background_downloads),
+                                editedSettings.rootBackgroundDownloadsEnabled,
+                                enabled = rootAvailable == true || editedSettings.rootBackgroundDownloadsEnabled
+                            ) {
+                                applySettings(editedSettings.copy(rootBackgroundDownloadsEnabled = it))
+                            }
+                        }
+                    }
+
+                    SettingsGroup(
+                        title = stringResource(R.string.settings_auto_download_title),
+                        subtitle = stringResource(R.string.settings_auto_download_hint)
+                    ) {
+                        CompactSettingSwitch(
+                            stringResource(R.string.settings_auto_download_updates),
+                            editedSettings.autoDownloadUpdates
+                        ) {
+                            applySettings(editedSettings.copy(autoDownloadUpdates = it))
+                        }
+                        WyDivider()
+                        CompactSettingSwitch(
+                            stringResource(R.string.settings_auto_install_updates),
+                            editedSettings.autoInstallUpdates
+                        ) {
+                            applySettings(editedSettings.copy(autoInstallUpdates = it))
+                        }
+                        CompactSettingSwitch(
+                            stringResource(R.string.settings_auto_install_new_apps),
+                            editedSettings.autoInstallNewApps
+                        ) {
+                            applySettings(editedSettings.copy(autoInstallNewApps = it))
+                        }
+                        CompactSettingSwitch(
+                            stringResource(R.string.settings_show_excluded_updates),
+                            editedSettings.showExcludedUpdates
+                        ) {
+                            applySettings(editedSettings.copy(showExcludedUpdates = it))
+                        }
+                    }
+
+                    SettingsGroup(
+                        title = stringResource(R.string.settings_silent_updates_title),
+                        subtitle = stringResource(R.string.settings_silent_updates_hint)
+                    ) {
+                        CompactSettingSwitch(
+                            stringResource(R.string.settings_silent_updates_switch),
+                            editedSettings.silentUpdatesEnabled
+                        ) {
+                            applySettings(editedSettings.copy(silentUpdatesEnabled = it))
+                        }
+                        val context = LocalContext.current
+                        val refused = remember(context) {
+                            SilentInstallRefusal(context).refusedOnThisFirmware()
+                        }
+                        if (editedSettings.silentUpdatesEnabled && refused) {
+                            Text(
+                                stringResource(R.string.settings_silent_updates_refused),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+
+                    SettingsGroup(
+                        title = stringResource(R.string.settings_background_title),
+                        subtitle = stringResource(R.string.settings_background_hint)
+                    ) {
+                        SettingsChoiceRow(label = stringResource(R.string.settings_network)) {
+                            HubChoiceChip(
+                                selected = editedSettings.wifiOnly,
+                                onClick = {
+                                    applySettings(editedSettings.copy(wifiOnly = true, allowMobileData = false))
+                                },
+                                label = { Text("Wi\u2011Fi") }
+                            )
+                            HubChoiceChip(
+                                selected = editedSettings.allowMobileData,
+                                onClick = {
+                                    applySettings(editedSettings.copy(wifiOnly = false, allowMobileData = true))
+                                },
+                                label = { Text(stringResource(R.string.settings_network_any)) }
+                            )
+                        }
+
+                        SettingsChoiceRow(label = stringResource(R.string.settings_interval)) {
+                            listOf(6L, 12L, 24L).forEach { hours ->
+                                HubChoiceChip(
+                                    selected = editedSettings.updateIntervalHours == hours,
+                                    onClick = { applySettings(editedSettings.copy(updateIntervalHours = hours)) },
+                                    label = { Text(stringResource(R.string.settings_interval_hours, hours)) }
+                                )
+                            }
+                        }
+
+                        SettingsChoiceRow(label = stringResource(R.string.settings_sections)) {
+                            HubChoiceChip(
+                                selected = editedSettings.sourceCategories,
+                                onClick = { applySettings(editedSettings.copy(sourceCategories = true)) },
+                                label = { Text("RuStore") }
+                            )
+                            HubChoiceChip(
+                                selected = !editedSettings.sourceCategories,
+                                onClick = { applySettings(editedSettings.copy(sourceCategories = false)) },
+                                label = { Text("Wy Store") }
+                            )
+                        }
+
+                        WyDivider()
+
+                        CompactSettingSwitch(
+                            stringResource(R.string.settings_charging_only),
+                            editedSettings.requiresCharging
+                        ) {
+                            applySettings(editedSettings.copy(requiresCharging = it))
+                        }
+
+                        CompactSettingSwitch(
+                            stringResource(R.string.settings_respect_battery_saver),
+                            editedSettings.respectBatterySaver
+                        ) {
+                            applySettings(editedSettings.copy(respectBatterySaver = it))
+                        }
+
+                        WyDivider()
+
+                        SettingsChoiceRow(label = stringResource(R.string.settings_queue_mode)) {
+                            HubChoiceChip(
+                                selected = editedSettings.queueMode == QueueMode.SMART_PROMPTS,
+                                onClick = { applySettings(editedSettings.copy(queueMode = QueueMode.SMART_PROMPTS)) },
+                                label = { Text(stringResource(R.string.settings_queue_mode_smart)) }
+                            )
+                            HubChoiceChip(
+                                selected = editedSettings.queueMode == QueueMode.MANUAL_ONE_BY_ONE,
+                                onClick = { applySettings(editedSettings.copy(queueMode = QueueMode.MANUAL_ONE_BY_ONE)) },
+                                label = { Text(stringResource(R.string.settings_queue_mode_manual)) }
+                            )
+                        }
+                    }
+
+                    SettingsGroup(
+                        title = stringResource(R.string.settings_google_play_checks_title),
+                        modifier = Modifier
+                            .onGloballyPositioned { googlePlayGroupTop = it.positionInParent().y.roundToInt() }
+                            .focusRequester(googlePlayFocus)
+                            .focusGroup(),
+                        subtitle = stringResource(R.string.settings_google_play_checks_hint)
+                    ) {
+                        CompactSettingSwitch(
+                            stringResource(R.string.settings_google_play_checks),
+                            editedSettings.continueChecksAfterGooglePlayUpdate
+                        ) {
+                            applySettings(editedSettings.copy(continueChecksAfterGooglePlayUpdate = it))
+                        }
                     }
                 }
 
-                WyDivider()
-
-                CompactSettingSwitch(stringResource(R.string.settings_charging_only), editedSettings.requiresCharging) {
-                    editedSettings = editedSettings.copy(requiresCharging = it)
-                    onSave(editedSettings)
-                }
-
-                // WorkManager has no battery-saver constraint, so the worker checks this itself
-                // and skips the round rather than doing network work while the device is saving.
-                CompactSettingSwitch(
-                    stringResource(R.string.settings_respect_battery_saver),
-                    editedSettings.respectBatterySaver
-                ) {
-                    editedSettings = editedSettings.copy(respectBatterySaver = it)
-                    onSave(editedSettings)
-                }
-
-                // The root switches turn on only with root, but one already on stays reachable, so
-                // it can be switched off before su has answered or after root is gone.
-                CompactSettingSwitch(
-                    stringResource(R.string.settings_silent_root_install),
-                    editedSettings.backgroundRootUpdates,
-                    enabled = rootAvailable == true || editedSettings.backgroundRootUpdates
-                ) {
-                    editedSettings = editedSettings.copy(backgroundRootUpdates = it, rootSilentInstallEnabled = it)
-                    onSave(editedSettings)
-                }
-
-                // Asks nothing before removing, so it is off until chosen.
-                CompactSettingSwitch(
-                    stringResource(R.string.settings_silent_root_uninstall),
-                    editedSettings.rootSilentUninstallEnabled,
-                    enabled = rootAvailable == true || editedSettings.rootSilentUninstallEnabled
-                ) {
-                    editedSettings = editedSettings.copy(rootSilentUninstallEnabled = it)
-                    onSave(editedSettings)
-                }
-
-                // Was persisted and readable by the scheduler but had no control anywhere.
-                CompactSettingSwitch(
-                    stringResource(R.string.settings_root_background_downloads),
-                    editedSettings.rootBackgroundDownloadsEnabled,
-                    enabled = rootAvailable == true || editedSettings.rootBackgroundDownloadsEnabled
-                ) {
-                    editedSettings = editedSettings.copy(rootBackgroundDownloadsEnabled = it)
-                    onSave(editedSettings)
-                }
-            }
-
-            // The permission for this is granted at install time and asks the user nothing; the
-            // switch exists because "updates itself quietly" should still be a choice.
-            SettingsGroup(
-                title = stringResource(R.string.settings_silent_updates_title),
-                subtitle = stringResource(R.string.settings_silent_updates_hint)
-            ) {
-                CompactSettingSwitch(
-                    stringResource(R.string.settings_silent_updates_switch),
-                    editedSettings.silentUpdatesEnabled
-                ) {
-                    editedSettings = editedSettings.copy(silentUpdatesEnabled = it)
-                    onSave(editedSettings)
-                }
-                // HyperOS on Android 16 aborts such installs instead of asking, so the switch can be
-                // on and do nothing. Said here rather than left for the user to wonder about.
-                val context = androidx.compose.ui.platform.LocalContext.current
-                val refused = remember(context) {
-                    dev.wystore.updates.SilentInstallRefusal(context).refusedOnThisFirmware()
-                }
-                if (editedSettings.silentUpdatesEnabled && refused) {
-                    Text(
-                        stringResource(R.string.settings_silent_updates_refused),
-                        modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
-
-            SettingsGroup(
-                title = stringResource(R.string.settings_google_play_checks_title),
-                modifier = Modifier.onGloballyPositioned { googlePlayGroupTop = it.positionInParent().y.roundToInt() }
-                    .focusRequester(googlePlayFocus).focusGroup(),
-                subtitle = stringResource(R.string.settings_google_play_checks_hint)
-            ) {
-                CompactSettingSwitch(
-                    stringResource(R.string.settings_google_play_checks),
-                    editedSettings.continueChecksAfterGooglePlayUpdate
-                ) {
-                    editedSettings = editedSettings.copy(continueChecksAfterGooglePlayUpdate = it)
-                    onSave(editedSettings)
-                }
-            }
-
-            // Fetching was root-only, so on an ordinary phone a check announced an update and
-            // then stood still until the user went looking for it on another screen.
-            SettingsGroup(
-                title = stringResource(R.string.settings_auto_download_title),
-                subtitle = stringResource(R.string.settings_auto_download_hint)
-            ) {
-                CompactSettingSwitch(
-                    stringResource(R.string.settings_auto_download_updates),
-                    editedSettings.autoDownloadUpdates
-                ) {
-                    editedSettings = editedSettings.copy(autoDownloadUpdates = it)
-                    onSave(editedSettings)
-                }
-            }
-
-            // Without root the install still needs Android's dialog, so this means "ask me the
-            // moment it is downloaded" rather than "install behind my back".
-            SettingsGroup(
-                title = stringResource(R.string.settings_auto_install_title),
-                subtitle = stringResource(R.string.settings_auto_install_hint)
-            ) {
-                CompactSettingSwitch(
-                    stringResource(R.string.settings_auto_install_updates),
-                    editedSettings.autoInstallUpdates
-                ) {
-                    editedSettings = editedSettings.copy(autoInstallUpdates = it)
-                    onSave(editedSettings)
-                }
-                CompactSettingSwitch(
-                    stringResource(R.string.settings_auto_install_new_apps),
-                    editedSettings.autoInstallNewApps
-                ) {
-                    editedSettings = editedSettings.copy(autoInstallNewApps = it)
-                    onSave(editedSettings)
-                }
-                // Off by default: the library switch is meant to make an app disappear from all of
-                // this, not to keep offering it in a different place.
-                CompactSettingSwitch(
-                    stringResource(R.string.settings_show_excluded_updates),
-                    editedSettings.showExcludedUpdates
-                ) {
-                    editedSettings = editedSettings.copy(showExcludedUpdates = it)
-                    onSave(editedSettings)
-                }
-            }
-
-            // The queue coordinator has always read this; there was simply no way to set it.
-            SettingsGroup(
-                title = stringResource(R.string.settings_queue_mode),
-                subtitle = stringResource(R.string.settings_queue_mode_hint)
-            ) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    HubChoiceChip(
-                        selected = editedSettings.queueMode == QueueMode.SMART_PROMPTS,
-                        onClick = {
-                            editedSettings = editedSettings.copy(queueMode = QueueMode.SMART_PROMPTS)
-                            onSave(editedSettings)
-                        },
-                        label = { Text(stringResource(R.string.settings_queue_mode_smart)) }
-                    )
-                    HubChoiceChip(
-                        selected = editedSettings.queueMode == QueueMode.MANUAL_ONE_BY_ONE,
-                        onClick = {
-                            editedSettings = editedSettings.copy(queueMode = QueueMode.MANUAL_ONE_BY_ONE)
-                            onSave(editedSettings)
-                        },
-                        label = { Text(stringResource(R.string.settings_queue_mode_manual)) }
-                    )
-                }
-            }
-
-        }
-        SettingsSubScreen.STORAGE -> SettingsSubPage(
-            title = stringResource(R.string.settings_hub_storage_title),
-            onBack = { subScreen = null }
-        ) {
-            // Storage and retention. These drive QueueRepository.cleanupWithSettings; they used to
-            // be rendered as read-only text, so the user could not change either bound.
-            SettingsGroup(
-                title = stringResource(R.string.settings_storage_title),
-                subtitle = stringResource(
-                    R.string.settings_storage_summary,
-                    editedSettings.artifactRetentionDays,
-                    editedSettings.artifactStorageLimitMb
+                SettingsSubScreen.SOURCES -> SourceSettingsScreen(
+                    settings = editedSettings,
+                    githubRepositoriesCount = githubCount,
+                    onUpdateSettings = applySettings,
+                    onBack = navigateBack,
+                    githubRepositories = githubRepositories,
+                    onAddGitHubRepository = onAddGitHubRepository,
+                    onRemoveGitHubRepository = onRemoveGitHubRepository,
+                    onOpenGitHub = onOpenGitHub,
+                    onSetFDroidEnabled = onSetFDroidEnabled,
+                    onSetFDroidIzzyEnabled = onSetFDroidIzzyEnabled,
+                    onAddFDroidRepository = onAddFDroidRepository,
+                    onRemoveFDroidRepository = onRemoveFDroidRepository,
+                    onToggleFDroidRepository = onToggleFDroidRepository
                 )
-            ) {
-                // The label sits above its chips and the chips wrap: a fixed-width label plus four
-                // chips on one row pushes the last chip off-screen, where it renders one letter per line.
-                Text(
-                    stringResource(R.string.settings_retention_days),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+
+                SettingsSubScreen.NOTIFICATIONS -> NotificationSettingsScreen(
+                    settings = editedSettings,
+                    onUpdateSettings = applySettings,
+                    onBack = navigateBack,
+                    onSetUpdateNotificationSoundEnabled = onSetUpdateNotificationSoundEnabled
                 )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+
+                SettingsSubScreen.APPEARANCE -> AppearanceSettingsScreen(
+                    settings = editedSettings,
+                    onUpdateSettings = applySettings,
+                    onBack = navigateBack
+                )
+
+                SettingsSubScreen.DEVICE_AND_DATA -> SettingsSubPage(
+                    title = stringResource(R.string.settings_v2_cat_device_title),
+                    onBack = navigateBack
                 ) {
-                    listOf(3, 7, 14, 30).forEach { days ->
-                        HubChoiceChip(
-                            selected = editedSettings.artifactRetentionDays == days,
-                            onClick = {
-                                editedSettings = editedSettings.copy(artifactRetentionDays = days)
-                                onSave(editedSettings)
-                            },
-                            label = { Text(stringResource(R.string.settings_retention_days_value, days)) }
+                    WyCard(modifier = Modifier.fillMaxWidth()) {
+                        Column {
+                            SettingsHubRow(
+                                title = stringResource(R.string.settings_hub_permissions_title),
+                                icon = Icons.Outlined.Lock,
+                                tint = Color(0xFF6FCF97),
+                                subtitle = stringResource(R.string.settings_hub_permissions_subtitle),
+                                onClick = {
+                                    returnTarget = SettingsSubScreen.DEVICE_AND_DATA
+                                    subScreen = SettingsSubScreen.PERMISSIONS
+                                }
+                            )
+                            SettingsHubDivider()
+                            SettingsHubRow(
+                                title = stringResource(R.string.settings_hub_about_title),
+                                icon = Icons.Outlined.Info,
+                                tint = Color(0xFFA9ABB1),
+                                subtitle = "${BuildConfig.VERSION_NAME} · ${stringResource(R.string.settings_hub_about_subtitle)}",
+                                onClick = {
+                                    returnTarget = SettingsSubScreen.DEVICE_AND_DATA
+                                    subScreen = SettingsSubScreen.ABOUT
+                                }
+                            )
+                        }
+                    }
+
+                    SettingsGroup(
+                        title = stringResource(R.string.settings_v2_run_onboarding_title),
+                        subtitle = stringResource(R.string.settings_v2_run_onboarding_subtitle)
+                    ) {
+                        HubWideButton(
+                            text = stringResource(R.string.settings_v2_run_onboarding_button),
+                            onClick = onRunOnboarding,
+                            primary = true
                         )
                     }
-                }
-                Text(
-                    stringResource(R.string.settings_storage_limit),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    listOf(512, 1_024, 2_048, 4_096).forEach { megabytes ->
-                        HubChoiceChip(
-                            selected = editedSettings.artifactStorageLimitMb == megabytes,
-                            onClick = {
-                                editedSettings = editedSettings.copy(artifactStorageLimitMb = megabytes)
-                                onSave(editedSettings)
-                            },
-                            label = { Text(stringResource(R.string.settings_storage_limit_value, megabytes)) }
+
+                    SettingsGroup(
+                        title = stringResource(R.string.settings_storage_title),
+                        subtitle = stringResource(
+                            R.string.settings_storage_summary,
+                            editedSettings.artifactRetentionDays,
+                            editedSettings.artifactStorageLimitMb
                         )
+                    ) {
+                        SettingsChoiceRow(label = stringResource(R.string.settings_retention_days)) {
+                            listOf(3, 7, 14, 30).forEach { days ->
+                                HubChoiceChip(
+                                    selected = editedSettings.artifactRetentionDays == days,
+                                    onClick = { applySettings(editedSettings.copy(artifactRetentionDays = days)) },
+                                    label = { Text(stringResource(R.string.settings_retention_days_value, days)) }
+                                )
+                            }
+                        }
+                        SettingsChoiceRow(label = stringResource(R.string.settings_storage_limit)) {
+                            listOf(512, 1_024, 2_048, 4_096).forEach { megabytes ->
+                                HubChoiceChip(
+                                    selected = editedSettings.artifactStorageLimitMb == megabytes,
+                                    onClick = { applySettings(editedSettings.copy(artifactStorageLimitMb = megabytes)) },
+                                    label = { Text(stringResource(R.string.settings_storage_limit_value, megabytes)) }
+                                )
+                            }
+                        }
                     }
+
+                    BackupSettingsSection(
+                        managedCount = managedCount,
+                        githubCount = githubCount,
+                        onExportUri = onExportUri,
+                        onImportUri = onImportUri,
+                        onExportJson = onExportJson,
+                        onRestoreJson = onRestoreJson
+                    )
                 }
+
+                SettingsSubScreen.PERMISSIONS -> PermissionCenterScreen(
+                    onBack = navigateBack,
+                    rootAvailable = rootAvailable,
+                    onCheckRoot = onCheckRoot
+                )
+
+                SettingsSubScreen.ABOUT -> AboutSettingsScreen(
+                    settings = editedSettings,
+                    status = selfUpdate,
+                    versionName = BuildConfig.VERSION_NAME,
+                    versionCode = BuildConfig.VERSION_CODE.toLong(),
+                    onUpdateSettings = applySettings,
+                    onCheck = onCheckSelfUpdate,
+                    onInstall = onInstallSelfUpdate,
+                    onBack = navigateBack,
+                    queueItem = selfUpdateQueueItem,
+                    pendingUpdate = selfUpdatePending,
+                    onInstallDownloaded = onInstallDownloadedSelfUpdate,
+                    onCancelDownload = onCancelSelfUpdateDownload
+                )
             }
-
-            // Backup section
-            BackupSettingsSection(
-                managedCount = managedCount,
-                githubCount = githubCount,
-                onExportUri = onExportUri,
-                onImportUri = onImportUri,
-                onExportJson = onExportJson,
-                onRestoreJson = onRestoreJson
-            )
-
-        }
-        SettingsSubScreen.ABOUT -> {
-            AboutSettingsScreen(
-                settings = editedSettings,
-                status = selfUpdate,
-                versionName = BuildConfig.VERSION_NAME,
-                versionCode = BuildConfig.VERSION_CODE.toLong(),
-                onUpdateSettings = {
-                    editedSettings = it
-                    onSave(it)
-                },
-                onCheck = onCheckSelfUpdate,
-                onInstall = onInstallSelfUpdate,
-                onBack = { subScreen = null },
-                queueItem = selfUpdateQueueItem,
-                pendingUpdate = selfUpdatePending,
-                onInstallDownloaded = onInstallDownloadedSelfUpdate,
-                onCancelDownload = onCancelSelfUpdateDownload
-            )
-        }
-        }
         }
         return
     }
 
+    // 5-category Settings hub: crystal-clear grouping with zero clutter.
     Scaffold(
         modifier = modifier,
+        containerColor = Color.Transparent,
         topBar = {
             HubHeader(title = stringResource(R.string.settings_title), eyebrow = "Wy Store")
         }
@@ -567,7 +589,8 @@ fun SettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = contentPadding.calculateTopPadding()).fadingTopEdge()
+                .padding(top = contentPadding.calculateTopPadding())
+                .fadingTopEdge()
                 .verticalScroll(rememberScrollState())
                 .padding(
                     start = ScreenPadding,
@@ -577,31 +600,77 @@ fun SettingsScreen(
                 ),
             verticalArrangement = Arrangement.spacedBy(SectionSpacing)
         ) {
-            // What Wy Store does on its own, first: it is what people come to Settings to change.
             WyCard(modifier = Modifier.fillMaxWidth()) {
                 Column {
+                    // 1. Install & updates
                     SettingsHubRow(
-                        title = stringResource(R.string.settings_hub_updates_title),
+                        title = stringResource(R.string.settings_v2_cat_install_title),
                         icon = Icons.Outlined.Refresh,
                         tint = Color(0xFFF66C3F),
-                        subtitle = stringResource(R.string.settings_hub_updates_subtitle),
-                        onClick = { subScreen = SettingsSubScreen.UPDATES },
+                        subtitle = stringResource(R.string.settings_v2_cat_install_subtitle),
+                        badge = stringResource(installMethodLabelRes(editedSettings.preferredInstallMethod)),
+                        onClick = {
+                            returnTarget = null
+                            subScreen = SettingsSubScreen.UPDATES
+                        },
                         modifier = Modifier.focusRequester(hubFocus.getValue(SettingsSubScreen.UPDATES))
                     )
                     SettingsHubDivider()
+                    // 2. App sources
                     SettingsHubRow(
-                        title = stringResource(R.string.settings_hub_storage_title),
-                        icon = Icons.Outlined.Share,
+                        title = stringResource(R.string.settings_v2_cat_sources_title),
+                        icon = Icons.Outlined.Build,
+                        tint = Color(0xFFF2C94C),
+                        subtitle = stringResource(R.string.settings_v2_cat_sources_subtitle),
+                        onClick = {
+                            returnTarget = null
+                            subScreen = SettingsSubScreen.SOURCES
+                        },
+                        modifier = Modifier.focusRequester(hubFocus.getValue(SettingsSubScreen.SOURCES))
+                    )
+                    SettingsHubDivider()
+                    // 3. Notifications
+                    SettingsHubRow(
+                        title = stringResource(R.string.settings_v2_cat_notifications_title),
+                        icon = Icons.Outlined.Notifications,
+                        tint = Color(0xFFFF8A7A),
+                        subtitle = stringResource(R.string.settings_v2_cat_notifications_subtitle),
+                        onClick = {
+                            returnTarget = null
+                            subScreen = SettingsSubScreen.NOTIFICATIONS
+                        },
+                        modifier = Modifier.focusRequester(hubFocus.getValue(SettingsSubScreen.NOTIFICATIONS))
+                    )
+                    SettingsHubDivider()
+                    // 4. Appearance & language
+                    SettingsHubRow(
+                        title = stringResource(R.string.settings_v2_cat_appearance_title),
+                        icon = Icons.Outlined.Face,
+                        tint = Color(0xFFBB6BD9),
+                        subtitle = stringResource(R.string.settings_v2_cat_appearance_subtitle),
+                        onClick = {
+                            returnTarget = null
+                            subScreen = SettingsSubScreen.APPEARANCE
+                        },
+                        modifier = Modifier.focusRequester(hubFocus.getValue(SettingsSubScreen.APPEARANCE))
+                    )
+                    SettingsHubDivider()
+                    // 5. Device & data
+                    SettingsHubRow(
+                        title = stringResource(R.string.settings_v2_cat_device_title),
+                        icon = Icons.Outlined.Settings,
                         tint = Color(0xFF6CC7F0),
-                        subtitle = stringResource(R.string.settings_hub_storage_subtitle),
-                        onClick = { subScreen = SettingsSubScreen.STORAGE },
-                        modifier = Modifier.focusRequester(hubFocus.getValue(SettingsSubScreen.STORAGE))
+                        subtitle = stringResource(R.string.settings_v2_cat_device_subtitle),
+                        onClick = {
+                            returnTarget = null
+                            subScreen = SettingsSubScreen.DEVICE_AND_DATA
+                        },
+                        modifier = Modifier.focusRequester(hubFocus.getValue(SettingsSubScreen.DEVICE_AND_DATA))
                     )
                 }
             }
 
-            // One grouped list rather than six separate cards: the destinations read as a menu,
-            // which is what they are.
+            // Quick shortcuts for Permissions and First-Install Wizard right below the 5 categories.
             WyCard(modifier = Modifier.fillMaxWidth()) {
                 Column {
                     SettingsHubRow(
@@ -609,74 +678,24 @@ fun SettingsScreen(
                         icon = Icons.Outlined.Lock,
                         tint = Color(0xFF6FCF97),
                         subtitle = stringResource(R.string.settings_hub_permissions_subtitle),
-                        onClick = { subScreen = SettingsSubScreen.PERMISSIONS },
+                        onClick = {
+                            returnTarget = null
+                            subScreen = SettingsSubScreen.PERMISSIONS
+                        },
                         modifier = Modifier.focusRequester(hubFocus.getValue(SettingsSubScreen.PERMISSIONS))
                     )
                     SettingsHubDivider()
                     SettingsHubRow(
-                        title = stringResource(R.string.settings_hub_appearance_title),
-                        icon = Icons.Outlined.Face,
-                        tint = Color(0xFFBB6BD9),
-                        subtitle = stringResource(R.string.settings_hub_appearance_subtitle),
-                        onClick = { subScreen = SettingsSubScreen.APPEARANCE },
-                        modifier = Modifier.focusRequester(hubFocus.getValue(SettingsSubScreen.APPEARANCE))
-                    )
-                    SettingsHubDivider()
-                    SettingsHubRow(
-                        title = stringResource(R.string.settings_hub_language_title),
-                        icon = Icons.Outlined.Place,
-                        tint = Color(0xFF56CCF2),
-                        subtitle = stringResource(R.string.settings_hub_language_subtitle),
-                        onClick = { subScreen = SettingsSubScreen.LANGUAGE },
-                        modifier = Modifier.focusRequester(hubFocus.getValue(SettingsSubScreen.LANGUAGE))
-                    )
-                    SettingsHubDivider()
-                    SettingsHubRow(
-                        title = stringResource(R.string.settings_hub_notifications_title),
-                        icon = Icons.Outlined.Notifications,
-                        tint = Color(0xFFF66C3F),
-                        subtitle = stringResource(R.string.settings_hub_notifications_subtitle),
-                        onClick = { subScreen = SettingsSubScreen.NOTIFICATIONS },
-                        modifier = Modifier.focusRequester(hubFocus.getValue(SettingsSubScreen.NOTIFICATIONS))
-                    )
-                    SettingsHubDivider()
-                    SettingsHubRow(
-                        title = stringResource(R.string.settings_hub_sources_title),
-                        icon = Icons.Outlined.Build,
-                        tint = Color(0xFFF2C94C),
-                        subtitle = stringResource(R.string.settings_hub_sources_subtitle),
-                        onClick = { subScreen = SettingsSubScreen.SOURCES },
-                        modifier = Modifier.focusRequester(hubFocus.getValue(SettingsSubScreen.SOURCES))
-                    )
-                    // The GitHub Releases screen had no reachable entry point anywhere in the app.
-                    if (editedSettings.githubEnabled) {
-                        SettingsHubDivider()
-                        SettingsHubRow(
-                            title = "GitHub Releases",
-                            icon = Icons.Outlined.Add,
-                            tint = Color(0xFFFFA37F),
-                            subtitle = if (githubCount > 0) {
-                                stringResource(R.string.settings_hub_github_subtitle_count, githubCount)
-                            } else {
-                                stringResource(R.string.settings_hub_github_subtitle_empty)
-                            },
-                            onClick = onOpenGitHub
-                        )
-                    }
-                    SettingsHubDivider()
-                    SettingsHubRow(
-                        title = stringResource(R.string.settings_hub_about_title),
-                        icon = Icons.Outlined.Info,
-                        tint = Color(0xFFA9ABB1),
-                        subtitle = stringResource(R.string.settings_hub_about_subtitle),
-                        onClick = { subScreen = SettingsSubScreen.ABOUT },
-                        modifier = Modifier.focusRequester(hubFocus.getValue(SettingsSubScreen.ABOUT))
+                        title = stringResource(R.string.settings_v2_run_onboarding_button),
+                        icon = Icons.Outlined.PlayArrow,
+                        tint = MaterialTheme.colorScheme.primary,
+                        subtitle = stringResource(R.string.settings_v2_run_onboarding_subtitle),
+                        onClick = onRunOnboarding
                     )
                 }
             }
 
-            // The standing disclaimer, reachable from Settings as well as from every install page.
-            SourceDisclaimer(sourceLine = stringResource(R.string.disclaimer_sources_both))
+            SourceDisclaimer(sourceLine = stringResource(R.string.settings_v2_disclaimer_all_sources))
 
             HubTextAction(
                 onClick = { showPrivacyDialog = true },
@@ -692,10 +711,159 @@ fun SettingsScreen(
             onDismissRequest = { showPrivacyDialog = false },
             title = { Text(stringResource(R.string.settings_privacy_title)) },
             text = { Text(stringResource(R.string.settings_privacy_text)) },
-            confirmButton = { DialogButton(onClick = { showPrivacyDialog = false }) { Text(stringResource(R.string.common_got_it)) } }
+            confirmButton = {
+                DialogButton(onClick = { showPrivacyDialog = false }) {
+                    Text(stringResource(R.string.common_got_it))
+                }
+            }
         )
     }
+}
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun InstallMethodGroup(
+    selectedMethod: PreferredInstallMethod,
+    shizukuStatus: ShizukuSnapshot,
+    rootAvailable: Boolean?,
+    onSelectMethod: (PreferredInstallMethod) -> Unit,
+    onRefreshShizuku: () -> Unit,
+    onRequestShizukuPermission: () -> Unit,
+    onCheckRoot: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    SettingsGroup(
+        title = stringResource(R.string.settings_v2_install_method_title),
+        subtitle = stringResource(R.string.settings_v2_install_method_subtitle),
+        modifier = modifier
+    ) {
+        // Standard
+        InstallMethodOptionCard(
+            title = stringResource(R.string.settings_v2_method_standard),
+            description = stringResource(R.string.settings_v2_method_standard_desc),
+            selected = selectedMethod == PreferredInstallMethod.STANDARD,
+            onClick = { onSelectMethod(PreferredInstallMethod.STANDARD) }
+        )
+
+        // Shizuku
+        val shizukuBadgeText = stringResource(shizukuStatusLabelRes(shizukuStatus.status))
+        val shizukuBadgeTint = when (shizukuStatus.status) {
+            ShizukuStatus.READY -> StatusTone.READY.color()
+            ShizukuStatus.PERMISSION_REQUIRED -> StatusTone.PAUSED.color()
+            ShizukuStatus.STOPPED, ShizukuStatus.NOT_INSTALLED -> null
+        }
+        InstallMethodOptionCard(
+            title = stringResource(R.string.settings_v2_method_shizuku),
+            description = stringResource(R.string.settings_v2_method_shizuku_desc),
+            selected = selectedMethod == PreferredInstallMethod.SHIZUKU,
+            badgeText = shizukuBadgeText,
+            badgeTint = shizukuBadgeTint,
+            onClick = { onSelectMethod(PreferredInstallMethod.SHIZUKU) }
+        ) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                FilledTonalButton(onClick = onRefreshShizuku) {
+                    Text(stringResource(R.string.settings_v2_shizuku_refresh))
+                }
+                if (SettingsPolicy.canRequestShizukuPermission(shizukuStatus)) {
+                    Button(onClick = onRequestShizukuPermission) {
+                        Text(stringResource(R.string.settings_v2_shizuku_grant))
+                    }
+                }
+            }
+        }
+
+        // Root
+        val rootBadgeText = stringResource(
+            when (rootAvailable) {
+                true -> R.string.permissions_root_available
+                false -> R.string.permissions_root_denied
+                null -> R.string.permissions_root_unchecked
+            }
+        )
+        val rootBadgeTint = when (rootAvailable) {
+            true -> StatusTone.READY.color()
+            false -> MaterialTheme.colorScheme.error
+            null -> null
+        }
+        InstallMethodOptionCard(
+            title = stringResource(R.string.settings_v2_method_root),
+            description = stringResource(R.string.settings_v2_method_root_desc),
+            selected = selectedMethod == PreferredInstallMethod.ROOT,
+            badgeText = rootBadgeText,
+            badgeTint = rootBadgeTint,
+            onClick = { onSelectMethod(PreferredInstallMethod.ROOT) }
+        ) {
+            FilledTonalButton(onClick = onCheckRoot) {
+                Text(stringResource(R.string.settings_v2_root_check))
+            }
+        }
+    }
+}
+
+@Composable
+private fun InstallMethodOptionCard(
+    title: String,
+    description: String,
+    selected: Boolean,
+    badgeText: String? = null,
+    badgeTint: Color? = null,
+    onClick: () -> Unit,
+    actions: (@Composable () -> Unit)? = null
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (selected) colors.primary.copy(alpha = 0.10f) else colors.surfaceContainerHigh.copy(alpha = 0.6f))
+            .border(
+                width = if (selected) 1.5.dp else 1.dp,
+                color = if (selected) colors.primary else colors.outlineVariant,
+                shape = shape
+            )
+            .clickable(onClick = onClick)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleSmall,
+                color = if (selected) colors.primary else colors.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            badgeText?.let { HubTag(it, tint = badgeTint) }
+        }
+        Text(
+            description,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant
+        )
+        if (actions != null) {
+            actions()
+        }
+    }
+}
+
+internal fun installMethodLabelRes(method: PreferredInstallMethod): Int = when (method) {
+    PreferredInstallMethod.STANDARD -> R.string.settings_v2_method_standard
+    PreferredInstallMethod.SHIZUKU -> R.string.settings_v2_method_shizuku
+    PreferredInstallMethod.ROOT -> R.string.settings_v2_method_root
+}
+
+internal fun shizukuStatusLabelRes(status: ShizukuStatus): Int = when (status) {
+    ShizukuStatus.READY -> R.string.settings_v2_shizuku_ready
+    ShizukuStatus.PERMISSION_REQUIRED -> R.string.settings_v2_shizuku_permission_required
+    ShizukuStatus.STOPPED -> R.string.settings_v2_shizuku_stopped
+    ShizukuStatus.NOT_INSTALLED -> R.string.settings_v2_shizuku_not_installed
 }
 
 private const val FOCUS_ATTEMPTS = 5
@@ -707,8 +875,9 @@ private fun SettingsHubRow(
     subtitle: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-    tint: Color = MaterialTheme.colorScheme.primary
+    icon: ImageVector? = null,
+    tint: Color = MaterialTheme.colorScheme.primary,
+    badge: String? = null
 ) {
     Row(
         modifier = modifier
@@ -717,17 +886,16 @@ private fun SettingsHubRow(
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // The concept's menu rows lead with a coloured glyph in a dark tile.
-        val tint = dev.wystore.ui.components.glyphTint(tint)
+        val resolvedTint = glyphTint(tint)
         icon?.let {
-            androidx.compose.foundation.layout.Box(
+            Box(
                 modifier = Modifier
                     .size(38.dp)
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                    .background(tint.copy(alpha = 0.14f)),
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(resolvedTint.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(it, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+                Icon(it, contentDescription = null, tint = resolvedTint, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(14.dp))
         }
@@ -735,7 +903,13 @@ private fun SettingsHubRow(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f, fill = false))
+                badge?.let { HubTag(it, tint = MaterialTheme.colorScheme.primary) }
+            }
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodySmall,
@@ -744,7 +918,6 @@ private fun SettingsHubRow(
         }
         Icon(
             imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-            // The row title already names the destination.
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -805,6 +978,7 @@ private fun SettingsSubPage(
     content: @Composable ColumnScope.() -> Unit
 ) {
     Scaffold(
+        containerColor = Color.Transparent,
         topBar = {
             HubPageHeader(title = title, eyebrow = stringResource(R.string.settings_title), onBack = onBack)
         }
@@ -812,9 +986,15 @@ private fun SettingsSubPage(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = contentPadding.calculateTopPadding()).fadingTopEdge()
+                .padding(top = contentPadding.calculateTopPadding())
+                .fadingTopEdge()
                 .verticalScroll(scrollState)
-                .padding(start = ScreenPadding, end = ScreenPadding, top = 20.dp, bottom = 28.dp + LocalBottomBarInset.current),
+                .padding(
+                    start = ScreenPadding,
+                    end = ScreenPadding,
+                    top = 20.dp,
+                    bottom = 28.dp + LocalBottomBarInset.current
+                ),
             verticalArrangement = Arrangement.spacedBy(SectionSpacing),
             content = content
         )
