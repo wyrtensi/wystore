@@ -47,6 +47,7 @@ class DiagnosticsCollector(context: Context) {
         val storeRepository = StoreRepository(appContext)
         val settings = storeRepository.settings()
         val traits = dev.wystore.device.DeviceTraits.read(appContext)
+        val librarySpec = runCatching { dev.wystore.data.library.LibraryDeviceSpec.current(appContext) }.getOrNull()
         val permissions = PermissionRepository(appContext).snapshot()
         val metrics = appContext.resources.displayMetrics
         val configuration = appContext.resources.configuration
@@ -96,6 +97,7 @@ class DiagnosticsCollector(context: Context) {
             deviceTypeSetting = settings.deviceType.name,
             televisionUiMode = traits.televisionUiMode,
             hasLeanback = traits.hasLeanback,
+            libraryDeviceProfile = librarySpec?.summary().orEmpty(),
             rootAvailable = runCatching { RootInstaller().isAvailable() }.getOrNull(),
             rootSilentInstall = settings.rootSilentInstallEnabled,
             rootBackgroundDownloads = settings.rootBackgroundDownloadsEnabled,

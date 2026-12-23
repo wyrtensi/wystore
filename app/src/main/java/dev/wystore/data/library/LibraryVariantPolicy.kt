@@ -40,6 +40,9 @@ object LibraryVariantPolicy {
                 .thenBy { variant -> densityDistance(variant.compatibility.density, device.density) }
                 // On equal density distance, prefer higher density so assets scale down crisply.
                 .thenBy { variant -> if (variant.compatibility.density >= device.density) 0 else 1 }
+                // All candidates satisfy minSdk <= device.sdk; prefer the build targeting a closer
+                // modern SDK level over a legacy build of the same version.
+                .thenByDescending { variant -> variant.compatibility.minSdk }
                 .thenBy { variant -> abiSpecificityRank(variant.compatibility) }
                 .thenBy { it.id }
         ).firstOrNull()
@@ -70,16 +73,16 @@ object LibraryVariantPolicy {
         if (c.minSdk > device.sdk || (c.maxSdk != null && device.sdk > c.maxSdk)) {
             reasons += LibraryIncompatibility.ANDROID
         }
-        if (c.nativeAbis.isNotEmpty()) {
-            val variantAbis = c.nativeAbis.map { it.trim().lowercase() }.toSet()
-            if (deviceAbis.none { it in variantAbis }) {
-                reasons += LibraryIncompatibility.ABI
-            }
+        val variantAbis = c.nativeAbis.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+        if (variantAbis.isNotEmpty() && deviceAbis.none { it in variantAbis }) {
+            reasons += LibraryIncompatibility.ABI
         }
         if (!deviceFeatures.containsAll(c.requiredFeatures)) {
             reasons += LibraryIncompatibility.FEATURES
         }
-        if (c.glEsVersion > device.glEsVersion) {
+        // Only enforce OpenGL ES version when the device actually reported a valid version (> 0);
+        // an undefined 0 read must not reject every app that declares a minimum GL ES level.
+        if (device.glEsVersion > 0 && c.glEsVersion > device.glEsVersion) {
             reasons += LibraryIncompatibility.GRAPHICS
         }
         if (!c.providedSplitTypes.containsAll(c.requiredSplitTypes) ||
@@ -95,8 +98,8 @@ object LibraryVariantPolicy {
      * fallback), and places universal (no native libraries) builds right after native matches.
      */
     private fun abiRank(c: LibraryCompatibility, deviceAbis: List<String>): Int {
-        if (c.nativeAbis.isEmpty()) return deviceAbis.size
-        val variantAbis = c.nativeAbis.map { it.trim().lowercase() }.toSet()
+        val variantAbis = c.nativeAbis.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+        if (variantAbis.isEmpty()) return deviceAbis.size
         val matchIndex = deviceAbis.indexOfFirst { it in variantAbis }
         return if (matchIndex >= 0) matchIndex else deviceAbis.size + 1
     }

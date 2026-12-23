@@ -6,6 +6,22 @@ import org.junit.Test
 class AdaptiveIconBoundsPolicyTest {
 
     @Test
+    fun androidExtraInsetFractionOfQuarterMaps100pxViewportWithoutClipping() {
+        // Android's AdaptiveIconDrawable.getExtraInsetFraction() returns 0.25f (18dp / 72dp),
+        // so expanding each side directly by 0.25f gives a 1.5x (150x150) canvas for a 100x100
+        // tile instead of double-expanding to 2.0x and cropping the foreground artwork.
+        assertEquals(0.25f, AdaptiveIconBoundsPolicy.STANDARD_EXTRA_INSET_FRACTION, 0.0001f)
+        val bounds = AdaptiveIconBoundsPolicy.fullBleedLayerBounds(
+            viewportWidth = 100,
+            viewportHeight = 100,
+            extraInsetFraction = 0.25f
+        )
+        assertEquals(IconLayerBounds(left = -25, top = -25, right = 125, bottom = 125), bounds)
+        assertEquals(150, bounds.width)
+        assertEquals(150, bounds.height)
+    }
+
+    @Test
     fun standardExtraInsetMapsInner72dpViewportToFullTile() {
         // 72dp safe zone inside 108dp layer -> 1.5x total size, 0.25x expansion on each side.
         val bounds = AdaptiveIconBoundsPolicy.fullBleedLayerBounds(viewportWidth = 144)
@@ -37,7 +53,7 @@ class AdaptiveIconBoundsPolicyTest {
     }
 
     @Test
-    fun clampsNonPositiveViewportAndExtremeInsetFractions() {
+    fun clampsNonPositiveViewportAndExtremeOrNonFiniteInsetFractions() {
         val tiny = AdaptiveIconBoundsPolicy.fullBleedLayerBounds(viewportWidth = 0, viewportHeight = -5)
         assertEquals(IconLayerBounds(left = 0, top = 0, right = 1, bottom = 1), tiny)
 
@@ -51,7 +67,13 @@ class AdaptiveIconBoundsPolicyTest {
             viewportWidth = 100,
             extraInsetFraction = 0.9f
         )
-        // Clamped to 0.45 -> 0.45 / (1 - 0.9) = 4.5 -> expand = 450
-        assertEquals(IconLayerBounds(left = -450, top = -450, right = 550, bottom = 550), extremeInset)
+        // Clamped to 0.50 -> expand = 50 on each side.
+        assertEquals(IconLayerBounds(left = -50, top = -50, right = 150, bottom = 150), extremeInset)
+
+        val nanInset = AdaptiveIconBoundsPolicy.fullBleedLayerBounds(
+            viewportWidth = 100,
+            extraInsetFraction = Float.NaN
+        )
+        assertEquals(IconLayerBounds(left = -25, top = -25, right = 125, bottom = 125), nanInset)
     }
 }

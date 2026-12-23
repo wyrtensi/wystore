@@ -52,6 +52,7 @@ data class Diagnostics(
     val deviceTypeSetting: String = "",
     val televisionUiMode: Boolean = false,
     val hasLeanback: Boolean = false,
+    val libraryDeviceProfile: String = "",
     val rootAvailable: Boolean?,
     val rootSilentInstall: Boolean,
     val rootBackgroundDownloads: Boolean,
@@ -137,6 +138,9 @@ object DiagnosticsReport {
                 "Интерфейс: ${diagnostics.deviceProfile} (выбор: ${diagnostics.deviceTypeSetting}, " +
                     "режим ТВ: ${yesNo(diagnostics.televisionUiMode)}, leanback: ${yesNo(diagnostics.hasLeanback)})"
             )
+        }
+        if (diagnostics.libraryDeviceProfile.isNotBlank()) {
+            appendLine("Профиль совместимости: ${diagnostics.libraryDeviceProfile}")
         }
         appendLine()
 

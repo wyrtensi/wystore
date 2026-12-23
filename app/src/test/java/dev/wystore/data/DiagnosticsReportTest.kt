@@ -102,6 +102,19 @@ class DiagnosticsReportTest {
     }
 
     @Test
+    fun theReportIncludesLibraryDeviceProfileWhenAvailable() {
+        val summary = "Phone | SDK 37 | ABI [arm64-v8a] | 480dpi | locales [ru_RU] | GLES 3.2"
+        val withProfile = DiagnosticsReport.render(
+            diagnostics().copy(libraryDeviceProfile = summary),
+            now = 0L
+        )
+        assertTrue(withProfile.contains("Профиль совместимости: $summary"))
+
+        val withoutProfile = DiagnosticsReport.render(diagnostics(), now = 0L)
+        assertFalse(withoutProfile.contains("Профиль совместимости:"))
+    }
+
+    @Test
     fun anUncheckedRootStateIsNotReportedAsAbsent() {
         val text = DiagnosticsReport.render(diagnostics(rootAvailable = null), now = 0L)
 
