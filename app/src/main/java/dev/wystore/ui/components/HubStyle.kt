@@ -123,6 +123,7 @@ fun HubHeader(
                 lineHeight = 37.sp,
                 letterSpacing = (-0.5).sp
             ),
+            color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -225,6 +226,7 @@ fun HubGroupTitle(
             title,
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium, fontSize = 18.sp),
+            color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -726,6 +728,7 @@ fun sourceTint(name: String): Color? {
     return when (name.trim().lowercase()) {
         "rustore" -> if (dark) Color(0xFF6CA8F5) else Color(0xFF1F5FB8)
         "github" -> if (dark) Color(0xFFC59BF2) else Color(0xFF7440B8)
+        "f-droid" -> if (dark) Color(0xFF72C4FF) else Color(0xFF1967D2)
         "wy store" -> MaterialTheme.colorScheme.primary
         "google play", "play" -> if (dark) Color(0xFF6FCF97) else Color(0xFF1E7F48)
         else -> null
@@ -777,7 +780,8 @@ fun HubRing(
             Text(
                 "$done/$total",
                 style = (if (size < 48.dp) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium)
-                    .copy(fontWeight = FontWeight.SemiBold)
+                    .copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface
             )
         } else {
             androidx.compose.material3.CircularProgressIndicator(
@@ -807,7 +811,11 @@ fun HubProgressPanel(
     HubPanel(modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium))
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
                 line?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

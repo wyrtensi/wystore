@@ -252,4 +252,48 @@ class SearchUiPolicyTest {
         )
         assertNotNull(SearchUiPolicy.fdroidCategoryForSlug("wy-social"))
     }
+
+    @Test
+    fun looksLikeGitHubUrlOrSlugDistinguishesMalformedLinksFromPlainKeywords() {
+        assertTrue(SearchUiPolicy.looksLikeGitHubUrlOrSlug("https://gitlab.com/a/b"))
+        assertTrue(SearchUiPolicy.looksLikeGitHubUrlOrSlug("http://github.com/onlyowner"))
+        assertTrue(SearchUiPolicy.looksLikeGitHubUrlOrSlug("github.com/onlyowner"))
+        assertTrue(SearchUiPolicy.looksLikeGitHubUrlOrSlug("owner/"))
+        assertFalse(SearchUiPolicy.looksLikeGitHubUrlOrSlug("newpipe"))
+        assertFalse(SearchUiPolicy.looksLikeGitHubUrlOrSlug("music player"))
+        assertFalse(SearchUiPolicy.looksLikeGitHubUrlOrSlug("   "))
+    }
+
+    @Test
+    fun githubDialogSuggestionsMergesSavedReposRanksExactMatchesAndRespectsLimit() {
+        val catalog = listOf(
+            ghEntry("TeamNewPipe", "NewPipe", "NewPipe", listOf(GitHubCategories.MEDIA)),
+            ghEntry("InfinityLoop1308", "PipePipe", "PipePipe", listOf(GitHubCategories.MEDIA)),
+            ghEntry("libre-tube", "LibreTube", "LibreTube", listOf(GitHubCategories.MEDIA)),
+            ghEntry("signalapp", "Signal-Android", "Signal", listOf(GitHubCategories.MESSENGERS))
+        )
+        val saved = listOf(
+            GitHubRepository("TeamNewPipe", "NewPipe"),
+            GitHubRepository("custom-dev", "PipePlayer")
+        )
+
+        val pipeMatches = SearchUiPolicy.githubDialogSuggestions(
+            query = "pipe",
+            catalog = catalog,
+            savedRepositories = saved,
+            limit = 6
+        )
+        assertEquals(listOf("PipePipe", "PipePlayer", "NewPipe"), pipeMatches.map { it.title })
+
+        val capped = SearchUiPolicy.githubDialogSuggestions(
+            query = "pipe",
+            catalog = catalog,
+            savedRepositories = saved,
+            limit = 2
+        )
+        assertEquals(2, capped.size)
+
+        assertTrue(SearchUiPolicy.githubDialogSuggestions("", catalog, saved).isEmpty())
+        assertTrue(SearchUiPolicy.githubDialogSuggestions("pipe", emptyList(), emptyList()).isEmpty())
+    }
 }

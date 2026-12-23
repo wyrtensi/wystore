@@ -993,4 +993,11 @@
     <string name="onboarding_starter_queued">Navbatda</string>
     <string name="onboarding_starter_installed">Oʻrnatildi</string>
     <string name="onboarding_starter_empty">Hammasi sozlandi — katalogni oching va Wy Store’dan foydalaning.</string>
+    <string name="search_add_or_search_github">GitHub’da qoʻshish yoki qidirish</string>
+    <string name="search_github_dialog_title">GitHub: qoʻshish yoki qidirish</string>
+    <string name="search_github_dialog_placeholder">owner/repo, havola yoki nom</string>
+    <string name="search_github_dialog_hint">owner/repo yoki GitHub havolasini joylashtiring, yoki qidirish uchun nom kiriting</string>
+    <string name="search_github_dialog_search">GitHub’da qidirish</string>
+    <string name="search_github_dialog_suggestions">GitHub katalogidagi mosliklar</string>
+    <string name="search_github_dialog_no_matches">Toʻplamda hech narsa topilmadi — «GitHub’da qidirish» tugmasini bosing</string>
 </resources>

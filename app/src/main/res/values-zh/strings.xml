@@ -993,4 +993,11 @@
     <string name="onboarding_starter_queued">已加入队列</string>
     <string name="onboarding_starter_installed">已安装</string>
     <string name="onboarding_starter_empty">全部配置已完成，立即浏览目录并开始使用 Wy Store。</string>
+    <string name="search_add_or_search_github">添加或搜索 GitHub</string>
+    <string name="search_github_dialog_title">添加或搜索 GitHub</string>
+    <string name="search_github_dialog_placeholder">owner/repo、链接或应用名称</string>
+    <string name="search_github_dialog_hint">粘贴 owner/repo 或 GitHub 链接，或输入名称进行搜索</string>
+    <string name="search_github_dialog_search">在 GitHub 中搜索</string>
+    <string name="search_github_dialog_suggestions">GitHub 目录中的匹配项</string>
+    <string name="search_github_dialog_no_matches">精选目录中无匹配项 — 点击“在 GitHub 中搜索”</string>
 </resources>

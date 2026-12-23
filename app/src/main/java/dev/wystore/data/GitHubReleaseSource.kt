@@ -113,8 +113,9 @@ class GitHubReleaseSource(context: Context? = null) {
 /**
  * Parses user-entered GitHub repository references into a canonical [GitHubRepository].
  *
- * Accepts `owner/repo`, `github.com/owner/repo`, `https://github.com/owner/repo`, `www`/`m`
- * subdomains, `.git` suffixes, and subpaths people copy straight from their browser such as
+ * Accepts `owner/repo`, `github.com/owner/repo`, `https://github.com/owner/repo`,
+ * `http://github.com/owner/repo` (normalized to HTTPS), `www`/`m` subdomains, `.git` suffixes,
+ * query/fragment suffixes, and subpaths people copy straight from their browser such as
  * `/releases`, `/releases/latest`, `/releases/tag/v1.2.3`, or `/releases/download/...`.
  */
 object GitHubRepositoryParser {
@@ -123,25 +124,39 @@ object GitHubRepositoryParser {
     private val ALLOWED_SUBPATHS = setOf(
         "releases", "tags", "tree", "blob", "issues", "pulls", "wiki", "actions", "packages", "commits"
     )
+    // Punctuation that commonly trails a URL copied out of a chat message or sentence but is never
+    // valid inside a GitHub owner or repository segment. Dots are deliberately not stripped here so
+    // repository names containing dots stay intact.
+    private val TRAILING_PUNCTUATION = charArrayOf(',', ';', ')', ']', '>')
 
     fun parseOrNull(input: String): GitHubRepository? = runCatching { parse(input) }.getOrNull()
 
     fun parse(input: String): GitHubRepository {
-        val trimmed = input.trim()
+        val trimmed = input.trim().trimEnd(*TRAILING_PUNCTUATION)
         if (trimmed.isEmpty() || trimmed.any { it.isWhitespace() || it.isISOControl() }) {
             throw SourceFormatException(SourceError.GITHUB_INVALID_URL, "Unparseable repository URL")
         }
 
         val normalized = when {
+            trimmed.startsWith("http://github.com/", ignoreCase = true) ||
+                trimmed.startsWith("http://www.github.com/", ignoreCase = true) ||
+                trimmed.startsWith("http://m.github.com/", ignoreCase = true) ->
+                "https://" + trimmed.substring("http://".length)
             trimmed.startsWith("github.com/", ignoreCase = true) ||
                 trimmed.startsWith("www.github.com/", ignoreCase = true) ||
                 trimmed.startsWith("m.github.com/", ignoreCase = true) -> "https://$trimmed"
             else -> trimmed
         }
 
-        val trimmedSlash = normalized.trimEnd('/')
-        val parts = if (!trimmedSlash.contains("://") && trimmedSlash.count { it == '/' } == 1) {
-            trimmedSlash.split('/').mapIndexed { idx, part ->
+        val parts = if (!normalized.contains("://")) {
+            val cleanedShorthand = normalized
+                .substringBefore('#')
+                .substringBefore('?')
+                .trimEnd('/')
+            if (cleanedShorthand.count { it == '/' } != 1) {
+                throw SourceFormatException(SourceError.GITHUB_INVALID_URL, "Repository URL is not owner/name")
+            }
+            cleanedShorthand.split('/').mapIndexed { idx, part ->
                 if (idx == 1) part.replace(Regex("(?i)\\.git$"), "") else part
             }
         } else {

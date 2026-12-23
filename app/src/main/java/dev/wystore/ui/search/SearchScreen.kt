@@ -22,10 +22,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.List
@@ -104,6 +106,7 @@ import dev.wystore.ui.components.GroupPosition
 import dev.wystore.ui.components.HubAlertDialog
 import dev.wystore.ui.components.HubGroupRow
 import dev.wystore.ui.components.HubHeader
+import dev.wystore.ui.components.HubRoundIconButton
 import dev.wystore.ui.components.HubTag
 import dev.wystore.ui.components.HubTextAction
 import dev.wystore.ui.components.HubWideButton
@@ -328,9 +331,19 @@ fun SearchScreen(
             item(key = "search-header") {
                 HubHeader(
                     title = stringResource(R.string.search_title),
+                    eyebrow = "Wy Store",
                     subtitle = stringResource(R.string.search_subtitle),
                     horizontalPadding = 0.dp,
                     insetStatusBar = false,
+                    trailing = if (githubEnabled) {
+                        {
+                            HubRoundIconButton(
+                                icon = Icons.Outlined.Add,
+                                contentDescription = stringResource(R.string.search_add_or_search_github),
+                                onClick = { showAddGitHubDialog = true }
+                            )
+                        }
+                    } else null,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
             }
@@ -433,6 +446,14 @@ fun SearchScreen(
                         keyboardActions = KeyboardActions(onSearch = { runSearch() }),
                         shape = RoundedCornerShape(percent = 50),
                         colors = TextFieldDefaults.colors(
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            focusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            focusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             focusedContainerColor = Color.Transparent,
                             unfocusedContainerColor = Color.Transparent,
                             focusedIndicatorColor = Color.Transparent,
@@ -693,11 +714,24 @@ fun SearchScreen(
 
     if (showAddGitHubDialog) {
         QuickAddGitHubDialog(
+            catalog = githubCatalog,
             savedRepositories = savedGitHubRepositories,
             onDismiss = { showAddGitHubDialog = false },
             onAdd = { raw ->
                 showAddGitHubDialog = false
                 onAddGitHubRepository(raw)
+            },
+            onOpenApp = { entry ->
+                showAddGitHubDialog = false
+                onOpenGitHubApp(entry)
+            },
+            onSearchGitHub = { keyword ->
+                showAddGitHubDialog = false
+                fieldValue = TextFieldValue(text = keyword, selection = TextRange(keyword.length))
+                activeCategorySlug = null
+                onCategoryChange(null)
+                onSourcesChange(SearchSources.GITHUB)
+                onSearchLocal(keyword)
             }
         )
     }
@@ -1014,21 +1048,45 @@ private fun CompactAddGitHubButton(
 
 @Composable
 private fun QuickAddGitHubDialog(
+    catalog: List<GitHubCatalogEntry>,
     savedRepositories: List<GitHubRepository>,
     onDismiss: () -> Unit,
-    onAdd: (String) -> Unit
+    onAdd: (String) -> Unit,
+    onOpenApp: (GitHubCatalogEntry) -> Unit,
+    onSearchGitHub: (String) -> Unit
 ) {
     var rawInput by rememberSaveable { mutableStateOf("") }
+    val trimmed = rawInput.trim()
     val state = remember(rawInput, savedRepositories) {
         GitHubInputPolicy.evaluate(rawInput, savedRepositories)
     }
-    val canSubmit = state is GitHubInputState.ValidNew || state is GitHubInputState.AlreadySaved
+    val parsedRepo = when (state) {
+        is GitHubInputState.ValidNew -> state.repository
+        is GitHubInputState.AlreadySaved -> state.repository
+        else -> null
+    }
+    val canAdd = parsedRepo != null
+    val looksLikeUrl = remember(trimmed) { SearchUiPolicy.looksLikeGitHubUrlOrSlug(trimmed) }
+    val canSearchKeyword = trimmed.isNotEmpty() && !canAdd && !looksLikeUrl
+    val suggestions = remember(trimmed, canSearchKeyword, catalog, savedRepositories) {
+        if (canSearchKeyword) {
+            SearchUiPolicy.githubDialogSuggestions(
+                query = trimmed,
+                catalog = catalog,
+                savedRepositories = savedRepositories,
+                limit = 6
+            )
+        } else {
+            emptyList()
+        }
+    }
+    val colors = MaterialTheme.colorScheme
 
     HubAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.github_ui_add_title)) },
+        title = { Text(stringResource(R.string.search_github_dialog_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 TextField(
                     value = rawInput,
                     onValueChange = { rawInput = it },
@@ -1036,38 +1094,155 @@ private fun QuickAddGitHubDialog(
                         .fillMaxWidth()
                         .clip(MaterialTheme.shapes.medium),
                     singleLine = true,
-                    placeholder = { Text(stringResource(R.string.github_ui_add_placeholder)) },
+                    textStyle = MaterialTheme.typography.bodyMedium,
+                    placeholder = {
+                        Text(
+                            stringResource(R.string.search_github_dialog_placeholder),
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    trailingIcon = if (rawInput.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { rawInput = "" }) {
+                                Icon(
+                                    Icons.Outlined.Clear,
+                                    contentDescription = stringResource(R.string.search_clear),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    } else null,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = {
-                        if (canSubmit) onAdd(rawInput.trim())
+                        when {
+                            parsedRepo != null -> onAdd(parsedRepo.displayName)
+                            canSearchKeyword -> onSearchGitHub(trimmed)
+                        }
                     }),
                     colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        focusedTextColor = colors.onSurface,
+                        unfocusedTextColor = colors.onSurface,
+                        focusedPlaceholderColor = colors.onSurfaceVariant,
+                        unfocusedPlaceholderColor = colors.onSurfaceVariant,
+                        focusedTrailingIconColor = colors.onSurfaceVariant,
+                        unfocusedTrailingIconColor = colors.onSurfaceVariant,
+                        focusedContainerColor = colors.surfaceContainerHigh,
+                        unfocusedContainerColor = colors.surfaceContainerLow,
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent
                     )
                 )
-                when (state) {
-                    GitHubInputState.Empty -> Text(
-                        stringResource(R.string.search_add_github_repo_hint),
+                when {
+                    state is GitHubInputState.Empty -> Text(
+                        stringResource(R.string.search_github_dialog_hint),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colors.onSurfaceVariant
                     )
-                    is GitHubInputState.ValidNew -> Text(
-                        stringResource(R.string.github_ui_input_valid, state.repository.displayName),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    is GitHubInputState.AlreadySaved -> Text(
-                        stringResource(R.string.github_ui_input_already_saved, state.repository.displayName),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    GitHubInputState.Invalid -> Text(
+                    parsedRepo != null -> Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = colors.primary.copy(alpha = 0.12f),
+                        border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.35f))
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = parsedRepo.displayName,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = colors.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = stringResource(
+                                    if (state is GitHubInputState.AlreadySaved) R.string.github_ui_input_already_saved
+                                    else R.string.github_ui_input_valid,
+                                    parsedRepo.displayName
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.primary,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    looksLikeUrl -> Text(
                         stringResource(R.string.github_ui_input_invalid),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.error
+                        color = colors.error
+                    )
+                    suggestions.isNotEmpty() -> {
+                        Text(
+                            text = stringResource(R.string.search_github_dialog_suggestions),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.onSurfaceVariant
+                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 220.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            suggestions.forEach { entry ->
+                                Surface(
+                                    onClick = { onOpenApp(entry) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = colors.surfaceContainerLow,
+                                    contentColor = colors.onSurface,
+                                    border = BorderStroke(1.dp, colors.outlineVariant)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        AppIcon(
+                                            model = entry.iconUrl,
+                                            contentDescription = null,
+                                            size = 32.dp
+                                        )
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                                        ) {
+                                            Text(
+                                                text = entry.title,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = colors.onSurface,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = entry.slug,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = colors.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                                            contentDescription = null,
+                                            tint = colors.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    else -> Text(
+                        stringResource(R.string.search_github_dialog_no_matches),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant
                     )
                 }
             }
@@ -1075,9 +1250,15 @@ private fun QuickAddGitHubDialog(
         confirmButton = {
             DialogButton(
                 primary = true,
-                enabled = canSubmit,
-                onClick = { onAdd(rawInput.trim()) }
+                enabled = canAdd,
+                onClick = { parsedRepo?.let { onAdd(it.displayName) } }
             ) { Text(stringResource(R.string.github_ui_add_button)) }
+            if (canSearchKeyword) {
+                DialogButton(
+                    primary = false,
+                    onClick = { onSearchGitHub(trimmed) }
+                ) { Text(stringResource(R.string.search_github_dialog_search)) }
+            }
         },
         dismissButton = {
             DialogButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }

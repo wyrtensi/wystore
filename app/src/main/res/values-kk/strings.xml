@@ -993,4 +993,11 @@
     <string name="onboarding_starter_queued">Кезекте</string>
     <string name="onboarding_starter_installed">Орнатылды</string>
     <string name="onboarding_starter_empty">Бәрі бапталды — каталогты ашып, Wy Store қолданыңыз.</string>
+    <string name="search_add_or_search_github">GitHub-тан қосу немесе іздеу</string>
+    <string name="search_github_dialog_title">GitHub: қосу немесе іздеу</string>
+    <string name="search_github_dialog_placeholder">owner/repo, сілтеме немесе атауы</string>
+    <string name="search_github_dialog_hint">owner/repo не GitHub сілтемесін қойыңыз, немесе іздеу үшін атауын енгізіңіз</string>
+    <string name="search_github_dialog_search">GitHub-тан іздеу</string>
+    <string name="search_github_dialog_suggestions">GitHub каталогындағы сәйкестіктер</string>
+    <string name="search_github_dialog_no_matches">Топтамадан ештеңе табылмады — «GitHub-тан іздеу» түймесін басыңыз</string>
 </resources>

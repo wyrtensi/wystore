@@ -50,13 +50,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import dev.wystore.AdoptionBatch
 import dev.wystore.InstallQueueItem
 import dev.wystore.R
@@ -66,6 +65,7 @@ import dev.wystore.data.ManagedApp
 import dev.wystore.data.PendingUpdate
 import dev.wystore.data.SentenceJoin
 import dev.wystore.rowFor
+import dev.wystore.ui.components.AppIcon
 import dev.wystore.ui.components.DialogButton
 import dev.wystore.ui.components.EmptyState
 import dev.wystore.ui.components.HubAlertDialog
@@ -291,6 +291,7 @@ fun LibraryScreen(
             item(key = "library_search") {
                 val allExpanded = visibleInstalled.isNotEmpty() &&
                     visibleInstalled.all { expandedPackages.contains(it.packageName) }
+                val colors = MaterialTheme.colorScheme
                 TextField(
                     value = query,
                     onValueChange = { query = it },
@@ -300,13 +301,15 @@ fun LibraryScreen(
                         .clip(RoundedCornerShape(percent = 50))
                         .then(
                             if (LocalHubStyle.current) Modifier.border(
-                                1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(percent = 50)
+                                1.dp, colors.outlineVariant, RoundedCornerShape(percent = 50)
                             ) else Modifier
                         ),
                     singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium,
                     placeholder = {
                         Text(
                             stringResource(R.string.library_search_placeholder),
+                            style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -343,8 +346,16 @@ fun LibraryScreen(
                     },
                     shape = RoundedCornerShape(percent = 50),
                     colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        focusedTextColor = colors.onSurface,
+                        unfocusedTextColor = colors.onSurface,
+                        focusedPlaceholderColor = colors.onSurfaceVariant,
+                        unfocusedPlaceholderColor = colors.onSurfaceVariant,
+                        focusedLeadingIconColor = colors.onSurfaceVariant,
+                        unfocusedLeadingIconColor = colors.onSurfaceVariant,
+                        focusedTrailingIconColor = colors.onSurfaceVariant,
+                        unfocusedTrailingIconColor = colors.onSurfaceVariant,
+                        focusedContainerColor = colors.surfaceContainerHigh,
+                        unfocusedContainerColor = colors.surfaceContainerHigh,
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
                         disabledIndicatorColor = Color.Transparent
@@ -363,7 +374,13 @@ fun LibraryScreen(
                         HubChoiceChip(
                             selected = sort == option,
                             onClick = { sort = option },
-                            label = { Text(stringResource(option.labelRes)) }
+                            label = {
+                                Text(
+                                    stringResource(option.labelRes),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         )
                     }
                 }
@@ -583,9 +600,10 @@ private fun LibraryGroupHeader(
                 title,
                 modifier = Modifier.weight(1f, fill = false),
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = 18.sp
                 ),
+                color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -630,15 +648,17 @@ fun UpdateCheckStatusCard(task: UpdateCheckTask) {
 }
 
 @Composable
-fun InstalledAppIcon(app: InstalledApp, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val icon = remember(app.packageName, context) {
-        dev.wystore.data.InstalledPackageLookup.icon(context.packageManager, app.packageName)
-    }
-    AsyncImage(
-        model = icon,
+fun InstalledAppIcon(
+    app: InstalledApp,
+    modifier: Modifier = Modifier,
+    size: Dp = 40.dp
+) {
+    AppIcon(
+        model = null,
         contentDescription = stringResource(R.string.common_app_icon, app.label),
-        modifier = modifier.clip(MaterialTheme.shapes.medium)
+        modifier = modifier,
+        size = size,
+        fallbackPackageName = app.packageName
     )
 }
 
@@ -656,9 +676,8 @@ private fun LibraryHero(accepted: Int, total: Int, onPick: (() -> Unit)?, modifi
                     SentenceJoin.keepValueTogether(
                         stringResource(R.string.library_hero_title, accepted, total)
                     ),
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontWeight = FontWeight.Medium
-                    )
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     stringResource(R.string.library_intro),

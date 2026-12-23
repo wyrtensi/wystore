@@ -993,4 +993,11 @@
     <string name="onboarding_starter_queued">Rindā</string>
     <string name="onboarding_starter_installed">Instalēts</string>
     <string name="onboarding_starter_empty">Viss ir iestatīts — atveriet katalogu un izmantojiet Wy Store.</string>
+    <string name="search_add_or_search_github">Pievienot vai meklēt GitHub</string>
+    <string name="search_github_dialog_title">GitHub: pievienot vai meklēt</string>
+    <string name="search_github_dialog_placeholder">owner/repo, saite vai nosaukums</string>
+    <string name="search_github_dialog_hint">Ielīmējiet owner/repo vai GitHub saiti, vai ievadiet nosaukumu meklēšanai</string>
+    <string name="search_github_dialog_search">Meklēt GitHub</string>
+    <string name="search_github_dialog_suggestions">Atbilstības GitHub katalogā</string>
+    <string name="search_github_dialog_no_matches">Atlasē nekas netika atrasts — pieskarieties «Meklēt GitHub»</string>
 </resources>

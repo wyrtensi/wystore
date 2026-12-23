@@ -993,4 +993,11 @@
     <string name="onboarding_starter_queued">Queued</string>
     <string name="onboarding_starter_installed">Installed</string>
     <string name="onboarding_starter_empty">Everything is ready. Explore the catalogue and enjoy Wy Store.</string>
+    <string name="search_add_or_search_github">Add or search on GitHub</string>
+    <string name="search_github_dialog_title">Add or search GitHub</string>
+    <string name="search_github_dialog_placeholder">owner/repo, URL, or app name</string>
+    <string name="search_github_dialog_hint">Paste owner/repo or a GitHub URL, or type a name to search</string>
+    <string name="search_github_dialog_search">Search on GitHub</string>
+    <string name="search_github_dialog_suggestions">Matches in GitHub catalogue</string>
+    <string name="search_github_dialog_no_matches">No quick matches — tap Search on GitHub</string>
 </resources>

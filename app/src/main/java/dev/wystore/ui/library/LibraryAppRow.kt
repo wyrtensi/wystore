@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -129,10 +130,12 @@ fun LibraryAppRow(
             verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                val iconShape = RoundedCornerShape(40.dp * 0.27f)
                 InstalledAppIcon(
-                    app,
-                    Modifier
-                        .size(40.dp)
+                    app = app,
+                    size = 40.dp,
+                    modifier = Modifier
+                        .clip(iconShape)
                         .clickable { onOpenStorePage(app.packageName) }
                 )
                 Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
@@ -140,6 +143,7 @@ fun LibraryAppRow(
                     Text(
                         app.label,
                         style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -199,7 +203,9 @@ fun LibraryAppRow(
                                 if (inFlightQueue?.status == InstallQueueStatus.INSTALLING) R.string.common_installing
                                 else R.string.common_update
                             ),
-                            maxLines = 1
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 } else {
@@ -207,9 +213,15 @@ fun LibraryAppRow(
                         onClick = { onLaunch(app.packageName) },
                         contentPadding = rowButtonPadding()
                     ) {
-                        Text(stringResource(R.string.common_open), maxLines = 1)
+                        Text(
+                            stringResource(R.string.common_open),
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
+                Spacer(Modifier.width(2.dp))
                 Icon(
                     imageVector = if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
                     contentDescription = stringResource(
@@ -300,7 +312,8 @@ fun LibraryAppRow(
                             Text(
                                 stringResource(R.string.library_auto_update),
                                 modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodyMedium
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Switch(
                                 checked = managed.autoUpdate,
@@ -312,7 +325,8 @@ fun LibraryAppRow(
                                 Text(
                                     stringResource(R.string.library_force_wystore),
                                     modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodyMedium
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Switch(
                                     checked = managed.forceWyStore,
@@ -385,7 +399,9 @@ private fun RowAction(text: String, accent: Boolean = false, destructive: Boolea
             text,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
             style = MaterialTheme.typography.labelLarge,
-            maxLines = 1
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

@@ -993,4 +993,11 @@
     <string name="onboarding_starter_queued">У реду</string>
     <string name="onboarding_starter_installed">Инсталирано</string>
     <string name="onboarding_starter_empty">Све је подешено — отворите каталог и користите Wy Store.</string>
+    <string name="search_add_or_search_github">Додај или претражи на GitHub-у</string>
+    <string name="search_github_dialog_title">GitHub: додај или претражи</string>
+    <string name="search_github_dialog_placeholder">owner/repo, веза или назив</string>
+    <string name="search_github_dialog_hint">Налепите owner/repo или GitHub везу, или унесите назив за претрагу</string>
+    <string name="search_github_dialog_search">Претражи на GitHub-у</string>
+    <string name="search_github_dialog_suggestions">Подударања у GitHub каталогу</string>
+    <string name="search_github_dialog_no_matches">Нема подударања у избору — додирните «Претражи на GitHub-у»</string>
 </resources>

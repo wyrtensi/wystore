@@ -993,4 +993,11 @@
     <string name="onboarding_starter_queued">У чарзе</string>
     <string name="onboarding_starter_installed">Усталявана</string>
     <string name="onboarding_starter_empty">Усё наладжана — адкрывайце каталог і карыстайцеся Wy Store.</string>
+    <string name="search_add_or_search_github">Дадаць або знайсці на GitHub</string>
+    <string name="search_github_dialog_title">GitHub: дадаць або знайсці</string>
+    <string name="search_github_dialog_placeholder">owner/repo, спасылка або назва</string>
+    <string name="search_github_dialog_hint">Устаўце owner/repo або спасылку GitHub, ці ўвядзіце назву для пошуку</string>
+    <string name="search_github_dialog_search">Шукаць у GitHub</string>
+    <string name="search_github_dialog_suggestions">Супадзенні ў каталогу GitHub</string>
+    <string name="search_github_dialog_no_matches">У падборцы нічога не знойдзена — націсніце «Шукаць у GitHub»</string>
 </resources>

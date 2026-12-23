@@ -13,10 +13,12 @@ class SettingsPolicyTest {
     fun githubInputValidationAcceptsOwnerRepoAndFullUrls() {
         assertTrue(SettingsPolicy.isValidGitHubInput("Revanced/revanced-manager"))
         assertTrue(SettingsPolicy.isValidGitHubInput("https://github.com/Foo/Bar/releases"))
+        assertTrue(SettingsPolicy.isValidGitHubInput("http://github.com/owner/repo"))
         assertTrue(SettingsPolicy.isValidGitHubInput("github.com/owner/repo.git"))
         assertFalse(SettingsPolicy.isValidGitHubInput(""))
         assertFalse(SettingsPolicy.isValidGitHubInput("not-a-repo"))
-        assertFalse(SettingsPolicy.isValidGitHubInput("http://github.com/owner/repo"))
+        assertFalse(SettingsPolicy.isValidGitHubInput("http://gitlab.com/owner/repo"))
+        assertFalse(SettingsPolicy.isValidGitHubInput("ftp://github.com/owner/repo"))
     }
 
     @Test

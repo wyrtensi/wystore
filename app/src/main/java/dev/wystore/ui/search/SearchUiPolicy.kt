@@ -2,6 +2,7 @@ package dev.wystore.ui.search
 
 import dev.wystore.data.CuratedCategories
 import dev.wystore.data.GitHubCatalogEntry
+import dev.wystore.data.GitHubCategories
 import dev.wystore.data.GitHubRepository
 import dev.wystore.data.GitHubRepositoryParser
 import dev.wystore.data.ManagedSource
@@ -204,4 +205,80 @@ object SearchUiPolicy {
         sources == SearchSources.ALL &&
             sectionOrder == SearchSectionOrder.PRIMARY_FIRST &&
             primaryApps.isNotEmpty()
+
+    /**
+     * Distinguishes a malformed URL or repo-slug attempt from a plain keyword query inside the
+     * Add-or-Search GitHub popup so plain keywords offer catalogue search instead of a red URL error.
+     */
+    fun looksLikeGitHubUrlOrSlug(input: String): Boolean {
+        val trimmed = input.trim()
+        if (trimmed.isEmpty()) return false
+        return trimmed.contains("://") ||
+            trimmed.startsWith("github.com", ignoreCase = true) ||
+            trimmed.startsWith("www.github.com", ignoreCase = true) ||
+            trimmed.startsWith("m.github.com", ignoreCase = true) ||
+            (trimmed.contains('/') && !trimmed.any { it.isWhitespace() })
+    }
+
+    /**
+     * Live matches shown inside the Add-or-Search GitHub popup when the user enters a keyword
+     * instead of a direct `owner/repo` or GitHub URL. Merges [catalog] with [savedRepositories]
+     * without duplicating slugs and caps the list to [limit] entries so large catalogues stay fast.
+     */
+    fun githubDialogSuggestions(
+        query: String,
+        catalog: List<GitHubCatalogEntry>,
+        savedRepositories: List<GitHubRepository> = emptyList(),
+        limit: Int = 6
+    ): List<GitHubCatalogEntry> {
+        val needle = query.trim().lowercase()
+        if (needle.isEmpty() || limit <= 0) return emptyList()
+        val seenSlugs = LinkedHashSet<String>()
+        val pool = ArrayList<GitHubCatalogEntry>(catalog.size + savedRepositories.size)
+        for (entry in catalog) {
+            if (seenSlugs.add(entry.slug.lowercase())) {
+                pool.add(entry)
+            }
+        }
+        for (repo in savedRepositories) {
+            if (seenSlugs.add(repo.displayName.lowercase())) {
+                pool.add(
+                    GitHubCatalogEntry(
+                        repository = repo,
+                        title = repo.name,
+                        publisher = repo.owner,
+                        summary = "",
+                        curated = false
+                    )
+                )
+            }
+        }
+        return pool
+            .filter { entry ->
+                entry.title.lowercase().contains(needle) ||
+                    entry.slug.lowercase().contains(needle) ||
+                    entry.repository.name.lowercase().contains(needle) ||
+                    entry.repository.owner.lowercase().contains(needle) ||
+                    entry.publisher.lowercase().contains(needle) ||
+                    entry.packageName?.lowercase()?.contains(needle) == true ||
+                    entry.alternatePackageNames.any { it.lowercase().contains(needle) } ||
+                    entry.summary.lowercase().contains(needle) ||
+                    entry.summaryEn.orEmpty().lowercase().contains(needle) ||
+                    entry.categories.any { GitHubCategories.matches(it, needle) }
+            }
+            .sortedWith(
+                compareByDescending<GitHubCatalogEntry> {
+                    it.slug.equals(needle, ignoreCase = true) ||
+                        it.title.equals(needle, ignoreCase = true) ||
+                        it.repository.name.equals(needle, ignoreCase = true)
+                }
+                    .thenByDescending {
+                        it.title.startsWith(needle, ignoreCase = true) ||
+                            it.repository.name.startsWith(needle, ignoreCase = true)
+                    }
+                    .thenByDescending { it.curated }
+                    .thenBy { it.title.lowercase() }
+            )
+            .take(limit)
+    }
 }

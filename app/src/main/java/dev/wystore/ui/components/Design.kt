@@ -1,6 +1,12 @@
 package dev.wystore.ui.components
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Rect
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.Drawable
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -30,9 +37,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -76,7 +88,11 @@ fun SectionHeader(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
             subtitle?.let {
                 Text(
                     it,
@@ -126,6 +142,7 @@ fun AppIcon(
     fallbackPackageName: String? = null
 ) {
     val context = LocalContext.current
+    val density = LocalDensity.current
     // An app adopted from GitHub or from the device has no catalogue icon, so rows for it used to
     // show an empty tile; the launcher icon of the installed package is the right thing to draw.
     val installedIcon = remember(fallbackPackageName, model) {
@@ -133,6 +150,17 @@ fun AppIcon(
             null
         } else {
             dev.wystore.data.InstalledPackageLookup.icon(context.packageManager, fallbackPackageName)
+        }
+    }
+    val resolvedModel = model ?: installedIcon
+    val sizePx = with(density) { size.roundToPx().coerceAtLeast(1) }
+    val fallbackBgArgb = MaterialTheme.colorScheme.surfaceContainerHighest.toArgb()
+    // AdaptiveIconDrawable.draw() clips to the device launcher mask (typically a circle), leaving
+    // visible gaps inside our rounded-square tile. Render its background and foreground layers
+    // directly with expanded bounds so the 72dp safe viewport fills the tile edge-to-edge.
+    val adaptiveBitmap = remember(resolvedModel, sizePx, fallbackBgArgb) {
+        (resolvedModel as? AdaptiveIconDrawable)?.let { adaptive ->
+            runCatching { renderFullBleedAdaptiveIcon(adaptive, sizePx, fallbackBgArgb) }.getOrNull()
         }
     }
     val iconShape = if (size <= 44.dp) RoundedCornerShape(size * 0.27f) else MaterialTheme.shapes.medium
@@ -143,13 +171,62 @@ fun AppIcon(
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), iconShape)
     ) {
-        (model ?: installedIcon)?.let {
-            AsyncImage(
-                model = it,
+        when {
+            adaptiveBitmap != null -> Image(
+                bitmap = adaptiveBitmap,
                 contentDescription = contentDescription,
-                modifier = Modifier.size(size)
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            resolvedModel != null -> AsyncImage(
+                model = resolvedModel,
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
             )
         }
+    }
+}
+
+private fun renderFullBleedAdaptiveIcon(
+    drawable: AdaptiveIconDrawable,
+    sizePx: Int,
+    fallbackBackgroundArgb: Int
+): ImageBitmap {
+    val side = sizePx.coerceAtLeast(1)
+    val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val bounds = AdaptiveIconBoundsPolicy.fullBleedLayerBounds(
+        viewportWidth = side,
+        viewportHeight = side,
+        extraInsetFraction = AdaptiveIconDrawable.getExtraInsetFraction()
+    )
+    // Clone when possible and always restore layer bounds so the shared PackageManager drawable
+    // is never mutated across rows or screens.
+    val source = (drawable.constantState?.newDrawable()?.mutate() as? AdaptiveIconDrawable) ?: drawable
+    val background = source.background
+    if (background != null) {
+        drawLayerPreservingBounds(background, canvas, bounds)
+    } else {
+        canvas.drawColor(fallbackBackgroundArgb)
+    }
+    source.foreground?.let { foreground ->
+        drawLayerPreservingBounds(foreground, canvas, bounds)
+    }
+    return bitmap.asImageBitmap()
+}
+
+private fun drawLayerPreservingBounds(
+    layer: Drawable,
+    canvas: Canvas,
+    bounds: IconLayerBounds
+) {
+    val previousBounds = Rect(layer.bounds)
+    try {
+        layer.setBounds(bounds.left, bounds.top, bounds.right, bounds.bottom)
+        layer.draw(canvas)
+    } finally {
+        layer.bounds = previousBounds
     }
 }
 
@@ -223,7 +300,8 @@ fun EmptyState(
         }
         Text(
             title,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center
         )
         message?.let {
@@ -259,6 +337,7 @@ fun FactRow(label: String, value: String, modifier: Modifier = Modifier) {
             value,
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface,
             overflow = TextOverflow.Ellipsis,
             maxLines = 3
         )
