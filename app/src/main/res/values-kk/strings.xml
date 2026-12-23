@@ -1000,4 +1000,9 @@
     <string name="search_github_dialog_search">GitHub-тан іздеу</string>
     <string name="search_github_dialog_suggestions">GitHub каталогындағы сәйкестіктер</string>
     <string name="search_github_dialog_no_matches">Топтамадан ештеңе табылмады — «GitHub-тан іздеу» түймесін басыңыз</string>
+    <string name="details_downloads_caption">Жүктеп алулар: %1$s</string>
+    <string name="details_extra_info_title">Қосымша ақпарат</string>
+    <string name="details_extra_info_expand">Ашу</string>
+    <string name="details_extra_info_collapse">Жию</string>
+    <string name="details_label_package_id">Пакет ID</string>
 </resources>

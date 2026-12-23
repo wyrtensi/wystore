@@ -1000,4 +1000,9 @@
     <string name="search_github_dialog_search">Искать в GitHub</string>
     <string name="search_github_dialog_suggestions">Совпадения в каталоге GitHub</string>
     <string name="search_github_dialog_no_matches">В подборке ничего не найдено — нажмите «Искать в GitHub»</string>
+    <string name="details_downloads_caption">Скачиваний: %1$s</string>
+    <string name="details_extra_info_title">Дополнительная информация</string>
+    <string name="details_extra_info_expand">Раскрыть</string>
+    <string name="details_extra_info_collapse">Свернуть</string>
+    <string name="details_label_package_id">ID пакета</string>
 </resources>

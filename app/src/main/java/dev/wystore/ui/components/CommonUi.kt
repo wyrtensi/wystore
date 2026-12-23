@@ -2,11 +2,15 @@ package dev.wystore.ui.components
 
 import android.icu.text.CompactDecimalFormat
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
@@ -20,11 +24,13 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,12 +40,17 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.wystore.InstallQueueItem
@@ -185,38 +196,105 @@ fun DetailFacts(app: StoreApp) {
                 more.forEach { CategoryPill(it) }
             }
         }
-        // Tiles of label over value, two to a row, as the concept lays out its facts. The rating
-        // is left out: it stands in the panel at the top of the page, and here it was the same
-        // number twice.
-        val facts = listOfNotNull(
+        // Balanced 2x2 tile grid (Version, Updated, Size, Required Android); download count now
+        // sits quietly below the primary install/update button in the hero panel.
+        val facts = listOf(
             stringResource(R.string.details_label_version) to "${app.versionName} (${app.versionCode})",
             stringResource(R.string.details_label_updated) to (formatStoreDate(app.updatedAt) ?: noData),
             stringResource(R.string.details_label_size) to formatSize(app.sizeBytes),
             stringResource(R.string.details_label_min_android) to
                 (app.minSdkVersion?.let(dev.wystore.data.AndroidSdkCompatibility::label)
-                    ?: app.minAndroidVersion?.let { stringResource(R.string.details_min_android_value, it) } ?: notSpecified),
-            app.downloadsText?.let { stringResource(R.string.details_label_downloads) to formatDownloads(it) }
+                    ?: app.minAndroidVersion?.let { stringResource(R.string.details_min_android_value, it) } ?: notSpecified)
         )
         FactTiles(facts)
-        // The fingerprint is a check rather than a fact about the app, and too long for a tile.
-        WyCard(modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    stringResource(R.string.details_label_fingerprint),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    app.signatureHint ?: notSpecified,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+        // Technical provenance (package ID + source SHA-256 fingerprint) stays collapsed by default
+        // so the card stays scannable while keeping verification info one tap away.
+        var extraExpanded by rememberSaveable(app.packageName) { mutableStateOf(false) }
+        val chevronRotation by animateFloatAsState(
+            targetValue = if (extraExpanded) 180f else 0f,
+            animationSpec = tween(durationMillis = 200),
+            label = "detailFactsExtraChevron"
+        )
+        WyCard(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { extraExpanded = !extraExpanded }
+        ) {
+            Column(Modifier.padding(14.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.details_extra_info_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
-                )
-                Text(
-                    stringResource(R.string.details_fingerprint_note, sourceDisplayName(app.source.name)),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (extraExpanded) R.string.details_extra_info_collapse
+                                else R.string.details_extra_info_expand
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Icon(
+                            imageVector = Icons.Outlined.KeyboardArrowDown,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(18.dp)
+                                .rotate(chevronRotation),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                AnimatedVisibility(
+                    visible = extraExpanded,
+                    enter = expandVertically(tween(200)) + fadeIn(tween(180)),
+                    exit = shrinkVertically(tween(180)) + fadeOut(tween(140))
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Spacer(Modifier.height(4.dp))
+                        WyDivider()
+                        Text(
+                            stringResource(R.string.details_label_package_id),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            app.packageName,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = FontFamily.Monospace
+                            )
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            stringResource(R.string.details_label_fingerprint),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            app.signatureHint ?: notSpecified,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = FontFamily.Monospace
+                            )
+                        )
+                        Text(
+                            stringResource(R.string.details_fingerprint_note, sourceDisplayName(app.source.name)),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
         }
     }

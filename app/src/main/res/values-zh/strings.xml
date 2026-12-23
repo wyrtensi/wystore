@@ -1000,4 +1000,9 @@
     <string name="search_github_dialog_search">在 GitHub 中搜索</string>
     <string name="search_github_dialog_suggestions">GitHub 目录中的匹配项</string>
     <string name="search_github_dialog_no_matches">精选目录中无匹配项 — 点击“在 GitHub 中搜索”</string>
+    <string name="details_downloads_caption">下载量：%1$s</string>
+    <string name="details_extra_info_title">更多信息</string>
+    <string name="details_extra_info_expand">展开</string>
+    <string name="details_extra_info_collapse">收起</string>
+    <string name="details_label_package_id">包名</string>
 </resources>

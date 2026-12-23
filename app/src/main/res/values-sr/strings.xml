@@ -1000,4 +1000,9 @@
     <string name="search_github_dialog_search">Претражи на GitHub-у</string>
     <string name="search_github_dialog_suggestions">Подударања у GitHub каталогу</string>
     <string name="search_github_dialog_no_matches">Нема подударања у избору — додирните «Претражи на GitHub-у»</string>
+    <string name="details_downloads_caption">Преузимања: %1$s</string>
+    <string name="details_extra_info_title">Додатне информације</string>
+    <string name="details_extra_info_expand">Прошири</string>
+    <string name="details_extra_info_collapse">Скупи</string>
+    <string name="details_label_package_id">ID пакета</string>
 </resources>

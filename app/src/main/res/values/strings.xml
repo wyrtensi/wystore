@@ -1000,4 +1000,9 @@
     <string name="search_github_dialog_search">Search on GitHub</string>
     <string name="search_github_dialog_suggestions">Matches in GitHub catalogue</string>
     <string name="search_github_dialog_no_matches">No quick matches — tap Search on GitHub</string>
+    <string name="details_downloads_caption">Downloads: %1$s</string>
+    <string name="details_extra_info_title">Additional info</string>
+    <string name="details_extra_info_expand">Expand</string>
+    <string name="details_extra_info_collapse">Collapse</string>
+    <string name="details_label_package_id">Package ID</string>
 </resources>

@@ -1000,4 +1000,9 @@
     <string name="search_github_dialog_search">Meklēt GitHub</string>
     <string name="search_github_dialog_suggestions">Atbilstības GitHub katalogā</string>
     <string name="search_github_dialog_no_matches">Atlasē nekas netika atrasts — pieskarieties «Meklēt GitHub»</string>
+    <string name="details_downloads_caption">Lejupielādes: %1$s</string>
+    <string name="details_extra_info_title">Papildinformācija</string>
+    <string name="details_extra_info_expand">Izvērst</string>
+    <string name="details_extra_info_collapse">Sakļaut</string>
+    <string name="details_label_package_id">Pakotnes ID</string>
 </resources>

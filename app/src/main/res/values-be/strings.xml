@@ -1000,4 +1000,9 @@
     <string name="search_github_dialog_search">Шукаць у GitHub</string>
     <string name="search_github_dialog_suggestions">Супадзенні ў каталогу GitHub</string>
     <string name="search_github_dialog_no_matches">У падборцы нічога не знойдзена — націсніце «Шукаць у GitHub»</string>
+    <string name="details_downloads_caption">Спампаванняў: %1$s</string>
+    <string name="details_extra_info_title">Дадатковая інфармацыя</string>
+    <string name="details_extra_info_expand">Разгарнуць</string>
+    <string name="details_extra_info_collapse">Згарнуць</string>
+    <string name="details_label_package_id">ID пакета</string>
 </resources>

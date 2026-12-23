@@ -45,7 +45,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -72,6 +71,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -96,6 +96,7 @@ import dev.wystore.data.StoreApp
 import dev.wystore.data.StoreCategory
 import dev.wystore.data.fdroid.FDroidCategorySummary
 import dev.wystore.isInFlight
+import dev.wystore.localization.StatusTextResolver
 import dev.wystore.rowFor
 import dev.wystore.ui.components.AppIcon
 import dev.wystore.ui.components.CategoryLabels
@@ -115,8 +116,15 @@ import dev.wystore.ui.components.LocalBottomBarInset
 import dev.wystore.ui.components.ScreenPadding
 import dev.wystore.ui.components.SectionHeader
 import dev.wystore.ui.components.SourceLabel
+import dev.wystore.ui.components.StatusCode
+import dev.wystore.ui.components.StatusTone
+import dev.wystore.ui.components.StatusTones
+import dev.wystore.ui.components.TransferProgress
+import dev.wystore.ui.components.TransferVisualMode
+import dev.wystore.ui.components.TransferVisualPolicy
 import dev.wystore.ui.components.WyCard
 import dev.wystore.ui.components.WySpinner
+import dev.wystore.ui.components.color
 import dev.wystore.ui.components.formatDuration
 import dev.wystore.ui.components.formatSize
 import dev.wystore.ui.components.formatSpeed
@@ -127,6 +135,8 @@ import dev.wystore.ui.components.rowButtonPadding
 import dev.wystore.ui.github.GitHubInputPolicy
 import dev.wystore.ui.github.GitHubInputState
 import dev.wystore.ui.theme.LocalHubStyle
+import dev.wystore.updates.QueuePauseReason
+import dev.wystore.updates.QueuePauseReasonPolicy
 import dev.wystore.updates.UnverifiedSourceConsent
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
@@ -188,7 +198,10 @@ fun SearchScreen(
     savedGitHubRepositories: List<GitHubRepository> = emptyList(),
     /** Adds a custom GitHub repository directly from Search (inline detection or quick-add). */
     onAddGitHubRepository: (String) -> Unit = {},
-    onOpenGitHub: (() -> Unit)? = null
+    onOpenGitHub: (() -> Unit)? = null,
+    onPauseDownload: ((String) -> Unit)? = null,
+    onResumeDownload: ((String) -> Unit)? = null,
+    onCancelDownload: ((String) -> Unit)? = null
 ) {
     @Suppress("NAME_SHADOWING")
     val sources = sources.within(githubEnabled, libraryEnabled, fdroidEnabled)
@@ -643,7 +656,10 @@ fun SearchScreen(
                         onQuickInstall = onQuickInstall,
                         onInstallPending = onInstallPending,
                         onConfirmUnverifiedSource = onConfirmUnverifiedSource,
-                        onLaunch = onLaunch
+                        onLaunch = onLaunch,
+                        onPause = onPauseDownload,
+                        onResume = onResumeDownload,
+                        onCancel = onCancelDownload
                     )
                 }
             }
@@ -1331,28 +1347,36 @@ private fun CompactGitHubRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            AppIcon(model = entry.iconUrl, contentDescription = null, size = 40.dp)
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                AppIcon(model = entry.iconUrl, contentDescription = null, size = 44.dp)
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = entry.title,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                platformStyle = PlatformTextStyle(includeFontPadding = false)
+                            ),
+                            modifier = Modifier.weight(1f, fill = false),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        HubTag("GitHub")
+                    }
                     Text(
-                        text = entry.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.weight(1f, fill = false),
+                        text = summary.ifBlank { entry.repository.displayName },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    HubTag("GitHub")
                 }
-                Text(
-                    text = summary.ifBlank { entry.repository.displayName },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
@@ -1361,6 +1385,52 @@ private fun CompactGitHubRow(
                 modifier = Modifier.size(18.dp)
             )
         }
+    }
+}
+
+/** Pure presentation policy for active/paused transfer states on [SearchCard]. */
+internal object SearchCardTransferPolicy {
+    fun resolvePauseReason(item: InstallQueueItem): QueuePauseReason =
+        item.pauseReason ?: QueuePauseReasonPolicy.decode(item.detail)
+
+    fun isPaused(item: InstallQueueItem?, pendingUpdate: PendingUpdate?): Boolean =
+        item?.status == InstallQueueStatus.PAUSED && pendingUpdate == null
+
+    fun showsProgressBar(status: InstallQueueStatus, hasKnownTotal: Boolean): Boolean = when (status) {
+        InstallQueueStatus.DOWNLOADING,
+        InstallQueueStatus.VERIFYING,
+        InstallQueueStatus.RESOLVING -> true
+        InstallQueueStatus.PAUSED -> hasKnownTotal
+        else -> false
+    }
+
+    fun visualMode(status: InstallQueueStatus, pauseReason: QueuePauseReason?): TransferVisualMode = when (status) {
+        InstallQueueStatus.VERIFYING -> TransferVisualMode.VERIFYING
+        InstallQueueStatus.PAUSED -> TransferVisualPolicy.modeFor(StatusCode.PAUSED, pauseReason)
+        else -> TransferVisualMode.ACTIVE_DOWNLOAD
+    }
+
+    fun isPulsing(status: InstallQueueStatus): Boolean = when (status) {
+        InstallQueueStatus.RESOLVING,
+        InstallQueueStatus.DOWNLOADING,
+        InstallQueueStatus.VERIFYING,
+        InstallQueueStatus.INSTALLING -> true
+        else -> false
+    }
+
+    fun showsPauseAction(status: InstallQueueStatus): Boolean =
+        status == InstallQueueStatus.DOWNLOADING
+
+    fun showsResumeAction(status: InstallQueueStatus, pendingUpdate: PendingUpdate?): Boolean =
+        status == InstallQueueStatus.PAUSED && pendingUpdate == null
+
+    fun showsCancelAction(status: InstallQueueStatus, awaitingConfirmation: Boolean): Boolean = when (status) {
+        InstallQueueStatus.RESOLVING,
+        InstallQueueStatus.QUEUED,
+        InstallQueueStatus.DOWNLOADING,
+        InstallQueueStatus.PAUSED -> true
+        InstallQueueStatus.INSTALLING -> awaitingConfirmation
+        else -> false
     }
 }
 
@@ -1377,10 +1447,14 @@ fun SearchCard(
     onQuickInstall: (String) -> Unit,
     onInstallPending: (String) -> Unit,
     onConfirmUnverifiedSource: (String) -> Unit,
-    onLaunch: (String) -> Unit
+    onLaunch: (String) -> Unit,
+    onPause: ((String) -> Unit)? = null,
+    onResume: ((String) -> Unit)? = null,
+    onCancel: ((String) -> Unit)? = null
 ) {
     val haptic = LocalHapticFeedback.current
     val inFlight = queueItem?.status?.isInFlight == true
+    val isPaused = SearchCardTransferPolicy.isPaused(queueItem, pendingUpdate)
     val compact = dev.wystore.ui.components.LocalCompactLayout.current
 
     Framed(position = position, onClick = { onOpen(app) }) {
@@ -1392,44 +1466,51 @@ fun SearchCard(
             verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(
-                    model = app.iconUrl,
-                    contentDescription = stringResource(R.string.common_app_icon, app.name),
-                    size = if (position != null) 48.dp else 58.dp
-                )
-                Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        app.name,
-                        style = MaterialTheme.typography.titleSmall,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    AppIcon(
+                        model = app.iconUrl,
+                        contentDescription = stringResource(R.string.common_app_icon, app.name),
+                        size = if (position != null) 48.dp else 52.dp
                     )
-                    app.publisher.takeIf { it.isNotBlank() }?.let {
+                    Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(
-                            it,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            app.name,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                platformStyle = PlatformTextStyle(includeFontPadding = false)
+                            ),
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
-                    }
-                    if (app.rating != null || app.categories.isNotEmpty()) Row(
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        app.rating?.let {
+                        app.publisher.takeIf { it.isNotBlank() }?.let {
                             Text(
-                                "★ " + String.format(java.util.Locale.getDefault(), "%.1f", it),
+                                it,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
-                        app.categories.firstOrNull()?.let { CategoryPill(it) }
+                        if (app.rating != null || app.categories.isNotEmpty()) Row(
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            app.rating?.let {
+                                Text(
+                                    "★ " + String.format(java.util.Locale.getDefault(), "%.1f", it),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1
+                                )
+                            }
+                            app.categories.firstOrNull()?.let { CategoryPill(it) }
+                        }
                     }
                 }
-                if (!inFlight && queueItem?.status != InstallQueueStatus.FAILED) {
+                if (!inFlight && !isPaused && queueItem?.status != InstallQueueStatus.FAILED) {
                     Spacer(Modifier.width(10.dp))
                     if (pendingUpdate != null) {
                         Button(
@@ -1443,7 +1524,9 @@ fun SearchCard(
                                 stringResource(
                                     if (installed == null) R.string.common_install else R.string.common_update
                                 ),
-                                maxLines = 1
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     } else if (installed == null) {
@@ -1453,7 +1536,14 @@ fun SearchCard(
                                 onQuickInstall(app.packageName)
                             },
                             contentPadding = rowButtonPadding()
-                        ) { Text(stringResource(R.string.common_install), maxLines = 1) }
+                        ) {
+                            Text(
+                                stringResource(R.string.common_install),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     } else {
                         FilledTonalButton(
                             onClick = {
@@ -1461,7 +1551,14 @@ fun SearchCard(
                                 onLaunch(installed.packageName)
                             },
                             contentPadding = rowButtonPadding()
-                        ) { Text(stringResource(R.string.common_open), maxLines = 1) }
+                        ) {
+                            Text(
+                                stringResource(R.string.common_open),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
@@ -1483,32 +1580,142 @@ fun SearchCard(
             }
 
             when {
-                inFlight -> {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            queueStatusLabel(requireNotNull(queueItem)),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
+                isPaused && queueItem != null -> {
+                    val reason = SearchCardTransferPolicy.resolvePauseReason(queueItem)
+                    val pausedTint = if (reason != QueuePauseReason.USER) {
+                        StatusTone.ASKING.color()
+                    } else {
+                        StatusTone.PAUSED.color()
+                    }
+                    val progress = queueItem.progress?.takeIf { it.totalBytes > 0 }
+                    val transferInfo = progress?.let {
+                        "${formatSize(it.downloadedBytes)} / ${formatSize(it.totalBytes)} · ${(it.fraction * 100).toInt()}%"
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        HubTag(
+                            text = stringResource(StatusTextResolver.pausedStringRes(reason)),
+                            tint = pausedTint,
+                            leadingDot = true,
+                            pulsing = false
                         )
-                        queueItem.progress?.let { progress ->
-                            LinearProgressIndicator(
-                                progress = { progress.fraction.coerceIn(0f, 1f) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(MaterialTheme.shapes.extraSmall)
+                        if (SearchCardTransferPolicy.showsProgressBar(queueItem.status, progress != null)) {
+                            TransferProgress(
+                                progress = progress?.fraction,
+                                transferInfo = transferInfo,
+                                paused = true,
+                                pauseReason = reason,
+                                visualMode = SearchCardTransferPolicy.visualMode(queueItem.status, reason)
                             )
-                            Text(
-                                stringResource(
-                                    R.string.search_progress_line,
-                                    formatSize(progress.downloadedBytes),
-                                    formatSize(progress.totalBytes),
-                                    formatSpeed(progress.bytesPerSecond)
-                                ) + progress.etaSeconds
-                                    ?.let { " · " + stringResource(R.string.progress_eta, formatDuration(it)) }
-                                    .orEmpty(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                        val canResume = onResume != null &&
+                            SearchCardTransferPolicy.showsResumeAction(queueItem.status, pendingUpdate)
+                        val canCancel = onCancel != null &&
+                            SearchCardTransferPolicy.showsCancelAction(queueItem.status, queueItem.awaitingConfirmation)
+                        if (canResume || canCancel) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (canCancel) {
+                                    HubTextAction(onClick = { onCancel.invoke(queueItem.id) }) {
+                                        Text(
+                                            stringResource(R.string.common_cancel),
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                if (canResume) {
+                                    Button(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                            onResume.invoke(queueItem.id)
+                                        },
+                                        contentPadding = rowButtonPadding()
+                                    ) {
+                                        Text(
+                                            stringResource(R.string.common_resume),
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                inFlight && queueItem != null -> {
+                    val progress = queueItem.progress?.takeIf { it.totalBytes > 0 }
+                    val transferInfo = if (queueItem.status == InstallQueueStatus.DOWNLOADING && progress != null) {
+                        stringResource(
+                            R.string.search_progress_line,
+                            formatSize(progress.downloadedBytes),
+                            formatSize(progress.totalBytes),
+                            formatSpeed(progress.bytesPerSecond)
+                        ) + progress.etaSeconds
+                            ?.let { " · " + stringResource(R.string.progress_eta, formatDuration(it)) }
+                            .orEmpty()
+                    } else {
+                        null
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        HubTag(
+                            text = queueStatusLabel(queueItem),
+                            tint = StatusTones.of(queueItem.status, queueItem.awaitingConfirmation).color(),
+                            leadingDot = true,
+                            pulsing = SearchCardTransferPolicy.isPulsing(queueItem.status)
+                        )
+                        if (SearchCardTransferPolicy.showsProgressBar(queueItem.status, progress != null)) {
+                            TransferProgress(
+                                progress = if (queueItem.status == InstallQueueStatus.DOWNLOADING) {
+                                    progress?.fraction
+                                } else {
+                                    null
+                                },
+                                transferInfo = transferInfo,
+                                paused = false,
+                                visualMode = SearchCardTransferPolicy.visualMode(queueItem.status, null)
                             )
+                        }
+                        val canPause = onPause != null && SearchCardTransferPolicy.showsPauseAction(queueItem.status)
+                        val canCancel = onCancel != null &&
+                            SearchCardTransferPolicy.showsCancelAction(queueItem.status, queueItem.awaitingConfirmation)
+                        if (canPause || canCancel) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (canCancel) {
+                                    HubTextAction(onClick = { onCancel.invoke(queueItem.id) }) {
+                                        Text(
+                                            stringResource(R.string.common_cancel),
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                if (canPause) {
+                                    FilledTonalButton(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                            onPause.invoke(queueItem.id)
+                                        },
+                                        contentPadding = rowButtonPadding()
+                                    ) {
+                                        Text(
+                                            stringResource(R.string.common_pause),
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -1597,13 +1804,15 @@ private fun GitHubCatalogCard(
             Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(model = entry.iconUrl, contentDescription = null, size = if (position != null) 48.dp else 58.dp)
+            Row(verticalAlignment = Alignment.Top) {
+                AppIcon(model = entry.iconUrl, contentDescription = null, size = if (position != null) 48.dp else 52.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         entry.title,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                        ),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

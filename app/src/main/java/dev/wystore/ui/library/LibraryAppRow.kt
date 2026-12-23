@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.wystore.InstallQueueItem
@@ -130,105 +131,116 @@ fun LibraryAppRow(
             verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                val iconShape = RoundedCornerShape(40.dp * 0.27f)
-                InstalledAppIcon(
-                    app = app,
-                    size = 40.dp,
-                    modifier = Modifier
-                        .clip(iconShape)
-                        .clickable { onOpenStorePage(app.packageName) }
-                )
-                Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        app.label,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    // 44.dp matches titleSmall (20.dp) + 4.dp gap + HubTag (20.dp) and stays on
+                    // AppIcon's 0.27x corner radius so the icon aligns flush with title top and
+                    // badge bottom.
+                    val iconSize = 44.dp
+                    val iconShape = RoundedCornerShape(iconSize * 0.27f)
+                    InstalledAppIcon(
+                        app = app,
+                        size = iconSize,
+                        modifier = Modifier
+                            .clip(iconShape)
+                            .clickable { onOpenStorePage(app.packageName) }
                     )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        HubTag(shortVersionName(app.versionName) ?: app.versionName)
-                        if (managed?.source != null) {
-                            SourceLabel(managed.source)
-                        } else {
-                            installerShortLabel(app).let {
-                                HubTag(it, tint = sourceTint(it))
+                    Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            app.label,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                platformStyle = PlatformTextStyle(includeFontPadding = false)
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            HubTag(shortVersionName(app.versionName) ?: app.versionName)
+                            if (managed?.source != null) {
+                                SourceLabel(managed.source)
+                            } else {
+                                installerShortLabel(app).let {
+                                    HubTag(it, tint = sourceTint(it))
+                                }
                             }
-                        }
-                        when {
-                            pendingUpdate != null -> HubTag(
-                                stringResource(R.string.library_v2_badge_update),
-                                tint = StatusTone.READY.color()
-                            )
-                            inFlightQueue != null -> HubTag(
-                                queueStatusLabel(inFlightQueue),
-                                tint = StatusTones.of(inFlightQueue.status, inFlightQueue.awaitingConfirmation).color()
-                            )
-                            pausedQueue != null -> HubTag(
-                                stringResource(
-                                    StatusTextResolver.pausedStringRes(pausedQueue.pauseReason ?: QueuePauseReason.USER)
-                                ),
-                                tint = StatusTone.PAUSED.color()
-                            )
-                            availableQueue != null -> HubTag(
-                                stringResource(R.string.library_v2_badge_available),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        if (app.frozen) {
-                            HubTag(
-                                stringResource(R.string.library_frozen_short),
-                                tint = StatusTone.PAUSED.color()
-                            )
+                            when {
+                                pendingUpdate != null -> HubTag(
+                                    stringResource(R.string.library_v2_badge_update),
+                                    tint = StatusTone.READY.color()
+                                )
+                                inFlightQueue != null -> HubTag(
+                                    queueStatusLabel(inFlightQueue),
+                                    tint = StatusTones.of(inFlightQueue.status, inFlightQueue.awaitingConfirmation).color()
+                                )
+                                pausedQueue != null -> HubTag(
+                                    stringResource(
+                                        StatusTextResolver.pausedStringRes(pausedQueue.pauseReason ?: QueuePauseReason.USER)
+                                    ),
+                                    tint = StatusTone.PAUSED.color()
+                                )
+                                availableQueue != null -> HubTag(
+                                    stringResource(R.string.library_v2_badge_available),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            if (app.frozen) {
+                                HubTag(
+                                    stringResource(R.string.library_frozen_short),
+                                    tint = StatusTone.PAUSED.color()
+                                )
+                            }
                         }
                     }
                 }
                 Spacer(Modifier.width(8.dp))
                 if (selectable) {
                     Checkbox(checked = selected == true, onCheckedChange = { onToggleSelected() })
-                    return@Row
-                }
-                if (pendingUpdate != null) {
-                    Button(
-                        onClick = { onInstallPending(app.packageName) },
-                        enabled = inFlightQueue?.status != InstallQueueStatus.INSTALLING,
-                        contentPadding = rowButtonPadding()
-                    ) {
-                        Text(
-                            stringResource(
-                                if (inFlightQueue?.status == InstallQueueStatus.INSTALLING) R.string.common_installing
-                                else R.string.common_update
-                            ),
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
                 } else {
-                    FilledTonalButton(
-                        onClick = { onLaunch(app.packageName) },
-                        contentPadding = rowButtonPadding()
-                    ) {
-                        Text(
-                            stringResource(R.string.common_open),
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    if (pendingUpdate != null) {
+                        Button(
+                            onClick = { onInstallPending(app.packageName) },
+                            enabled = inFlightQueue?.status != InstallQueueStatus.INSTALLING,
+                            contentPadding = rowButtonPadding()
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (inFlightQueue?.status == InstallQueueStatus.INSTALLING) R.string.common_installing
+                                    else R.string.common_update
+                                ),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    } else {
+                        FilledTonalButton(
+                            onClick = { onLaunch(app.packageName) },
+                            contentPadding = rowButtonPadding()
+                        ) {
+                            Text(
+                                stringResource(R.string.common_open),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
+                    Spacer(Modifier.width(2.dp))
+                    Icon(
+                        imageVector = if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                        contentDescription = stringResource(
+                            if (expanded) R.string.library_collapse else R.string.library_expand
+                        ),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
-                Spacer(Modifier.width(2.dp))
-                Icon(
-                    imageVector = if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
-                    contentDescription = stringResource(
-                        if (expanded) R.string.library_collapse else R.string.library_expand
-                    ),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
 
             if (managed != null && GooglePlayUpdatePolicy.hasGooglePlayUpdate(managed, app)) {
