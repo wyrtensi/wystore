@@ -36,4 +36,8 @@ docs/superpowers/
 .claude/
 
 # The site as the Site workflow assembles it from docs/
-dist/
+/dist/
+
+# Telegram Serverless bot local CLI state and dependencies
+deploy/telegram-feedback-bot/.tgcloud/
+deploy/telegram-feedback-bot/node_modules/

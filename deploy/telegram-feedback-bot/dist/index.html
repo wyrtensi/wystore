@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Wy Store — Обратная связь</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="./app.css">
+</head>
+<body>
+<div class="ambient-glow" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 7l2.6 10L12 10.5 16.4 17 19 7"/>
+        </svg>
+      </span>
+      <div class="brand-copy">
+        <span class="brand-title">Wy&nbsp;Store</span>
+        <span class="brand-sub" data-i18n="headerSub">Обратная связь</span>
+      </div>
+    </div>
+
+    <div class="lang-toggle" role="group" aria-label="Язык интерфейса" data-i18n-aria="langGroupAria">
+      <button type="button" class="lang-btn" data-lang="ru" aria-pressed="true">RU</button>
+      <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+</header>
+
+<main class="shell">
+  <div id="env-notice" class="banner banner--warn" role="alert" hidden>
+    <p data-i18n="envNotice">Эта форма работает внутри Telegram Mini App. Откройте её через @wystore_feedback_bot.</p>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Тип обращения" data-i18n-aria="tablistAria">
+    <button
+      type="button"
+      role="tab"
+      id="tab-bug"
+      class="tab"
+      aria-selected="true"
+      aria-controls="panel-bug"
+      data-tab="bug"
+      tabindex="0"
+    >
+      <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7.5 6.5V5a2.5 2.5 0 0 1 5 0v1.5"/>
+        <rect x="6" y="6.5" width="8" height="9.5" rx="4"/>
+        <path d="M6 10H3.2M16.8 10H14M6.5 7.5 4 5.5M13.5 7.5 16 5.5M6.5 14 4 16M13.5 14 16 16"/>
+      </svg>
+      <span data-i18n="tabBug">Сообщить об ошибке</span>
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      id="tab-app"
+      class="tab"
+      aria-selected="false"
+      aria-controls="panel-app"
+      data-tab="app"
+      tabindex="-1"
+    >
+      <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3.5" y="3.5" width="13" height="13" rx="3.2"/>
+        <path d="M10 7v6M7 10h6"/>
+      </svg>
+      <span data-i18n="tabApp">Добавить из Google Play</span>
+    </button>
+  </div>
+
+  <!-- Panel 1: Bug report -->
+  <section id="panel-bug" class="card" role="tabpanel" aria-labelledby="tab-bug">
+    <form id="bug-form" class="form" novalidate>
+      <p class="req-note" data-i18n="requiredNote">Поля со звёздочкой * обязательны.</p>
+
+      <div class="field">
+        <label for="bug-title">
+          <span data-i18n="bugTitleLabel">Коротко о проблеме</span>
+          <span class="req" aria-hidden="true">*</span>
+        </label>
+        <input
+          type="text"
+          id="bug-title"
+          name="title"
+          required
+          minlength="4"
+          maxlength="140"
+          enterkeyhint="next"
+          placeholder="Например: не скачивается обновление банка"
+          data-i18n-placeholder="bugTitlePlaceholder"
+        >
+        <p class="field-error" id="bug-title-error" hidden></p>
+      </div>
+
+      <div class="field">
+        <label for="bug-body">
+          <span data-i18n="bugDetailsLabel">Описание и шаги воспроизведения</span>
+          <span class="req" aria-hidden="true">*</span>
+        </label>
+        <textarea
+          id="bug-body"
+          name="body"
+          rows="4"
+          required
+          minlength="10"
+          maxlength="3500"
+          placeholder="Что вы сделали, что ожидали и что произошло..."
+          data-i18n-placeholder="bugDetailsPlaceholder"
+        ></textarea>
+        <p class="field-error" id="bug-body-error" hidden></p>
+      </div>
+
+      <fieldset class="fieldset">
+        <legend data-i18n="bugSourceLegend">Источник</legend>
+        <div class="pills">
+          <div class="pill">
+            <input type="radio" id="src-wystore" name="source" value="Wy Store" checked>
+            <label for="src-wystore">Wy Store</label>
+          </div>
+          <div class="pill">
+            <input type="radio" id="src-rustore" name="source" value="RuStore">
+            <label for="src-rustore">RuStore</label>
+          </div>
+          <div class="pill">
+            <input type="radio" id="src-github" name="source" value="GitHub">
+            <label for="src-github">GitHub</label>
+          </div>
+          <div class="pill">
+            <input type="radio" id="src-fdroid" name="source" value="F-Droid">
+            <label for="src-fdroid">F-Droid</label>
+          </div>
+          <div class="pill">
+            <input type="radio" id="src-other" name="source" value="Other">
+            <label for="src-other" data-i18n="sourceOther">Другое</label>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="bug-version" data-i18n="bugVersionLabel">Версия Wy Store</label>
+          <input
+            type="text"
+            id="bug-version"
+            name="appVersion"
+            maxlength="40"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            placeholder="0.7.0"
+          >
+        </div>
+        <div class="field">
+          <label for="bug-device" data-i18n="bugDeviceLabel">Android и модель</label>
+          <input
+            type="text"
+            id="bug-device"
+            name="deviceInfo"
+            maxlength="120"
+            placeholder="Android 15, Pixel 8"
+          >
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="bug-package" data-i18n="bugPackageLabel">Package name приложения</label>
+        <span class="hint" data-i18n="bugPackageHint">Необязательно. Например: ru.sberbankmobile или com.example.app.</span>
+        <input
+          type="text"
+          id="bug-package"
+          name="packageName"
+          maxlength="160"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          placeholder="com.example.app"
+        >
+        <p class="field-error" id="bug-package-error" hidden></p>
+      </div>
+
+      <div class="field">
+        <label for="bug-diagnostics" data-i18n="bugDiagnosticsLabel">Диагностика или текст ошибки</label>
+        <textarea
+          id="bug-diagnostics"
+          name="diagnostics"
+          rows="2"
+          class="mono"
+          maxlength="2500"
+          spellcheck="false"
+          placeholder="HTTP 403 / InstallStatus..."
+        ></textarea>
+      </div>
+
+      <div id="bug-form-error" class="banner banner--error" role="alert" hidden></div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" data-submit-btn>
+          <span data-i18n="bugSubmit">Отправить отчёт</span>
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Panel 2: Google Play App Request -->
+  <section id="panel-app" class="card" role="tabpanel" aria-labelledby="tab-app" hidden>
+    <form id="app-form" class="form" novalidate>
+      <p class="req-note" data-i18n="requiredNote">Поля со звёздочкой * обязательны.</p>
+
+      <div class="field">
+        <label for="app-input">
+          <span data-i18n="appInputLabel">Ссылка на Google Play или package name</span>
+          <span class="req" aria-hidden="true">*</span>
+        </label>
+        <span class="hint" data-i18n="appInputHint">Вставьте ссылку play.google.com/store/apps/details?id=... или package name com.example.app.</span>
+        <input
+          type="text"
+          id="app-input"
+          name="appInput"
+          required
+          maxlength="500"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          placeholder="https://play.google.com/store/apps/details?id=com.example.app"
+        >
+        <p class="field-error" id="app-input-error" hidden></p>
+
+        <div id="app-preview" class="pkg-preview" aria-live="polite" hidden>
+          <div class="pkg-badge">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3.2 8.4 6.4 11.6 12.8 4.8"/>
+            </svg>
+            <span data-i18n="pkgDetectedLabel">Распознан package name</span>
+          </div>
+          <div class="pkg-row">
+            <code id="app-preview-pkg" class="pkg-code"></code>
+            <a id="app-preview-link" class="pkg-link" href="https://play.google.com/store/apps" target="_blank" rel="noopener" data-i18n="pkgOpenPlay">Google Play</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="app-name" data-i18n="appNameLabel">Название приложения</label>
+        <span class="hint" data-i18n="appNameHint">Необязательно — помогает быстрее проверить заявку.</span>
+        <input
+          type="text"
+          id="app-name"
+          name="appName"
+          maxlength="120"
+          placeholder="Spotify, ChatGPT, Notion..."
+        >
+      </div>
+
+      <div class="field">
+        <label for="app-note" data-i18n="appNoteLabel">Комментарий или устройство</label>
+        <textarea
+          id="app-note"
+          name="note"
+          rows="3"
+          maxlength="2000"
+          placeholder="Например: нужна версия для Android TV..."
+          data-i18n-placeholder="appNotePlaceholder"
+        ></textarea>
+      </div>
+
+      <div id="app-form-error" class="banner banner--error" role="alert" hidden></div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" data-submit-btn>
+          <span data-i18n="appSubmit">Отправить запрос</span>
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Confirmation view -->
+  <section id="done-view" class="card done-card" aria-live="polite" hidden>
+    <div class="done-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9.2"/>
+        <path d="M8.3 12.2 10.9 14.8 15.9 9.5"/>
+      </svg>
+    </div>
+    <h1 class="done-title" data-i18n="doneTitle">Обращение отправлено</h1>
+    <p class="done-ticket" id="done-ticket"></p>
+    <p class="done-text" id="done-text"></p>
+    <div class="done-actions">
+      <button type="button" id="btn-another" class="btn btn-primary" data-i18n="sendAnother">Отправить ещё</button>
+      <button type="button" id="btn-close" class="btn btn-secondary" data-i18n="closeApp">Закрыть</button>
+    </div>
+  </section>
+</main>
+
+<script src="./app.js" defer></script>
+</body>
+</html>

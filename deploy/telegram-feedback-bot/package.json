@@ -1,0 +1,18 @@
+{
+  "name": "wystore-feedback-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Telegram Serverless feedback bot and Mini App for Wy Store",
+  "scripts": {
+    "status": "tgcloud status",
+    "diff": "tgcloud diff",
+    "push": "tgcloud push",
+    "migrate": "tgcloud migrate",
+    "webhook": "tgcloud webhook",
+    "webhook:sync": "tgcloud webhook sync"
+  },
+  "devDependencies": {
+    "@tgcloud/cli": "^0.3.0"
+  }
+}
