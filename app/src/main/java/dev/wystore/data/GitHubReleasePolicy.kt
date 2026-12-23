@@ -26,11 +26,11 @@ object GitHubReleasePolicy {
 
     /** How release assets spell each Android ABI in their file names. */
     private val ABI_ALIASES = mapOf(
-        "arm64-v8a" to listOf("arm64-v8a", "arm64", "aarch64", "armv8"),
-        "armeabi-v7a" to listOf("armeabi-v7a", "armeabi", "armv7", "arm32"),
+        "arm64-v8a" to listOf("arm64-v8a", "arm64_v8a", "arm64v8a", "arm64-v8", "arm64", "aarch64", "armv8a", "armv8", "v8a"),
+        "armeabi-v7a" to listOf("armeabi-v7a", "armeabi_v7a", "armeabiv7a", "armeabi-v7", "armeabi", "armv7a", "armv7", "arm32", "v7a"),
         "armeabi" to listOf("armeabi"),
-        "x86_64" to listOf("x86_64", "x86-64", "x64", "amd64"),
-        "x86" to listOf("x86", "i686", "i386")
+        "x86_64" to listOf("x86_64", "x86-64", "x8664", "x64", "amd64"),
+        "x86" to listOf("x86", "i686", "i386", "ia32")
     )
     private val ABI_TOKEN = Regex(
         "(?<![a-z0-9])(?:" + ABI_ALIASES.values.flatten().distinct()
@@ -42,6 +42,12 @@ object GitHubReleasePolicy {
         RegexOption.IGNORE_CASE
     )
     private val UNIVERSAL_ALIASES = listOf("universal", "all", "fat")
+    private val UNSIGNED_TOKEN = Regex("(?<![a-z0-9])(?:unsigned|unaligned)(?![a-z0-9])", RegexOption.IGNORE_CASE)
+    private val TEST_TOKEN = Regex("(?<![a-z0-9])(?:androidtest|test|mock)(?![a-z0-9])", RegexOption.IGNORE_CASE)
+    private val DEBUG_TOKEN = Regex("(?<![a-z0-9])debug(?![a-z0-9])", RegexOption.IGNORE_CASE)
+    private val WEAR_AUTO_TOKEN = Regex("(?<![a-z0-9])(?:wear|wearos|automotive)(?![a-z0-9])", RegexOption.IGNORE_CASE)
+    private val FDROID_TOKEN = Regex("(?<![a-z0-9])fdroid(?![a-z0-9])", RegexOption.IGNORE_CASE)
+    private val RELEASE_TOKEN = Regex("(?<![a-z0-9])(?:release|signed|github|standalone|standard)(?![a-z0-9])", RegexOption.IGNORE_CASE)
 
     fun isStable(release: GitHubRelease): Boolean =
         !release.prerelease && !UNSTABLE_TAG.containsMatchIn(release.tagName)
@@ -65,7 +71,8 @@ object GitHubReleasePolicy {
 
     /**
      * The asset to download for this device. Prefers a build for the device's own ABI over a
-     * universal one, because universal APKs here run to hundreds of megabytes.
+     * universal one, avoids debug/unsigned/test/wear/fdroid-mismatch builds when clean release
+     * candidates exist, and uses file size as the final tie-breaker.
      */
     fun preferredAsset(
         assets: List<GitHubAsset>,
@@ -78,21 +85,44 @@ object GitHubReleasePolicy {
         // The device's own ABIs, in the device's order of preference.
         for (abi in supportedAbis.map { it.lowercase() }) {
             val aliases = ABI_ALIASES[abi] ?: listOf(abi)
-            eligible.filter { asset -> abiTokens(asset.name).any { it in aliases } }
-                .minByOrNull { it.sizeBytes }
+            pickBestVariant(eligible.filter { asset -> abiTokens(asset.name).any { it in aliases } })
                 ?.let { return it }
         }
         UNIVERSAL_ALIASES.forEach { alias ->
-            eligible.filter { nameHasToken(it.name, alias) }.minByOrNull { it.sizeBytes }?.let { return it }
+            pickBestVariant(eligible.filter { nameHasToken(it.name, alias) })?.let { return it }
         }
         // A build that names no ABI at all is presumably for every ABI. One that names another
         // ABI is not: a 32-bit TV box handed the arm64 build fails with NO_MATCHING_ABIS.
-        eligible.filter { asset -> abiTokens(asset.name).isEmpty() }
-            .minByOrNull { it.sizeBytes }
+        pickBestVariant(eligible.filter { asset -> abiTokens(asset.name).isEmpty() })
             ?.let { return it }
-        // Every build is for some other ABI. The smallest still fails, but with the installer's
-        // own explanation rather than a silent "nothing to install".
-        return eligible.minByOrNull { it.sizeBytes }
+        // Every build is for some other ABI. The best-scoring smallest still fails, but with the
+        // installer's own explanation rather than a silent "nothing to install".
+        return pickBestVariant(eligible)
+    }
+
+    private fun pickBestVariant(candidates: List<GitHubAsset>): GitHubAsset? {
+        if (candidates.isEmpty()) return null
+        if (candidates.size == 1) return candidates.single()
+        return candidates.minWithOrNull(
+            compareBy<GitHubAsset> { variantPenalty(it.name) }
+                .thenBy { it.sizeBytes }
+        )
+    }
+
+    /**
+     * Lower is better. Keeps unsigned/debug/test/wear/fdroid builds behind regular release APKs
+     * when both appear in the same ABI bucket, without ever rejecting a repository whose only
+     * published APKs carry those tokens (such as Termux's `github-debug` builds).
+     */
+    private fun variantPenalty(name: String): Int {
+        var score = 0
+        if (UNSIGNED_TOKEN.containsMatchIn(name)) score += 400
+        if (TEST_TOKEN.containsMatchIn(name)) score += 300
+        if (DEBUG_TOKEN.containsMatchIn(name)) score += 200
+        if (WEAR_AUTO_TOKEN.containsMatchIn(name)) score += 150
+        if (FDROID_TOKEN.containsMatchIn(name)) score += 50
+        if (RELEASE_TOKEN.containsMatchIn(name)) score -= 10
+        return score
     }
 
     private fun abiTokens(name: String): Set<String> =
@@ -114,8 +144,9 @@ object GitHubReleasePolicy {
     }
 
     /**
-     * Whether [alias] appears in [name] as a whole token: "x86" must not match "x86_64", and
-     * "arm64" must not match inside an unrelated word.
+     * Whether [alias] appears in [name] as a whole token separated by non-alphanumeric characters
+     * (including hyphens, dots, and underscores): "x86" must not match "x86_64" when checked via
+     * [ABI_TOKEN], and "universal" matches both `app-universal.apk` and `app_universal.apk`.
      */
     private fun nameHasToken(name: String, alias: String): Boolean {
         val lower = name.lowercase()
@@ -125,10 +156,10 @@ object GitHubReleasePolicy {
             if (index < 0) return false
             val before = lower.getOrNull(index - 1)
             val after = lower.getOrNull(index + alias.length)
-            if (!before.isTokenChar() && !after.isTokenChar()) return true
+            if (!before.isWordChar() && !after.isWordChar()) return true
             from = index + 1
         }
     }
 
-    private fun Char?.isTokenChar(): Boolean = this != null && (isLetterOrDigit() || this == '_')
+    private fun Char?.isWordChar(): Boolean = this != null && isLetterOrDigit()
 }

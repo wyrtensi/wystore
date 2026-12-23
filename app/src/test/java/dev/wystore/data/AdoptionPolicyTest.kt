@@ -136,4 +136,19 @@ class AdoptionPolicyTest {
         assertTrue(options.single() is AdoptionOption.Replace)
         assertNull(AdoptionPolicy.automatic(options))
     }
+
+    @Test
+    fun `a GitHub app installed under an alternate flavor package id is adopted in place`() {
+        val entry = GitHubCatalogEntry(
+            repository = GitHubRepository("thunderbird", "thunderbird-android"),
+            title = "Thunderbird",
+            publisher = "thunderbird",
+            summary = "",
+            packageName = "net.thunderbird.android",
+            alternatePackageNames = listOf("com.fsck.k9")
+        )
+        val options = AdoptionPolicy.options(installed("com.fsck.k9"), null, entry)
+        assertEquals(entry.repository, (options.single() as AdoptionOption.GitHub).repository)
+        assertEquals(options.single(), AdoptionPolicy.automatic(options))
+    }
 }

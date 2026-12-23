@@ -83,6 +83,21 @@ class LibraryJsonTest {
         }
     }
 
+    @Test fun `optional max_sdk is parsed round-tripped and validated against min_sdk`() {
+        val valid = JsonParser.parseString(fixture("index")).asJsonObject
+        variant(valid).getAsJsonObject("compatibility").addProperty("max_sdk", 35)
+        val parsed = LibraryJson.parseIndex(valid.toString()).applications.getValue("org.example.library")
+        assertEquals(35, parsed.variants.single().compatibility.maxSdk)
+
+        val encoded = LibraryRequestCodec.encode(parsed, "modern", 1)
+        val decoded = LibraryRequestCodec.decode(encoded)
+        assertEquals(35, decoded.application.variants.single().compatibility.maxSdk)
+
+        val invalid = JsonParser.parseString(fixture("index")).asJsonObject
+        variant(invalid).getAsJsonObject("compatibility").addProperty("max_sdk", 20)
+        assertThrows(SourceFormatException::class.java) { LibraryJson.parseIndex(invalid.toString()) }
+    }
+
     private fun app(json: com.google.gson.JsonObject) = json.getAsJsonArray("applications")[0].asJsonObject
     private fun variant(json: com.google.gson.JsonObject) = app(json).getAsJsonArray("variants")[0].asJsonObject
     private fun artifact(json: com.google.gson.JsonObject) = app(json).getAsJsonArray("artifacts")[0].asJsonObject

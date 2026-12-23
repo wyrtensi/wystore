@@ -70,7 +70,7 @@ object AdoptionPolicy {
                 AdoptionOption.RuStore(candidate)
             }
         }
-        catalogEntry?.takeIf { it.packageName == app.packageName }?.let { entry ->
+        catalogEntry?.takeIf { it.matchesPackage(app.packageName) }?.let { entry ->
             options += AdoptionOption.GitHub(entry.repository, entry.title, entry.iconUrl)
         }
         if (options.isEmpty()) {

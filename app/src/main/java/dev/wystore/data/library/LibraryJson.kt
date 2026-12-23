@@ -69,13 +69,18 @@ object LibraryJson {
                     it.positiveInt("sdk")
                 }
                 val c = variant.objectValue("compatibility")
+                val minSdk = c.positiveInt("min_sdk")
+                val maxSdk = c.optionalPositiveInt("max_sdk")?.also {
+                    check(it >= minSdk, "max_sdk below min_sdk")
+                }
                 val compatibility = LibraryCompatibility(
-                    c.positiveInt("min_sdk"), c.strings("abis"), c.strings("native_abis").toSet(),
+                    minSdk, c.strings("abis"), c.strings("native_abis").toSet(),
                     c.positiveInt("density"), c.text("locale"), c.strings("languages").toSet(),
                     c.strings("required_features").toSet(),
                     if (c.get("gl_es_version")?.isJsonNull == true) 0 else c.boundedInt("gl_es_version", 0),
                     c.strings("required_split_types").toSet(), c.strings("provided_split_types").toSet(),
-                    c.strings("uses_splits").toSet()
+                    c.strings("uses_splits").toSet(),
+                    maxSdk = maxSdk
                 )
                 val members = variant.array("files").map { file ->
                     val member = file.obj()
@@ -162,6 +167,8 @@ object LibraryJson {
         it.asString.also { s -> check(s.isNotBlank(), "Empty $key entry") }
     }
     private fun JsonObject.positiveInt(key: String): Int = boundedInt(key, 1)
+    private fun JsonObject.optionalPositiveInt(key: String): Int? =
+        if (!has(key) || get(key).isJsonNull) null else positiveInt(key)
     private fun JsonObject.boundedInt(key: String, minimum: Long): Int = integer(key, minimum).also {
         check(it <= Int.MAX_VALUE, "Oversized $key")
     }.toInt()
