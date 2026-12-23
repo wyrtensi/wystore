@@ -144,6 +144,7 @@ fun GitHubScreen(
     Scaffold(
         modifier = modifier,
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             HubHeader(
                 title = "GitHub",

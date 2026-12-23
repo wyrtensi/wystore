@@ -119,6 +119,7 @@ fun SourceSettingsScreen(
     Scaffold(
         modifier = modifier,
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             HubPageHeader(
                 title = stringResource(R.string.settings_hub_sources_title),

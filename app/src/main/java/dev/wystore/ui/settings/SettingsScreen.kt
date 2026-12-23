@@ -582,6 +582,7 @@ fun SettingsScreen(
     Scaffold(
         modifier = modifier,
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             HubHeader(title = stringResource(R.string.settings_title), eyebrow = "Wy Store")
         }
@@ -979,6 +980,7 @@ private fun SettingsSubPage(
 ) {
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             HubPageHeader(title = title, eyebrow = stringResource(R.string.settings_title), onBack = onBack)
         }

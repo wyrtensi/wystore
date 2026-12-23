@@ -327,11 +327,11 @@ fun OperationProgress(
         ) {
             val statusText = queueStatusLabel(item)
             AnimatedContent(
-                targetState = Triple(item.status, item.awaitingConfirmation, pauseReason),
+                targetState = statusText,
                 transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
                 label = "operationStatusLabel"
-            ) {
-                Text(statusText, style = MaterialTheme.typography.titleSmall)
+            ) { label ->
+                Text(label, style = MaterialTheme.typography.titleSmall)
             }
             QueueRetryError(item)
             val progress = item.progress

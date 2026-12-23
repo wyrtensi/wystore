@@ -34,10 +34,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -183,29 +185,31 @@ fun HubPanel(
             androidx.compose.ui.graphics.lerp(colors.surfaceContainerLow, colors.surfaceContainer, 0.25f)
         )
     }
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(Brush.verticalGradient(panelGradient))
-            // The concept's panels catch a little of their meaning's colour low in one corner - a
-            // wash, not a fill: stronger, it read as a brown card.
-            .drawWithContent {
-                drawRect(
-                    Brush.radialGradient(
-                        listOf(tint.copy(alpha = if (!hub) 0.08f else if (isDark) 0.15f else 0.09f), Color.Transparent),
-                        center = androidx.compose.ui.geometry.Offset(0f, size.height),
-                        radius = size.width * 0.75f
+    CompositionLocalProvider(LocalContentColor provides colors.onSurface) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(Brush.verticalGradient(panelGradient))
+                // The concept's panels catch a little of their meaning's colour low in one corner - a
+                // wash, not a fill: stronger, it read as a brown card.
+                .drawWithContent {
+                    drawRect(
+                        Brush.radialGradient(
+                            listOf(tint.copy(alpha = if (!hub) 0.08f else if (isDark) 0.15f else 0.09f), Color.Transparent),
+                            center = androidx.compose.ui.geometry.Offset(0f, size.height),
+                            radius = size.width * 0.75f
+                        )
                     )
-                )
-                drawContent()
-            }
-            .then(if (hub) Modifier.border(1.dp, colors.outlineVariant, shape) else Modifier)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(contentPadding),
-        verticalArrangement = Arrangement.spacedBy(spacing),
-        content = content
-    )
+                    drawContent()
+                }
+                .then(if (hub) Modifier.border(1.dp, colors.outlineVariant, shape) else Modifier)
+                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .padding(contentPadding),
+            verticalArrangement = Arrangement.spacedBy(spacing),
+            content = content
+        )
+    }
 }
 
 /** A panel's title row: the name of the group, and a grey note or an action at its right. */
@@ -279,50 +283,52 @@ fun HubGroupRow(
         animationSpec = tween(durationMillis = 180),
         label = "hubGroupRowHighlight"
     )
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(if (onClick != null || onLongClick != null) Modifier.heightIn(min = minimumHeight) else Modifier)
-            .drawWithContent {
-                drawContent()
-                if (!hub) return@drawWithContent
-                // The panel's outline, drawn a piece per row: each row strokes the whole rounded
-                // outline of a box that reaches past its own open edges, clipped to itself.
-                val stroke = 1.dp.toPx()
-                val reach = PanelRadius.toPx() * 2
-                val extendTop = if (top == 0.dp) reach else 0f
-                val extendBottom = if (bottom == 0.dp) reach else 0f
-                val full = Size(size.width - stroke, size.height + extendTop + extendBottom - stroke)
-                val outline = RoundedCornerShape(PanelRadius).createOutline(full, layoutDirection, this)
-                val path = Path().apply {
-                    when (outline) {
-                        is Outline.Rounded -> addRoundRect(outline.roundRect)
-                        is Outline.Rectangle -> addRect(outline.rect)
-                        is Outline.Generic -> addPath(outline.path)
+    CompositionLocalProvider(LocalContentColor provides colors.onSurface) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .then(if (onClick != null || onLongClick != null) Modifier.heightIn(min = minimumHeight) else Modifier)
+                .drawWithContent {
+                    drawContent()
+                    if (!hub) return@drawWithContent
+                    // The panel's outline, drawn a piece per row: each row strokes the whole rounded
+                    // outline of a box that reaches past its own open edges, clipped to itself.
+                    val stroke = 1.dp.toPx()
+                    val reach = PanelRadius.toPx() * 2
+                    val extendTop = if (top == 0.dp) reach else 0f
+                    val extendBottom = if (bottom == 0.dp) reach else 0f
+                    val full = Size(size.width - stroke, size.height + extendTop + extendBottom - stroke)
+                    val outline = RoundedCornerShape(PanelRadius).createOutline(full, layoutDirection, this)
+                    val path = Path().apply {
+                        when (outline) {
+                            is Outline.Rounded -> addRoundRect(outline.roundRect)
+                            is Outline.Rectangle -> addRect(outline.rect)
+                            is Outline.Generic -> addPath(outline.path)
+                        }
+                        translate(androidx.compose.ui.geometry.Offset(stroke / 2, stroke / 2 - extendTop))
                     }
-                    translate(androidx.compose.ui.geometry.Offset(stroke / 2, stroke / 2 - extendTop))
+                    clipRect { drawPath(path, line, style = Stroke(stroke)) }
+                    // The divider under every row but the last, inset like the concept's.
+                    if (bottom == 0.dp) {
+                        val inset = 16.dp.toPx()
+                        drawLine(line, androidx.compose.ui.geometry.Offset(inset, size.height - stroke / 2),
+                            androidx.compose.ui.geometry.Offset(size.width - inset, size.height - stroke / 2), stroke)
+                    }
                 }
-                clipRect { drawPath(path, line, style = Stroke(stroke)) }
-                // The divider under every row but the last, inset like the concept's.
-                if (bottom == 0.dp) {
-                    val inset = 16.dp.toPx()
-                    drawLine(line, androidx.compose.ui.geometry.Offset(inset, size.height - stroke / 2),
-                        androidx.compose.ui.geometry.Offset(size.width - inset, size.height - stroke / 2), stroke)
-                }
-            }
-            .clip(shape)
-            .background(colors.surfaceContainerLow)
-            .background(highlightTint)
-            .then(
-                when {
-                    onClick != null && onLongClick != null ->
-                        Modifier.combinedClickableCompat(onClick, onLongClick)
-                    onClick != null -> Modifier.clickable(onClick = onClick)
-                    else -> Modifier
-                }
-            ),
-        content = content
-    )
+                .clip(shape)
+                .background(colors.surfaceContainerLow)
+                .background(highlightTint)
+                .then(
+                    when {
+                        onClick != null && onLongClick != null ->
+                            Modifier.combinedClickableCompat(onClick, onLongClick)
+                        onClick != null -> Modifier.clickable(onClick = onClick)
+                        else -> Modifier
+                    }
+                ),
+            content = content
+        )
+    }
 }
 
 private fun Modifier.combinedClickableCompat(onClick: () -> Unit, onLongClick: () -> Unit) =

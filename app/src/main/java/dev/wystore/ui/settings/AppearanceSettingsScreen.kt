@@ -76,6 +76,7 @@ fun AppearanceSettingsScreen(
     Scaffold(
         modifier = modifier,
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             // The concept's page header: a round back button, where the page belongs as the
             // accent line, the title in plain weight.

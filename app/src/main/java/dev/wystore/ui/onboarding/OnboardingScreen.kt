@@ -210,6 +210,7 @@ fun OnboardingScreen(
             .fillMaxSize()
             .background(gradientBackdrop),
         containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             Column(
                 modifier = Modifier

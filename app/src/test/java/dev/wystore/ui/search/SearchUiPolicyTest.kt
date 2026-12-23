@@ -95,7 +95,7 @@ class SearchUiPolicyTest {
     }
 
     @Test
-    fun compactAddGitHubTriggerShowsWhenGitHubFocusedOrIdleAndHidesWhenBannerActive() {
+    fun compactAddGitHubTriggerShowsOnlyWhenGitHubFocusedAndHidesWhenBannerActive() {
         assertTrue(
             SearchUiPolicy.showCompactAddGitHubTrigger(
                 sources = SearchSources.GITHUB,
@@ -107,7 +107,25 @@ class SearchUiPolicyTest {
         )
         assertTrue(
             SearchUiPolicy.showCompactAddGitHubTrigger(
+                sources = SearchSources.GITHUB,
+                queryText = "",
+                selectedCategorySlug = null,
+                detectedRepo = null,
+                githubEnabled = true
+            )
+        )
+        assertFalse(
+            SearchUiPolicy.showCompactAddGitHubTrigger(
                 sources = SearchSources.ALL,
+                queryText = "",
+                selectedCategorySlug = null,
+                detectedRepo = null,
+                githubEnabled = true
+            )
+        )
+        assertFalse(
+            SearchUiPolicy.showCompactAddGitHubTrigger(
+                sources = SearchSources.FDROID,
                 queryText = "",
                 selectedCategorySlug = null,
                 detectedRepo = null,
@@ -134,7 +152,7 @@ class SearchUiPolicyTest {
         )
         assertFalse(
             SearchUiPolicy.showCompactAddGitHubTrigger(
-                sources = SearchSources.ALL,
+                sources = SearchSources.GITHUB,
                 queryText = "",
                 selectedCategorySlug = null,
                 detectedRepo = null,

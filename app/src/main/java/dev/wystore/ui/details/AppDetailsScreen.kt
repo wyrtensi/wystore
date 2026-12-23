@@ -171,7 +171,10 @@ fun AppDetailsScreen(
         }
     }
 
-    Scaffold(containerColor = Color.Transparent, topBar = {
+    Scaffold(
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        topBar = {
         HubPageHeader(
             title = stringResource(R.string.details_title),
             eyebrow = sourceDisplayName(app.source.name),

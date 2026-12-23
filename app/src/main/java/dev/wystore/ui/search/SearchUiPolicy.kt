@@ -60,19 +60,18 @@ object SearchUiPolicy {
     }
 
     /**
-     * Shows the compact "+ Add GitHub repo" trigger when GitHub is explicitly focused or when the
-     * search screen is idle, unless an inline repo-add banner is already displayed for the input.
+     * Shows the compact "+ Add GitHub repo" trigger only when GitHub is explicitly focused,
+     * unless an inline repo-add banner is already displayed for the input.
      */
     fun showCompactAddGitHubTrigger(
         sources: SearchSources,
-        queryText: String,
-        selectedCategorySlug: String?,
+        @Suppress("UNUSED_PARAMETER") queryText: String,
+        @Suppress("UNUSED_PARAMETER") selectedCategorySlug: String?,
         detectedRepo: GitHubRepository?,
         githubEnabled: Boolean
     ): Boolean {
         if (!githubEnabled || detectedRepo != null) return false
-        return sources == SearchSources.GITHUB ||
-            (queryText.isBlank() && selectedCategorySlug == null)
+        return sources == SearchSources.GITHUB
     }
 
     /**

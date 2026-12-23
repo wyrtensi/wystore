@@ -194,7 +194,11 @@ fun LibraryScreen(
     }
     val selectedApps = selectable.filter { it.packageName in selectedPackages }
 
-    Scaffold(modifier = modifier, containerColor = Color.Transparent, topBar = {
+    Scaffold(
+        modifier = modifier,
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        topBar = {
         if (selecting) {
             TopAppBar(
                 navigationIcon = {

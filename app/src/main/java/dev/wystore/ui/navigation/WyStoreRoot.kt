@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -401,6 +402,7 @@ fun WyStoreRoot(
         Scaffold(
             modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
             containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
             // Every screen carries its own Scaffold and top bar, and those already stand clear of
             // the status bar. Letting this one reserve the system bars too pushed each title down
             // by a second status bar's worth - an empty strip above every screen.
@@ -572,7 +574,6 @@ fun WyStoreRoot(
                         onConfirmUnverifiedSource = viewModel::askAboutUnverifiedSource,
                         onLaunch = viewModel::launchInstalledApp,
                         onOpenCategoryInSearch = openCategoryInSearch,
-                        onOpenSettings = { destination = WyStoreDestination.Settings },
                         wyStorePicks = wyStorePicks,
                         fdroidPicks = state.fdroidPicks,
                         libraryEnabled = state.settings.libraryEnabled,

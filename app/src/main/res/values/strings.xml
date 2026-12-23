@@ -892,7 +892,7 @@
     <string name="updates_v2_intro_root_ready">Root installs are active: updates install automatically without confirmation.</string>
     <string name="updates_v2_intro_root_fallback">Root is selected, but access is not confirmed. Falling back to standard confirmation for now.</string>
     <string name="updates_v2_all_caught_up_title">All updates installed</string>
-    <string name="updates_v2_all_caught_up_body">Tracking %1$d apps. Manage the full list in the Apps tab.</string>
+    <string name="updates_v2_all_caught_up_body">Tracked apps: %1$d. Manage the full list in the Apps tab.</string>
     <string name="updates_v2_open_apps">Open Apps</string>
     <string name="updates_v2_pause_hint_user">Download paused. Tap Resume to continue from saved progress.</string>
     <string name="updates_v2_pause_hint_wifi">Will resume automatically on Wi-Fi, or tap Resume to download now.</string>

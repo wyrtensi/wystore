@@ -2,7 +2,10 @@ package dev.wystore.ui.theme
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -152,9 +155,13 @@ fun WyStoreGradientBackground(
     contentAlignment: Alignment = Alignment.TopStart,
     content: @Composable BoxScope.() -> Unit
 ) {
-    Box(
-        modifier = modifier.wyStoreGradientBackground(tokens),
-        contentAlignment = contentAlignment,
-        content = content
-    )
+    // Provide onBackground so transparent Scaffolds and non-Surface containers inherit legible
+    // text color in Dark theme instead of falling back to Compose's default Color.Black.
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+        Box(
+            modifier = modifier.wyStoreGradientBackground(tokens),
+            contentAlignment = contentAlignment,
+            content = content
+        )
+    }
 }
