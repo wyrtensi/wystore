@@ -610,7 +610,20 @@ fun TvApp(
                                     onCheckSelfUpdate = viewModel::checkSelfUpdate,
                                     onInstallSelfUpdate = viewModel::installSelfUpdate,
                                     onInstallDownloadedSelfUpdate = { onInstallPending(dev.wystore.BuildConfig.APPLICATION_ID) },
-                                    onCancelSelfUpdateDownload = viewModel::queueCancel
+                                    onCancelSelfUpdateDownload = viewModel::queueCancel,
+                                    shizukuStatus = state.shizukuStatus,
+                                    onRefreshShizuku = viewModel::refreshShizukuStatus,
+                                    onRequestShizukuPermission = viewModel::requestShizukuPermission,
+                                    onSetPreferredInstallMethod = viewModel::setPreferredInstallMethod,
+                                    githubRepositories = state.githubRepositories,
+                                    onAddGitHubRepository = viewModel::addCustomGitHubRepository,
+                                    onRemoveGitHubRepository = viewModel::removeGitHubRepository,
+                                    onSetFDroidEnabled = viewModel::setFDroidEnabled,
+                                    onSetFDroidIzzyEnabled = viewModel::setFDroidIzzyEnabled,
+                                    onAddFDroidRepository = viewModel::addFDroidRepository,
+                                    onRemoveFDroidRepository = viewModel::removeFDroidRepository,
+                                    onToggleFDroidRepository = viewModel::toggleFDroidRepository,
+                                    onSetUpdateNotificationSoundEnabled = viewModel::setUpdateNotificationSoundEnabled
                                 ) }
                             }
                         }

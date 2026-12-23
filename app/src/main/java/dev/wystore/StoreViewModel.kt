@@ -326,6 +326,7 @@ data class StoreUiState(
     val sourceRecoveryBusy: Boolean = false,
     val installed: List<InstalledApp> = emptyList(),
     val installedLoaded: Boolean = false,
+    val onboardingInitialized: Boolean = false,
     val managed: List<ManagedApp> = emptyList(),
     val settings: StoreSettings = StoreSettings(),
     val shizukuStatus: dev.wystore.updates.ShizukuSnapshot = dev.wystore.updates.ShizukuSnapshot(
@@ -364,6 +365,8 @@ data class StoreUiState(
     val libraryCards: List<dev.wystore.data.library.LibraryCard> = emptyList(),
     val libraryError: String? = null,
     val fdroidResults: List<StoreApp> = emptyList(),
+    val fdroidPicks: List<StoreApp> = emptyList(),
+    val fdroidKnownPackages: Set<String> = emptySet(),
     val fdroidCategories: List<dev.wystore.data.fdroid.FDroidCategorySummary> = emptyList(),
     val fdroidCustomRepos: List<dev.wystore.data.fdroid.FDroidRepositoryConfig> = emptyList(),
     val fdroidLoading: Boolean = false,
@@ -561,6 +564,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     private var searchJob: Job? = null
     private var fdroidSearchJob: Job? = null
     private var fdroidCategoriesLoaded = false
+    private var activeFDroidSearchCategory: String? = null
 
     private fun currentLocaleTag(): String =
         getApplication<Application>().resources.configuration.locales[0].toLanguageTag()
@@ -611,7 +615,16 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             fdroidSearchJob?.cancel()
             fdroidCategoriesLoaded = false
-            _state.update { it.copy(fdroidResults = emptyList(), fdroidLoading = false, fdroidError = null) }
+            _state.update {
+                it.copy(
+                    fdroidResults = emptyList(),
+                    fdroidPicks = emptyList(),
+                    fdroidKnownPackages = emptySet(),
+                    fdroidCategories = emptyList(),
+                    fdroidLoading = false,
+                    fdroidError = null
+                )
+            }
         }
     }
 
@@ -676,14 +689,90 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         if (!settings.fdroidEnabled) return
         fdroidCategoriesLoaded = true
         val repos = repository.activeFDroidRepositories(settings)
+        val locale = currentLocaleTag()
+        val device = dev.wystore.data.fdroid.FDroidDeviceProfile.current()
         viewModelScope.launch {
-            runCatching { fdroidSource.categories(repos) }
-                .onSuccess { cats -> _state.update { it.copy(fdroidCategories = cats, fdroidError = null) } }
+            runCatching {
+                val packages = fdroidSource.loadPackages(repos, forceRefresh)
+                val cats = fdroidSource.categories(repos)
+                val picks = packages.values
+                    .asSequence()
+                    .filter { it.iconPaths.isNotEmpty() && it.localizedSummary(locale).isNotBlank() }
+                    .sortedByDescending { it.lastUpdatedMillis }
+                    .mapNotNull { pkg ->
+                        val best = dev.wystore.data.fdroid.FDroidVersionPolicy.selectBestVersion(pkg.versions, device)
+                            ?: return@mapNotNull null
+                        pkg.toStoreApp(ManagedSource.FDROID, locale, best)
+                    }
+                    .take(FDROID_HOME_PICKS_LIMIT)
+                    .toList()
+                Triple(cats, picks, packages.keys.toSet())
+            }
+                .onSuccess { (cats, picks, knownPackages) ->
+                    runCatching { catalogRepository.rememberIcons(picks) }
+                    _state.update {
+                        it.copy(
+                            fdroidCategories = cats,
+                            fdroidKnownPackages = knownPackages,
+                            fdroidError = null
+                        )
+                    }
+                    val decoratedPicks = picks.map(::decorateSources)
+                    _state.update { it.copy(fdroidPicks = decoratedPicks) }
+                }
                 .onFailure { error ->
                     if (error is kotlinx.coroutines.CancellationException) throw error
                     fdroidCategoriesLoaded = false
                     _state.update { it.copy(fdroidError = SourceTextResolver.describe(getApplication(), error)) }
                 }
+        }
+    }
+
+    fun setSearchFDroidCategory(category: String?) {
+        val normalized = category?.trim()?.takeIf { it.isNotEmpty() }
+        activeFDroidSearchCategory = normalized
+        val activeSettings = repository.settings()
+        val effectiveSources = activeSettings.searchSources.within(
+            githubEnabled = activeSettings.githubEnabled,
+            libraryEnabled = activeSettings.libraryEnabled,
+            fdroidEnabled = activeSettings.fdroidEnabled
+        )
+        if (effectiveSources.includesFDroid && activeSettings.fdroidEnabled) {
+            searchFDroid(_state.value.query, normalized)
+        } else {
+            fdroidSearchJob?.cancel()
+            _state.update { it.copy(fdroidResults = emptyList(), fdroidLoading = false, fdroidError = null) }
+        }
+    }
+
+    fun queueStarterApp(starter: dev.wystore.ui.onboarding.OnboardingStarterApp) {
+        if (starter.source != ManagedSource.GITHUB) {
+            quickInstallFromSource(starter.packageName, starter.source)
+            return
+        }
+        val repo = starter.githubRepository ?: return
+        viewModelScope.launch {
+            runCatching {
+                val releases = githubSource.releases(repo)
+                val release = GitHubReleasePolicy.selectRelease(releases)
+                    ?: throw IllegalStateException(string(R.string.vm_github_releases_failed))
+                val asset = GitHubReleasePolicy.preferredAsset(
+                    assets = GitHubReleasePolicy.apkAssets(release),
+                    supportedAbis = Build.SUPPORTED_ABIS.toList(),
+                    deviceSdk = Build.VERSION.SDK_INT
+                ) ?: throw IllegalStateException(string(R.string.vm_github_releases_failed))
+                release to asset
+            }.onSuccess { (release, asset) ->
+                askOnMeteredNetwork {
+                    GitHubInstallScheduler.enqueue(getApplication(), asset, repo, release.id)
+                    _state.update { it.copy(message = string(R.string.vm_github_queued, starter.name)) }
+                }
+            }.onFailure { error ->
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                _state.update {
+                    it.copy(message = error.message ?: string(R.string.vm_github_releases_failed))
+                }
+            }
         }
     }
 
@@ -761,29 +850,38 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     fun search(query: String) {
         val trimmed = query.trim()
         searchJob?.cancel()
-        if (trimmed.isBlank()) {
-            fdroidSearchJob?.cancel()
-            _state.update {
-                it.copy(
-                    query = query,
-                    searching = false,
-                    operation = null,
-                    githubSearchResults = emptyList(),
-                    fdroidResults = emptyList(),
-                    fdroidLoading = false,
-                    fdroidError = null
-                )
-            }
-            return
-        }
         val activeSettings = repository.settings()
         val effectiveSources = activeSettings.searchSources.within(
             githubEnabled = activeSettings.githubEnabled,
             libraryEnabled = activeSettings.libraryEnabled,
             fdroidEnabled = activeSettings.fdroidEnabled
         )
+        val fdroidCat = activeFDroidSearchCategory
+        if (trimmed.isBlank()) {
+            if (fdroidCat != null && effectiveSources.includesFDroid && activeSettings.fdroidEnabled) {
+                searchFDroid("", fdroidCat)
+            } else {
+                fdroidSearchJob?.cancel()
+                _state.update {
+                    it.copy(
+                        fdroidResults = emptyList(),
+                        fdroidLoading = false,
+                        fdroidError = null
+                    )
+                }
+            }
+            _state.update {
+                it.copy(
+                    query = query,
+                    searching = false,
+                    operation = null,
+                    githubSearchResults = emptyList()
+                )
+            }
+            return
+        }
         if (effectiveSources.includesFDroid && activeSettings.fdroidEnabled) {
-            searchFDroid(trimmed)
+            searchFDroid(trimmed, fdroidCat)
         } else {
             fdroidSearchJob?.cancel()
             _state.update { it.copy(fdroidResults = emptyList(), fdroidLoading = false, fdroidError = null) }
@@ -854,8 +952,9 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             libraryEnabled = activeSettings.libraryEnabled,
             fdroidEnabled = activeSettings.fdroidEnabled
         )
-        if (effectiveSources.includesFDroid && activeSettings.fdroidEnabled && trimmed.isNotBlank()) {
-            searchFDroid(trimmed)
+        val fdroidCat = activeFDroidSearchCategory
+        if (effectiveSources.includesFDroid && activeSettings.fdroidEnabled && (trimmed.isNotBlank() || fdroidCat != null)) {
+            searchFDroid(trimmed, fdroidCat)
         } else {
             fdroidSearchJob?.cancel()
             _state.update { it.copy(fdroidResults = emptyList(), fdroidLoading = false, fdroidError = null) }
@@ -884,7 +983,15 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun clearSearch() {
         searchJob?.cancel()
-        fdroidSearchJob?.cancel()
+        val fdroidCat = activeFDroidSearchCategory
+        val activeSettings = repository.settings()
+        val effectiveSources = activeSettings.searchSources.within(
+            githubEnabled = activeSettings.githubEnabled,
+            libraryEnabled = activeSettings.libraryEnabled,
+            fdroidEnabled = activeSettings.fdroidEnabled
+        )
+        val keepFDroidCategory = fdroidCat != null && effectiveSources.includesFDroid && activeSettings.fdroidEnabled
+        if (!keepFDroidCategory) fdroidSearchJob?.cancel()
         _state.update {
             it.copy(
                 query = "",
@@ -893,11 +1000,12 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                 searchError = null,
                 operation = null,
                 githubSearchResults = emptyList(),
-                fdroidResults = emptyList(),
-                fdroidLoading = false,
+                fdroidResults = if (keepFDroidCategory) it.fdroidResults else emptyList(),
+                fdroidLoading = if (keepFDroidCategory) it.fdroidLoading else false,
                 fdroidError = null
             )
         }
+        if (keepFDroidCategory) searchFDroid("", fdroidCat)
     }
 
     /** Appends the next page of the current search. */
@@ -995,7 +1103,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     private data class SourceMembershipSnapshot(
         val libraryEnabled: Boolean, val githubEnabled: Boolean, val fdroidEnabled: Boolean,
         val libraryCards: List<dev.wystore.data.library.LibraryCard>, val knownRuStorePackages: Set<String>,
-        val fdroidPackages: Set<String>,
+        val fdroidKnownPackages: Set<String>, val fdroidResults: List<StoreApp>,
         val managed: List<ManagedApp>, val githubRepositories: List<GitHubRepository>
     )
     private var membershipSnapshot: SourceMembershipSnapshot? = null
@@ -1003,17 +1111,19 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
 
     @Synchronized
     fun sourceMembershipIndex(state: StoreUiState = _state.value): dev.wystore.data.SourceMembershipIndex {
-        val fdroidPackages = state.fdroidResults.mapTo(hashSetOf()) { it.packageName }
         val snapshot = SourceMembershipSnapshot(state.settings.libraryEnabled, state.settings.githubEnabled,
-            state.settings.fdroidEnabled, state.libraryCards, state.knownRuStorePackages, fdroidPackages,
+            state.settings.fdroidEnabled, state.libraryCards, state.knownRuStorePackages,
+            state.fdroidKnownPackages, state.fdroidResults,
             state.managed, state.githubRepositories)
         if (snapshot != membershipSnapshot) {
+            val fdroidPackages = if (snapshot.fdroidResults.isEmpty()) snapshot.fdroidKnownPackages
+            else snapshot.fdroidKnownPackages + snapshot.fdroidResults.map { it.packageName }
             membershipIndex = dev.wystore.data.SourceMembershipIndex(snapshot.libraryEnabled, snapshot.githubEnabled,
                 snapshot.libraryCards, snapshot.knownRuStorePackages, snapshot.managed,
                 if (snapshot.githubEnabled) dev.wystore.data.GitHubCatalog.entries(snapshot.githubRepositories)
                     .mapNotNull { it.packageName } else emptyList(),
                 fdroidEnabled = snapshot.fdroidEnabled,
-                fdroidPackages = snapshot.fdroidPackages)
+                fdroidPackages = fdroidPackages)
             membershipSnapshot = snapshot
         }
         return checkNotNull(membershipIndex)
@@ -1040,7 +1150,8 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         if (state.settings.libraryEnabled && state.libraryCards.any { it.packageName == packageName })
             add(dev.wystore.data.AppSourceChoice.Library(packageName))
         if (state.settings.fdroidEnabled &&
-            (state.fdroidResults.any { it.packageName == packageName } ||
+            (packageName in state.fdroidKnownPackages ||
+                state.fdroidResults.any { it.packageName == packageName } ||
                 managed?.source == ManagedSource.FDROID ||
                 state.selected?.let { it.packageName == packageName && it.source == ManagedSource.FDROID } == true)
         ) {
@@ -3129,7 +3240,8 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             ?: state.managed.firstOrNull { it.packageName == packageName }?.source
             ?: when {
                 state.settings.searchSources == dev.wystore.data.SearchSources.FDROID ||
-                    (state.fdroidResults.any { it.packageName == packageName } &&
+                    ((state.fdroidResults.any { it.packageName == packageName } ||
+                        state.fdroidPicks.any { it.packageName == packageName }) &&
                         state.search?.apps?.none { it.packageName == packageName } != false) ->
                     ManagedSource.FDROID
                 state.settings.searchSources == dev.wystore.data.SearchSources.WY_STORE ||
@@ -3311,11 +3423,17 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
         viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    settingsRepository.ensureOnboardingInitialized(repository.hasExistingUserHistory())
+                }
+            }
             settingsRepository.settings.collect { appSettings ->
                 _state.update {
                     it.copy(
                         settings = appSettings.toStoreSettings(),
-                        fdroidCustomRepos = appSettings.fdroidRepositories
+                        fdroidCustomRepos = appSettings.fdroidRepositories,
+                        onboardingInitialized = true
                     )
                 }
                 if (appSettings.libraryEnabled) loadLibraryCatalog() else libraryCatalogLoaded = false
@@ -3348,5 +3466,6 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
 
         /** Long enough for the queue to be read from disk after a cold start, short enough to fail. */
         const val NOTIFICATION_INSTALL_WAIT_MILLIS = 5_000L
+        const val FDROID_HOME_PICKS_LIMIT = 12
     }
 }

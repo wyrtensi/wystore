@@ -11,19 +11,19 @@ import androidx.activity.compose.BackHandler
 import dev.wystore.background.UpdateCheckPolicy
 import dev.wystore.ui.components.SourceFailureDialog
 import dev.wystore.ui.components.UnverifiedSourceDialog
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -47,10 +47,13 @@ import androidx.compose.ui.unit.dp
 import dev.wystore.BuildConfig
 import dev.wystore.R
 import dev.wystore.StoreViewModel
+import dev.wystore.data.CuratedCategories
 import dev.wystore.data.GitHubAsset
+import dev.wystore.data.GitHubCatalog
 import dev.wystore.data.InstalledApp
 import dev.wystore.data.ManagedApp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.wystore.data.SearchSources
 import dev.wystore.data.StoreApp
 import dev.wystore.data.ManagedSource
 import dev.wystore.data.StoreCategory
@@ -67,8 +70,12 @@ import dev.wystore.ui.github.GitHubAppScreen
 import dev.wystore.ui.github.GitHubReleaseDetailsScreen
 import dev.wystore.ui.github.GitHubScreen
 import dev.wystore.ui.library.LibraryScreen
+import dev.wystore.ui.onboarding.OnboardingScreen
+import dev.wystore.ui.onboarding.OnboardingStarterApp
 import dev.wystore.ui.search.SearchScreen
+import dev.wystore.ui.search.SearchUiPolicy
 import dev.wystore.ui.settings.SettingsScreen
+import dev.wystore.ui.theme.WyStoreGradientBackground
 import dev.wystore.updates.UserConfirmedInstaller
 import dev.wystore.ui.updates.UpdatesScreen
 
@@ -85,6 +92,11 @@ fun WyStoreRoot(
     var settingsGooglePlayEntry by rememberSaveable { mutableStateOf(false) }
     var settingsEntry by rememberSaveable { mutableStateOf<dev.wystore.ui.settings.SettingsEntry?>(null) }
     var settingsRequestId by rememberSaveable { mutableStateOf(0) }
+    var onboardingReturnDestination by rememberSaveable(stateSaver = WyStoreDestination.Saver) {
+        mutableStateOf<WyStoreDestination>(WyStoreDestination.Home)
+    }
+    var onboardingAutoLaunched by rememberSaveable { mutableStateOf(false) }
+    var searchCategorySlug by rememberSaveable { mutableStateOf<String?>(null) }
     // Tapping the search pill on Home looks like tapping a text field, so the real field on Search
     // takes focus and opens the keyboard once it arrives.
     var focusSearchOnOpen by rememberSaveable { mutableStateOf(false) }
@@ -131,6 +143,18 @@ fun WyStoreRoot(
     LaunchedEffect(state.selected?.packageName) {
         state.selected?.packageName?.let { openedPackage = it }
     }
+    LaunchedEffect(state.onboardingInitialized, state.settings.onboardingCompleted) {
+        if (state.onboardingInitialized && !state.settings.onboardingCompleted && !onboardingAutoLaunched) {
+            onboardingAutoLaunched = true
+            onboardingReturnDestination = WyStoreDestination.Home
+            destination = WyStoreDestination.Onboarding
+        }
+    }
+    val finishOnboarding: () -> Unit = {
+        viewModel.completeOnboarding()
+        destination = onboardingReturnDestination
+        onboardingReturnDestination = WyStoreDestination.Home
+    }
 
     val homeViewModel: HomeViewModel = viewModel()
     val homeState by homeViewModel.uiState.collectAsState()
@@ -151,6 +175,7 @@ fun WyStoreRoot(
     var githubTransferPackage by remember { mutableStateOf<String?>(null) }
     val snackbars = remember { SnackbarHostState() }
     val context = LocalContext.current
+    val libraryLanguage = LocalConfiguration.current.locales[0].language
     val allCategoriesTitle = stringResource(R.string.home_all_apps)
     // Whose sections to browse by. Both sets come back merged from the catalogue; which of them is
     // shown is a setting rather than a fetch, so switching is instant and costs no request.
@@ -160,6 +185,166 @@ fun WyStoreRoot(
             .ifEmpty { homeState.categories }
         if (state.settings.libraryEnabled) listOf(StoreCategory("wy-foreign", "Foreign apps", titleRes = R.string.wy_category_foreign)) + existing
         else existing.filterNot { it.slug == "wy-foreign" }
+    }
+    val wyStorePicks = remember(state.settings.libraryEnabled, state.libraryCards, libraryLanguage, state.managed) {
+        if (state.settings.libraryEnabled) {
+            state.libraryCards.map { card ->
+                viewModel.decorateSources(
+                    dev.wystore.data.library.LibraryCatalogPolicy.cardToApp(
+                        card,
+                        if (libraryLanguage == "ru") "ru_RU" else "en_US"
+                    )
+                )
+            }
+        } else {
+            emptyList()
+        }
+    }
+    val githubCatalogEntries = remember(state.settings.githubEnabled, state.githubRepositories, state.managed) {
+        if (state.settings.githubEnabled) {
+            GitHubCatalog.entries(state.githubRepositories).map(viewModel::knownGitHubEntry)
+        } else {
+            emptyList()
+        }
+    }
+    val activeSearchSources = state.settings.searchSources.within(
+        githubEnabled = state.settings.githubEnabled,
+        libraryEnabled = state.settings.libraryEnabled,
+        fdroidEnabled = state.settings.fdroidEnabled
+    )
+    val searchCategoryOptions = remember(
+        visibleCategories,
+        state.fdroidCategories,
+        activeSearchSources,
+        state.settings.fdroidEnabled,
+        state.settings.libraryEnabled
+    ) {
+        SearchUiPolicy.categoryOptions(
+            categories = visibleCategories,
+            fdroidCategories = state.fdroidCategories,
+            sources = activeSearchSources,
+            fdroidEnabled = state.settings.fdroidEnabled,
+            libraryEnabled = state.settings.libraryEnabled
+        )
+    }
+    val activeSearchFDroidCategory = remember(searchCategorySlug, searchCategoryOptions) {
+        SearchUiPolicy.fdroidCategoryForSlug(searchCategorySlug, searchCategoryOptions)
+    }
+    val selectSearchCategory: (String?) -> Unit = { rawSlug ->
+        val normalized = rawSlug?.trim()?.takeIf { it.isNotEmpty() }
+        searchCategorySlug = normalized
+        val fdroidCat = SearchUiPolicy.fdroidCategoryForSlug(normalized, searchCategoryOptions)
+        viewModel.setSearchFDroidCategory(fdroidCat)
+        if (normalized != null && (normalized == "wy-foreign" || normalized == "all" || activeSearchSources.includesRuStore)) {
+            val category = visibleCategories.firstOrNull { it.slug == normalized }
+                ?: StoreCategory(slug = normalized, title = if (normalized == "all") allCategoriesTitle else normalized)
+            categoryViewModel.open(category)
+        }
+    }
+    val openCategoryInSearch: (String) -> Unit = { rawSlug ->
+        val normalized = rawSlug.trim().takeIf { it.isNotEmpty() }
+        if (state.query.isNotBlank()) viewModel.clearSearch()
+        focusSearchOnOpen = normalized == null
+        selectSearchCategory(normalized)
+        destination = WyStoreDestination.Search
+    }
+    LaunchedEffect(destination, searchCategorySlug, activeSearchSources, state.settings.fdroidEnabled) {
+        if (destination != WyStoreDestination.Search) return@LaunchedEffect
+        val slug = searchCategorySlug
+        val fdroidCat = SearchUiPolicy.fdroidCategoryForSlug(slug, searchCategoryOptions)
+        viewModel.setSearchFDroidCategory(fdroidCat)
+        if (slug != null && (slug == "wy-foreign" || slug == "all" || activeSearchSources.includesRuStore)) {
+            val category = visibleCategories.firstOrNull { it.slug == slug }
+                ?: StoreCategory(slug = slug, title = if (slug == "all") allCategoriesTitle else slug)
+            categoryViewModel.open(category)
+        }
+    }
+    val onboardingKnownSourcePackages = remember(
+        state.knownRuStorePackages,
+        homeState.featuredApps,
+        state.installed,
+        state.settings.libraryEnabled,
+        state.libraryCards,
+        state.settings.githubEnabled,
+        githubCatalogEntries,
+        state.settings.fdroidEnabled,
+        state.fdroidKnownPackages
+    ) {
+        buildSet {
+            addAll(state.knownRuStorePackages)
+            homeState.featuredApps.forEach { add(it.packageName) }
+            CuratedCategories.ALL.forEach { cat -> addAll(cat.packages) }
+            state.installed.forEach { app ->
+                if (app.installerPackageName == "ru.vk.store") add(app.packageName)
+            }
+            if (state.settings.libraryEnabled) {
+                state.libraryCards.forEach { add(it.packageName) }
+            }
+            if (state.settings.githubEnabled) {
+                githubCatalogEntries.forEach { entry ->
+                    entry.packageName?.let(::add)
+                    addAll(entry.alternatePackageNames)
+                }
+            }
+            if (state.settings.fdroidEnabled) {
+                addAll(state.fdroidKnownPackages)
+            }
+        }
+    }
+    val onboardingStarterApps = remember(
+        homeState.featuredApps,
+        wyStorePicks,
+        githubCatalogEntries,
+        state.fdroidPicks,
+        libraryLanguage
+    ) {
+        buildList {
+            homeState.featuredApps.take(4).forEach { app ->
+                add(
+                    OnboardingStarterApp(
+                        packageName = app.packageName,
+                        name = app.name,
+                        subtitle = app.shortDescription.ifBlank { app.publisher },
+                        source = ManagedSource.RUSTORE,
+                        iconUrl = app.iconUrl
+                    )
+                )
+            }
+            wyStorePicks.take(3).forEach { app ->
+                add(
+                    OnboardingStarterApp(
+                        packageName = app.packageName,
+                        name = app.name,
+                        subtitle = app.shortDescription.ifBlank { app.publisher },
+                        source = ManagedSource.WY_STORE,
+                        iconUrl = app.iconUrl
+                    )
+                )
+            }
+            githubCatalogEntries.take(3).forEach { entry ->
+                add(
+                    OnboardingStarterApp(
+                        packageName = entry.packageName ?: entry.repository.displayName,
+                        name = entry.title,
+                        subtitle = entry.summaryIn(libraryLanguage).ifBlank { entry.repository.displayName },
+                        source = ManagedSource.GITHUB,
+                        iconUrl = entry.iconUrl,
+                        githubRepository = entry.repository
+                    )
+                )
+            }
+            state.fdroidPicks.take(3).forEach { app ->
+                add(
+                    OnboardingStarterApp(
+                        packageName = app.packageName,
+                        name = app.name,
+                        subtitle = app.shortDescription.ifBlank { app.publisher },
+                        source = ManagedSource.FDROID,
+                        iconUrl = app.iconUrl
+                    )
+                )
+            }
+        }
     }
     val sourceSelector: @Composable (String, dev.wystore.data.ManagedSource) -> Unit = { packageName, preview ->
         dev.wystore.ui.components.AppSourceSelector(viewModel.sourceChoices(packageName), preview,
@@ -182,6 +367,14 @@ fun WyStoreRoot(
                 openedPackage = null
                 viewModel.clearDetails()
             }
+            destination == WyStoreDestination.Onboarding -> {
+                if (onboardingReturnDestination == WyStoreDestination.Settings) {
+                    destination = WyStoreDestination.Settings
+                    onboardingReturnDestination = WyStoreDestination.Home
+                } else {
+                    finishOnboarding()
+                }
+            }
             else -> destination = WyStoreDestination.Home
         }
     }
@@ -201,10 +394,13 @@ fun WyStoreRoot(
     // App, release and GitHub pages open inside the Scaffold, in place of the tab's screen: the
     // navigation bar stays on them, and so does the snackbar host - which, when the pages replaced
     // the Scaffold, was not on screen for anything said while one was open.
-    Box(Modifier.fillMaxSize().then(Modifier.background(androidx.compose.material3.MaterialTheme.colorScheme.background)),
-        contentAlignment = Alignment.TopCenter) {
+    WyStoreGradientBackground(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter
+    ) {
         Scaffold(
             modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
+            containerColor = Color.Transparent,
             // Every screen carries its own Scaffold and top bar, and those already stand clear of
             // the status bar. Letting this one reserve the system bars too pushed each title down
             // by a second status bar's worth - an empty strip above every screen.
@@ -222,22 +418,24 @@ fun WyStoreRoot(
                 }
             },
             bottomBar = {
-                FloatingNavigationBar(
-                    currentDestination = destination,
-                    onNavigate = {
-                        // A tab leaves whatever page is open on top of the current one.
-                        viewModel.closeGitHubRelease()
-                        viewModel.closeGitHubApp()
-                        if (state.selected != null) {
-                            openedPackage = null
-                            viewModel.clearDetails()
+                if (destination != WyStoreDestination.Onboarding) {
+                    FloatingNavigationBar(
+                        currentDestination = destination,
+                        onNavigate = {
+                            // A tab leaves whatever page is open on top of the current one.
+                            viewModel.closeGitHubRelease()
+                            viewModel.closeGitHubApp()
+                            if (state.selected != null) {
+                                openedPackage = null
+                                viewModel.clearDetails()
+                            }
+                            focusSearchOnOpen = false
+                            settingsGooglePlayEntry = false
+                            settingsEntry = null
+                            destination = it
                         }
-                        focusSearchOnOpen = false
-                        settingsGooglePlayEntry = false
-                        settingsEntry = null
-                        destination = it
-                    }
-                )
+                    )
+                }
             }
         ) { padding ->
             // The bar's height reaches the screens as content padding rather than as layout
@@ -328,7 +526,8 @@ fun WyStoreRoot(
                         onReplace = { viewModel.beginSourceReplacement(selected) },
                         onShowInstallDialog = viewModel::showInstallDialogAgain,
                         onCancelInstall = viewModel::cancelAwaitingInstall,
-                        onResume = viewModel::queueResume
+                        onResume = viewModel::queueResume,
+                        onPause = viewModel::queuePause
                     )
                 } else when (destination) {
                     WyStoreDestination.Home -> dev.wystore.ui.home.HomeScreen(
@@ -359,11 +558,7 @@ fun WyStoreRoot(
                         onUpdatesClick = { destination = WyStoreDestination.Updates },
                         // Downloading what is already verified is the point of the queue; a metadata
                         // re-check here would leave ready updates untouched.
-                        githubPicks = if (state.settings.githubEnabled) {
-                            dev.wystore.data.GitHubCatalog.entries(state.githubRepositories).map(viewModel::knownGitHubEntry)
-                        } else {
-                            emptyList()
-                        },
+                        githubPicks = githubCatalogEntries,
                         onGitHubPickClick = viewModel::openGitHubApp,
                         onUpdateAll = { viewModel.updateAll() },
                         onRetryCatalog = homeViewModel::retry,
@@ -375,7 +570,17 @@ fun WyStoreRoot(
                         onPauseDownload = viewModel::pauseDownload,
                         onResumeDownload = viewModel::resumeDownload,
                         onConfirmUnverifiedSource = viewModel::askAboutUnverifiedSource,
-                        onLaunch = viewModel::launchInstalledApp
+                        onLaunch = viewModel::launchInstalledApp,
+                        onOpenCategoryInSearch = openCategoryInSearch,
+                        onOpenSettings = { destination = WyStoreDestination.Settings },
+                        wyStorePicks = wyStorePicks,
+                        fdroidPicks = state.fdroidPicks,
+                        libraryEnabled = state.settings.libraryEnabled,
+                        fdroidEnabled = state.settings.fdroidEnabled,
+                        onOpenApp = { app -> viewModel.openDetailsFromSource(app.packageName, app.source) },
+                        updateCheckRunning = state.updateCheckTask?.running == true,
+                        updateCheckDone = state.updateCheckTask?.checked ?: 0,
+                        updateCheckTotal = state.updateCheckTask?.total ?: 0
                     )
                     is WyStoreDestination.Category -> CategoryScreen(
                         state = categoryState,
@@ -401,18 +606,35 @@ fun WyStoreRoot(
                         onLaunch = viewModel::launchInstalledApp
                     )
                     WyStoreDestination.Search -> {
-                        val activeSearchSources = state.settings.searchSources.within(
-                            githubEnabled = state.settings.githubEnabled,
-                            libraryEnabled = state.settings.libraryEnabled,
-                            fdroidEnabled = state.settings.fdroidEnabled
-                        )
+                        val searchCategoryApps = remember(
+                            searchCategorySlug,
+                            categoryState.slug,
+                            categoryState.apps,
+                            activeSearchSources,
+                            state.settings.libraryEnabled,
+                            wyStorePicks
+                        ) {
+                            val slug = searchCategorySlug ?: return@remember emptyList()
+                            val fromCatalog = if (categoryState.slug == slug) {
+                                categoryState.apps.map(viewModel::decorateSources)
+                            } else {
+                                emptyList()
+                            }
+                            val fromLibrary = if (activeSearchSources.includesLibrary && state.settings.libraryEnabled && slug != "wy-foreign") {
+                                wyStorePicks.filter { SearchUiPolicy.matchesCategory(it, slug) }
+                            } else {
+                                emptyList()
+                            }
+                            fromCatalog + fromLibrary
+                        }
+                        val catalogCategoryActive = searchCategorySlug != null &&
+                            (activeSearchSources.includesRuStore || searchCategorySlug == "wy-foreign" || searchCategorySlug == "all")
                         SearchScreen(
                             modifier = screenModifier,
                             query = state.query,
                             apps = dev.wystore.data.AppSourceIdentity.merge(
                                 (if (activeSearchSources.includesRuStore) state.search?.apps.orEmpty() else emptyList()) +
-                                    (if (activeSearchSources.includesLibrary) viewModel.librarySearchResults() else emptyList()) +
-                                    (if (activeSearchSources.includesFDroid && state.settings.fdroidEnabled) state.fdroidResults else emptyList())
+                                    (if (activeSearchSources.includesLibrary) viewModel.librarySearchResults() else emptyList())
                             ).map(viewModel::decorateSources),
                             total = state.search?.total,
                             busy = state.searching || state.fdroidLoading,
@@ -444,7 +666,25 @@ fun WyStoreRoot(
                             onRetryLibrary = viewModel::retryLibraryCatalog,
                             onClear = viewModel::clearSearch,
                             autoFocus = focusSearchOnOpen,
-                            onAutoFocusConsumed = { focusSearchOnOpen = false }
+                            onAutoFocusConsumed = { focusSearchOnOpen = false },
+                            fdroidResults = if (activeSearchSources.includesFDroid && state.settings.fdroidEnabled) state.fdroidResults else emptyList(),
+                            fdroidCategories = state.fdroidCategories,
+                            fdroidError = state.fdroidError,
+                            onRetryFDroid = {
+                                viewModel.loadFDroidCategories(forceRefresh = true)
+                                viewModel.searchFDroid(state.query, activeSearchFDroidCategory)
+                            },
+                            categories = visibleCategories,
+                            selectedCategorySlug = searchCategorySlug,
+                            onCategoryChange = selectSearchCategory,
+                            categoryApps = searchCategoryApps,
+                            categoryLoading = catalogCategoryActive && categoryState.loading,
+                            categoryError = if (catalogCategoryActive && categoryState.slug == searchCategorySlug) categoryState.error else null,
+                            onRetryCategory = categoryViewModel::retry,
+                            githubCatalog = githubCatalogEntries,
+                            savedGitHubRepositories = state.githubRepositories,
+                            onAddGitHubRepository = viewModel::addCustomGitHubRepository,
+                            onOpenGitHub = { destination = WyStoreDestination.GitHub }
                         )
                     }
                     WyStoreDestination.GitHub -> GitHubScreen(
@@ -454,7 +694,7 @@ fun WyStoreRoot(
                         releases = state.githubReleases,
                         loading = state.githubLoading,
                         install = state.installQueue.githubRowFor(state.githubActiveRepository),
-                        catalog = dev.wystore.data.GitHubCatalog.entries(state.githubRepositories).map(viewModel::knownGitHubEntry),
+                        catalog = githubCatalogEntries,
                         onLoad = viewModel::loadGitHubRepository,
                         onOpen = viewModel::openGitHubRelease,
                         onOpenCatalogEntry = viewModel::openGitHubApp,
@@ -462,7 +702,13 @@ fun WyStoreRoot(
                         onShowInstallDialog = viewModel::showInstallDialogAgain,
                         onCancelInstall = viewModel::cancelAwaitingInstall,
                         installed = state.installed,
-                        managed = state.managed
+                        managed = state.managed,
+                        onAddRepository = viewModel::addCustomGitHubRepository,
+                        onOpenSearchInGitHub = {
+                            selectSearchCategory(null)
+                            viewModel.saveSettings(state.settings.copy(searchSources = SearchSources.GITHUB))
+                            destination = WyStoreDestination.Search
+                        }
                     )
                     WyStoreDestination.Updates -> UpdatesScreen(
                         modifier = screenModifier,
@@ -498,7 +744,11 @@ fun WyStoreRoot(
                         onShowInstallDialog = viewModel::showInstallDialogAgain,
                         onCancelAwaitingInstall = viewModel::cancelAwaitingInstall,
                         onOpenAppPage = viewModel::openAppPage,
-                        onWhatsNew = viewModel::showWhatsNew
+                        onWhatsNew = viewModel::showWhatsNew,
+                        preferredInstallMethod = state.settings.preferredInstallMethod,
+                        shizukuReady = state.shizukuStatus.isReady,
+                        rootAvailable = state.rootAvailable,
+                        onOpenLibrary = { destination = WyStoreDestination.Library }
                     )
                     WyStoreDestination.Categories -> dev.wystore.ui.home.AllCategoriesScreen(
                         modifier = screenModifier,
@@ -511,7 +761,8 @@ fun WyStoreRoot(
                         onGitHubClick = { destination = WyStoreDestination.GitHub },
                         onAllAppsClick = {
                             openCategory(StoreCategory(slug = "all", title = allCategoriesTitle))
-                        }
+                        },
+                        onOpenCategoryInSearch = openCategoryInSearch
                     )
                     WyStoreDestination.Library -> LibraryScreen(
                         modifier = screenModifier,
@@ -571,8 +822,59 @@ fun WyStoreRoot(
                         onCheckSelfUpdate = viewModel::checkSelfUpdate,
                         onInstallSelfUpdate = viewModel::installSelfUpdate,
                         onInstallDownloadedSelfUpdate = { onInstallPending(BuildConfig.APPLICATION_ID) },
-                        onCancelSelfUpdateDownload = viewModel::queueCancel
+                        onCancelSelfUpdateDownload = viewModel::queueCancel,
+                        shizukuStatus = state.shizukuStatus,
+                        onRefreshShizuku = viewModel::refreshShizukuStatus,
+                        onRequestShizukuPermission = viewModel::requestShizukuPermission,
+                        onSetPreferredInstallMethod = viewModel::setPreferredInstallMethod,
+                        githubRepositories = state.githubRepositories,
+                        onAddGitHubRepository = viewModel::addCustomGitHubRepository,
+                        onRemoveGitHubRepository = viewModel::removeGitHubRepository,
+                        onSetFDroidEnabled = viewModel::setFDroidEnabled,
+                        onSetFDroidIzzyEnabled = viewModel::setFDroidIzzyEnabled,
+                        onAddFDroidRepository = viewModel::addFDroidRepository,
+                        onRemoveFDroidRepository = viewModel::removeFDroidRepository,
+                        onToggleFDroidRepository = viewModel::toggleFDroidRepository,
+                        onSetUpdateNotificationSoundEnabled = viewModel::setUpdateNotificationSoundEnabled,
+                        onRunOnboarding = {
+                            onboardingReturnDestination = WyStoreDestination.Settings
+                            destination = WyStoreDestination.Onboarding
+                        }
                     ) }
+                    WyStoreDestination.Onboarding -> OnboardingScreen(
+                        settings = state.settings,
+                        installed = state.installed,
+                        managed = state.managed,
+                        onSaveSettings = viewModel::saveSettings,
+                        onComplete = finishOnboarding,
+                        modifier = screenModifier,
+                        onSkip = finishOnboarding,
+                        shizukuStatus = state.shizukuStatus,
+                        rootAvailable = state.rootAvailable,
+                        onSelectInstallMethod = viewModel::setPreferredInstallMethod,
+                        onRefreshShizuku = viewModel::refreshShizukuStatus,
+                        onRequestShizukuPermission = viewModel::requestShizukuPermission,
+                        onCheckRoot = viewModel::checkRoot,
+                        onSetFDroidEnabled = viewModel::setFDroidEnabled,
+                        onSetFDroidIzzyEnabled = viewModel::setFDroidIzzyEnabled,
+                        knownSourcePackages = onboardingKnownSourcePackages,
+                        queue = state.installQueue,
+                        onAdoptSelected = viewModel::adoptMany,
+                        onReinstallConflict = { installedApp ->
+                            val conflictItem = state.installQueue.rowFor(installedApp.packageName)
+                            if (conflictItem != null) {
+                                if (conflictItem.source == ManagedSource.WY_STORE) {
+                                    viewModel.beginLibraryQueueReplacement(conflictItem)
+                                } else {
+                                    queueReplaceDialog = conflictItem
+                                }
+                            } else {
+                                viewModel.beginAdoption(installedApp)
+                            }
+                        },
+                        starterApps = onboardingStarterApps,
+                        onQueueStarterApp = viewModel::queueStarterApp
+                    )
                     is WyStoreDestination.AppDetails -> Unit
                 }
             }

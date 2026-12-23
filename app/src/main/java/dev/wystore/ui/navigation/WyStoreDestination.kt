@@ -10,6 +10,7 @@ sealed class WyStoreDestination(val route: String) {
     object Settings : WyStoreDestination("settings")
     object GitHub : WyStoreDestination("github")
     object Categories : WyStoreDestination("categories")
+    object Onboarding : WyStoreDestination("onboarding")
 
     data class Category(val slug: String) : WyStoreDestination("catalog/$slug") {
         companion object {
@@ -38,6 +39,7 @@ sealed class WyStoreDestination(val route: String) {
             route == Settings.route -> Settings
             route == GitHub.route -> GitHub
             route == Categories.route -> Categories
+            route == Onboarding.route -> Onboarding
             route.startsWith("catalog/") -> Category(route.removePrefix("catalog/"))
             route.startsWith("app/") -> AppDetails(route.removePrefix("app/"))
             else -> Home
