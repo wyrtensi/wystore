@@ -139,7 +139,7 @@
     <string name="home_categories_unavailable">目录分类不可用</string>
 
     <string name="search_title">查找应用</string>
-    <string name="search_subtitle">按名称、银行、开发者或包名搜索</string>
+    <string name="search_subtitle">按名称、开发者或包名搜索</string>
     <string name="search_field_placeholder">搜索应用和游戏</string>
     <string name="search_clear">清除</string>
     <string name="search_action">在 RuStore 中搜索</string>
@@ -927,4 +927,35 @@
     <string name="vm_github_repo_added">已添加 GitHub 仓库：%1$s</string>
     <string name="notifications_sound_title">更新通知提示音</string>
     <string name="notifications_sound_subtitle">默认情况下，准备就绪的更新通知为静音</string>
+    <string name="search_submit">搜索</string>
+    <string name="search_source_label">来源</string>
+    <string name="search_category_label">分类</string>
+    <string name="search_category_all">全部分类</string>
+    <string name="search_add_github_repo">添加仓库 %1$s</string>
+    <string name="search_add_github_repo_short">添加 GitHub 仓库</string>
+    <string name="search_add_github_repo_hint">将此 GitHub 仓库添加到目录和更新检查中</string>
+    <string name="search_github_section_count">GitHub (%1$d)</string>
+    <string name="search_github_show_all">查看全部 GitHub (%1$d)</string>
+    <string name="search_category_empty_title">此分类下暂无应用</string>
+    <string name="search_category_empty_message">请尝试切换其他来源或清除分类筛选。</string>
+    <string name="search_expand_section">展开</string>
+    <string name="search_collapse_section">收起</string>
+    <string name="home_search_hint_sources">应用目录与分类</string>
+    <string name="home_highlights_title">精选推荐</string>
+    <string name="home_highlights_subtitle">来自已启用目录的应用</string>
+    <string name="home_status_downloads_active">正在下载：%1$d</string>
+    <string name="home_status_downloads_paused">已暂停：%1$d</string>
+    <string name="home_status_checking">正在检查更新…</string>
+    <string name="home_status_checking_progress">已检查 %1$d / %2$d</string>
+    <string name="home_status_open_queue">点按打开下载队列</string>
+    <string name="home_open_settings">设置</string>
+    <string name="github_ui_add_title">添加仓库</string>
+    <string name="github_ui_add_placeholder">owner/repo 或 GitHub 链接</string>
+    <string name="github_ui_add_button">添加</string>
+    <string name="github_ui_input_valid">可添加：%1$s</string>
+    <string name="github_ui_input_already_saved">已保存：%1$s</string>
+    <string name="github_ui_input_invalid">请输入 owner/repo 或 https://github.com/owner/repo 链接</string>
+    <string name="github_ui_saved_empty">手动添加的仓库将显示在这里</string>
+    <string name="github_ui_search_in_catalog">在搜索中查找</string>
+    <string name="github_ui_catalog_count">目录中的应用：%1$d</string>
 </resources>

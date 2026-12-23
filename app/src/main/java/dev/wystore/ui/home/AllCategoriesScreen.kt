@@ -1,7 +1,5 @@
 package dev.wystore.ui.home
 
-import dev.wystore.ui.components.fadingTopEdge
-import dev.wystore.ui.components.HubPageHeader
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,34 +8,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.wystore.R
 import dev.wystore.data.StoreCategory
+import dev.wystore.ui.components.HubPageHeader
 import dev.wystore.ui.components.LocalBottomBarInset
 import dev.wystore.ui.components.ScreenPadding
+import dev.wystore.ui.components.fadingTopEdge
 
 /**
- * Every section in one place, as the same tiles Home shows on its rail.
- *
- * "All" used to open a catalogue page listing every app the source has, which answers a different
- * question: the rail is a way of choosing where to look, and running out of rail should widen the
- * choice rather than replace it with one long list. GitHub is a tile among the rest, because from
- * here it is the same kind of thing - somewhere else to look.
+ * Every section in one place as visual cards. Tapping any category routes straight into Search
+ * pre-filtered to that category when [onOpenCategoryInSearch] is supplied.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,49 +39,44 @@ fun AllCategoriesScreen(
     onGitHubClick: () -> Unit = {},
     onAllAppsClick: () -> Unit = {},
     previews: Map<String, List<String>> = emptyMap(),
-    onNeedPreview: (String) -> Unit = {}
+    onNeedPreview: (String) -> Unit = {},
+    /** Routes category taps directly into Search pre-filtered to that category slug. */
+    onOpenCategoryInSearch: ((String) -> Unit)? = null
 ) {
     val githubTitle = stringResource(R.string.categories_github_tile)
     val allAppsTitle = stringResource(R.string.home_all_apps)
-    // Two synthetic tiles that are not sections of the source but are the same kind of choice.
+    val columns = HomeLayoutPolicy.categoryColumns(LocalConfiguration.current.screenWidthDp)
     val github = StoreCategory(slug = GITHUB_CATEGORY_SLUG, title = githubTitle, iconUrl = null)
     val allApps = StoreCategory(slug = ALL_APPS_SLUG, title = allAppsTitle, iconUrl = null)
-    // Deduplicated by slug: a LazyGrid throws on a repeated key, and the source has published a
-    // section whose slug collides with one of these before.
     val tiles = buildList {
         if (githubEnabled) add(github)
         addAll(categories)
         add(allApps)
     }.distinctBy { it.slug }
-    // The first tile to use a picture keeps it; a section built out of another one would otherwise
-    // sit beside its source wearing the same watermark.
     val watermarked = remember(tiles) {
         val seen = mutableSetOf<String>()
         tiles.map { it.iconUrl == null || seen.add(it.iconUrl) }
     }
     Scaffold(
         modifier = modifier,
+        containerColor = Color.Transparent,
         topBar = {
-            // The concept's page header: a round back button, where the page belongs as the
-            // accent line, the title in plain weight.
             HubPageHeader(
                 title = stringResource(R.string.categories_all_title),
-                eyebrow = "RuStore",
                 onBack = onBack
             )
         }
     ) { contentPadding ->
         LazyVerticalGrid(
-            // Two across on a phone: the tile is built around a name of up to two lines, and three
-            // columns start breaking those names mid-word on a compact screen.
-            columns = GridCells.Fixed(2),
+            columns = GridCells.Fixed(columns),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = contentPadding.calculateTopPadding()).fadingTopEdge(),
+                .padding(top = contentPadding.calculateTopPadding())
+                .fadingTopEdge(),
             contentPadding = PaddingValues(
                 start = ScreenPadding,
                 end = ScreenPadding,
-                top = 20.dp,
+                top = 16.dp,
                 bottom = 24.dp + LocalBottomBarInset.current
             ),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -105,14 +89,24 @@ fun AllCategoriesScreen(
                     fallbackIcon = if (category.slug == GITHUB_CATEGORY_SLUG) R.drawable.ic_github else null,
                     showWatermark = watermarked.getOrElse(index) { true },
                     previewIcons = previews[category.slug].orEmpty(),
-                    // Wider cells than the rail's, so more of the section fits across them.
-                    previewLimit = 5,
+                    previewLimit = if (columns == 2) 5 else 4,
                     onNeedPreview = onNeedPreview,
                     onClick = {
                         when (category.slug) {
-                            GITHUB_CATEGORY_SLUG -> onGitHubClick()
-                            ALL_APPS_SLUG -> onAllAppsClick()
-                            else -> onCategoryClick(category)
+                            ALL_APPS_SLUG -> {
+                                when (val action = HomeCategoryRouting.resolveAllAppsTap(onOpenCategoryInSearch != null)) {
+                                    is CategoryTapAction.OpenInSearch -> onOpenCategoryInSearch?.invoke(action.slug)
+                                    else -> onAllAppsClick()
+                                }
+                            }
+                            else -> {
+                                when (val action = HomeCategoryRouting.resolveCategoryTap(category, onOpenCategoryInSearch != null)) {
+                                    CategoryTapAction.OpenGitHub -> onGitHubClick()
+                                    is CategoryTapAction.OpenInSearch -> onOpenCategoryInSearch?.invoke(action.slug)
+                                    is CategoryTapAction.OpenCategoryFallback -> onCategoryClick(action.category)
+                                    CategoryTapAction.OpenAllAppsFallback -> onAllAppsClick()
+                                }
+                            }
                         }
                     },
                     modifier = Modifier.fillMaxWidth()

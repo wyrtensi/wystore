@@ -139,7 +139,7 @@
     <string name="home_categories_unavailable">Katalog kategoriyalari mavjud emas</string>
 
     <string name="search_title">Ilova topish</string>
-    <string name="search_subtitle">Nomi, bank, ishlab chiquvchi yoki package name boʻyicha qidiring</string>
+    <string name="search_subtitle">Nomi, ishlab chiquvchi yoki paket nomi boʻyicha</string>
     <string name="search_field_placeholder">Ilova va oʻyinlarni qidirish</string>
     <string name="search_clear">Tozalash</string>
     <string name="search_action">RuStore ichidan qidirish</string>
@@ -927,4 +927,35 @@
     <string name="vm_github_repo_added">GitHub ombori qoʻshildi: %1$s</string>
     <string name="notifications_sound_title">Yangilanish bildirishnomalari ovozi</string>
     <string name="notifications_sound_subtitle">Standart holatda tayyor yangilanishlar haqidagi bildirishnomalar ovozsiz keladi</string>
+    <string name="search_submit">Qidirish</string>
+    <string name="search_source_label">Manba</string>
+    <string name="search_category_label">Toifa</string>
+    <string name="search_category_all">Barcha toifalar</string>
+    <string name="search_add_github_repo">%1$s repozitoriysini qoʻshish</string>
+    <string name="search_add_github_repo_short">GitHub repo qoʻshish</string>
+    <string name="search_add_github_repo_hint">GitHub repozitoriysi katalogga va yangilanish tekshiruvlariga qoʻshiladi</string>
+    <string name="search_github_section_count">GitHub (%1$d)</string>
+    <string name="search_github_show_all">GitHub’dagi barchasi (%1$d)</string>
+    <string name="search_category_empty_title">Bu toifada hozircha hech narsa yoʻq</string>
+    <string name="search_category_empty_message">Boshqa manbani tanlab yoki toifa filtrini tozalab koʻring.</string>
+    <string name="search_expand_section">Yoyish</string>
+    <string name="search_collapse_section">Yigʻish</string>
+    <string name="home_search_hint_sources">Kataloglar va toifalar</string>
+    <string name="home_highlights_title">Tanlangan ilovalar</string>
+    <string name="home_highlights_subtitle">Yoqilgan kataloglardagi ilovalar</string>
+    <string name="home_status_downloads_active">Yuklanmoqda: %1$d</string>
+    <string name="home_status_downloads_paused">Toʻxtatilgan: %1$d</string>
+    <string name="home_status_checking">Yangilanishlar tekshirilmoqda…</string>
+    <string name="home_status_checking_progress">%2$d tadan %1$d tasi tekshirildi</string>
+    <string name="home_status_open_queue">Yuklab olish navbatini ochish uchun bosing</string>
+    <string name="home_open_settings">Sozlamalar</string>
+    <string name="github_ui_add_title">Repozitoriy qoʻshish</string>
+    <string name="github_ui_add_placeholder">owner/repo yoki GitHub havolasi</string>
+    <string name="github_ui_add_button">Qoʻshish</string>
+    <string name="github_ui_input_valid">Qoʻshishga tayyor: %1$s</string>
+    <string name="github_ui_input_already_saved">Roʻyxatda bor: %1$s</string>
+    <string name="github_ui_input_invalid">owner/repo yoki https://github.com/owner/repo havolasini kiriting</string>
+    <string name="github_ui_saved_empty">Qoʻlda qoʻshilgan repozitoriylar shu yerda koʻrinadi</string>
+    <string name="github_ui_search_in_catalog">Qidiruvdan topish</string>
+    <string name="github_ui_catalog_count">Toʻplamdagi ilovalar: %1$d</string>
 </resources>
