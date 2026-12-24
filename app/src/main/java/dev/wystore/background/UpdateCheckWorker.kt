@@ -28,17 +28,23 @@ import dev.wystore.R
 import dev.wystore.data.StoreRepository
 import dev.wystore.data.StoreSettings
 import dev.wystore.data.UpdateCheckSummary
+import dev.wystore.data.local.UpdateQueueEntity
 import dev.wystore.selfupdate.SelfUpdateChecker
 import dev.wystore.selfupdate.SelfUpdateStatus
 import dev.wystore.root.RootInstaller
+import dev.wystore.updates.CatalogVersionSkipStore
 import dev.wystore.updates.QueueOrigin
 import dev.wystore.updates.QueueRepository
 import dev.wystore.updates.model.QueueState
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withTimeout
 import dev.wystore.data.RuStoreRateLimitPolicy
 
 class UpdateCheckWorker(
@@ -52,20 +58,48 @@ class UpdateCheckWorker(
     private val fdroidSource = dev.wystore.data.fdroid.FDroidSource.getInstance(appContext)
     private val queueRepository = QueueRepository.getInstance(appContext)
     private val libraryRepository = dev.wystore.data.library.LibraryRepository.getInstance(appContext)
+    private val catalogVersionSkipStore = CatalogVersionSkipStore(appContext)
 
     override suspend fun doWork(): Result {
         val isManualCheck = inputData.getBoolean(KEY_MANUAL_CHECK, false)
         // One check at a time. The scheduled check and the button run as separate work, and when
         // they overlapped every app was asked about twice at once - which is what made RuStore
-        // start answering 429. A scheduled check that finds one running has nothing to add and
-        // stands down; the button waits for its turn, since the user is watching for its answer.
-        if (!isManualCheck) {
-            if (!CHECK_LOCK.tryLock()) return Result.success()
-        } else {
-            CHECK_LOCK.lock()
+        // start answering 429. A scheduled check that finds one running stands down; a manual check
+        // preempts any slow periodic check immediately (without cancelling WorkManager's periodic
+        // schedule) so the user is never blocked waiting behind a stalled background run.
+        if (isManualCheck) {
+            manualCheckWaiting = true
+            activePeriodicJob?.cancel()
+            try {
+                CHECK_LOCK.lock()
+            } finally {
+                manualCheckWaiting = false
+            }
+            return try {
+                runCheck(isManualCheck = true)
+            } finally {
+                CHECK_LOCK.unlock()
+            }
         }
+        if (!CHECK_LOCK.tryLock()) return Result.success()
         return try {
-            runCheck(isManualCheck)
+            try {
+                coroutineScope {
+                    val myJob = coroutineContext[Job]
+                    activePeriodicJob = myJob
+                    try {
+                        if (manualCheckWaiting) return@coroutineScope Result.success()
+                        runCheck(isManualCheck = false)
+                    } finally {
+                        if (activePeriodicJob == myJob) activePeriodicJob = null
+                    }
+                }
+            } catch (c: CancellationException) {
+                // Only swallow cancellation when preempted by a manual check so WorkManager keeps
+                // the periodic schedule intact; rethrow if WorkManager itself stopped this worker.
+                if (isStopped) throw c
+                Result.success()
+            }
         } finally {
             CHECK_LOCK.unlock()
         }
@@ -143,16 +177,24 @@ class UpdateCheckWorker(
         val queuedThisRun = mutableListOf<QueuedRow>()
 
         val libraryBatch = if (settings.libraryEnabled && candidates.any { it.source == ManagedSource.WY_STORE }) {
-            runCatching { libraryRepository.index(forceRefresh = true).requireFresh() }.also {
+            runCatching {
+                withTimeout(BATCH_LOAD_TIMEOUT_MILLIS) {
+                    libraryRepository.index(forceRefresh = true).requireFresh()
+                }
+            }.also {
                 val error = it.exceptionOrNull()
-                if (error is CancellationException) throw error
+                if (error is CancellationException && error !is TimeoutCancellationException) throw error
             }
         } else null
         val fdroidBatch = if (settings.fdroidEnabled && candidates.any { it.source == ManagedSource.FDROID }) {
             val repos = repository.activeFDroidRepositories(settings)
-            runCatching { fdroidSource.loadPackages(repos, forceRefresh = isManualCheck) }.also {
+            runCatching {
+                withTimeout(BATCH_LOAD_TIMEOUT_MILLIS) {
+                    fdroidSource.loadPackages(repos, forceRefresh = isManualCheck)
+                }
+            }.also {
                 val error = it.exceptionOrNull()
-                if (error is CancellationException) throw error
+                if (error is CancellationException && error !is TimeoutCancellationException) throw error
             }
         } else null
         for ((index, managed) in candidates.withIndex()) {
@@ -192,22 +234,50 @@ class UpdateCheckWorker(
                 } else {
                     0
                 }
-                val queuedId = when (managed.source) {
-                    ManagedSource.RUSTORE -> checkRuStoreUpdate(managed, local, priority)
-                    ManagedSource.GITHUB -> checkGitHubUpdate(managed, local.versionName, priority)
-                    ManagedSource.WY_STORE -> checkLibraryUpdate(managed, local, priority, requireNotNull(libraryBatch).getOrThrow())
-                    ManagedSource.FDROID -> checkFDroidUpdate(managed, local, priority, requireNotNull(fdroidBatch).getOrThrow())
-                    null -> null
+                val queuedEntity = withTimeout(PER_APP_CHECK_TIMEOUT_MILLIS) {
+                    when (managed.source) {
+                        ManagedSource.RUSTORE -> checkRuStoreUpdate(managed, local, priority)
+                        ManagedSource.GITHUB -> checkGitHubUpdate(managed, local.versionName, priority)
+                        ManagedSource.WY_STORE -> checkLibraryUpdate(managed, local, priority, requireNotNull(libraryBatch).getOrThrow())
+                        ManagedSource.FDROID -> checkFDroidUpdate(managed, local, priority, requireNotNull(fdroidBatch).getOrThrow())
+                        null -> null
+                    }
                 }
                 answeredNow += managed.packageName
-                if (queuedId != null) {
+                if (queuedEntity != null &&
+                    queuedEntity.state != QueueState.INSTALLED.name &&
+                    queuedEntity.state != QueueState.OFFER_NEXT.name
+                ) {
                     updatesFound++
                     // Found, and shown in the queue either way. Only an app the user still lets
-                    // update by itself is handed to the downloader; see mayDownloadAfterCheck.
-                    if (UpdateCheckPolicy.mayDownloadAfterCheck(managed.autoUpdate) &&
-                        !GooglePlayUpdatePolicy.isPaused(managed, local, settings.continueChecksAfterGooglePlayUpdate)) {
-                        queuedThisRun += QueuedRow(id = queuedId, packageName = managed.packageName)
+                    // update by itself — and whose row is still AVAILABLE (never already
+                    // READY_TO_INSTALL / DOWNLOADING / VERIFYING / INSTALLING) — is queued to
+                    // start downloading.
+                    if (queuedEntity.state == QueueState.AVAILABLE.name &&
+                        UpdateCheckPolicy.mayDownloadAfterCheck(managed.autoUpdate) &&
+                        !GooglePlayUpdatePolicy.isPaused(managed, local, settings.continueChecksAfterGooglePlayUpdate)
+                    ) {
+                        queuedThisRun += QueuedRow(id = queuedEntity.id, packageName = managed.packageName)
                     }
+                }
+            } catch (timeout: TimeoutCancellationException) {
+                // Treat per-app timeout as a normal UNREACHABLE failure so one hung request never
+                // aborts the check or holds CHECK_LOCK indefinitely.
+                problems++
+                problemApps += UpdateCheckProblem(
+                    packageName = managed.packageName,
+                    label = managed.label.ifBlank { managed.packageName },
+                    reason = CheckProblemReason.UNREACHABLE
+                )
+                runCatching {
+                    EventLog(applicationContext).record(
+                        packageName = managed.packageName,
+                        code = "CHECK_FAILED",
+                        detail = timeout.message ?: "Timed out"
+                    )
+                }
+                if (UpdateCheckPolicy.shouldRetryWorker(timeout)) {
+                    retryableFailures++
                 }
             } catch (c: CancellationException) {
                 throw c
@@ -242,16 +312,61 @@ class UpdateCheckWorker(
         // Wy Store updates itself through the same queue as everything else, so this only has to
         // put the release in it; download, signature check and confirmation are unchanged.
         if (settings.selfUpdateEnabled && requestedPackage == null) {
-            runCatching {
-                val status = SelfUpdateChecker(applicationContext).check()
-                if (status is SelfUpdateStatus.Available) {
-                    queuedThisRun += QueuedRow(
-                        id = SelfUpdateChecker(applicationContext).enqueue(status.release),
-                        packageName = applicationContext.packageName
-                    )
-                    updatesFound++
+            try {
+                val status = withTimeout(PER_APP_CHECK_TIMEOUT_MILLIS) {
+                    SelfUpdateChecker(applicationContext).check()
                 }
-            }.onFailure { error ->
+                when (status) {
+                    is SelfUpdateStatus.Available -> {
+                        val selfId = SelfUpdateChecker(applicationContext).enqueue(status.release)
+                        val selfRow = queueRepository.getById(selfId)
+                        if (selfRow != null &&
+                            selfRow.state != QueueState.INSTALLED &&
+                            selfRow.state != QueueState.OFFER_NEXT
+                        ) {
+                            updatesFound++
+                            if (selfRow.state == QueueState.AVAILABLE) {
+                                queuedThisRun += QueuedRow(
+                                    id = selfId,
+                                    packageName = applicationContext.packageName
+                                )
+                            }
+                        }
+                    }
+                    is SelfUpdateStatus.Failed -> {
+                        problems++
+                        problemApps += UpdateCheckProblem(
+                            packageName = applicationContext.packageName,
+                            label = applicationContext.getString(R.string.app_name),
+                            reason = CheckProblemReason.UNREACHABLE
+                        )
+                        runCatching {
+                            EventLog(applicationContext).record(
+                                packageName = applicationContext.packageName,
+                                code = "SELF_UPDATE_CHECK_FAILED",
+                                detail = status.reason.ifBlank { "Self-update check failed" }
+                            )
+                        }
+                    }
+                    else -> Unit
+                }
+            } catch (timeout: TimeoutCancellationException) {
+                problems++
+                problemApps += UpdateCheckProblem(
+                    packageName = applicationContext.packageName,
+                    label = applicationContext.getString(R.string.app_name),
+                    reason = CheckProblemReason.UNREACHABLE
+                )
+                runCatching {
+                    EventLog(applicationContext).record(
+                        packageName = applicationContext.packageName,
+                        code = "SELF_UPDATE_CHECK_FAILED",
+                        detail = timeout.message ?: "Timed out"
+                    )
+                }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (error: Throwable) {
                 // The store failing to check itself is worth the same words as any other app.
                 problems++
                 problemApps += UpdateCheckProblem(
@@ -355,7 +470,7 @@ class UpdateCheckWorker(
     private suspend fun checkLibraryUpdate(
         managed: ManagedApp, local: InstalledApp, priority: Int,
         index: dev.wystore.data.library.LibraryIndex
-    ): String? {
+    ): UpdateQueueEntity? {
         val app = index.applications[managed.packageName]
             ?: throw dev.wystore.data.library.LibraryApplicationMissing(managed.packageName)
         val selection = dev.wystore.data.library.LibraryVariantPolicy.select(app,
@@ -364,7 +479,16 @@ class UpdateCheckWorker(
             ?: throw dev.wystore.data.TransferFailure(false, dev.wystore.updates.model.QueueErrorCode.INCOMPATIBLE,
                 detail = "No published library variant supports this device")
         if (!dev.wystore.data.library.LibraryUpdatePolicy.isNewer(local.versionCode, version)) return null
-        return queueRepository.enqueueLibraryUpdate(app, version.variantId, priority, managed.sourceRevision)?.id
+        if (catalogVersionSkipStore.shouldSkip(
+                packageName = managed.packageName,
+                source = ManagedSource.WY_STORE.name,
+                catalogVersionCode = version.versionCode,
+                installedVersionCode = local.versionCode
+            )
+        ) {
+            return null
+        }
+        return queueRepository.enqueueLibraryUpdate(app, version.variantId, priority, managed.sourceRevision)
     }
 
     private suspend fun checkFDroidUpdate(
@@ -372,7 +496,7 @@ class UpdateCheckWorker(
         local: InstalledApp,
         priority: Int,
         packages: Map<String, dev.wystore.data.fdroid.FDroidPackage>
-    ): String? {
+    ): UpdateQueueEntity? {
         val pkg = packages[managed.packageName]
             ?: throw FDroidApplicationMissing(managed.packageName)
         val candidate = dev.wystore.data.fdroid.FDroidVersionPolicy.findUpdate(
@@ -381,6 +505,15 @@ class UpdateCheckWorker(
             device = dev.wystore.data.fdroid.FDroidDeviceProfile.current(),
             installedSigners = local.signingDigests
         ) ?: return null
+        if (catalogVersionSkipStore.shouldSkip(
+                packageName = managed.packageName,
+                source = ManagedSource.FDROID.name,
+                catalogVersionCode = candidate.availableVersion.versionCode,
+                installedVersionCode = local.versionCode
+            )
+        ) {
+            return null
+        }
         val locale = applicationContext.resources.configuration.locales[0].toLanguageTag()
         return queueRepository.enqueueAvailableUpdate(
             packageName = managed.packageName,
@@ -389,20 +522,29 @@ class UpdateCheckWorker(
             versionCode = candidate.availableVersion.versionCode,
             source = ManagedSource.FDROID,
             priority = priority
-        ).id
+        )
     }
 
     private suspend fun checkRuStoreUpdate(
         managed: ManagedApp,
         local: InstalledApp,
         priority: Int
-    ): String? {
+    ): UpdateQueueEntity? {
         // Not caught here on purpose. Swallowing the failure made an unreachable source look like
         // an app that is already current: the run counted no problem, and the summary said
         // "everything up to date" while every request had failed. The loop above counts it and
         // decides whether the whole check is worth retrying.
         val app = ruStoreSource.details(managed.packageName, includeReviews = false)
         if (app.versionCode <= local.versionCode) return null
+        if (catalogVersionSkipStore.shouldSkip(
+                packageName = managed.packageName,
+                source = ManagedSource.RUSTORE.name,
+                catalogVersionCode = app.versionCode,
+                installedVersionCode = local.versionCode
+            )
+        ) {
+            return null
+        }
 
         // Do not reject or skip updates based on the catalogue's declared signatureHint: stores
         // manage their own signing keys and listing metadata often lags behind actual APK builds
@@ -415,15 +557,15 @@ class UpdateCheckWorker(
             versionCode = app.versionCode,
             source = ManagedSource.RUSTORE,
             priority = priority
-        ).id
+        )
     }
 
-    /** Returns the queue id when an update was queued for this app, or null when it is current. */
+    /** Returns the queue row when an update was queued for this app, or null when it is current. */
     private suspend fun checkGitHubUpdate(
         managed: ManagedApp,
         localVersionName: String,
         priority: Int
-    ): String? {
+    ): UpdateQueueEntity? {
         val repo = managed.githubRepository ?: return null
         dev.wystore.data.ReservedGitHubRepository.requireAllowed(repo)
         val assetPattern = GitHubCatalog.find(repo.displayName)?.assetPattern()
@@ -463,19 +605,15 @@ class UpdateCheckWorker(
             priority = priority,
             githubRepository = repo,
             githubReleaseId = latest.id
-        ).id
+        )
     }
 
     /**
      * Fetches what was just found.
      *
-     * These downloads keep the unattended constraints - Wi-Fi only and charging, if that is what
-     * the settings say - even when a person started the check. Pressing "check" asks for version
-     * numbers, not for a hundred megabytes over mobile data; a tap on Update or Download is the
-     * explicit request, and that one still starts immediately through [TransferDispatcher.dispatch].
-     *
-     * Checking for root runs su, which a root manager answers with a prompt, so it only happens
-     * when auto-download is off and the user turned root background downloads on.
+     * Hands the queue to [QueuePump.startNext] instead of firing all N downloads at once, so
+     * transfers advance sequentially without [dev.wystore.data.local.QueueBusyException]
+     * collisions while preserving unattended constraints (Wi-Fi only, charging).
      */
     private suspend fun startDownloads(
         settings: StoreSettings,
@@ -494,25 +632,11 @@ class UpdateCheckWorker(
         ) {
             return
         }
-        queued.forEach { row ->
-            // A row found again while it is already downloading keeps its runner. Dispatching
-            // replaces the unique work, which stopped the transfer in the middle; the replacement
-            // could not claim a row still marked as downloading, and nothing started it again.
-            val state = runCatching { queueRepository.getById(row.id)?.state }.getOrNull()
-            if (state != QueueState.AVAILABLE) return@forEach
-            runCatching { TransferDispatcher.dispatchUnattended(applicationContext, row.id, settings) }
-                .onFailure { error ->
-                    // The row is queued and nothing is coming for it. Silent, this looks exactly
-                    // like an update that is simply taking its time.
-                    runCatching {
-                        EventLog(applicationContext).record(
-                            packageName = row.packageName,
-                            code = "DISPATCH_FAILED",
-                            detail = error.message ?: error::class.java.simpleName
-                        )
-                    }
-                }
+        val hasAvailableRow = queued.any { row ->
+            runCatching { queueRepository.getById(row.id)?.state == QueueState.AVAILABLE }.getOrDefault(false)
         }
+        if (!hasAvailableRow) return
+        QueuePump.startNext(applicationContext)
     }
 
     /** A row this run created, and the app it belongs to - which is what a report has to name. */
@@ -529,6 +653,13 @@ class UpdateCheckWorker(
 
     companion object {
         private val CHECK_LOCK = Mutex()
+        @Volatile
+        private var activePeriodicJob: Job? = null
+        @Volatile
+        private var manualCheckWaiting: Boolean = false
+
+        private const val BATCH_LOAD_TIMEOUT_MILLIS = 30_000L
+        private const val PER_APP_CHECK_TIMEOUT_MILLIS = 20_000L
 
         const val KEY_MANUAL_CHECK = "manual_check"
         const val KEY_PACKAGE = "package_name"

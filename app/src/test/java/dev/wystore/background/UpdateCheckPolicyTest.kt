@@ -6,6 +6,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import dev.wystore.updates.UpdateScheduler
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Test
 import java.io.IOException
 import java.net.SocketTimeoutException
@@ -242,6 +246,14 @@ class UpdateCheckPolicyTest {
     fun retryableFailuresYieldRetryAndPermanentFailuresDoNot() {
         val timeoutError = SocketTimeoutException("Connect timed out")
         assertTrue(UpdateCheckPolicy.shouldRetryWorker(timeoutError))
+
+        val coroutineTimeout = runBlocking {
+            runCatching {
+                withTimeout(1L) { delay(500L) }
+            }.exceptionOrNull()
+        }
+        assertTrue(coroutineTimeout is TimeoutCancellationException)
+        assertTrue(UpdateCheckPolicy.shouldRetryWorker(requireNotNull(coroutineTimeout)))
 
         val networkError = IOException("Network unreachable")
         assertTrue(UpdateCheckPolicy.shouldRetryWorker(networkError))

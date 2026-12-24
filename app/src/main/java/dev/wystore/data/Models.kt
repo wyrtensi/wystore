@@ -267,6 +267,8 @@ data class PendingUpdate(
      * with "nothing to update".
      */
     val userRequested: Boolean = false,
+    /** Explicit single-app user install request prioritized ahead of queued updates. */
+    val immediateUserRequest: Boolean = false,
     /** Android must confirm Wy Store as the update owner after installation. */
     val requiresUpdateOwnership: Boolean = false,
     /** A replacement must still offer Android's confirmation when automatic installation is off. */

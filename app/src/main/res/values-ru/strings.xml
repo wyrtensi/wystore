@@ -835,7 +835,7 @@
     <string name="appearance_density_auto">Автоматическая</string>
     <string name="appearance_density_standard">Обычная</string>
     <string name="appearance_density_compact">Компактная</string>
-    <string name="bottom_nav_home">Домой</string>
+    <string name="bottom_nav_home">Главная</string>
     <string name="bottom_nav_search">Поиск</string>
     <string name="bottom_nav_updates">Обновления</string>
     <string name="bottom_nav_library">Приложения</string>

@@ -35,6 +35,7 @@ class QueueCoordinator(
     fun permissionSnapshot(): PermissionSnapshot = permissionRepository.snapshot()
 
     suspend fun startQueue() {
+        QueuePump.releaseOrphanedTransfers(context.applicationContext, repository)
         // Everything waiting, not only the row that goes first: see markWaitingAsUserRequested.
         runCatching { repository.markWaitingAsUserRequested() }
         val next = repository.nextEligible() ?: return

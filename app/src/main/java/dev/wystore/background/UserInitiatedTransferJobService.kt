@@ -89,9 +89,10 @@ class UserInitiatedTransferJobService : JobService() {
                 if (retry) {
                     // The executor left the item mid-flight; park it so the rescheduled run can
                     // legally start a fresh download instead of throwing on its first transition.
-                    // Do not call QueuePump here: jobFinished(params, true) already reschedules
-                    // this job with backoff, and pumping immediately would race with it.
+                    // Only yield to a strictly higher-priority user-requested row waiting in
+                    // AVAILABLE so backoff cannot starve explicit downloads without racing itself.
                     runCatching { repository.resetForRetry(queueId, failure.code, failure.detail, preserveProgress = true) }
+                    runCatching { QueuePump.startHigherPriorityIfWaiting(applicationContext, queueId) }
                 } else {
                     runCatching { repository.markFailed(queueId, failure.code, failure.detail) }
                     runCatching { attempts.clear(queueId) }

@@ -12,6 +12,12 @@ package dev.wystore.updates
  */
 object QueueOrigin {
 
+    /**
+     * An explicit single-app install tapped by the user (Search, Home, Details, GitHub, Library,
+     * F-Droid), prioritized ahead of both background checks and batch "Update all" downloads.
+     */
+    const val IMMEDIATE_USER_PRIORITY = 20
+
     const val USER_REQUESTED_PRIORITY = 10
 
     /**
@@ -23,9 +29,27 @@ object QueueOrigin {
      */
     const val USER_VISIBLE_PRIORITY = 5
 
+    fun isImmediateUserRequest(priority: Int): Boolean = priority >= IMMEDIATE_USER_PRIORITY
+
     fun isUserRequested(priority: Int): Boolean = priority >= USER_REQUESTED_PRIORITY
 
     fun isUserVisible(priority: Int): Boolean = priority >= USER_VISIBLE_PRIORITY
+
+    /**
+     * Whether a transiently failing row entering retry backoff should immediately yield the free
+     * transfer slot to a higher-priority user-requested row waiting in AVAILABLE.
+     */
+    fun shouldYieldBackoffToWaiting(
+        failedId: String,
+        failedPriority: Int,
+        waitingId: String?,
+        waitingPriority: Int?
+    ): Boolean =
+        waitingId != null &&
+            waitingPriority != null &&
+            waitingId != failedId &&
+            isUserRequested(waitingPriority) &&
+            waitingPriority > failedPriority
 
     /**
      * Whether the queue may start this row on its own, with nobody asked.

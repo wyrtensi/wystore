@@ -56,7 +56,17 @@ class InstallResultReceiver : BroadcastReceiver() {
      */
     private suspend fun returnForConfirmation(context: Context, repository: QueueRepository, queueId: String) {
         repository.getEntityById(queueId)?.let { entity ->
-            runCatching { AutoInstallStore(context).request(entity.packageName) }
+            val settings = dev.wystore.data.StoreRepository(context).settings()
+            val isInstalled = dev.wystore.data.InstalledPackageLookup.isInstalled(
+                context.packageManager,
+                entity.packageName
+            )
+            val shouldRequestAutoInstall = entity.requiresUpdateOwnership ||
+                entity.requiresUserConfirmation ||
+                if (isInstalled) settings.autoInstallUpdates else settings.autoInstallNewApps
+            if (shouldRequestAutoInstall) {
+                runCatching { AutoInstallStore(context).request(entity.packageName) }
+            }
         }
         if (!InstallSessionWriter(context).abandon(queueId)) return
         repository.resetReadyToInstall(queueId)
@@ -174,6 +184,12 @@ class InstallResultReceiver : BroadcastReceiver() {
                         }
                         returnForConfirmation(context, repository, queueId)
                     } else {
+                        // Notify before reconciling so StoreViewModel cancels any active batch
+                        // before Room's queue observation sees the row return to READY_TO_INSTALL.
+                        val cancelledPackage = repository.getEntityById(queueId)?.packageName
+                        if (!cancelledPackage.isNullOrBlank()) {
+                            InstallCancellationEvents.notifyCancelled(cancelledPackage)
+                        }
                         repository.reconcileInstallResult(
                             id = queueId,
                             success = false,

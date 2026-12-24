@@ -15,25 +15,48 @@ import dev.wystore.updates.model.QueueState
  */
 object CheckedUpdateRow {
 
+    private val ALREADY_FETCHED_OR_IN_FLIGHT = setOf(
+        QueueState.CHECKING.name,
+        QueueState.DOWNLOADING.name,
+        QueueState.PAUSED.name,
+        QueueState.VERIFYING.name,
+        QueueState.READY_TO_INSTALL.name,
+        QueueState.AWAITING_UNKNOWN_SOURCES_PERMISSION.name,
+        QueueState.AWAITING_USER_CONFIRMATION.name,
+        QueueState.INSTALLING.name
+    )
+
+    private val TERMINAL_INSTALLED = setOf(
+        QueueState.INSTALLED.name,
+        QueueState.OFFER_NEXT.name
+    )
+
     /**
      * The row of [rows] (one package's) that a check's finding belongs to.
      *
-     * By version first. A GitHub row is then matched by its release: the check names it by the
-     * release id, and verification writes the APK's real version over that, so a version lookup
-     * missed every downloaded GitHub row - Wy Store's own update included - and the release was
-     * fetched again on each check, the earlier download deleted when the new one landed. Last, a
-     * row started by hand that has no version yet.
+     * Terminal INSTALLED rows are excluded so a fresh check never merges into a finished install
+     * or inherits its old manual priority (which enables allowReinstall). Among active/non-terminal
+     * rows: exact version first; then GitHub release id (verification replaces the placeholder
+     * versionCode with the APK's real version); then already-fetched/in-flight rows with matching
+     * versionName (catalog versionCode can differ from the verified APK versionCode); last, a
+     * non-terminal manual row that has no version yet.
      */
     fun existing(
         rows: List<UpdateQueueEntity>,
         versionCode: Long,
         source: String,
-        githubReleaseId: Long?
+        githubReleaseId: Long?,
+        versionName: String? = null
     ): UpdateQueueEntity? {
-        val sameSource = rows.filter { it.source == source }
-        return sameSource.firstOrNull { it.versionCode == versionCode }
-            ?: githubReleaseId?.let { release -> sameSource.firstOrNull { it.githubReleaseId == release } }
-            ?: sameSource.firstOrNull { it.versionCode == 0L }
+        val candidates = rows.filter { it.source == source && it.state !in TERMINAL_INSTALLED }
+        return candidates.firstOrNull { it.versionCode == versionCode }
+            ?: githubReleaseId?.let { release -> candidates.firstOrNull { it.githubReleaseId == release } }
+            ?: versionName?.takeIf { it.isNotBlank() }?.let { name ->
+                candidates.firstOrNull {
+                    it.state in ALREADY_FETCHED_OR_IN_FLIGHT && it.versionName.equals(name, ignoreCase = true)
+                }
+            }
+            ?: candidates.firstOrNull { it.versionCode == 0L }
     }
 
     fun merge(

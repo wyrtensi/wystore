@@ -561,6 +561,10 @@ class QueueRepository(
         dao.raisePriority(id, QueueOrigin.USER_REQUESTED_PRIORITY, System.currentTimeMillis())
     }
 
+    suspend fun markImmediateUserRequested(id: String) = withContext(Dispatchers.IO) {
+        dao.raisePriority(id, QueueOrigin.IMMEDIATE_USER_PRIORITY, System.currentTimeMillis())
+    }
+
     /**
      * The next waiting row [allow] accepts, in the queue's own order.
      *
@@ -793,7 +797,8 @@ class QueueRepository(
             githubRepository = githubRepository,
             githubReleaseId = githubReleaseId,
             downloadedAt = entity.createdAt,
-            userRequested = QueueOrigin.isUserRequested(entity.priority)
+            userRequested = QueueOrigin.isUserRequested(entity.priority),
+            immediateUserRequest = QueueOrigin.isImmediateUserRequest(entity.priority)
         )
     }
 
@@ -819,7 +824,13 @@ class QueueRepository(
             }
             database.withTransaction {
                 val version = dev.wystore.data.library.LibraryVariantPolicy.resolve(app, app.variants.single { it.id == variantId })
-                val existing = CheckedUpdateRow.existing(dao.getByPackage(app.packageName), version.versionCode, ManagedSource.WY_STORE.name, null)
+                val existing = CheckedUpdateRow.existing(
+                    rows = dao.getByPackage(app.packageName),
+                    versionCode = version.versionCode,
+                    source = ManagedSource.WY_STORE.name,
+                    githubReleaseId = null,
+                    versionName = version.versionName
+                )
                 if (existing != null && existing.sourceRevision != sourceRevision) {
                     if (dev.wystore.data.SourceRequestPolicy.blocksSwitch(listOf(QueueState.valueOf(existing.state)),
                             listOfNotNull(dao.getSession(existing.id)?.state)) || !InstallSessionWriter(context).abandon(existing.id)) {
@@ -873,7 +884,13 @@ class QueueRepository(
         // then it is zero, and looking the row up by version could not find it - so a check that
         // ran while such a row was waiting, or after it had been refused, opened a second row for
         // the same app and fetched the same file all over again.
-        val existing = CheckedUpdateRow.existing(dao.getByPackage(packageName), versionCode, source.name, githubReleaseId)
+        val existing = CheckedUpdateRow.existing(
+            rows = dao.getByPackage(packageName),
+            versionCode = versionCode,
+            source = source.name,
+            githubReleaseId = githubReleaseId,
+            versionName = versionName
+        )
         val entity = CheckedUpdateRow.merge(
             existing = existing,
             newId = UUID.randomUUID().toString(),
@@ -888,10 +905,20 @@ class QueueRepository(
             githubReleaseId = githubReleaseId,
             now = System.currentTimeMillis()
         )
-        val selected = dev.wystore.data.StoreRepository(context).managedApps().firstOrNull { it.packageName == packageName }
         val prepared = entity.copy(sourceRevision = dev.wystore.data.StoreRepository(context).sourceRevision(packageName))
-        dao.upsertAtomic(prepared)
-        prepared
+        database.withTransaction {
+            // CheckedUpdateRow excludes terminal INSTALLED/OFFER_NEXT rows so a fresh check row
+            // never inherits a finished manual install's priority = 10. Clear any terminal row
+            // occupying the same unique (packageName, versionCode, source) key before upserting.
+            val conflicting = dao.find(prepared.packageName, prepared.versionCode, prepared.source)
+            if (conflicting != null && conflicting.id != prepared.id &&
+                (conflicting.state == QueueState.INSTALLED.name || conflicting.state == QueueState.OFFER_NEXT.name)
+            ) {
+                dao.deleteById(conflicting.id)
+            }
+            dao.upsertAtomic(prepared)
+        }
+        dao.getById(prepared.id) ?: dao.find(prepared.packageName, prepared.versionCode, prepared.source) ?: prepared
     }
 
     /** Keeps only the latest queued release of the store itself, including after delayed checks. */
@@ -919,7 +946,13 @@ class QueueRepository(
                     )
                 }
             val row = newer ?: CheckedUpdateRow.merge(
-                existing = CheckedUpdateRow.existing(rows.filter(SupersededDownloads::isSelfUpdate), versionCode, source.name, githubReleaseId),
+                existing = CheckedUpdateRow.existing(
+                    rows = rows.filter(SupersededDownloads::isSelfUpdate),
+                    versionCode = versionCode,
+                    source = source.name,
+                    githubReleaseId = githubReleaseId,
+                    versionName = versionName
+                ),
                 newId = UUID.randomUUID().toString(), packageName = packageName, label = label,
                 versionName = versionName, versionCode = versionCode, source = source.name, priority = 0,
                 githubRepositoryOwner = githubRepository.owner, githubRepositoryName = githubRepository.name,
@@ -1188,6 +1221,7 @@ class QueueRepository(
             githubReleaseId = entity.githubReleaseId,
             downloadedAt = entity.createdAt,
             userRequested = QueueOrigin.isUserRequested(entity.priority),
+            immediateUserRequest = QueueOrigin.isImmediateUserRequest(entity.priority),
             requiresUpdateOwnership = entity.requiresUpdateOwnership,
             requiresUserConfirmation = entity.requiresUserConfirmation
         )

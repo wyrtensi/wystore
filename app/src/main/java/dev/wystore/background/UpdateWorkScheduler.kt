@@ -15,6 +15,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import dev.wystore.data.StoreSettings
 import dev.wystore.data.classifyThrowable
+import kotlinx.coroutines.TimeoutCancellationException
 import java.util.concurrent.TimeUnit
 
 object UpdateCheckPolicy {
@@ -184,6 +185,7 @@ object UpdateCheckPolicy {
     ): Boolean = autoDownloadEnabled && autoInstallEnabled
 
     fun shouldRetryWorker(error: Throwable): Boolean {
+        if (error is TimeoutCancellationException) return true
         return try {
             val failure = classifyThrowable(error)
             failure.retryable

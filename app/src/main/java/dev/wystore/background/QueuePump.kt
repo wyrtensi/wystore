@@ -1,6 +1,8 @@
 package dev.wystore.background
 
 import android.content.Context
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import dev.wystore.data.EventLog
 import dev.wystore.data.GooglePlayUpdateMonitor
 import dev.wystore.data.GooglePlayUpdatePolicy
@@ -9,6 +11,8 @@ import dev.wystore.data.MeteredDownloadPolicy
 import dev.wystore.data.StoreRepository
 import dev.wystore.updates.QueueOrigin
 import dev.wystore.updates.QueueRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Passes the turn to whatever is queued behind.
@@ -23,9 +27,54 @@ import dev.wystore.updates.QueueRepository
  */
 object QueuePump {
 
+    /**
+     * Releases any transfer row left in CHECKING/DOWNLOADING/VERIFYING when neither this process
+     * nor a RUNNING WorkManager worker is carrying it, preventing a killed runner from wedging the
+     * single transfer slot.
+     */
+    suspend fun releaseOrphanedTransfers(
+        appContext: Context,
+        repository: QueueRepository = QueueRepository.getInstance(appContext)
+    ) = withContext(Dispatchers.IO) {
+        val activeIds = runCatching { repository.activeTransferIds() }.getOrDefault(emptyList())
+        if (activeIds.isEmpty()) return@withContext
+        val workManager = runCatching { WorkManager.getInstance(appContext) }.getOrNull()
+        for (id in activeIds) {
+            if (TransferExecutionTracker.isActive(id)) continue
+            val workRunning = workManager != null && runCatching {
+                workManager.getWorkInfosForUniqueWork(TransferDispatcher.downloadWorkName(id)).get()
+                    .any { it.state == WorkInfo.State.RUNNING }
+            }.getOrDefault(false)
+            if (!workRunning) {
+                runCatching { repository.releaseInterrupted(id) }
+            }
+        }
+    }
+
+    /**
+     * Lets a higher-priority user-requested row take the transfer slot immediately when a lower-
+     * priority row fails transiently and enters retry backoff.
+     */
+    suspend fun startHigherPriorityIfWaiting(context: Context, failedQueueId: String) {
+        val appContext = context.applicationContext
+        val repository = QueueRepository.getInstance(appContext)
+        val failedPriority = runCatching { repository.getById(failedQueueId)?.priority }.getOrNull() ?: 0
+        val waiting = runCatching { repository.nextEligible() }.getOrNull()
+        if (QueueOrigin.shouldYieldBackoffToWaiting(
+                failedId = failedQueueId,
+                failedPriority = failedPriority,
+                waitingId = waiting?.id,
+                waitingPriority = waiting?.priority
+            )
+        ) {
+            runCatching { startNext(appContext) }
+        }
+    }
+
     suspend fun startNext(context: Context) {
         val appContext = context.applicationContext
         val repository = QueueRepository.getInstance(appContext)
+        releaseOrphanedTransfers(appContext, repository)
         // Check the cheap DB preconditions first: when the transfer slot is busy or the queue has
         // no AVAILABLE items, skip the expensive full PackageManager + certificate scan below.
         val hasWaitingWork = runCatching {

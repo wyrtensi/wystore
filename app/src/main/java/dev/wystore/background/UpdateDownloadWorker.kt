@@ -124,6 +124,7 @@ class UpdateDownloadWorker(
             // instead and only a terminal failure is recorded as FAILED.
             if (failure.retryable && runAttemptCount < MAX_RUN_ATTEMPTS) {
                 runCatching { queueRepository.resetForRetry(queueId, failure.code, failure.detail, preserveProgress = true) }
+                runCatching { QueuePump.startHigherPriorityIfWaiting(applicationContext, queueId) }
                 Result.retry()
             } else {
                 runCatching { queueRepository.markFailed(queueId, failure.code, failure.detail) }
@@ -484,6 +485,16 @@ class UpdateDownloadWorker(
                             code = dev.wystore.updates.model.QueueErrorCode.DOWNGRADE,
                             detail = VerificationError.DOWNGRADE.name
                         )
+                    }
+                    if (installed != null) {
+                        runCatching {
+                            dev.wystore.updates.CatalogVersionSkipStore(context).record(
+                                packageName = entity.packageName,
+                                source = entity.source,
+                                catalogVersionCode = entity.versionCode,
+                                installedVersionCode = installed.versionCode
+                            )
+                        }
                     }
                     queueRepository.discard(queueId)
                     return@withContext

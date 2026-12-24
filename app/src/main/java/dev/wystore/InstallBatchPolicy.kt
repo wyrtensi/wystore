@@ -62,4 +62,17 @@ object InstallBatchPolicy {
         if (index < 0) return remaining
         return remaining.drop(index + 1)
     }
+
+    /** Moves [packageName] to the head of [remaining] without duplicating it. */
+    fun prepend(remaining: List<String>, packageName: String): List<String> =
+        listOf(packageName) + remaining.filterNot { it == packageName }
+
+    /** Orders [immediatePackages] ahead of queued updates while preserving relative order in each group. */
+    fun orderPendingForAutoInstall(
+        additions: List<String>,
+        immediatePackages: Set<String>
+    ): List<String> {
+        val (immediate, regular) = additions.partition { it in immediatePackages }
+        return immediate + regular
+    }
 }

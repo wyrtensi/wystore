@@ -91,7 +91,7 @@ object GitHubInstallScheduler {
             versionName = "",
             versionCode = releaseId ?: asset.id,
             source = ManagedSource.GITHUB,
-            priority = if (automatic) 0 else 10,
+            priority = if (automatic) 0 else QueueOrigin.IMMEDIATE_USER_PRIORITY,
             githubRepository = repository,
             // Only a real release id, never the asset's. They come from different numbering,
             // so recording one in place of the other guaranteed that no later check could ever
@@ -125,8 +125,17 @@ object GitHubInstallScheduler {
             queueRepo.requireUpdateOwnership(queueEntity.id)
             queueRepo.endHandoff(queueEntity.id)
         }
-        if (requiresUpdateOwnership) PreparedInstallDispatcher.dispatch(appContext, queueEntity.id)
-        else TransferDispatcher.dispatch(appContext, queueEntity.id)
+        val currentState = runCatching { queueRepo.getById(queueEntity.id)?.state }.getOrNull()
+        val shouldDisplace = !automatic &&
+            currentState == QueueState.AVAILABLE &&
+            ManualInstallScheduler.hasLowerPriorityActiveTransfer(queueRepo, queueEntity.id)
+        if (shouldDisplace) {
+            QueueCoordinator(appContext).downloadNow(queueEntity.id)
+        } else if (requiresUpdateOwnership) {
+            PreparedInstallDispatcher.dispatch(appContext, queueEntity.id)
+        } else {
+            TransferDispatcher.dispatch(appContext, queueEntity.id)
+        }
         return queueEntity.id
     }
 }

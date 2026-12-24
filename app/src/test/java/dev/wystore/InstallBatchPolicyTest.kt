@@ -138,4 +138,33 @@ class InstallBatchPolicyTest {
             InstallBatchPolicy.remainingAfter(listOf("a.pkg", "b.pkg", "c.pkg"), "b.pkg")
         )
     }
+
+    @Test
+    fun prependMovesExplicitInstallToHeadWithoutDuplicates() {
+        assertEquals(
+            listOf("new.pkg", "a.pkg", "b.pkg"),
+            InstallBatchPolicy.prepend(listOf("a.pkg", "b.pkg"), "new.pkg")
+        )
+        assertEquals(
+            listOf("b.pkg", "a.pkg", "c.pkg"),
+            InstallBatchPolicy.prepend(listOf("a.pkg", "b.pkg", "c.pkg"), "b.pkg")
+        )
+        assertEquals(
+            listOf("only.pkg"),
+            InstallBatchPolicy.prepend(emptyList(), "only.pkg")
+        )
+    }
+
+    @Test
+    fun orderPendingForAutoInstallPrioritizesImmediatePackagesPreservingRelativeOrder() {
+        val ordered = InstallBatchPolicy.orderPendingForAutoInstall(
+            additions = listOf("upd.1", "new.1", "upd.2", "new.2", "upd.3"),
+            immediatePackages = setOf("new.1", "new.2")
+        )
+        assertEquals(listOf("new.1", "new.2", "upd.1", "upd.2", "upd.3"), ordered)
+        assertEquals(
+            listOf("upd.1", "upd.2"),
+            InstallBatchPolicy.orderPendingForAutoInstall(listOf("upd.1", "upd.2"), emptySet())
+        )
+    }
 }

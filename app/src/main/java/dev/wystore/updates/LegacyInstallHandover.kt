@@ -82,11 +82,14 @@ class LegacyInstallHandover(context: Context) {
                     }
                 repository.reconcileInstallResult(queueId, success = true)
             }
-            LegacyInstallOutcome.Declined -> repository.reconcileInstallResult(
-                id = queueId,
-                success = false,
-                errorCode = QueueErrorCode.INSTALL_CANCELED
-            )
+            LegacyInstallOutcome.Declined -> {
+                InstallCancellationEvents.notifyCancelled(entity.packageName)
+                repository.reconcileInstallResult(
+                    id = queueId,
+                    success = false,
+                    errorCode = QueueErrorCode.INSTALL_CANCELED
+                )
+            }
             is LegacyInstallOutcome.Failed -> LegacyInstallOutcome.describe(outcome.installResult).let { detail ->
                 repository.reconcileInstallResult(
                     id = queueId,

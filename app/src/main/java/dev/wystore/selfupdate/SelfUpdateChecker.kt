@@ -7,6 +7,8 @@ import dev.wystore.data.GitHubReleaseSource
 import dev.wystore.data.GitHubRepository
 import dev.wystore.data.ManagedSource
 import dev.wystore.updates.QueueRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 
 /** Where a self-update check ended up. */
 sealed interface SelfUpdateStatus {
@@ -41,6 +43,7 @@ class SelfUpdateChecker(
             ?: return@runCatching SelfUpdateStatus.UpToDate
         SelfUpdateStatus.Available(release.tagName.removePrefix("v").removePrefix("V"), release)
     }.getOrElse { error ->
+        if (error is CancellationException && error !is TimeoutCancellationException) throw error
         SelfUpdateStatus.Failed(error.message.orEmpty())
     }
 

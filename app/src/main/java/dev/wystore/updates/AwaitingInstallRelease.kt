@@ -59,6 +59,7 @@ object AwaitingInstallRelease {
                 return@withContext false
             }
             if (appContext.packageManager.packageInstaller.getSessionInfo(session.sessionId) != null) return@withContext false
+            InstallCancellationEvents.notifyCancelled(row.packageName)
             repository.reconcileInstallResult(
                 id = queueId,
                 success = false,

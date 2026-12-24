@@ -105,4 +105,129 @@ class CheckedUpdateRowTest {
     fun anotherSourceIsNotTheSameRow() {
         assertEquals(null, CheckedUpdateRow.existing(listOf(downloaded), 20, "GITHUB", null)?.id)
     }
+
+    @Test
+    fun terminalInstalledRowsAreNeverReusedByANewUpdateCheck() {
+        val installedExact = downloaded.copy(
+            id = "installed-exact",
+            state = QueueState.INSTALLED.name,
+            versionCode = 20,
+            priority = QueueOrigin.USER_REQUESTED_PRIORITY
+        )
+        val installedManualZero = downloaded.copy(
+            id = "installed-zero",
+            state = QueueState.INSTALLED.name,
+            versionCode = 0,
+            priority = QueueOrigin.USER_REQUESTED_PRIORITY
+        )
+        val installedGitHub = downloaded.copy(
+            id = "installed-gh",
+            source = "GITHUB",
+            state = QueueState.INSTALLED.name,
+            versionCode = 412,
+            githubReleaseId = 98765,
+            priority = QueueOrigin.USER_REQUESTED_PRIORITY
+        )
+        val legacyOfferNext = downloaded.copy(
+            id = "offer-next",
+            state = QueueState.OFFER_NEXT.name,
+            versionCode = 20,
+            priority = QueueOrigin.USER_REQUESTED_PRIORITY
+        )
+
+        assertEquals(
+            null,
+            CheckedUpdateRow.existing(
+                rows = listOf(installedExact, installedManualZero, legacyOfferNext),
+                versionCode = 20,
+                source = "RUSTORE",
+                githubReleaseId = null,
+                versionName = "2.0"
+            )
+        )
+        assertEquals(
+            null,
+            CheckedUpdateRow.existing(
+                rows = listOf(installedGitHub),
+                versionCode = 98765,
+                source = "GITHUB",
+                githubReleaseId = 98765,
+                versionName = "2.0"
+            )
+        )
+    }
+
+    @Test
+    fun alreadyFetchedOrInFlightRowMatchesByVersionNameWhenVersionCodeDiffers() {
+        val ready = downloaded.copy(
+            id = "ready",
+            state = QueueState.READY_TO_INSTALL.name,
+            versionCode = 200,
+            versionName = "2.0-Beta"
+        )
+        val downloading = downloaded.copy(
+            id = "downloading",
+            state = QueueState.DOWNLOADING.name,
+            versionCode = 200,
+            versionName = "2.0-beta"
+        )
+
+        assertEquals(
+            "ready",
+            CheckedUpdateRow.existing(
+                rows = listOf(ready),
+                versionCode = 999,
+                source = "RUSTORE",
+                githubReleaseId = null,
+                versionName = "2.0-beta"
+            )?.id
+        )
+        assertEquals(
+            "downloading",
+            CheckedUpdateRow.existing(
+                rows = listOf(downloading),
+                versionCode = 999,
+                source = "RUSTORE",
+                githubReleaseId = null,
+                versionName = "2.0-BETA"
+            )?.id
+        )
+    }
+
+    @Test
+    fun versionNameDoesNotMatchStoppedOrBlankRows() {
+        val failed = downloaded.copy(
+            id = "failed",
+            state = QueueState.FAILED.name,
+            versionCode = 200,
+            versionName = "2.0"
+        )
+        val available = downloaded.copy(
+            id = "available",
+            state = QueueState.AVAILABLE.name,
+            versionCode = 200,
+            versionName = "2.0"
+        )
+
+        assertEquals(
+            null,
+            CheckedUpdateRow.existing(
+                rows = listOf(failed, available),
+                versionCode = 999,
+                source = "RUSTORE",
+                githubReleaseId = null,
+                versionName = "2.0"
+            )
+        )
+        assertEquals(
+            null,
+            CheckedUpdateRow.existing(
+                rows = listOf(downloaded.copy(versionCode = 200, versionName = "")),
+                versionCode = 999,
+                source = "RUSTORE",
+                githubReleaseId = null,
+                versionName = "   "
+            )
+        )
+    }
 }

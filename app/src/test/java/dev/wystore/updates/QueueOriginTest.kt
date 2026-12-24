@@ -67,4 +67,67 @@ class QueueOriginTest {
             )
         )
     }
+
+    @Test
+    fun immediateUserPriorityIsDistinctFromBatchUserPriority() {
+        assertTrue(QueueOrigin.IMMEDIATE_USER_PRIORITY > QueueOrigin.USER_REQUESTED_PRIORITY)
+        assertTrue(QueueOrigin.isImmediateUserRequest(QueueOrigin.IMMEDIATE_USER_PRIORITY))
+        assertTrue(QueueOrigin.isUserRequested(QueueOrigin.IMMEDIATE_USER_PRIORITY))
+        assertTrue(QueueOrigin.isUserVisible(QueueOrigin.IMMEDIATE_USER_PRIORITY))
+        assertFalse(QueueOrigin.isImmediateUserRequest(QueueOrigin.USER_REQUESTED_PRIORITY))
+        assertFalse(QueueOrigin.isImmediateUserRequest(QueueOrigin.USER_VISIBLE_PRIORITY))
+        assertFalse(QueueOrigin.isImmediateUserRequest(0))
+    }
+
+    @Test
+    fun backingOffRowYieldsOnlyToHigherPriorityWaitingUserRow() {
+        assertTrue(
+            QueueOrigin.shouldYieldBackoffToWaiting(
+                failedId = "bg",
+                failedPriority = 0,
+                waitingId = "user",
+                waitingPriority = QueueOrigin.USER_REQUESTED_PRIORITY
+            )
+        )
+        assertTrue(
+            QueueOrigin.shouldYieldBackoffToWaiting(
+                failedId = "batch",
+                failedPriority = QueueOrigin.USER_REQUESTED_PRIORITY,
+                waitingId = "immediate",
+                waitingPriority = QueueOrigin.IMMEDIATE_USER_PRIORITY
+            )
+        )
+        assertFalse(
+            QueueOrigin.shouldYieldBackoffToWaiting(
+                failedId = "bg",
+                failedPriority = 0,
+                waitingId = "other-bg",
+                waitingPriority = QueueOrigin.USER_VISIBLE_PRIORITY
+            )
+        )
+        assertFalse(
+            QueueOrigin.shouldYieldBackoffToWaiting(
+                failedId = "same",
+                failedPriority = 0,
+                waitingId = "same",
+                waitingPriority = QueueOrigin.IMMEDIATE_USER_PRIORITY
+            )
+        )
+        assertFalse(
+            QueueOrigin.shouldYieldBackoffToWaiting(
+                failedId = "user-a",
+                failedPriority = QueueOrigin.USER_REQUESTED_PRIORITY,
+                waitingId = "user-b",
+                waitingPriority = QueueOrigin.USER_REQUESTED_PRIORITY
+            )
+        )
+        assertFalse(
+            QueueOrigin.shouldYieldBackoffToWaiting(
+                failedId = "bg",
+                failedPriority = 0,
+                waitingId = null,
+                waitingPriority = null
+            )
+        )
+    }
 }

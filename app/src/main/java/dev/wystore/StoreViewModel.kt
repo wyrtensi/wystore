@@ -1267,9 +1267,20 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                         return@launch
                     }
                 }
-                val row = queueRepository.enqueueLibraryUpdate(app, version.variantId, priority = 10,
-                    sourceRevision = repository.sourceRevision(packageName), manual = true) ?: return@launch
-                dev.wystore.background.TransferDispatcher.dispatch(getApplication(), row.id)
+                val row = queueRepository.enqueueLibraryUpdate(
+                    app,
+                    version.variantId,
+                    priority = dev.wystore.updates.QueueOrigin.IMMEDIATE_USER_PRIORITY,
+                    sourceRevision = repository.sourceRevision(packageName),
+                    manual = true
+                ) ?: return@launch
+                val shouldDisplace = row.state == QueueState.AVAILABLE.name &&
+                    ManualInstallScheduler.hasLowerPriorityActiveTransfer(queueRepository, row.id)
+                if (shouldDisplace) {
+                    queueCoordinator.downloadNow(row.id)
+                } else {
+                    dev.wystore.background.TransferDispatcher.dispatch(getApplication(), row.id)
+                }
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
             catch (error: Exception) { _state.update { it.copy(message = SourceTextResolver.describe(getApplication(), error) ?: string(R.string.vm_open_details_failed)) } }
         } }
@@ -2153,7 +2164,9 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         automaticInstallPackages.remove(packageName)
         if (packageName == installAllCurrent) return
         if (packageName in _state.value.installAllRemaining) {
-            // Already in the batch, which may have stood down; the tap is the push to go on.
+            // Already in the batch, which may have stood down; move it to the head so the explicit
+            // tap runs next instead of waiting behind queued updates.
+            _state.update { it.copy(installAllRemaining = InstallBatchPolicy.prepend(it.installAllRemaining, packageName)) }
             startNextBatchInstall()
             return
         }
@@ -2164,7 +2177,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             _state.update { it.copy(message = string(R.string.msg_install_artifact_missing)) }
             return
         }
-        _state.update { it.copy(installAllRemaining = it.installAllRemaining + packageName) }
+        _state.update { it.copy(installAllRemaining = InstallBatchPolicy.prepend(it.installAllRemaining, packageName)) }
         startNextBatchInstall()
     }
 
@@ -2197,6 +2210,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         automaticInstallPackages.clear()
         installAllCurrent = null
         installAllHandedOver = false
+        _installRequest.value = null
         _state.update { it.copy(installAllRemaining = emptyList(), installAllCurrent = null) }
         publishQueue()
     }
@@ -2215,8 +2229,30 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         if (requested.isEmpty()) return
         viewModelScope.launch {
             val generation = batchGeneration
+            val settings = withContext(Dispatchers.IO) { repository.settings() }
+            val installedPackages = withContext(Dispatchers.IO) {
+                repository.installedApps().mapTo(mutableSetOf()) { it.packageName }
+            }
+            if (!settings.autoInstallUpdates) {
+                val staleUpdates = requested.filter { pkg ->
+                    val ready = pending.firstOrNull { it.packageName == pkg }
+                    pkg in installedPackages &&
+                        ready?.immediateUserRequest != true &&
+                        ready?.requiresUpdateOwnership != true &&
+                        ready?.requiresUserConfirmation != true
+                }
+                if (staleUpdates.isNotEmpty()) {
+                    withContext(Dispatchers.IO) {
+                        for (pkg in staleUpdates) {
+                            runCatching { autoInstallStore.clear(pkg) }
+                        }
+                    }
+                }
+            }
+            val effectiveRequested = runCatching { autoInstallStore.requested() }.getOrDefault(emptySet())
+            if (generation != batchGeneration || effectiveRequested.isEmpty()) return@launch
             val candidates = InstallBatchPolicy.autoInstallAdditions(
-                requested = requested,
+                requested = effectiveRequested,
                 pending = pending.map { it.packageName },
                 alreadyQueued = _state.value.installAllRemaining,
                 current = installAllCurrent
@@ -2227,17 +2263,26 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                 if (automaticInstallAllowed(ready)) allowed += packageName
             }
             if (generation != batchGeneration || allowed.isEmpty()) return@launch
+            val latestPending = _state.value.pendingUpdates
             // A manual batch or another queue emission may have advanced while the device was
             // queried. Enrol only requests still pending and not already carried by that batch.
             val additions = InstallBatchPolicy.autoInstallAdditions(
                 requested = allowed,
-                pending = _state.value.pendingUpdates.map { it.packageName },
+                pending = latestPending.map { it.packageName },
                 alreadyQueued = _state.value.installAllRemaining,
                 current = installAllCurrent
             )
             if (additions.isEmpty()) return@launch
-            automaticInstallPackages.addAll(additions)
-            _state.update { it.copy(installAllRemaining = it.installAllRemaining + additions) }
+            val immediatePackages = latestPending
+                .filter { it.immediateUserRequest || it.packageName !in installedPackages }
+                .mapTo(mutableSetOf()) { it.packageName }
+            val ordered = InstallBatchPolicy.orderPendingForAutoInstall(additions, immediatePackages)
+            val (immediateAdditions, regularAdditions) = ordered.partition { it in immediatePackages }
+            automaticInstallPackages.addAll(ordered)
+            _state.update { state ->
+                val kept = state.installAllRemaining.filterNot { it in immediateAdditions }
+                state.copy(installAllRemaining = immediateAdditions + kept + regularAdditions)
+            }
             // The batch advances after each system installer result, including automatic offers.
             startNextBatchInstall()
         }
@@ -2245,11 +2290,15 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun automaticInstallAllowed(pending: PendingUpdate): Boolean = withContext(Dispatchers.IO) {
         try {
+            val settings = repository.settings()
             val installed = repository.installedAppFresh(pending.packageName)
+            if (installed == null && pending.immediateUserRequest && settings.autoInstallNewApps) {
+                return@withContext true
+            }
             val managed = repository.observeGooglePlayUpdates(listOfNotNull(installed))
                 .firstOrNull { it.packageName == pending.packageName }
             dev.wystore.updates.AutomaticInstallPolicy.mayOffer(managed, installed,
-                repository.settings(), pending.userRequested, pending.requiresUpdateOwnership,
+                settings, pending.userRequested, pending.requiresUpdateOwnership,
                 pending.requiresUserConfirmation)
         } catch (error: kotlinx.coroutines.CancellationException) {
             throw error
@@ -3403,11 +3452,25 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         val existing = _state.value.installQueue.rowFor(packageName) ?: return false
         return when (existing.status) {
             InstallQueueStatus.QUEUED -> {
-                if (existing.id.isNotBlank()) queueDownload(existing.id)
+                if (existing.id.isNotBlank()) {
+                    askOnMeteredNetwork {
+                        viewModelScope.launch {
+                            runCatching { queueRepository.markImmediateUserRequested(existing.id) }
+                            queueCoordinator.downloadNow(existing.id)
+                        }
+                    }
+                }
                 true
             }
             InstallQueueStatus.PAUSED -> {
-                if (existing.id.isNotBlank()) queueResume(existing.id)
+                if (existing.id.isNotBlank()) {
+                    askOnMeteredNetwork {
+                        viewModelScope.launch {
+                            runCatching { queueRepository.markImmediateUserRequested(existing.id) }
+                            runCatching { queueCoordinator.resume(existing.id) }
+                        }
+                    }
+                }
                 true
             }
             else -> existing.status.occupiesQueue
@@ -3426,6 +3489,22 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                 it.sourceRevision != null && repository.installedAppFresh(it.removedPackageName) != null
             } }
             pending?.let(::restoreSourceRecovery)
+        }
+        viewModelScope.launch {
+            dev.wystore.updates.InstallCancellationEvents.cancelledPackages.collect { cancelledPackage ->
+                val toClear = buildSet {
+                    add(cancelledPackage)
+                    addAll(automaticInstallPackages)
+                    addAll(_state.value.installAllRemaining)
+                    installAllCurrent?.let(::add)
+                }
+                cancelInstallAll()
+                withContext(Dispatchers.IO) {
+                    for (pkg in toClear) {
+                        runCatching { autoInstallStore.clear(pkg) }
+                    }
+                }
+            }
         }
         viewModelScope.launch {
             autoInstallStore.observeRequests().collect {
