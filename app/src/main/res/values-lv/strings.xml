@@ -1022,4 +1022,6 @@
     <string name="settings_donate_subtitle">Atbalstīt Wy Store izstrādi</string>
     <string name="appearance_seasonal_theme_title">Sezonas tēma</string>
     <string name="appearance_seasonal_theme_subtitle">Svētku virtene un Ziemassvētku vecīša cepure uz iestatījumu pogas</string>
+    <string name="details_version_history">Versiju vēsture</string>
+    <string name="search_suggestions_cd">Meklēšanas ieteikumi</string>
 </resources>

@@ -1022,4 +1022,6 @@
     <string name="settings_donate_subtitle">支持 Wy Store 的开发</string>
     <string name="appearance_seasonal_theme_title">节日主题</string>
     <string name="appearance_seasonal_theme_subtitle">节日彩灯与设置按钮上的圣诞帽</string>
+    <string name="details_version_history">版本历史</string>
+    <string name="search_suggestions_cd">搜索建议</string>
 </resources>

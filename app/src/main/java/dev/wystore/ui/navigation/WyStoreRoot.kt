@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.material3.Checkbox
@@ -232,15 +233,108 @@ fun WyStoreRoot(
     val activeSearchFDroidCategory = remember(searchCategorySlug, searchCategoryOptions) {
         SearchUiPolicy.fdroidCategoryForSlug(searchCategorySlug, searchCategoryOptions)
     }
+    // Hoisted above `when (destination)` so returning to Search with populated results reuses the
+    // already-merged, decorated, and ranked lists plus scroll state without hitching Frame 1 of
+    // FloatingNavigationBar's spring animation.
+    val searchListState = rememberLazyListState()
+    val mergedSearchApps = remember(
+        activeSearchSources,
+        state.search,
+        state.settings.libraryEnabled,
+        state.libraryCards,
+        state.query,
+        libraryLanguage,
+        state.managed,
+        state.knownRuStorePackages,
+        state.fdroidKnownPackages,
+        state.fdroidResults,
+        state.githubRepositories,
+        state.settings.githubEnabled,
+        state.settings.fdroidEnabled
+    ) {
+        dev.wystore.data.AppSourceIdentity.merge(
+            (if (activeSearchSources.includesRuStore) state.search?.apps.orEmpty() else emptyList()) +
+                (if (activeSearchSources.includesLibrary) viewModel.librarySearchResults() else emptyList())
+        ).map(viewModel::decorateSources)
+    }
+    val searchGitHubResults = remember(state.settings.githubEnabled, state.githubSearchResults, state.managed) {
+        if (state.settings.githubEnabled) {
+            state.githubSearchResults.map(viewModel::knownGitHubEntry)
+        } else {
+            emptyList()
+        }
+    }
+    val searchFDroidResults = remember(activeSearchSources, state.settings.fdroidEnabled, state.fdroidResults) {
+        if (activeSearchSources.includesFDroid && state.settings.fdroidEnabled) {
+            state.fdroidResults
+        } else {
+            emptyList()
+        }
+    }
+    val searchCategoryApps = remember(
+        searchCategorySlug,
+        categoryState.slug,
+        categoryState.apps,
+        activeSearchSources,
+        state.settings.libraryEnabled,
+        wyStorePicks
+    ) {
+        val slug = searchCategorySlug ?: return@remember emptyList()
+        val fromCatalog = if (categoryState.slug == slug) {
+            categoryState.apps.map(viewModel::decorateSources)
+        } else {
+            emptyList()
+        }
+        val fromLibrary = if (activeSearchSources.includesLibrary && state.settings.libraryEnabled && slug != "wy-foreign") {
+            wyStorePicks.filter { SearchUiPolicy.matchesCategory(it, slug) }
+        } else {
+            emptyList()
+        }
+        fromCatalog + fromLibrary
+    }
+    val searchVisibleApps = remember(
+        state.query,
+        mergedSearchApps,
+        searchFDroidResults,
+        searchCategoryApps,
+        activeSearchSources,
+        state.settings.libraryEnabled,
+        state.settings.fdroidEnabled,
+        searchCategorySlug
+    ) {
+        val sourceAllowed: (StoreApp) -> Boolean = { app ->
+            (app.source == ManagedSource.WY_STORE && activeSearchSources.includesLibrary && state.settings.libraryEnabled) ||
+                (app.source == ManagedSource.FDROID && activeSearchSources.includesFDroid && state.settings.fdroidEnabled) ||
+                (app.source == ManagedSource.RUSTORE && activeSearchSources.includesRuStore)
+        }
+        val queryFiltered = (mergedSearchApps + searchFDroidResults)
+            .filter(sourceAllowed)
+            .filter { SearchUiPolicy.matchesCategory(it, searchCategorySlug) }
+        val browseApps = if (searchCategorySlug != null && state.query.isBlank()) {
+            searchCategoryApps.filter(sourceAllowed)
+        } else {
+            emptyList()
+        }
+        dev.wystore.data.SearchResultPolicy.rankCombinedResults(
+            query = state.query,
+            apps = browseApps + queryFiltered
+        )
+    }
+    var lastSyncedSearchFilter by remember {
+        mutableStateOf<Triple<String?, SearchSources, Boolean>?>(null)
+    }
     val selectSearchCategory: (String?) -> Unit = { rawSlug ->
         val normalized = rawSlug?.trim()?.takeIf { it.isNotEmpty() }
         searchCategorySlug = normalized
+        lastSyncedSearchFilter = Triple(normalized, activeSearchSources, state.settings.fdroidEnabled)
         val fdroidCat = SearchUiPolicy.fdroidCategoryForSlug(normalized, searchCategoryOptions)
         viewModel.setSearchFDroidCategory(fdroidCat)
         if (normalized != null && (normalized == "wy-foreign" || normalized == "all" || activeSearchSources.includesRuStore)) {
             val category = visibleCategories.firstOrNull { it.slug == normalized }
                 ?: StoreCategory(slug = normalized, title = if (normalized == "all") allCategoriesTitle else normalized)
-            categoryViewModel.open(category)
+            if (categoryState.slug != category.slug || (categoryState.apps.isEmpty() && !categoryState.loading)) {
+                categoryViewModel.open(category)
+            }
         }
     }
     val openCategoryInSearch: (String) -> Unit = { rawSlug ->
@@ -251,14 +345,22 @@ fun WyStoreRoot(
         destination = WyStoreDestination.Search
     }
     LaunchedEffect(destination, searchCategorySlug, activeSearchSources, state.settings.fdroidEnabled) {
-        if (destination != WyStoreDestination.Search) return@LaunchedEffect
+        if (destination != WyStoreDestination.Search) {
+            viewModel.clearSearchSuggestions()
+            return@LaunchedEffect
+        }
+        val filterKey = Triple(searchCategorySlug, activeSearchSources, state.settings.fdroidEnabled)
+        if (lastSyncedSearchFilter == filterKey) return@LaunchedEffect
+        lastSyncedSearchFilter = filterKey
         val slug = searchCategorySlug
         val fdroidCat = SearchUiPolicy.fdroidCategoryForSlug(slug, searchCategoryOptions)
         viewModel.setSearchFDroidCategory(fdroidCat)
         if (slug != null && (slug == "wy-foreign" || slug == "all" || activeSearchSources.includesRuStore)) {
             val category = visibleCategories.firstOrNull { it.slug == slug }
                 ?: StoreCategory(slug = slug, title = if (slug == "all") allCategoriesTitle else slug)
-            categoryViewModel.open(category)
+            if (categoryState.slug != category.slug || (categoryState.apps.isEmpty() && !categoryState.loading)) {
+                categoryViewModel.open(category)
+            }
         }
     }
     val onboardingKnownSourcePackages = remember(
@@ -385,6 +487,9 @@ fun WyStoreRoot(
                             focusSearchOnOpen = false
                             settingsGooglePlayEntry = false
                             settingsEntry = null
+                            if (it != WyStoreDestination.Search) {
+                                viewModel.clearSearchSuggestions()
+                            }
                             destination = it
                         }
                     )
@@ -480,7 +585,10 @@ fun WyStoreRoot(
                         onShowInstallDialog = viewModel::showInstallDialogAgain,
                         onCancelInstall = viewModel::cancelAwaitingInstall,
                         onResume = viewModel::queueResume,
-                        onPause = viewModel::queuePause
+                        onPause = viewModel::queuePause,
+                        versionHistory = state.versionHistory,
+                        versionHistoryLoading = state.versionHistoryLoading,
+                        onLoadVersionHistory = viewModel::loadVersionHistory
                     )
                 } else when (destination) {
                     WyStoreDestination.Home -> dev.wystore.ui.home.HomeScreen(
@@ -558,36 +666,12 @@ fun WyStoreRoot(
                         onLaunch = viewModel::launchInstalledApp
                     )
                     WyStoreDestination.Search -> {
-                        val searchCategoryApps = remember(
-                            searchCategorySlug,
-                            categoryState.slug,
-                            categoryState.apps,
-                            activeSearchSources,
-                            state.settings.libraryEnabled,
-                            wyStorePicks
-                        ) {
-                            val slug = searchCategorySlug ?: return@remember emptyList()
-                            val fromCatalog = if (categoryState.slug == slug) {
-                                categoryState.apps.map(viewModel::decorateSources)
-                            } else {
-                                emptyList()
-                            }
-                            val fromLibrary = if (activeSearchSources.includesLibrary && state.settings.libraryEnabled && slug != "wy-foreign") {
-                                wyStorePicks.filter { SearchUiPolicy.matchesCategory(it, slug) }
-                            } else {
-                                emptyList()
-                            }
-                            fromCatalog + fromLibrary
-                        }
                         val catalogCategoryActive = searchCategorySlug != null &&
                             (activeSearchSources.includesRuStore || searchCategorySlug == "wy-foreign" || searchCategorySlug == "all")
                         SearchScreen(
                             modifier = screenModifier,
                             query = state.query,
-                            apps = dev.wystore.data.AppSourceIdentity.merge(
-                                (if (activeSearchSources.includesRuStore) state.search?.apps.orEmpty() else emptyList()) +
-                                    (if (activeSearchSources.includesLibrary) viewModel.librarySearchResults() else emptyList())
-                            ).map(viewModel::decorateSources),
+                            apps = mergedSearchApps,
                             total = state.search?.total,
                             busy = state.searching || state.fdroidLoading,
                             operation = state.operation,
@@ -597,13 +681,14 @@ fun WyStoreRoot(
                             onInstallPending = onInstallPending,
                             // Switched off in the source settings means gone from search too, not only
                             // from Home: the results used to keep appearing.
-                            githubResults = if (state.settings.githubEnabled) state.githubSearchResults.map(viewModel::knownGitHubEntry) else emptyList(),
+                            githubResults = searchGitHubResults,
                             onOpenGitHubApp = viewModel::openGitHubApp,
                             sources = state.settings.searchSources,
                             githubEnabled = state.settings.githubEnabled,
                             libraryEnabled = state.settings.libraryEnabled,
                             fdroidEnabled = state.settings.fdroidEnabled,
                             onSourcesChange = { chosen ->
+                                if (!chosen.includesRuStore) viewModel.clearSearchSuggestions()
                                 viewModel.saveSettings(state.settings.copy(searchSources = chosen))
                             },
                             onSearchLocal = viewModel::searchLocal,
@@ -619,7 +704,7 @@ fun WyStoreRoot(
                             onClear = viewModel::clearSearch,
                             autoFocus = focusSearchOnOpen,
                             onAutoFocusConsumed = { focusSearchOnOpen = false },
-                            fdroidResults = if (activeSearchSources.includesFDroid && state.settings.fdroidEnabled) state.fdroidResults else emptyList(),
+                            fdroidResults = searchFDroidResults,
                             fdroidCategories = state.fdroidCategories,
                             fdroidError = state.fdroidError,
                             onRetryFDroid = {
@@ -636,7 +721,16 @@ fun WyStoreRoot(
                             githubCatalog = githubCatalogEntries,
                             savedGitHubRepositories = state.githubRepositories,
                             onAddGitHubRepository = viewModel::addCustomGitHubRepository,
-                            onOpenGitHub = { destination = WyStoreDestination.GitHub }
+                            onOpenGitHub = { destination = WyStoreDestination.GitHub },
+                            listState = searchListState,
+                            precomputedVisibleApps = searchVisibleApps,
+                            suggestions = state.searchSuggestions,
+                            onSuggestSearch = viewModel::suggestSearch,
+                            onClearSuggestions = viewModel::clearSearchSuggestions,
+                            onOpenSuggestionPackage = { pkg ->
+                                viewModel.clearSearchSuggestions()
+                                viewModel.openDetailsFromSource(pkg, ManagedSource.RUSTORE)
+                            }
                         )
                     }
                     WyStoreDestination.GitHub -> GitHubScreen(

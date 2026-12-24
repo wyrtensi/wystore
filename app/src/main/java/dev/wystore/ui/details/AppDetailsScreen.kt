@@ -61,6 +61,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -88,6 +89,7 @@ import dev.wystore.isInFlight
 import dev.wystore.R
 import dev.wystore.ui.components.LocalBottomBarInset
 import dev.wystore.data.AndroidSdkCompatibility
+import dev.wystore.data.AppChangelog
 import dev.wystore.data.InstalledApp
 import dev.wystore.data.PendingUpdate
 import dev.wystore.data.ReviewSummary
@@ -119,6 +121,7 @@ import dev.wystore.ui.components.SourceDisclaimer
 import dev.wystore.ui.components.SourceLabel
 import dev.wystore.ui.components.WyCard
 import dev.wystore.ui.components.WyDivider
+import dev.wystore.ui.components.WySpinner
 import dev.wystore.ui.components.wyPressableScale
 import dev.wystore.ui.components.sourceLabel
 import dev.wystore.ui.components.sourceDisplayName
@@ -153,7 +156,10 @@ fun AppDetailsScreen(
     continueChecksAfterGooglePlayUpdate: Boolean = false,
     onOpenUpdateSettings: () -> Unit = {},
     sourceSelector: @Composable () -> Unit = {},
-    onVerifySource: () -> Unit = {}
+    onVerifySource: () -> Unit = {},
+    versionHistory: List<AppChangelog> = emptyList(),
+    versionHistoryLoading: Boolean = false,
+    onLoadVersionHistory: (StoreApp) -> Unit = {}
 ) {
     var screenshotPreview by remember { mutableStateOf<String?>(null) }
     var shownReviews by remember(app.packageName) { mutableIntStateOf(REVIEW_PAGE) }
@@ -548,6 +554,14 @@ fun AppDetailsScreen(
                         formatVersion = { formattedVersion.orEmpty() }
                     )
                     var changelogExpanded by rememberSaveable(app.packageName) { mutableStateOf(false) }
+                    LaunchedEffect(changelogExpanded, app.packageName, app.appId, app.source) {
+                        if (changelogExpanded && app.source == ManagedSource.RUSTORE && (app.appId ?: 0L) > 0L) {
+                            onLoadVersionHistory(app)
+                        }
+                    }
+                    val previousVersions = remember(versionHistory, changelog) {
+                        VersionHistoryPolicy.previousVersions(versionHistory, changelog)
+                    }
                     val chevronRotation = rememberChevronRotation(changelogExpanded)
                     val interactionSource = remember { MutableInteractionSource() }
                     val pressed by interactionSource.collectIsPressedAsState()
@@ -642,6 +656,31 @@ fun AppDetailsScreen(
                                         text = changelog.notes,
                                         style = MaterialTheme.typography.bodyMedium
                                     )
+                                    if (VersionHistoryPolicy.shouldShowHistorySection(previousVersions, versionHistoryLoading)) {
+                                        WyDivider()
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.details_version_history),
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            if (versionHistoryLoading) {
+                                                WySpinner(size = 16.dp, strokeWidth = 2.dp)
+                                            }
+                                        }
+                                        if (previousVersions.isNotEmpty()) {
+                                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                previousVersions.forEachIndexed { index, entry ->
+                                                    if (index > 0) WyDivider()
+                                                    VersionHistoryEntryRow(entry)
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -948,4 +987,78 @@ internal object ChangelogSubtitlePolicy {
             .joinToString(" · ")
             .takeIf { it.isNotEmpty() }
     }
+}
+
+@Composable
+private fun VersionHistoryEntryRow(entry: AppChangelog) {
+    val formattedVersion = entry.versionName
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { stringResource(R.string.whats_new_version, it) }
+    val formattedDate = formatStoreDate(entry.publishedAt)
+    val header = ChangelogSubtitlePolicy.format(
+        versionName = entry.versionName,
+        publishedAt = formattedDate,
+        formatVersion = { formattedVersion.orEmpty() }
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        header?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        if (entry.notes.isNotBlank()) {
+            Text(
+                text = entry.notes,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+/**
+ * Pure filtering and deduplication logic for previous release notes shown inside the collapsible
+ * "What's new" card on [AppDetailsScreen].
+ */
+internal object VersionHistoryPolicy {
+    fun previousVersions(
+        history: List<AppChangelog>,
+        current: AppChangelog?
+    ): List<AppChangelog> {
+        if (history.isEmpty()) return emptyList()
+        val currentVersion = current?.versionName?.trim()?.takeIf { it.isNotEmpty() }
+        val currentNotes = current?.notes?.trim()?.takeIf { it.isNotEmpty() }
+        val seenVersions = HashSet<String>()
+        val seenFallbacks = HashSet<String>()
+        val result = ArrayList<AppChangelog>(history.size)
+        for (raw in history) {
+            val version = raw.versionName?.trim()?.takeIf { it.isNotEmpty() }
+            val publishedAt = raw.publishedAt?.trim()?.takeIf { it.isNotEmpty() }
+            val notes = raw.notes.trim()
+            if (version == null && notes.isEmpty()) continue
+            if (currentVersion != null && version != null && version.equals(currentVersion, ignoreCase = true)) {
+                continue
+            }
+            if (currentVersion == null && version == null && currentNotes != null && notes == currentNotes) {
+                continue
+            }
+            val unique = if (version != null) {
+                seenVersions.add(version.lowercase())
+            } else {
+                seenFallbacks.add("${publishedAt.orEmpty()}|$notes")
+            }
+            if (unique) {
+                result.add(AppChangelog(versionName = version, publishedAt = publishedAt, notes = notes))
+            }
+        }
+        return result
+    }
+
+    fun shouldShowHistorySection(
+        previousVersions: List<AppChangelog>,
+        loading: Boolean
+    ): Boolean = loading || previousVersions.isNotEmpty()
 }

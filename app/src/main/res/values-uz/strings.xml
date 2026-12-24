@@ -1022,4 +1022,6 @@
     <string name="settings_donate_subtitle">Wy Store rivojini qoʻllab-quvvatlash</string>
     <string name="appearance_seasonal_theme_title">Mavsumiy mavzu</string>
     <string name="appearance_seasonal_theme_subtitle">Sozlamalar tugmasida bayramona girlyanda va Qorbobo qalpogʻi</string>
+    <string name="details_version_history">Versiyalar tarixi</string>
+    <string name="search_suggestions_cd">Qidiruv takliflari</string>
 </resources>

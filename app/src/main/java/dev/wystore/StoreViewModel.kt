@@ -9,8 +9,10 @@ import androidx.lifecycle.Observer
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import dev.wystore.data.AppChangelog
 import dev.wystore.data.AppPage
 import dev.wystore.data.AppPages
+import dev.wystore.data.delta.RuStoreSuggestion
 import dev.wystore.data.SentenceJoin
 import dev.wystore.data.DownloadProgress
 import dev.wystore.data.GitHubAsset
@@ -68,6 +70,7 @@ import dev.wystore.settings.toStoreSettings
 import dev.wystore.settings.toAppSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -319,7 +322,11 @@ data class StoreUiState(
     val reservedSourcePrompt: dev.wystore.data.ReservedSourcePrompt? = null,
     val query: String = "",
     val search: SearchPage? = null,
+    val searchSuggestions: List<RuStoreSuggestion> = emptyList(),
     val selected: StoreApp? = null,
+    /** Previous version release notes fetched lazily when expanding "What's new". */
+    val versionHistory: List<AppChangelog> = emptyList(),
+    val versionHistoryLoading: Boolean = false,
     val sourceReplacement: SourceReplacementPrompt? = null,
     val sourceRemoval: dev.wystore.updates.PendingReinstall? = null,
     val sourceRecoveryFailure: PendingReinstall? = null,
@@ -562,9 +569,13 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private var searchJob: Job? = null
+    private var suggestJob: Job? = null
     private var fdroidSearchJob: Job? = null
     private var fdroidCategoriesLoaded = false
     private var activeFDroidSearchCategory: String? = null
+    private var lastFDroidSearchKey: Pair<String, String?>? = null
+    private var versionHistoryJob: Job? = null
+    private var versionHistoryLoadedAppId: Long? = null
 
     private fun currentLocaleTag(): String =
         getApplication<Application>().resources.configuration.locales[0].toLanguageTag()
@@ -610,6 +621,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             loadFDroidCategories(forceRefresh = false)
         } else {
             fdroidSearchJob?.cancel()
+            lastFDroidSearchKey = null
             fdroidCategoriesLoaded = false
             _state.update {
                 it.copy(
@@ -626,6 +638,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setFDroidIzzyEnabled(enabled: Boolean) {
         saveSettings(repository.settings().copy(fdroidIzzyEnabled = enabled))
+        lastFDroidSearchKey = null
         if (_state.value.settings.fdroidEnabled) {
             loadFDroidCategories(forceRefresh = true)
         }
@@ -649,6 +662,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             it.baseUrl.equals(created.baseUrl, ignoreCase = true) || it.id == created.id
         } + created
         saveSettings(current.copy(fdroidRepositories = updated))
+        lastFDroidSearchKey = null
         _state.update {
             it.copy(
                 fdroidCustomRepos = updated,
@@ -663,6 +677,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         val current = repository.settings()
         val updated = current.fdroidRepositories.filterNot { it.id == repoId }
         saveSettings(current.copy(fdroidRepositories = updated))
+        lastFDroidSearchKey = null
         _state.update { it.copy(fdroidCustomRepos = updated) }
         viewModelScope.launch(Dispatchers.IO) { runCatching { fdroidSource.clearCache(repoId) } }
         if (current.fdroidEnabled) loadFDroidCategories(forceRefresh = true)
@@ -674,6 +689,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             if (repo.id == repoId) repo.copy(enabled = enabled) else repo
         }
         saveSettings(current.copy(fdroidRepositories = updated))
+        lastFDroidSearchKey = null
         _state.update { it.copy(fdroidCustomRepos = updated) }
         if (current.fdroidEnabled) loadFDroidCategories(forceRefresh = true)
     }
@@ -726,6 +742,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setSearchFDroidCategory(category: String?) {
         val normalized = category?.trim()?.takeIf { it.isNotEmpty() }
+        val previousCategory = activeFDroidSearchCategory
         activeFDroidSearchCategory = normalized
         val activeSettings = repository.settings()
         val effectiveSources = activeSettings.searchSources.within(
@@ -734,10 +751,18 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             fdroidEnabled = activeSettings.fdroidEnabled
         )
         if (effectiveSources.includesFDroid && activeSettings.fdroidEnabled) {
+            val currentKey = _state.value.query.trim() to normalized
+            if (normalized == previousCategory && lastFDroidSearchKey == currentKey && _state.value.fdroidError == null) {
+                return
+            }
             searchFDroid(_state.value.query, normalized)
         } else {
             fdroidSearchJob?.cancel()
-            _state.update { it.copy(fdroidResults = emptyList(), fdroidLoading = false, fdroidError = null) }
+            lastFDroidSearchKey = null
+            val current = _state.value
+            if (current.fdroidResults.isNotEmpty() || current.fdroidLoading || current.fdroidError != null) {
+                _state.update { it.copy(fdroidResults = emptyList(), fdroidLoading = false, fdroidError = null) }
+            }
         }
     }
 
@@ -747,9 +772,14 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         fdroidSearchJob?.cancel()
         val settings = repository.settings()
         if (!settings.fdroidEnabled || (trimmed.isEmpty() && cat == null)) {
-            _state.update { it.copy(fdroidResults = emptyList(), fdroidLoading = false, fdroidError = null) }
+            lastFDroidSearchKey = if (settings.fdroidEnabled) ("" to null) else null
+            val current = _state.value
+            if (current.fdroidResults.isNotEmpty() || current.fdroidLoading || current.fdroidError != null) {
+                _state.update { it.copy(fdroidResults = emptyList(), fdroidLoading = false, fdroidError = null) }
+            }
             return
         }
+        lastFDroidSearchKey = trimmed to cat
         val repos = repository.activeFDroidRepositories(settings)
         val locale = currentLocaleTag()
         val device = dev.wystore.data.fdroid.FDroidDeviceProfile.current()
@@ -766,6 +796,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                 _state.update { it.copy(fdroidResults = apps, fdroidLoading = false, fdroidError = null) }
             }.onFailure { error ->
                 if (error is kotlinx.coroutines.CancellationException) throw error
+                lastFDroidSearchKey = null
                 _state.update {
                     it.copy(
                         fdroidResults = emptyList(),
@@ -805,6 +836,48 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Cancels any pending suggestion lookup and clears visible search suggestions. */
+    fun clearSearchSuggestions() {
+        suggestJob?.cancel()
+        suggestJob = null
+        if (_state.value.searchSuggestions.isNotEmpty()) {
+            _state.update { it.copy(searchSuggestions = emptyList()) }
+        }
+    }
+
+    /**
+     * Fetches debounced live search suggestions from RuStore while the user is typing.
+     * Failures are ignored silently because suggestions are optional assistance.
+     */
+    fun suggestSearch(query: String) {
+        suggestJob?.cancel()
+        suggestJob = null
+        val activeSettings = _state.value.settings
+        val effectiveSources = activeSettings.searchSources.within(
+            githubEnabled = activeSettings.githubEnabled,
+            libraryEnabled = activeSettings.libraryEnabled,
+            fdroidEnabled = activeSettings.fdroidEnabled
+        )
+        val trimmed = query.trim()
+        if (!dev.wystore.ui.search.SearchSuggestionPolicy.shouldFetch(trimmed, effectiveSources.includesRuStore)) {
+            clearSearchSuggestions()
+            return
+        }
+        suggestJob = viewModelScope.launch {
+            delay(dev.wystore.ui.search.SearchSuggestionPolicy.DEBOUNCE_MS)
+            val fetched = runCatching {
+                withContext(Dispatchers.IO) {
+                    source.searchSuggest(trimmed)
+                }
+            }
+            ensureActive()
+            val normalized = fetched.getOrNull()
+                ?.let { dev.wystore.ui.search.SearchSuggestionPolicy.normalizeSuggestions(it) }
+                ?: emptyList()
+            _state.update { it.copy(searchSuggestions = normalized) }
+        }
+    }
+
     /**
      * Runs one search at a time.
      *
@@ -814,6 +887,8 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun search(query: String) {
         val trimmed = query.trim()
+        suggestJob?.cancel()
+        suggestJob = null
         searchJob?.cancel()
         val activeSettings = repository.settings()
         val effectiveSources = activeSettings.searchSources.within(
@@ -827,6 +902,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                 searchFDroid("", fdroidCat)
             } else {
                 fdroidSearchJob?.cancel()
+                lastFDroidSearchKey = null
                 _state.update {
                     it.copy(
                         fdroidResults = emptyList(),
@@ -838,6 +914,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             _state.update {
                 it.copy(
                     query = query,
+                    searchSuggestions = emptyList(),
                     searching = false,
                     operation = null,
                     githubSearchResults = emptyList()
@@ -849,12 +926,14 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             searchFDroid(trimmed, fdroidCat)
         } else {
             fdroidSearchJob?.cancel()
+            lastFDroidSearchKey = null
             _state.update { it.copy(fdroidResults = emptyList(), fdroidLoading = false, fdroidError = null) }
         }
         if (!effectiveSources.includesRuStore) {
             _state.update {
                 it.copy(
                     query = trimmed,
+                    searchSuggestions = emptyList(),
                     searching = false,
                     searchError = null,
                     operation = null,
@@ -872,6 +951,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             _state.update {
                 it.copy(
                     query = trimmed,
+                    searchSuggestions = emptyList(),
                     searching = true,
                     searchError = null,
                     operation = string(R.string.vm_searching),
@@ -885,8 +965,11 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                     // Most apps queued by hand were found here, and a queue row has no icon of its
                     // own; search never wrote to the page cache the icons used to come from.
                     catalogRepository.rememberIcons(page.apps)
+                    val promoted = withContext(Dispatchers.Default) {
+                        SearchResultPolicy.promoteExactPackage(page, trimmed)
+                    }
                     _state.update {
-                        it.copy(search = SearchResultPolicy.promoteExactPackage(page, trimmed), searching = false, operation = null, knownRuStorePackages = it.knownRuStorePackages + page.apps.map { app -> app.packageName })
+                        it.copy(search = promoted, searching = false, operation = null, knownRuStorePackages = it.knownRuStorePackages + page.apps.map { app -> app.packageName })
                     }
                 }
                 .onFailure { error ->
@@ -910,6 +993,8 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun searchLocal(query: String) {
         val trimmed = query.trim()
+        suggestJob?.cancel()
+        suggestJob = null
         searchJob?.cancel()
         val activeSettings = repository.settings()
         val effectiveSources = activeSettings.searchSources.within(
@@ -922,11 +1007,13 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             searchFDroid(trimmed, fdroidCat)
         } else {
             fdroidSearchJob?.cancel()
+            lastFDroidSearchKey = null
             _state.update { it.copy(fdroidResults = emptyList(), fdroidLoading = false, fdroidError = null) }
         }
         _state.update {
             it.copy(
                 query = trimmed,
+                searchSuggestions = emptyList(),
                 searching = false,
                 searchError = null,
                 operation = null,
@@ -947,6 +1034,8 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
      * on Home went on showing it and the field filled up with it again on the next visit.
      */
     fun clearSearch() {
+        suggestJob?.cancel()
+        suggestJob = null
         searchJob?.cancel()
         val fdroidCat = activeFDroidSearchCategory
         val activeSettings = repository.settings()
@@ -956,11 +1045,15 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             fdroidEnabled = activeSettings.fdroidEnabled
         )
         val keepFDroidCategory = fdroidCat != null && effectiveSources.includesFDroid && activeSettings.fdroidEnabled
-        if (!keepFDroidCategory) fdroidSearchJob?.cancel()
+        if (!keepFDroidCategory) {
+            fdroidSearchJob?.cancel()
+            lastFDroidSearchKey = null
+        }
         _state.update {
             it.copy(
                 query = "",
                 search = null,
+                searchSuggestions = emptyList(),
                 searching = false,
                 searchError = null,
                 operation = null,
@@ -1027,6 +1120,9 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     private fun openDetailsPreview(packageName: String, preferred: ManagedSource) {
         dismissSourceReplacement()
         sourceDetailsJob?.cancel()
+        versionHistoryJob?.cancel()
+        versionHistoryJob = null
+        versionHistoryLoadedAppId = null
         if (preferred == ManagedSource.GITHUB) {
             sourceChoices(packageName).filterIsInstance<dev.wystore.data.AppSourceChoice.GitHub>().firstOrNull()?.let {
                 clearDetails(); openGitHubApp(dev.wystore.data.AppPages.entryFor(it.repository, packageName))
@@ -1035,7 +1131,15 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         }
         closeGitHubApp()
         sourceDetailsJob = viewModelScope.launch {
-            _state.update { it.copy(detailsLoading = true, operation = string(R.string.vm_opening_details), message = null) }
+            _state.update {
+                it.copy(
+                    detailsLoading = true,
+                    versionHistory = emptyList(),
+                    versionHistoryLoading = false,
+                    operation = string(R.string.vm_opening_details),
+                    message = null
+                )
+            }
             try {
                 val libraryRead = if (preferred == ManagedSource.WY_STORE)
                     dev.wystore.data.library.WyStoreLibrarySource(getApplication()).details(packageName) else null
@@ -1487,11 +1591,57 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Fetches previous version release notes lazily when the user expands "What's new" on a
+     * RuStore app page. Repeated expansions for the same appId reuse the already-loaded list.
+     */
+    fun loadVersionHistory(app: StoreApp) {
+        val appId = app.appId?.takeIf { it > 0L } ?: return
+        if (app.source != ManagedSource.RUSTORE) return
+        if (versionHistoryLoadedAppId == appId) return
+        val open = _state.value.selected
+        if (open != null && (open.packageName != app.packageName || open.source != ManagedSource.RUSTORE)) return
+        versionHistoryJob?.cancel()
+        versionHistoryLoadedAppId = appId
+        _state.update { it.copy(versionHistoryLoading = true) }
+        versionHistoryJob = viewModelScope.launch {
+            val fetched = runCatching {
+                withContext(Dispatchers.IO) {
+                    source.versionHistory(appId)
+                }
+            }
+            ensureActive()
+            _state.update { state ->
+                val current = state.selected
+                if (current == null || current.packageName != app.packageName || current.appId != appId) {
+                    return@update state.copy(versionHistoryLoading = false)
+                }
+                val entries = fetched.getOrNull()
+                if (entries == null) {
+                    versionHistoryLoadedAppId = null
+                    state.copy(versionHistoryLoading = false)
+                } else {
+                    state.copy(
+                        versionHistory = entries,
+                        versionHistoryLoading = false
+                    )
+                }
+            }
+        }
+    }
+
     fun clearDetails() {
         sourceChoiceJob?.cancel()
         dismissSourceReplacement()
         sourceDetailsJob?.cancel()
-        _state.value = _state.value.copy(selected = null)
+        versionHistoryJob?.cancel()
+        versionHistoryJob = null
+        versionHistoryLoadedAppId = null
+        _state.value = _state.value.copy(
+            selected = null,
+            versionHistory = emptyList(),
+            versionHistoryLoading = false
+        )
     }
 
     /**

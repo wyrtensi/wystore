@@ -1022,4 +1022,6 @@
     <string name="settings_donate_subtitle">Поддержать разработку Wy Store</string>
     <string name="appearance_seasonal_theme_title">Сезонная тема</string>
     <string name="appearance_seasonal_theme_subtitle">Новогодняя гирлянда и шапка Деда Мороза на кнопке настроек</string>
+    <string name="details_version_history">История версий</string>
+    <string name="search_suggestions_cd">Подсказки поиска</string>
 </resources>

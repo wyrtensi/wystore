@@ -1022,4 +1022,6 @@
     <string name="settings_donate_subtitle">Падтрымаць распрацоўку Wy Store</string>
     <string name="appearance_seasonal_theme_title">Сезонная тэма</string>
     <string name="appearance_seasonal_theme_subtitle">Навагодняя гірлянда і шапка Дзеда Мароза на кнопцы налад</string>
+    <string name="details_version_history">Гісторыя версій</string>
+    <string name="search_suggestions_cd">Падказкі пошуку</string>
 </resources>

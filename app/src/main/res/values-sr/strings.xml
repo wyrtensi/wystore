@@ -1022,4 +1022,6 @@
     <string name="settings_donate_subtitle">Подржи развој Wy Store-а</string>
     <string name="appearance_seasonal_theme_title">Сезонска тема</string>
     <string name="appearance_seasonal_theme_subtitle">Новогодишња гирланда и капа Деда Мраза на дугмету подешавања</string>
+    <string name="details_version_history">Историја верзија</string>
+    <string name="search_suggestions_cd">Предлози претраге</string>
 </resources>

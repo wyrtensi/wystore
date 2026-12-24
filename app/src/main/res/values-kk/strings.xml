@@ -1022,4 +1022,6 @@
     <string name="settings_donate_subtitle">Wy Store әзірлеуін қолдау</string>
     <string name="appearance_seasonal_theme_title">Маусымдық тақырып</string>
     <string name="appearance_seasonal_theme_subtitle">Баптаулар батырмасындағы жаңа жылдық гирлянда мен Аяз ата қалпағы</string>
+    <string name="details_version_history">Нұсқалар тарихы</string>
+    <string name="search_suggestions_cd">Іздеу ұсыныстары</string>
 </resources>

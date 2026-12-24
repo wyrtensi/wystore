@@ -25,7 +25,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -75,6 +77,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
@@ -98,6 +102,7 @@ import dev.wystore.data.SearchSectionOrder
 import dev.wystore.data.SearchSources
 import dev.wystore.data.StoreApp
 import dev.wystore.data.StoreCategory
+import dev.wystore.data.delta.RuStoreSuggestion
 import dev.wystore.data.fdroid.FDroidCategorySummary
 import dev.wystore.isInFlight
 import dev.wystore.localization.StatusTextResolver
@@ -127,6 +132,7 @@ import dev.wystore.ui.components.TransferProgress
 import dev.wystore.ui.components.TransferVisualMode
 import dev.wystore.ui.components.TransferVisualPolicy
 import dev.wystore.ui.components.WyCard
+import dev.wystore.ui.components.WyDivider
 import dev.wystore.ui.components.WySpinner
 import dev.wystore.ui.components.color
 import dev.wystore.ui.components.formatDuration
@@ -207,7 +213,13 @@ fun SearchScreen(
     onOpenGitHub: (() -> Unit)? = null,
     onPauseDownload: ((String) -> Unit)? = null,
     onResumeDownload: ((String) -> Unit)? = null,
-    onCancelDownload: ((String) -> Unit)? = null
+    onCancelDownload: ((String) -> Unit)? = null,
+    listState: LazyListState = rememberLazyListState(),
+    precomputedVisibleApps: List<StoreApp>? = null,
+    suggestions: List<RuStoreSuggestion> = emptyList(),
+    onSuggestSearch: (String) -> Unit = {},
+    onClearSuggestions: () -> Unit = {},
+    onOpenSuggestionPackage: (String) -> Unit = {}
 ) {
     @Suppress("NAME_SHADOWING")
     val sources = sources.within(githubEnabled, libraryEnabled, fdroidEnabled)
@@ -218,6 +230,7 @@ fun SearchScreen(
     }
     var activeCategorySlug by remember(selectedCategorySlug) { mutableStateOf(selectedCategorySlug) }
     var showAddGitHubDialog by rememberSaveable { mutableStateOf(false) }
+    var showSuggestions by remember { mutableStateOf(false) }
     val text = fieldValue.text
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -226,14 +239,27 @@ fun SearchScreen(
     val runSearch = {
         val requested = text.trim()
         if (requested.isNotEmpty() && !busy) {
+            showSuggestions = false
+            onClearSuggestions()
             keyboardController?.hide()
             onSearch(requested)
         }
     }
     // With RuStore out of the picture there is nothing to wait for and nothing to press: local
-    // catalogues follow typing immediately.
+    // catalogues follow typing immediately. Skip firing when returning to Search with an unchanged
+    // query and source selection so tab transitions do not trigger redundant recomposition.
+    var lastLocalSources by remember { mutableStateOf(sources) }
     LaunchedEffect(text, sources) {
-        if (!sources.includesRuStore) onSearchLocal(text)
+        if (!sources.includesRuStore) {
+            showSuggestions = false
+            val sourcesChanged = lastLocalSources != sources
+            lastLocalSources = sources
+            if (sourcesChanged || text.trim() != query.trim()) {
+                onSearchLocal(text)
+            }
+        } else {
+            lastLocalSources = sources
+        }
     }
 
     val detectedGitHubRepo = remember(text, githubEnabled) {
@@ -253,33 +279,60 @@ fun SearchScreen(
     }
 
     // Merge primary store results (RuStore, Wy Store Library, F-Droid) and category-browse apps.
-    val visibleApps = remember(
-        query,
-        apps,
-        fdroidResults,
-        categoryApps,
-        sources,
-        libraryEnabled,
-        fdroidEnabled,
-        activeCategorySlug
-    ) {
-        val sourceAllowed: (StoreApp) -> Boolean = { app ->
-            (app.source == ManagedSource.WY_STORE && sources.includesLibrary && libraryEnabled) ||
-                (app.source == ManagedSource.FDROID && sources.includesFDroid && fdroidEnabled) ||
-                (app.source == ManagedSource.RUSTORE && sources.includesRuStore)
+    // Reuse precomputed ranked results hoisted by the parent when active inputs match so returning
+    // to Search never runs ranking synchronously on Frame 1.
+    val visibleApps = if (precomputedVisibleApps != null && activeCategorySlug == selectedCategorySlug) {
+        precomputedVisibleApps
+    } else {
+        remember(
+            query,
+            apps,
+            fdroidResults,
+            categoryApps,
+            sources,
+            libraryEnabled,
+            fdroidEnabled,
+            activeCategorySlug
+        ) {
+            val sourceAllowed: (StoreApp) -> Boolean = { app ->
+                (app.source == ManagedSource.WY_STORE && sources.includesLibrary && libraryEnabled) ||
+                    (app.source == ManagedSource.FDROID && sources.includesFDroid && fdroidEnabled) ||
+                    (app.source == ManagedSource.RUSTORE && sources.includesRuStore)
+            }
+            val queryFiltered = (apps + fdroidResults)
+                .filter(sourceAllowed)
+                .filter { SearchUiPolicy.matchesCategory(it, activeCategorySlug) }
+            val browseApps = if (activeCategorySlug != null && query.isBlank()) {
+                categoryApps.filter(sourceAllowed)
+            } else {
+                emptyList()
+            }
+            SearchResultPolicy.rankCombinedResults(
+                query = query,
+                apps = browseApps + queryFiltered
+            )
         }
-        val queryFiltered = (apps + fdroidResults)
-            .filter(sourceAllowed)
-            .filter { SearchUiPolicy.matchesCategory(it, activeCategorySlug) }
-        val browseApps = if (activeCategorySlug != null && query.isBlank()) {
-            categoryApps.filter(sourceAllowed)
+    }
+
+    val installedByPackage = remember(installed) {
+        installed.associateBy { it.packageName }
+    }
+    val pendingByPackage = remember(pendingUpdates) {
+        pendingUpdates.associateBy { it.packageName }
+    }
+    val queueByPackage = remember(queue) {
+        if (queue.isEmpty()) emptyMap()
+        else queue.groupBy { it.packageName }.mapNotNull { (pkg, rows) ->
+            rows.rowFor(pkg)?.let { pkg to it }
+        }.toMap()
+    }
+
+    val visibleSuggestions = remember(showSuggestions, suggestions, sources, text) {
+        if (showSuggestions && SearchSuggestionPolicy.shouldFetch(text, sources.includesRuStore)) {
+            suggestions
         } else {
             emptyList()
         }
-        SearchResultPolicy.rankCombinedResults(
-            query = query,
-            apps = browseApps + queryFiltered
-        )
     }
 
     val rawVisibleGitHub = remember(
@@ -339,6 +392,7 @@ fun SearchScreen(
     // Transparent root so the ambient gradient background shows through cleanly.
     Column(modifier = modifier.fillMaxSize().statusBarsPadding()) {
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = ScreenPadding,
@@ -384,102 +438,136 @@ fun SearchScreen(
                     }
                     onAutoFocusConsumed()
                 }
-                Surface(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                    shape = RoundedCornerShape(percent = 50),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    shadowElevation = 4.dp,
-                    border = if (LocalHubStyle.current) {
-                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    } else null
-                ) {
-                    TextField(
-                        value = fieldValue,
-                        onValueChange = { fieldValue = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .focusRequester(focusRequester),
-                        singleLine = true,
-                        placeholder = {
-                            Text(
-                                stringResource(R.string.search_field_placeholder),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                        trailingIcon = {
-                            Row(
-                                modifier = Modifier.padding(end = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
-                                if (busy) {
-                                    WySpinner(
-                                        size = 18.dp,
-                                        strokeWidth = 2.dp,
-                                        modifier = Modifier.padding(horizontal = 6.dp)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        shape = RoundedCornerShape(percent = 50),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        shadowElevation = 4.dp,
+                        border = if (LocalHubStyle.current) {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        } else null
+                    ) {
+                        TextField(
+                            value = fieldValue,
+                            onValueChange = { updated ->
+                                val textChanged = updated.text != fieldValue.text
+                                fieldValue = updated
+                                if (textChanged) {
+                                    showSuggestions = SearchSuggestionPolicy.shouldFetch(
+                                        updated.text,
+                                        sources.includesRuStore
                                     )
+                                    onSuggestSearch(updated.text)
                                 }
-                                if (text.isNotEmpty()) {
-                                    IconButton(
-                                        onClick = {
-                                            fieldValue = TextFieldValue("")
-                                            onClear()
-                                        },
-                                        modifier = Modifier.size(36.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.Outlined.Clear,
-                                            contentDescription = stringResource(R.string.search_clear),
-                                            modifier = Modifier.size(20.dp)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(focusRequester),
+                            singleLine = true,
+                            placeholder = {
+                                Text(
+                                    stringResource(R.string.search_field_placeholder),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                            trailingIcon = {
+                                Row(
+                                    modifier = Modifier.padding(end = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    if (busy) {
+                                        WySpinner(
+                                            size = 18.dp,
+                                            strokeWidth = 2.dp,
+                                            modifier = Modifier.padding(horizontal = 6.dp)
                                         )
                                     }
-                                }
-                                if (text.isNotBlank() && !busy) {
-                                    Surface(
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                            runSearch()
-                                        },
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.size(36.dp)
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
+                                    if (text.isNotEmpty()) {
+                                        IconButton(
+                                            onClick = {
+                                                showSuggestions = false
+                                                onClearSuggestions()
+                                                fieldValue = TextFieldValue("")
+                                                onClear()
+                                            },
+                                            modifier = Modifier.size(36.dp)
+                                        ) {
                                             Icon(
-                                                imageVector = Icons.Outlined.Search,
-                                                contentDescription = stringResource(R.string.search_submit),
-                                                modifier = Modifier.size(19.dp)
+                                                Icons.Outlined.Clear,
+                                                contentDescription = stringResource(R.string.search_clear),
+                                                modifier = Modifier.size(20.dp)
                                             )
                                         }
                                     }
+                                    if (text.isNotBlank() && !busy) {
+                                        Surface(
+                                            onClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                                runSearch()
+                                            },
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                                            modifier = Modifier.size(36.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Search,
+                                                    contentDescription = stringResource(R.string.search_submit),
+                                                    modifier = Modifier.size(19.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Text,
+                                imeAction = ImeAction.Search
+                            ),
+                            keyboardActions = KeyboardActions(onSearch = { runSearch() }),
+                            shape = RoundedCornerShape(percent = 50),
+                            colors = TextFieldDefaults.colors(
+                                focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                                focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                focusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                focusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                                disabledIndicatorColor = Color.Transparent
+                            )
+                        )
+                    }
+                    if (visibleSuggestions.isNotEmpty()) {
+                        SearchSuggestionsCard(
+                            suggestions = visibleSuggestions,
+                            onSelect = { suggestion ->
+                                showSuggestions = false
+                                onClearSuggestions()
+                                keyboardController?.hide()
+                                val pkg = suggestion.packageName?.trim()?.takeIf { it.isNotEmpty() }
+                                if (pkg != null) {
+                                    onOpenSuggestionPackage(pkg)
+                                } else {
+                                    fieldValue = TextFieldValue(
+                                        text = suggestion.text,
+                                        selection = TextRange(suggestion.text.length)
+                                    )
+                                    onSearch(suggestion.text)
                                 }
                             }
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Text,
-                            imeAction = ImeAction.Search
-                        ),
-                        keyboardActions = KeyboardActions(onSearch = { runSearch() }),
-                        shape = RoundedCornerShape(percent = 50),
-                        colors = TextFieldDefaults.colors(
-                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                            focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            focusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            focusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                            disabledIndicatorColor = Color.Transparent
                         )
-                    )
+                    }
                 }
             }
 
@@ -655,9 +743,9 @@ fun SearchScreen(
                     SearchCard(
                         position = groupPosition(index, visibleApps.size),
                         app = app,
-                        installed = installed.firstOrNull { it.packageName == app.packageName },
-                        queueItem = queue.rowFor(app.packageName),
-                        pendingUpdate = pendingUpdates.firstOrNull { it.packageName == app.packageName },
+                        installed = installedByPackage[app.packageName],
+                        queueItem = queueByPackage[app.packageName],
+                        pendingUpdate = pendingByPackage[app.packageName],
                         onOpen = onOpen,
                         onQuickInstall = onQuickInstall,
                         onInstallPending = onInstallPending,
@@ -750,6 +838,8 @@ fun SearchScreen(
             },
             onSearchGitHub = { keyword ->
                 showAddGitHubDialog = false
+                showSuggestions = false
+                onClearSuggestions()
                 fieldValue = TextFieldValue(text = keyword, selection = TextRange(keyword.length))
                 activeCategorySlug = null
                 onCategoryChange(null)
@@ -1889,4 +1979,115 @@ private fun GitHubCatalogCard(
 private fun Framed(position: GroupPosition?, onClick: () -> Unit, content: @Composable () -> Unit) {
     if (position != null) HubGroupRow(position = position, onClick = onClick) { content() }
     else WyCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) { content() }
+}
+
+/**
+ * Pure gating and deduplication rules for RuStore live search suggestions.
+ */
+internal object SearchSuggestionPolicy {
+    const val MIN_QUERY_LENGTH = 2
+    const val DEBOUNCE_MS = 220L
+    const val MAX_SUGGESTIONS = 6
+
+    fun shouldFetch(query: String, includesRuStore: Boolean): Boolean =
+        includesRuStore && query.trim().length >= MIN_QUERY_LENGTH
+
+    fun normalizeSuggestions(
+        raw: List<RuStoreSuggestion>,
+        maxCount: Int = MAX_SUGGESTIONS
+    ): List<RuStoreSuggestion> {
+        if (raw.isEmpty() || maxCount <= 0) return emptyList()
+        val seenPackages = HashSet<String>()
+        val seenTexts = HashSet<String>()
+        val result = ArrayList<RuStoreSuggestion>(minOf(raw.size, maxCount))
+        for (item in raw) {
+            val cleanText = item.text.trim()
+            if (cleanText.isEmpty()) continue
+            val cleanPkg = item.packageName?.trim()?.takeIf { it.isNotEmpty() }
+            val textKey = cleanText.lowercase()
+            if (cleanPkg != null) {
+                if (!seenPackages.add(cleanPkg.lowercase())) continue
+                seenTexts.add(textKey)
+            } else {
+                if (!seenTexts.add(textKey)) continue
+            }
+            result.add(item.copy(text = cleanText, packageName = cleanPkg))
+            if (result.size >= maxCount) break
+        }
+        return result
+    }
+}
+
+@Composable
+private fun SearchSuggestionsCard(
+    suggestions: List<RuStoreSuggestion>,
+    onSelect: (RuStoreSuggestion) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val description = stringResource(R.string.search_suggestions_cd)
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(bottom = 6.dp)
+            .semantics { contentDescription = description },
+        shape = RoundedCornerShape(20.dp),
+        color = colors.surfaceContainerHigh,
+        shadowElevation = 4.dp,
+        border = if (LocalHubStyle.current) {
+            BorderStroke(1.dp, colors.outlineVariant)
+        } else null
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            suggestions.forEachIndexed { index, suggestion ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onSelect(suggestion) }
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (!suggestion.iconUrl.isNullOrBlank()) {
+                        AppIcon(
+                            model = suggestion.iconUrl,
+                            contentDescription = null,
+                            size = 28.dp
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier.size(28.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Search,
+                                contentDescription = null,
+                                tint = colors.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = suggestion.text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (!suggestion.packageName.isNullOrBlank()) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = colors.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                if (index < suggestions.lastIndex) {
+                    WyDivider()
+                }
+            }
+        }
+    }
 }
