@@ -1,9 +1,10 @@
 package dev.wystore.ui.github
 
-import dev.wystore.ui.components.fadingTopEdge
-import dev.wystore.ui.components.HubPageHeader
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,36 +12,68 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.wystore.InstallQueueItem
 import dev.wystore.R
-import dev.wystore.occupiesQueue
-import dev.wystore.ui.components.LocalBottomBarInset
 import dev.wystore.data.GitHubAsset
 import dev.wystore.data.GitHubRelease
+import dev.wystore.data.GitHubReleasePolicy
+import dev.wystore.occupiesQueue
 import dev.wystore.ui.components.EmptyState
+import dev.wystore.ui.components.HubPageHeader
+import dev.wystore.ui.components.HubTag
+import dev.wystore.ui.components.LocalBottomBarInset
 import dev.wystore.ui.components.OperationProgress
 import dev.wystore.ui.components.ScreenPadding
 import dev.wystore.ui.components.SectionHeader
 import dev.wystore.ui.components.WyCard
+import dev.wystore.ui.components.fadingTopEdge
 import dev.wystore.ui.components.formatSize
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Places the device's best compatible APK asset at the top of a release's file list while keeping
+ * the rest of the assets in their published order.
+ */
+internal object GitHubReleaseAssetOrder {
+    data class Result(
+        val assets: List<GitHubAsset>,
+        val recommendedAssetId: Long?
+    )
+
+    fun order(
+        release: GitHubRelease,
+        supportedAbis: List<String>,
+        deviceSdk: Int?
+    ): Result {
+        val candidates = GitHubReleasePolicy.apkAssets(release)
+        val recommended = GitHubReleasePolicy.preferredAsset(
+            assets = candidates,
+            supportedAbis = supportedAbis,
+            deviceSdk = deviceSdk
+        ) ?: return Result(release.assets, recommendedAssetId = null)
+
+        val ordered = buildList(release.assets.size) {
+            add(recommended)
+            release.assets.forEach { asset ->
+                if (asset.id != recommended.id) add(asset)
+            }
+        }
+        return Result(ordered, recommendedAssetId = recommended.id)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GitHubReleaseDetailsScreen(
     release: GitHubRelease,
@@ -49,17 +82,26 @@ fun GitHubReleaseDetailsScreen(
     onInstall: (GitHubAsset) -> Unit,
     /** For an install waiting on Android's dialog off screen, by queue row. */
     onShowInstallDialog: (String) -> Unit = {},
-    onCancelInstall: (String) -> Unit = {}
+    onCancelInstall: (String) -> Unit = {},
+    supportedAbis: List<String> = Build.SUPPORTED_ABIS.toList(),
+    deviceSdk: Int = Build.VERSION.SDK_INT
 ) {
-    Scaffold(topBar = {
-        // The concept's page header: a round back button, where the page belongs as the
-        // accent line, the title in plain weight.
-        HubPageHeader(
-            title = stringResource(R.string.github_release_title),
-            eyebrow = "GitHub",
-            onBack = onBack
-        )
-    }) { contentPadding ->
+    val orderedAssets = remember(release, supportedAbis, deviceSdk) {
+        GitHubReleaseAssetOrder.order(release, supportedAbis, deviceSdk)
+    }
+    Scaffold(
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        topBar = {
+            // The concept's page header: a round back button, where the page belongs as the
+            // accent line, the title in plain weight.
+            HubPageHeader(
+                title = stringResource(R.string.github_release_title),
+                eyebrow = "GitHub",
+                onBack = onBack
+            )
+        }
+    ) { contentPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(top = contentPadding.calculateTopPadding()).fadingTopEdge(),
             contentPadding = PaddingValues(
@@ -105,15 +147,27 @@ fun GitHubReleaseDetailsScreen(
                     OperationProgress(it, onShowInstallDialog = onShowInstallDialog, onCancelInstall = onCancelInstall)
                 }
             }
-            items(release.assets, key = { it.id }) { asset ->
+            items(orderedAssets.assets, key = { it.id }) { asset ->
                 WyCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(asset.name, style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            formatSize(asset.sizeBytes),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                formatSize(asset.sizeBytes),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (asset.id == orderedAssets.recommendedAssetId) {
+                                HubTag(
+                                    text = stringResource(R.string.github_asset_recommended),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
                         asset.digest?.takeIf { it.startsWith("sha256:") }?.let {
                             Text(
                                 stringResource(R.string.github_sha256_published),
@@ -131,7 +185,7 @@ fun GitHubReleaseDetailsScreen(
                     }
                 }
             }
-            if (release.assets.isEmpty()) {
+            if (orderedAssets.assets.isEmpty()) {
                 item {
                     EmptyState(
                         icon = Icons.Outlined.Warning,

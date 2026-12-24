@@ -44,9 +44,11 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -55,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -70,6 +73,7 @@ import dev.wystore.data.ManagedApp
 import dev.wystore.data.PendingUpdate
 import dev.wystore.data.SentenceJoin
 import dev.wystore.rowFor
+import dev.wystore.selfupdate.SelfUpdateChecker
 import dev.wystore.ui.components.AppIcon
 import dev.wystore.ui.components.DialogButton
 import dev.wystore.ui.components.EmptyState
@@ -155,9 +159,45 @@ fun LibraryScreen(
     val managedByPackage = remember(managed) { managed.associateBy { it.packageName } }
     val pendingByPackage = remember(pendingUpdates) { pendingUpdates.associateBy { it.packageName } }
     val queueByPackage = remember(queue) { queue.map { it.packageName }.distinct().associateWith { queue.rowFor(it) } }
+    val context = LocalContext.current
+    val installerLabelResolver = remember(context) {
+        val cache = HashMap<String, String?>()
+        val ownPackage = context.packageName
+        { pkg: String ->
+            cache.getOrPut(pkg) {
+                if (pkg == ownPackage) {
+                    SelfUpdateChecker.APP_LABEL
+                } else {
+                    runCatching {
+                        val info = context.packageManager.getApplicationInfo(pkg, 0)
+                        context.packageManager.getApplicationLabel(info).toString()
+                    }.getOrNull()?.takeIf { it.isNotBlank() }
+                }
+            }
+        }
+    }
     var query by remember { mutableStateOf("") }
-    var sort by rememberSaveable { mutableStateOf(LibrarySort.ALL) }
+    var installerFilter by rememberSaveable(
+        stateSaver = Saver(
+            save = { it.key },
+            restore = { LibraryInstallerFilter.fromKey(it) }
+        )
+    ) { mutableStateOf<LibraryInstallerFilter>(LibraryInstallerFilter.All) }
+    var adoptionFilter by rememberSaveable { mutableStateOf(LibraryAdoptionFilter.ALL) }
+    var autoFilter by rememberSaveable { mutableStateOf(LibraryAutoFilter.ALL) }
     var bulkAdoptionSummary by remember { mutableStateOf<BulkAdoptionSummaryPolicy.Summary?>(null) }
+
+    val availableInstallers = remember(installed, managedByPackage, installerLabelResolver) {
+        LibraryGrouping.availableInstallerFilters(installed, managedByPackage, installerLabelResolver)
+    }
+    val activeInstallerFilter = remember(installerFilter, availableInstallers) {
+        LibraryGrouping.resolveActiveInstallerFilter(installerFilter, availableInstallers)
+    }
+    LaunchedEffect(activeInstallerFilter, installerFilter) {
+        if (installerFilter != activeInstallerFilter) {
+            installerFilter = activeInstallerFilter
+        }
+    }
 
     var expandedPackages by rememberSaveable(
         stateSaver = listSaver<Set<String>, String>(
@@ -166,9 +206,25 @@ fun LibraryScreen(
         )
     ) { mutableStateOf(emptySet<String>()) }
 
-    val orderedInstalled = remember(installed, managedByPackage, sort) {
+    val orderedInstalled = remember(
+        installed,
+        managedByPackage,
+        activeInstallerFilter,
+        adoptionFilter,
+        autoFilter,
+        installerLabelResolver
+    ) {
         installed
-            .filter { app -> LibraryGrouping.matchesFilter(app, managedByPackage[app.packageName], sort) }
+            .filter { app ->
+                LibraryGrouping.matchesFilter(
+                    app = app,
+                    management = managedByPackage[app.packageName],
+                    installer = activeInstallerFilter,
+                    adoption = adoptionFilter,
+                    autoUpdate = autoFilter,
+                    installerLabelResolver = installerLabelResolver
+                )
+            }
             .sortedWith(
                 compareByDescending<InstalledApp> { managedByPackage[it.packageName]?.lastUpdatedAt ?: 0L }
                     .thenByDescending { managedByPackage.containsKey(it.packageName) }
@@ -190,8 +246,8 @@ fun LibraryScreen(
         selectedPackages = emptySet()
     }
     BackHandler(enabled = selecting) { stopSelecting() }
-    val groups = remember(filteredInstalled, managedByPackage, sort, selecting) {
-        LibraryGrouping.groups(filteredInstalled, managedByPackage.keys, sort, selecting)
+    val groups = remember(filteredInstalled, managedByPackage, adoptionFilter, autoFilter, selecting) {
+        LibraryGrouping.groups(filteredInstalled, managedByPackage.keys, adoptionFilter, autoFilter, selecting)
     }
     val visibleInstalled = remember(groups, collapsedGroups) {
         groups.filterNot { it.key in collapsedGroups }.flatMap { it.apps }
@@ -371,31 +427,137 @@ fun LibraryScreen(
                 )
             }
             item(key = "library_filters") {
-                LazyRow(
-                    modifier = Modifier
-                        .bleedToScreenEdges()
-                        .padding(bottom = 12.dp),
-                    contentPadding = PaddingValues(horizontal = ScreenPadding),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Column(
+                    modifier = Modifier.padding(bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    items(LibrarySort.entries, key = { it.name }) { option ->
-                        HubChoiceChip(
-                            selected = sort == option,
-                            onClick = { sort = option },
-                            label = {
-                                Text(
-                                    stringResource(option.labelRes),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        )
+                    LazyRow(
+                        modifier = Modifier.bleedToScreenEdges(),
+                        contentPadding = PaddingValues(horizontal = ScreenPadding),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        items(availableInstallers, key = { it.key }) { filter ->
+                            HubChoiceChip(
+                                selected = activeInstallerFilter == filter,
+                                onClick = { installerFilter = filter },
+                                compact = true,
+                                label = {
+                                    Text(
+                                        installerFilterLabel(filter),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            )
+                        }
+                    }
+                    LazyRow(
+                        modifier = Modifier.bleedToScreenEdges(),
+                        contentPadding = PaddingValues(horizontal = ScreenPadding),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        item(key = "adoption_accepted") {
+                            HubChoiceChip(
+                                selected = adoptionFilter == LibraryAdoptionFilter.ACCEPTED,
+                                onClick = {
+                                    adoptionFilter = if (adoptionFilter == LibraryAdoptionFilter.ACCEPTED) {
+                                        LibraryAdoptionFilter.ALL
+                                    } else {
+                                        LibraryAdoptionFilter.ACCEPTED
+                                    }
+                                },
+                                compact = true,
+                                label = {
+                                    Text(
+                                        stringResource(R.string.library_filter_accepted),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            )
+                        }
+                        item(key = "adoption_not_accepted") {
+                            HubChoiceChip(
+                                selected = adoptionFilter == LibraryAdoptionFilter.NOT_ACCEPTED,
+                                onClick = {
+                                    adoptionFilter = if (adoptionFilter == LibraryAdoptionFilter.NOT_ACCEPTED) {
+                                        LibraryAdoptionFilter.ALL
+                                    } else {
+                                        LibraryAdoptionFilter.NOT_ACCEPTED
+                                    }
+                                },
+                                compact = true,
+                                label = {
+                                    Text(
+                                        stringResource(R.string.library_filter_not_adopted),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            )
+                        }
+                        item(key = "auto_label") {
+                            Text(
+                                stringResource(R.string.library_filter_auto_label),
+                                modifier = Modifier.padding(start = 6.dp, end = 2.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
+                        item(key = "auto_on") {
+                            HubChoiceChip(
+                                selected = autoFilter == LibraryAutoFilter.ON,
+                                onClick = {
+                                    autoFilter = if (autoFilter == LibraryAutoFilter.ON) {
+                                        LibraryAutoFilter.ALL
+                                    } else {
+                                        LibraryAutoFilter.ON
+                                    }
+                                },
+                                compact = true,
+                                label = {
+                                    Text(
+                                        stringResource(R.string.library_filter_auto_on),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            )
+                        }
+                        item(key = "auto_off") {
+                            HubChoiceChip(
+                                selected = autoFilter == LibraryAutoFilter.OFF,
+                                onClick = {
+                                    autoFilter = if (autoFilter == LibraryAutoFilter.OFF) {
+                                        LibraryAutoFilter.ALL
+                                    } else {
+                                        LibraryAutoFilter.OFF
+                                    }
+                                },
+                                compact = true,
+                                label = {
+                                    Text(
+                                        stringResource(R.string.library_filter_auto_off),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
             }
             if (filteredInstalled.isEmpty()) {
                 item(key = "library_empty") {
-                    val reason = LibraryGrouping.emptyReason(query, sort)
+                    val reason = LibraryGrouping.emptyReason(
+                        query = query,
+                        installer = activeInstallerFilter,
+                        adoption = adoptionFilter,
+                        autoUpdate = autoFilter
+                    )
                     EmptyState(
                         icon = Icons.AutoMirrored.Outlined.List,
                         title = stringResource(
@@ -507,6 +669,19 @@ fun LibraryScreen(
             onDismiss = { bulkAdoptionSummary = null }
         )
     }
+}
+
+@Composable
+private fun installerFilterLabel(filter: LibraryInstallerFilter): String = when (filter) {
+    LibraryInstallerFilter.All -> stringResource(R.string.library_filter_all)
+    LibraryInstallerFilter.WyStore -> stringResource(R.string.library_sort_wystore)
+    LibraryInstallerFilter.RuStore -> stringResource(R.string.library_sort_rustore)
+    LibraryInstallerFilter.GooglePlay -> "Google Play"
+    LibraryInstallerFilter.GitHub -> stringResource(R.string.library_sort_github)
+    LibraryInstallerFilter.FDroid -> stringResource(R.string.library_v2_filter_fdroid)
+    is LibraryInstallerFilter.Store -> filter.label
+    LibraryInstallerFilter.Manual -> stringResource(R.string.installer_manual_short)
+    LibraryInstallerFilter.Preinstalled -> stringResource(R.string.installer_preinstalled_short)
 }
 
 @Composable

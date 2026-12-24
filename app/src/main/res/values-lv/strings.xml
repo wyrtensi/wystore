@@ -1005,4 +1005,9 @@
     <string name="details_extra_info_expand">Izvērst</string>
     <string name="details_extra_info_collapse">Sakļaut</string>
     <string name="details_label_package_id">Pakotnes ID</string>
+    <string name="library_filter_accepted">Pieņemtās</string>
+    <string name="library_filter_auto_label">Auto:</string>
+    <string name="library_filter_auto_on">Ieslēgts</string>
+    <string name="library_filter_auto_off">Izslēgts</string>
+    <string name="github_asset_recommended">Ieteicams</string>
 </resources>

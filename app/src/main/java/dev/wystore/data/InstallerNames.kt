@@ -11,19 +11,28 @@ package dev.wystore.data
 object InstallerNames {
 
     private val SHORT = mapOf(
+        "app.wystore" to "Wy Store",
         "com.android.vending" to "Google Play",
         "ru.vk.store" to "RuStore",
-        "com.xiaomi.mipicks" to "GetApps",
-        // Xiaomi's own updater for the apps it ships; its label varies by firmware.
-        "com.xiaomi.discover" to "Xiaomi",
-        "com.xiaomi.market" to "GetApps",
         "com.huawei.appmarket" to "AppGallery",
         "com.sec.android.app.samsungapps" to "Galaxy Store",
+        "com.xiaomi.mipicks" to "GetApps",
+        "com.xiaomi.market" to "GetApps",
+        // Xiaomi's own updater for the apps it ships; its label varies by firmware.
+        "com.xiaomi.discover" to "Xiaomi",
+        "com.heytap.market" to "App Market",
+        "com.oppo.market" to "App Market",
+        "com.oplus.market" to "App Market",
+        "com.bbk.appstore" to "V-Appstore",
         "com.amazon.venezia" to "Amazon",
         "org.fdroid.fdroid" to "F-Droid",
+        "org.fdroid.basic" to "F-Droid",
         "com.looker.droidify" to "Droid-ify",
+        "com.machiav3lli.fdroid" to "Neo Store",
         "dev.imranr.obtainium" to "Obtainium",
-        "com.aurora.store" to "Aurora Store"
+        "com.aurora.store" to "Aurora Store",
+        "ru.nashstore.app" to "NashStore",
+        "com.rumarket.app" to "RuMarket"
     )
 
     private val PACKAGE_INSTALLERS = setOf(

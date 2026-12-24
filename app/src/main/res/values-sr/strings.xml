@@ -1005,4 +1005,9 @@
     <string name="details_extra_info_expand">Прошири</string>
     <string name="details_extra_info_collapse">Скупи</string>
     <string name="details_label_package_id">ID пакета</string>
+    <string name="library_filter_accepted">Прихваћене</string>
+    <string name="library_filter_auto_label">Ауто:</string>
+    <string name="library_filter_auto_on">Укљ.</string>
+    <string name="library_filter_auto_off">Искљ.</string>
+    <string name="github_asset_recommended">Препоручено</string>
 </resources>
