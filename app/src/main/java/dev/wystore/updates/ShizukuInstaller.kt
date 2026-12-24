@@ -7,11 +7,13 @@ import android.os.ParcelFileDescriptor
 import dev.wystore.data.VerifiedInstallPlan
 import dev.wystore.updates.model.QueueErrorCode
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import moe.shizuku.server.IRemoteProcess
 import moe.shizuku.server.IShizukuService
 import rikka.shizuku.Shizuku
@@ -98,6 +100,16 @@ object ShizukuInstallPolicy {
 
     const val SHIZUKU_MANAGER_PACKAGE = "moe.shizuku.privileged.api"
     const val DEFAULT_PERMISSION_REQUEST_CODE = 0x5348
+    const val DEFAULT_BINDER_WAIT_MILLIS = 2_500L
+    const val SUI_BINDER_WAIT_MILLIS = 300L
+
+    fun binderWaitTimeoutMillis(
+        packageInstalled: Boolean,
+        timeoutMillis: Long = DEFAULT_BINDER_WAIT_MILLIS
+    ): Long {
+        if (timeoutMillis <= 0L) return 0L
+        return if (packageInstalled) timeoutMillis else minOf(timeoutMillis, SUI_BINDER_WAIT_MILLIS)
+    }
 
     private const val UID_RANGE_PER_USER = 100_000
     private val PACKAGE_NAME = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
@@ -278,6 +290,37 @@ class ShizukuInstaller(context: Context) {
     }
 
     fun isReady(): Boolean = snapshot().isReady
+
+    /**
+     * Waits briefly for the Shizuku binder to arrive on a cold-started process before reporting
+     * readiness. Returns immediately when already ready; otherwise registers a sticky binder
+     * listener and waits up to [timeoutMillis] when Shizuku / Shizuku Next is installed, or a
+     * short window for Sui when the manager APK is absent.
+     */
+    suspend fun awaitReady(
+        timeoutMillis: Long = ShizukuInstallPolicy.DEFAULT_BINDER_WAIT_MILLIS
+    ): Boolean {
+        if (isReady()) return true
+        val effectiveTimeout = ShizukuInstallPolicy.binderWaitTimeoutMillis(
+            packageInstalled = isInstalled(),
+            timeoutMillis = timeoutMillis
+        )
+        if (effectiveTimeout <= 0L) return isReady()
+        val binderArrived = CompletableDeferred<Unit>()
+        val listener = Shizuku.OnBinderReceivedListener { binderArrived.complete(Unit) }
+        return try {
+            addBinderReceivedListener(listener, sticky = true)
+            if (isBinderAlive()) {
+                binderArrived.complete(Unit)
+            }
+            withTimeoutOrNull(effectiveTimeout) {
+                binderArrived.await()
+            }
+            isReady()
+        } finally {
+            removeBinderReceivedListener(listener)
+        }
+    }
 
     fun snapshot(): ShizukuSnapshot {
         val installed = isInstalled()

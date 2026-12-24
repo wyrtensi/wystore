@@ -6,6 +6,7 @@ import dev.wystore.data.GitHubRelease
 import dev.wystore.data.GitHubReleaseSource
 import dev.wystore.data.GitHubRepository
 import dev.wystore.data.ManagedSource
+import dev.wystore.updates.QueueOrigin
 import dev.wystore.updates.QueueRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
@@ -52,7 +53,7 @@ class SelfUpdateChecker(
      * replaces this process, so nothing here can run afterwards; everything that matters is already
      * persisted.
      */
-    suspend fun enqueue(release: GitHubRelease): String =
+    suspend fun enqueue(release: GitHubRelease, userRequested: Boolean = false): String =
         queueRepository.enqueueSelfUpdate(
             packageName = context.packageName,
             label = APP_LABEL,
@@ -61,7 +62,8 @@ class SelfUpdateChecker(
             versionCode = release.id,
             source = ManagedSource.GITHUB,
             githubRepository = REPOSITORY,
-            githubReleaseId = release.id
+            githubReleaseId = release.id,
+            userRequested = userRequested
         ).id
 
     companion object {
@@ -72,5 +74,8 @@ class SelfUpdateChecker(
 
         /** Where a problem with this app is reported, and where the answer to one appears. */
         const val ISSUES_URL = "https://github.com/wyrtensi/wystore/issues"
+
+        fun enqueuePriority(userRequested: Boolean): Int =
+            if (userRequested) QueueOrigin.IMMEDIATE_USER_PRIORITY else 0
     }
 }

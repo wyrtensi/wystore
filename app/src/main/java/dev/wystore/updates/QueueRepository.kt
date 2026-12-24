@@ -113,6 +113,35 @@ class QueueRepository(
         }
     }
 
+    suspend fun claimShizukuInstall(id: String, token: String): Boolean = SourceSelectionGate.locked {
+        val row = dao.getById(id) ?: return@locked false
+        if (row.state != QueueState.AWAITING_USER_CONFIRMATION.name) return@locked false
+        if (row.requiresUserConfirmation || row.requiresUpdateOwnership || row.sourceReplacement) {
+            return@locked false
+        }
+        if (dao.getSession(id) != null) return@locked false
+        SourceSelectionCoordinator.requireCurrent(context, row)
+        dao.insertOrReplaceSession(
+            dev.wystore.data.local.InstallSessionEntity(
+                id,
+                row.packageName,
+                -1,
+                token,
+                ShizukuInstallJournal.CLAIMED
+            )
+        )
+        try {
+            transitionUnchecked(id, QueueAction.StartInstall)
+            true
+        } catch (busy: dev.wystore.data.local.QueueBusyException) {
+            dao.deleteSession(id)
+            false
+        } catch (error: Throwable) {
+            dao.deleteSession(id)
+            throw error
+        }
+    }
+
     private suspend fun transitionUnchecked(id: String, action: QueueAction): QueueItemSnapshot = withContext(Dispatchers.IO) {
         if (action == QueueAction.InstallSucceeded) {
             return@withContext reconcileInstallResult(id, success = true)
@@ -929,11 +958,13 @@ class QueueRepository(
         versionCode: Long,
         source: ManagedSource,
         githubRepository: GitHubRepository,
-        githubReleaseId: Long
+        githubReleaseId: Long,
+        userRequested: Boolean = false
     ): UpdateQueueEntity = withContext(Dispatchers.IO) {
         require(packageName == context.packageName && source == ManagedSource.GITHUB &&
             githubRepository.owner.equals("wyrtensi", true) && githubRepository.name.equals("wystore", true))
         val revision = dev.wystore.data.StoreRepository(context).sourceRevision(packageName)
+        val requestedPriority = dev.wystore.selfupdate.SelfUpdateChecker.enqueuePriority(userRequested)
         val removed = mutableListOf<Pair<String, List<String>>>()
         val selected = database.withTransaction {
             val rows = dao.getByPackage(packageName)
@@ -945,19 +976,37 @@ class QueueRepository(
                         checkNotNull(dev.wystore.selfupdate.SelfUpdateVersion.parse(b.versionName))
                     )
                 }
-            val row = newer ?: CheckedUpdateRow.merge(
-                existing = CheckedUpdateRow.existing(
-                    rows = rows.filter(SupersededDownloads::isSelfUpdate),
+            val row = if (newer != null) {
+                if (requestedPriority > newer.priority) {
+                    newer.copy(
+                        priority = requestedPriority,
+                        updatedAt = System.currentTimeMillis()
+                    ).also { dao.update(it) }
+                } else {
+                    newer
+                }
+            } else {
+                CheckedUpdateRow.merge(
+                    existing = CheckedUpdateRow.existing(
+                        rows = rows.filter(SupersededDownloads::isSelfUpdate),
+                        versionCode = versionCode,
+                        source = source.name,
+                        githubReleaseId = githubReleaseId,
+                        versionName = versionName
+                    ),
+                    newId = UUID.randomUUID().toString(),
+                    packageName = packageName,
+                    label = label,
+                    versionName = versionName,
                     versionCode = versionCode,
                     source = source.name,
+                    priority = requestedPriority,
+                    githubRepositoryOwner = githubRepository.owner,
+                    githubRepositoryName = githubRepository.name,
                     githubReleaseId = githubReleaseId,
-                    versionName = versionName
-                ),
-                newId = UUID.randomUUID().toString(), packageName = packageName, label = label,
-                versionName = versionName, versionCode = versionCode, source = source.name, priority = 0,
-                githubRepositoryOwner = githubRepository.owner, githubRepositoryName = githubRepository.name,
-                githubReleaseId = githubReleaseId, now = System.currentTimeMillis()
-            ).copy(sourceRevision = revision).also { dao.upsertAtomic(it) }
+                    now = System.currentTimeMillis()
+                ).copy(sourceRevision = revision).also { dao.upsertAtomic(it) }
+            }
             removeObsoleteSelfUpdates(dao.getByPackage(packageName), row.id, removed)
             checkNotNull(dao.getById(row.id))
         }

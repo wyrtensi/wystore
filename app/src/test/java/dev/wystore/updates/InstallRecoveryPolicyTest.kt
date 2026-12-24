@@ -5,21 +5,32 @@ import org.junit.Test
 
 class InstallRecoveryPolicyTest {
     @Test fun `a live installer is never displaced even before Android creates its session`() {
-        assertEquals(InstallRecoveryPolicy.Decision.LEAVE,
-            InstallRecoveryPolicy.decide("ROOT_CLAIMED", activeAttempt = true, exists = false, sealed = false))
+        listOf("ROOT_CLAIMED", "SHIZUKU_CLAIMED").forEach { stage ->
+            assertEquals(InstallRecoveryPolicy.Decision.LEAVE,
+                InstallRecoveryPolicy.decide(stage, activeAttempt = true, exists = false, sealed = false))
+        }
     }
 
-    @Test fun `a dead root claim cannot commit and can return to ready`() {
-        assertEquals(InstallRecoveryPolicy.Decision.RETURN_TO_READY,
-            InstallRecoveryPolicy.decide("ROOT_CLAIMED", false, false, false))
+    @Test fun `a dead root or shizuku claim cannot commit and can return to ready`() {
+        listOf("ROOT_CLAIMED", "SHIZUKU_CLAIMED").forEach { stage ->
+            assertEquals(InstallRecoveryPolicy.Decision.RETURN_TO_READY,
+                InstallRecoveryPolicy.decide(stage, false, false, false))
+        }
     }
 
     @Test fun `the committed journal marker alone does not prove Android started installation`() {
-        listOf("COMMITTED", "ROOT_COMMITTED", "ROOT_PREPARED").forEach { stage ->
+        listOf("COMMITTED", "ROOT_COMMITTED", "ROOT_PREPARED", "SHIZUKU_COMMITTED", "SHIZUKU_PREPARED").forEach { stage ->
             assertEquals(InstallRecoveryPolicy.Decision.ABANDON_THEN_OBSERVE,
                 InstallRecoveryPolicy.decide(stage, false, true, false))
             assertEquals(InstallRecoveryPolicy.Decision.LEAVE,
                 InstallRecoveryPolicy.decide(stage, false, true, true))
+        }
+    }
+
+    @Test fun `a closed shizuku session reconciles immediately after process death`() {
+        listOf("SHIZUKU_PREPARED", "SHIZUKU_COMMITTED").forEach { stage ->
+            assertEquals(InstallRecoveryPolicy.Decision.RECONCILE_CLOSED,
+                InstallRecoveryPolicy.decide(stage, activeAttempt = false, exists = false, sealed = false))
         }
     }
 

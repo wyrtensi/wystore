@@ -567,15 +567,15 @@ class UpdateDownloadWorker(
                 }
 
                 // Silent root or Shizuku install, when enabled and available.
-                val settings = storeRepository.settings()
                 if (installSilentlyIfEnabled(queueId, installed != null)) return@withContext
 
                 // An update Wy Store installed itself needs no dialog and therefore no Activity,
                 // so it can be finished here and now rather than waiting for the app to be opened.
+                // Standard mode only: Shizuku was already tried in installSilentlyIfEnabled above.
                 if (BackgroundInstaller(context).install(
                         queueId = queueId,
                         packageName = verification.identity.packageName,
-                        preferredInstallMethod = settings.preferredInstallMethod
+                        preferredInstallMethod = dev.wystore.updates.PreferredInstallMethod.STANDARD
                     )
                 ) {
                     return@withContext
@@ -709,10 +709,17 @@ class UpdateDownloadWorker(
                 return false
             }
 
-            val shizukuAvailable = dev.wystore.updates.ShizukuInstaller(context).isReady()
             val rootInstaller = RootInstaller()
             val rootAvailable = if (effectivePreferred == dev.wystore.updates.PreferredInstallMethod.ROOT) {
                 rootInstaller.isAvailable()
+            } else {
+                false
+            }
+            val shizukuAvailable = if (
+                effectivePreferred == dev.wystore.updates.PreferredInstallMethod.SHIZUKU ||
+                (effectivePreferred == dev.wystore.updates.PreferredInstallMethod.ROOT && !rootAvailable)
+            ) {
+                dev.wystore.updates.ShizukuInstaller(context).awaitReady()
             } else {
                 false
             }

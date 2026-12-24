@@ -34,18 +34,34 @@ object InstallSessionRecovery {
             InstallAttemptTracker.isActive(queueId, session.callbackToken), info != null, info?.isSealed == true)
         if (decision == InstallRecoveryPolicy.Decision.LEAVE) return@withContext false
         if (decision == InstallRecoveryPolicy.Decision.ABANDON_THEN_OBSERVE) {
-            if (session.state.startsWith("ROOT_")) {
-                val result = RootInstaller().abandon(session.sessionId)
-                check(result.success || installer.getSessionInfo(session.sessionId) == null) { result.output }
-            } else installer.abandonSession(session.sessionId)
+            when {
+                session.state.startsWith("ROOT_") -> {
+                    val result = RootInstaller().abandon(session.sessionId)
+                    check(result.success || installer.getSessionInfo(session.sessionId) == null) { result.output }
+                }
+                session.state.startsWith("SHIZUKU_") -> {
+                    val shizuku = ShizukuInstaller(context)
+                    if (shizuku.awaitReady()) {
+                        shizuku.abandon(session.sessionId)
+                    }
+                    // If Shizuku is stopped or permission is unavailable, leave the session safely
+                    // until either Shizuku returns or Android reaps the unsealed session itself.
+                    if (installer.getSessionInfo(session.sessionId) != null) return@withContext false
+                }
+                else -> installer.abandonSession(session.sessionId)
+            }
             // Android retains a session while its files are in use. Abandon returning is not proof.
             if (installer.getSessionInfo(session.sessionId) != null) return@withContext false
         }
         val row = dao.getById(queueId) ?: return@withContext false
         val repository = StoreRepository(context)
         val installed = repository.installedAppFresh(row.packageName)
-        val completed = session.state in setOf(InstallSessionWriter.SESSION_COMMITTED,
-            InstallSessionWriter.SESSION_AWAITING_USER, RootInstallJournal.COMMITTED) &&
+        val completed = session.state in setOf(
+            InstallSessionWriter.SESSION_COMMITTED,
+            InstallSessionWriter.SESSION_AWAITING_USER,
+            RootInstallJournal.COMMITTED,
+            ShizukuInstallJournal.COMMITTED
+        ) &&
             AwaitingConfirmationPolicy.wasInstalled(row.versionCode, installed?.versionCode,
                 installed?.lastUpdateTime, session.updatedAt) &&
             installed?.signingDigests == row.signingDigests.split(',').filter(String::isNotBlank).toSet()

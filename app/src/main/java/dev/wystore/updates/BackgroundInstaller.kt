@@ -51,13 +51,20 @@ class BackgroundInstaller(context: Context) {
             // A silent install must not read as one waiting on a dialog from an earlier attempt: its
             // Cancel would drop a session nobody is asked about. See UserConfirmedInstaller.install.
             ConfirmationDialogs.closed(queueId)
+            val shizukuAvailable = preferredInstallMethod != PreferredInstallMethod.STANDARD &&
+                shizukuInstaller.awaitReady()
             val chosenMode = InstallModePolicy.choose(
                 preferred = preferredInstallMethod,
-                shizukuAvailable = shizukuInstaller.isReady(),
+                shizukuAvailable = shizukuAvailable,
                 rootAvailable = false
             )
             if (chosenMode == InstallMode.SILENT_SHIZUKU) {
-                val handledByShizuku = installWithShizukuInternal(queueId, packageName, explicitRequest = false)
+                val handledByShizuku = installWithShizukuInternal(
+                    queueId = queueId,
+                    packageName = packageName,
+                    explicitRequest = false,
+                    attemptToken = attempt
+                )
                 if (handledByShizuku) return@withContext true
             }
             installWithPackageInstaller(queueId, packageName)
@@ -82,7 +89,12 @@ class BackgroundInstaller(context: Context) {
         val attempt = InstallAttemptTracker.begin(queueId) ?: return@withContext false
         try {
             ConfirmationDialogs.closed(queueId)
-            installWithShizukuInternal(queueId, packageName, explicitRequest = explicitRequest)
+            installWithShizukuInternal(
+                queueId = queueId,
+                packageName = packageName,
+                explicitRequest = explicitRequest,
+                attemptToken = attempt
+            )
         } finally {
             InstallAttemptTracker.end(queueId, attempt)
         }
@@ -91,9 +103,10 @@ class BackgroundInstaller(context: Context) {
     private suspend fun installWithShizukuInternal(
         queueId: String,
         packageName: String,
-        explicitRequest: Boolean
+        explicitRequest: Boolean,
+        attemptToken: String
     ): Boolean {
-        if (!shizukuInstaller.isReady()) return false
+        if (!shizukuInstaller.awaitReady()) return false
         val item = queueRepository.getEntityById(queueId) ?: return false
         if (item.requiresUpdateOwnership || item.requiresUserConfirmation || item.sourceReplacement) {
             return false
@@ -158,13 +171,18 @@ class BackgroundInstaller(context: Context) {
             allowedFrom = setOf(QueueState.READY_TO_INSTALL),
             action = QueueAction.RequestInstallConfirmation
         )
-        if (!queueRepository.transitionIfFree(
-                id = queueId,
-                allowedFrom = setOf(QueueState.AWAITING_USER_CONFIRMATION),
-                action = QueueAction.StartInstall
-            )
-        ) {
-            queueRepository.resetReadyToInstall(queueId)
+        val journal = ShizukuInstallJournal.claim(
+            context = appContext,
+            queueId = queueId,
+            attemptToken = attemptToken
+        )
+        if (journal == null) {
+            val existingSession = dev.wystore.data.local.WyStoreDatabase.getInstance(appContext)
+                .updateQueueDao.getSession(queueId)
+            if (existingSession != null) return true
+            if (queueRepository.getEntityById(queueId)?.state == QueueState.AWAITING_USER_CONFIRMATION.name) {
+                queueRepository.resetReadyToInstall(queueId)
+            }
             return false
         }
 
@@ -172,36 +190,59 @@ class BackgroundInstaller(context: Context) {
             shizukuInstaller.install(
                 plan = plan,
                 update = isInstalled(packageName),
-                installerPackageName = appContext.packageName
+                installerPackageName = appContext.packageName,
+                onSessionCreated = journal::sessionCreated,
+                beforeCommit = journal::beforeCommit
             )
         } catch (c: CancellationException) {
             withContext(NonCancellable) {
-                runCatching { queueRepository.resetReadyToInstall(queueId) }
+                if (!journal.isCommittedSessionActive()) {
+                    runCatching { queueRepository.resetReadyToInstall(queueId) }
+                    runCatching { journal.clearSession() }
+                }
             }
             throw c
         } catch (error: Throwable) {
-            EventLog(appContext).record(packageName, "SHIZUKU_INSTALL_FALLBACK", error.message)
+            if (journal.isCommittedSessionActive()) {
+                runCatching {
+                    EventLog(appContext).record(packageName, "SHIZUKU_COMMIT_UNCERTAIN", error.message)
+                }
+                return true
+            }
+            if (didCommittedInstallLand(packageName, plan.identity, journal.committedAtMillis)) {
+                finishShizukuSuccess(queueId, item)
+                return true
+            }
+            runCatching {
+                EventLog(appContext).record(packageName, "SHIZUKU_INSTALL_FALLBACK", error.message)
+            }
             queueRepository.resetReadyToInstall(queueId)
+            runCatching { journal.clearSession() }
             return false
+        } finally {
+            journal.close()
         }
 
         if (outcome.success) {
-            runCatching { InstalledAppRegistrar.register(appContext, item) }
-                .onFailure { error ->
-                    runCatching {
-                        EventLog(appContext).record(
-                            packageName = item.packageName,
-                            code = "REGISTER_FAILED",
-                            detail = error.message ?: error::class.java.simpleName
-                        )
-                    }
-                }
-            queueRepository.reconcileInstallResult(queueId, success = true)
-            invalidateInstalledApps()
+            finishShizukuSuccess(queueId, item)
             return true
         }
 
         if (outcome.shouldFallbackToStandardInstaller) {
+            if (journal.isCommittedSessionActive()) {
+                runCatching {
+                    EventLog(appContext).record(
+                        packageName = packageName,
+                        code = "SHIZUKU_COMMIT_UNCERTAIN",
+                        detail = outcome.output.ifBlank { outcome.failure?.name }
+                    )
+                }
+                return true
+            }
+            if (didCommittedInstallLand(packageName, plan.identity, journal.committedAtMillis)) {
+                finishShizukuSuccess(queueId, item)
+                return true
+            }
             runCatching {
                 EventLog(appContext).record(
                     packageName = packageName,
@@ -210,6 +251,7 @@ class BackgroundInstaller(context: Context) {
                 )
             }
             queueRepository.resetReadyToInstall(queueId)
+            runCatching { journal.clearSession() }
             return false
         }
 
@@ -220,6 +262,39 @@ class BackgroundInstaller(context: Context) {
             errorDetail = outcome.output.ifBlank { outcome.failure?.name }
         )
         return true
+    }
+
+    private suspend fun finishShizukuSuccess(
+        queueId: String,
+        item: dev.wystore.data.local.UpdateQueueEntity
+    ) {
+        runCatching { InstalledAppRegistrar.register(appContext, item) }
+            .onFailure { error ->
+                runCatching {
+                    EventLog(appContext).record(
+                        packageName = item.packageName,
+                        code = "REGISTER_FAILED",
+                        detail = error.message ?: error::class.java.simpleName
+                    )
+                }
+            }
+        queueRepository.reconcileInstallResult(queueId, success = true)
+        invalidateInstalledApps()
+    }
+
+    private fun didCommittedInstallLand(
+        packageName: String,
+        identity: dev.wystore.data.ArchiveIdentity,
+        committedAtMillis: Long?
+    ): Boolean {
+        val committedAt = committedAtMillis ?: return false
+        val installedNow = storeRepository.installedAppFresh(packageName) ?: return false
+        return AwaitingConfirmationPolicy.wasInstalled(
+            expectedVersionCode = identity.versionCode,
+            installedVersionCode = installedNow.versionCode,
+            installedUpdatedAt = installedNow.lastUpdateTime,
+            askedAt = committedAt
+        ) && installedNow.signingDigests == identity.signingDigests
     }
 
     private suspend fun installWithPackageInstaller(queueId: String, packageName: String): Boolean {

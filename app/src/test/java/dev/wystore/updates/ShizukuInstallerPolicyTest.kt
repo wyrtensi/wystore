@@ -204,4 +204,24 @@ class ShizukuInstallerPolicyTest {
             assertTrue("$failure should fall back", outcome.shouldFallbackToStandardInstaller)
         }
     }
+
+    @Test
+    fun binderWaitTimeoutUsesFullWindowWhenInstalledAndShortSuiWindowWhenAbsent() {
+        assertEquals(
+            ShizukuInstallPolicy.DEFAULT_BINDER_WAIT_MILLIS,
+            ShizukuInstallPolicy.binderWaitTimeoutMillis(packageInstalled = true)
+        )
+        assertEquals(
+            ShizukuInstallPolicy.SUI_BINDER_WAIT_MILLIS,
+            ShizukuInstallPolicy.binderWaitTimeoutMillis(packageInstalled = false)
+        )
+        assertEquals(
+            150L,
+            ShizukuInstallPolicy.binderWaitTimeoutMillis(packageInstalled = false, timeoutMillis = 150L)
+        )
+        assertEquals(
+            0L,
+            ShizukuInstallPolicy.binderWaitTimeoutMillis(packageInstalled = true, timeoutMillis = 0L)
+        )
+    }
 }

@@ -2115,10 +2115,10 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         val pendingItem = _state.value.pendingUpdates.firstOrNull { it.packageName == next }
         val activeSettings = repository.settings()
         if (activeSettings.preferredInstallMethod == dev.wystore.updates.PreferredInstallMethod.SHIZUKU &&
-            shizukuInstaller.isReady() &&
             pendingItem != null &&
             !pendingItem.requiresUpdateOwnership &&
-            !pendingItem.requiresUserConfirmation
+            !pendingItem.requiresUserConfirmation &&
+            withContext(Dispatchers.IO) { shizukuInstaller.awaitReady() }
         ) {
             val readyRowId = queueRows.firstOrNull {
                 it.packageName == next && it.state == QueueState.READY_TO_INSTALL
@@ -2330,7 +2330,9 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         val available = _state.value.selfUpdate as? SelfUpdateStatus.Available ?: return
         askOnMeteredNetwork {
             viewModelScope.launch {
-                withContext(Dispatchers.IO) { selfUpdateChecker.enqueue(available.release) }
+                withContext(Dispatchers.IO) {
+                    selfUpdateChecker.enqueue(available.release, userRequested = true)
+                }
                 queueCoordinator.startQueue()
                 _state.update { it.copy(message = string(R.string.about_update_queued)) }
             }
