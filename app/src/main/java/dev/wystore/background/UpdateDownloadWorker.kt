@@ -267,22 +267,60 @@ class UpdateDownloadWorker(
                                 entity.packageName,
                                 dev.wystore.data.SigningFlags.forSdk(Build.VERSION.SDK_INT)
                             )
-                            val installedApkPaths = installedPackage?.applicationInfo?.let { info ->
-                                buildList {
-                                    info.sourceDir?.takeIf { it.isNotBlank() }?.let(::add)
-                                    info.splitSourceDirs?.filter { it.isNotBlank() }?.let(::addAll)
-                                }
-                            }.orEmpty()
                             val existingVersionCode = installedPackage?.longVersionCode
-                            val installedFingerprints = installedPackage?.let {
-                                SigningVerifier.installedDigests(it).toList()
-                            }.orEmpty()
+                            // Only request a delta patch for an actual upgrade; reinstalls and
+                            // ownership transfers of the same or older version need full artifacts.
+                            val isUpgrade = existingVersionCode != null && existingVersionCode < storeApp.versionCode
+                            val baseApkFile = if (isUpgrade) {
+                                installedPackage?.applicationInfo?.sourceDir
+                                    ?.takeIf { it.isNotBlank() }
+                                    ?.let(::File)
+                                    ?.takeIf { it.isFile && it.canRead() }
+                            } else {
+                                null
+                            }
+                            val splitApkFiles = if (isUpgrade) {
+                                installedPackage?.applicationInfo?.splitSourceDirs
+                                    ?.filter { it.isNotBlank() }
+                                    ?.map(::File)
+                                    ?.filter { it.isFile && it.canRead() }
+                                    .orEmpty()
+                            } else {
+                                emptyList()
+                            }
+                            val installedByNormHash = LinkedHashMap<String, File>()
+                            val installedBaseNormHash = baseApkFile?.let { file ->
+                                runCatching {
+                                    dev.wystore.data.delta.NormalizedApkInputStream(file).use {
+                                        dev.wystore.data.delta.XxHash64.hash(it)
+                                    }.lowercase()
+                                }.getOrNull()?.also { hash ->
+                                    installedByNormHash[hash] = file
+                                }
+                            }
+                            val installedSplitNormHashes = splitApkFiles.mapNotNull { file ->
+                                runCatching {
+                                    dev.wystore.data.delta.NormalizedApkInputStream(file).use {
+                                        dev.wystore.data.delta.XxHash64.hash(it)
+                                    }.lowercase()
+                                }.getOrNull()?.also { hash ->
+                                    installedByNormHash[hash] = file
+                                }
+                            }
+                            val installedFingerprints = if (isUpgrade) {
+                                installedPackage?.let {
+                                    SigningVerifier.installedDigests(it).toList()
+                                }.orEmpty()
+                            } else {
+                                emptyList()
+                            }
                             val plan = ruStoreSource.resolveDownloadPlan(
                                 app = storeApp,
                                 forceWithoutSplits = false,
-                                installedApkPaths = installedApkPaths,
-                                existingVersionCode = existingVersionCode,
-                                installedSignatureFingerprints = installedFingerprints
+                                existingVersionCode = if (isUpgrade) existingVersionCode else null,
+                                installedSignatureFingerprints = installedFingerprints,
+                                installedBaseNormHash = installedBaseNormHash,
+                                installedSplitNormHashes = installedSplitNormHashes
                             )
                             sourceSignatureHint = storeApp.signatureHint
                             sourceArtifactHash = plan.downloads.firstOrNull()?.fileInfo?.hash
@@ -295,7 +333,8 @@ class UpdateDownloadWorker(
                                     packageName = entity.packageName,
                                     tempDir = tempDir,
                                     sessionsRefused = sessionsRefused,
-                                    installedApkPaths = installedApkPaths,
+                                    baseApkFile = baseApkFile,
+                                    installedByNormHash = installedByNormHash,
                                     queueId = queueId,
                                     transferGeneration = transferGeneration,
                                     onFullArtifactsFallback = { wholeArtifacts ->
@@ -838,12 +877,13 @@ class UpdateDownloadWorker(
             packageName: String,
             tempDir: File,
             sessionsRefused: Boolean,
-            installedApkPaths: List<String>,
+            baseApkFile: File?,
+            installedByNormHash: Map<String, File>,
             queueId: String,
             transferGeneration: Long,
             onFullArtifactsFallback: (List<dev.wystore.data.DownloadArtifact>) -> Unit
         ): List<File> {
-            val hasAnyDelta = installedApkPaths.isNotEmpty() &&
+            val hasAnyDelta = (baseApkFile != null || installedByNormHash.isNotEmpty()) &&
                 plan.downloads.any { it.hasUsableZstdDelta() }
             if (!hasAnyDelta) {
                 return downloadRuStoreFull(
@@ -864,7 +904,12 @@ class UpdateDownloadWorker(
 
             for ((index, option) in plan.downloads.withIndex()) {
                 currentCoroutineContext().ensureActive()
-                val sourceApk = matchInstalledApkForOption(index, totalOptions, installedApkPaths)
+                val sourceApk = matchInstalledApkForOption(
+                    option = option,
+                    totalOptions = totalOptions,
+                    baseApkFile = baseApkFile,
+                    installedByNormHash = installedByNormHash
+                )
                 val delta = option.deltaInfo
                 val sig = option.signatureBlockInfo
 
@@ -924,7 +969,7 @@ class UpdateDownloadWorker(
                             workDir = deltaWorkDir,
                             expectedPatchHash = delta.hash,
                             expectedSignatureBlockHash = sig.hash,
-                            expectedNormApkHash = delta.normApkHash,
+                            expectedSourceNormApkHash = delta.normApkHash,
                             expectedFinalApkHash = delta.finalApkHash,
                             targetSizeBytes = option.fileInfo.size
                         )
@@ -1051,19 +1096,6 @@ class UpdateDownloadWorker(
             }
         }
 
-        private fun matchInstalledApkForOption(
-            optionIndex: Int,
-            totalOptions: Int,
-            installedApkPaths: List<String>
-        ): File? {
-            val candidatePath = when {
-                optionIndex == 0 -> installedApkPaths.firstOrNull()
-                installedApkPaths.size == totalOptions -> installedApkPaths.getOrNull(optionIndex)
-                else -> null
-            } ?: return null
-            return File(candidatePath).takeIf { it.isFile && it.canRead() }
-        }
-
         private suspend fun downloadTrustedDeltaFile(
             client: okhttp3.OkHttpClient,
             url: String,
@@ -1146,6 +1178,31 @@ class UpdateDownloadWorker(
         const val MAX_RUN_ATTEMPTS = 5
         private const val MAX_DELTA_FILE_BYTES = 1_073_741_824L
         private const val DELTA_PROGRESS_INTERVAL_NANOS = 500_000_000L
+
+        /**
+         * Matches a RuStore download option to the installed APK file that its delta patch targets.
+         *
+         * Matching relies on the source APK's normalized XXH64 (`deltaInfo.normApkHash`) because
+         * RuStore does not guarantee that `downloads[]` preserves Android's `[sourceDir, *splitSourceDirs]`
+         * ordering. Only single-APK downloads without `normApkHash` may fall back to [baseApkFile];
+         * any unmatched split returns null so the caller downloads that split's full `fileInfo.url`.
+         */
+        internal fun matchInstalledApkForOption(
+            option: dev.wystore.data.delta.RuStoreDownloadOption,
+            totalOptions: Int,
+            baseApkFile: File?,
+            installedByNormHash: Map<String, File>
+        ): File? {
+            val delta = option.deltaInfo ?: return null
+            val normHash = delta.normApkHash?.trim()?.lowercase()
+            if (!normHash.isNullOrEmpty()) {
+                return installedByNormHash[normHash]?.takeIf { it.isFile && it.canRead() }
+            }
+            if (totalOptions == 1) {
+                return baseApkFile?.takeIf { it.isFile && it.canRead() }
+            }
+            return null
+        }
 
         /** Leaves the row of a stopped runner where [RunnerStopPolicy] says. Shared by both runners. */
         suspend fun settleStopped(context: Context, queueRepository: QueueRepository, queueId: String) =

@@ -211,6 +211,7 @@ class UpdateCheckWorker(
         val ruStoreBatchOutcomes: Map<String, RuStoreCheckOutcome> = if (ruStoreCandidates.isNotEmpty()) {
             RuStoreBatchUpdateChecker.check(
                 candidates = ruStoreCandidates,
+                isManualCheck = isManualCheck,
                 isSingleAppManualCheck = isSingleAppManualCheck,
                 notFoundCache = notFoundCache,
                 checkBatchUpdates = { versions ->
@@ -228,7 +229,22 @@ class UpdateCheckWorker(
                         ruStoreSource.details(pkg, includeReviews = false)
                     }
                 },
-                paceDelay = { delay(RuStoreRateLimitPolicy.CHECK_PACE_MILLIS) }
+                paceDelay = { delay(RuStoreRateLimitPolicy.CHECK_PACE_MILLIS) },
+                onProgress = { checked, _ ->
+                    val clamped = checked.coerceAtMost(candidates.size)
+                    runCatching {
+                        setProgress(
+                            UpdateCheckReport.progress(
+                                checked = clamped,
+                                total = candidates.size,
+                                updates = updatesFound,
+                                detail = applicationContext.getString(
+                                    R.string.check_progress_detail, clamped, candidates.size
+                                )
+                            )
+                        )
+                    }
+                }
             )
         } else {
             emptyMap()
@@ -274,17 +290,38 @@ class UpdateCheckWorker(
                     is RuStoreCheckOutcome.UpdateAvailable -> {
                         attempted++
                         answeredNow += managed.packageName
-                        val queuedEntity = enqueueRuStoreUpdateIfEligible(managed, local, outcome.app, priority)
-                        if (queuedEntity != null &&
-                            queuedEntity.state != QueueState.INSTALLED.name &&
-                            queuedEntity.state != QueueState.OFFER_NEXT.name
-                        ) {
-                            updatesFound++
-                            if (queuedEntity.state == QueueState.AVAILABLE.name &&
-                                UpdateCheckPolicy.mayDownloadAfterCheck(managed.autoUpdate) &&
-                                !GooglePlayUpdatePolicy.isPaused(managed, local, settings.continueChecksAfterGooglePlayUpdate)
+                        try {
+                            val queuedEntity = enqueueRuStoreUpdateIfEligible(managed, local, outcome.app, priority)
+                            if (queuedEntity != null &&
+                                queuedEntity.state != QueueState.INSTALLED.name &&
+                                queuedEntity.state != QueueState.OFFER_NEXT.name
                             ) {
-                                queuedThisRun += QueuedRow(id = queuedEntity.id, packageName = managed.packageName)
+                                updatesFound++
+                                if (queuedEntity.state == QueueState.AVAILABLE.name &&
+                                    UpdateCheckPolicy.mayDownloadAfterCheck(managed.autoUpdate) &&
+                                    !GooglePlayUpdatePolicy.isPaused(managed, local, settings.continueChecksAfterGooglePlayUpdate)
+                                ) {
+                                    queuedThisRun += QueuedRow(id = queuedEntity.id, packageName = managed.packageName)
+                                }
+                            }
+                        } catch (c: CancellationException) {
+                            throw c
+                        } catch (error: Throwable) {
+                            problems++
+                            problemApps += UpdateCheckProblem(
+                                packageName = managed.packageName,
+                                label = managed.label.ifBlank { managed.packageName },
+                                reason = CheckProblemReason.UNREACHABLE
+                            )
+                            runCatching {
+                                EventLog(applicationContext).record(
+                                    packageName = managed.packageName,
+                                    code = "CHECK_FAILED",
+                                    detail = error.message ?: error::class.java.simpleName
+                                )
+                            }
+                            if (UpdateCheckPolicy.shouldRetryWorker(error)) {
+                                retryableFailures++
                             }
                         }
                         continue
@@ -794,27 +831,40 @@ internal sealed class RuStoreCheckOutcome {
 internal object RuStoreBatchUpdateChecker {
     suspend fun check(
         candidates: List<Pair<ManagedApp, InstalledApp>>,
-        isSingleAppManualCheck: Boolean,
+        isManualCheck: Boolean = false,
+        isSingleAppManualCheck: Boolean = false,
         notFoundCache: StoreNotFoundCache,
         nowMillis: Long = System.currentTimeMillis(),
         checkBatchUpdates: suspend (Map<String, Long>) -> List<RuStoreBatchUpdate>,
         batchStoreApps: suspend (List<String>) -> List<StoreApp>,
         fetchOverallInfo: suspend (String) -> StoreApp,
-        paceDelay: suspend () -> Unit = {}
+        paceDelay: suspend () -> Unit = {},
+        onProgress: suspend (checked: Int, total: Int) -> Unit = { _, _ -> }
     ): Map<String, RuStoreCheckOutcome> {
         runCatching { notFoundCache.prune(nowMillis) }
         val outcomes = LinkedHashMap<String, RuStoreCheckOutcome>()
         val toCheck = mutableListOf<Pair<ManagedApp, InstalledApp>>()
 
+        // Manual checks always bypass the 404 cache so a user explicitly re-checking apps
+        // sees newly restored or previously missed listings right away.
+        val skipCachedNotFound = !isManualCheck && !isSingleAppManualCheck
         for (pair in candidates) {
             val pkg = pair.first.packageName
-            if (!isSingleAppManualCheck && notFoundCache.isCachedNotFound(pkg, nowMillis)) {
+            if (skipCachedNotFound && notFoundCache.isCachedNotFound(pkg, nowMillis)) {
                 outcomes[pkg] = RuStoreCheckOutcome.SkippedCachedNotFound
             } else {
                 toCheck += pair
             }
         }
         if (toCheck.isEmpty()) return outcomes
+
+        var lastReportedChecked = -1
+        suspend fun reportProgress(checked: Int) {
+            if (checked != lastReportedChecked) {
+                lastReportedChecked = checked
+                onProgress(checked, toCheck.size)
+            }
+        }
 
         if (!isSingleAppManualCheck) {
             val batchUpdates = try {
@@ -840,42 +890,33 @@ internal object RuStoreBatchUpdateChecker {
                 if (batchMeta != null) {
                     val metaByPkg = batchMeta.associateBy { it.packageName }
                     var overallInfoCalls = 0
-                    for ((managed, local) in toCheck) {
+                    for ((index, pair) in toCheck.withIndex()) {
+                        val (managed, local) = pair
                         val pkg = managed.packageName
                         val batchUpdate = updatesByPkg[pkg]
                         val meta = metaByPkg[pkg]
                         val candidateVersion = maxOf(batchUpdate?.versionCode ?: 0L, meta?.versionCode ?: 0L)
 
                         when {
-                            candidateVersion > local.versionCode -> {
+                            candidateVersion > local.versionCode || (meta == null && batchUpdate == null) -> {
+                                // Both candidate updates (which need full versionName/details) and
+                                // packages omitted from batch responses (which can happen transiently
+                                // or for restricted showcase items) are confirmed via overallInfo.
+                                reportProgress(index)
                                 if (overallInfoCalls > 0) paceDelay()
                                 overallInfoCalls++
-                                val detailed = try {
-                                    fetchOverallInfo(pkg)
-                                } catch (cancellation: CancellationException) {
-                                    if (cancellation !is TimeoutCancellationException) throw cancellation
-                                    null
-                                } catch (_: Throwable) {
-                                    null
-                                }
-                                notFoundCache.clear(pkg)
-                                val resolved = detailed ?: meta?.copy(
-                                    versionCode = candidateVersion,
-                                    name = batchUpdate?.appName?.takeIf { it.isNotBlank() } ?: meta.name
-                                ) ?: batchUpdate?.toFallbackStoreApp(managed.label)
-                                outcomes[pkg] = if (resolved != null && resolved.versionCode > local.versionCode) {
-                                    RuStoreCheckOutcome.UpdateAvailable(resolved)
-                                } else {
-                                    RuStoreCheckOutcome.UpToDate
-                                }
-                            }
-                            meta != null || batchUpdate != null -> {
-                                notFoundCache.clear(pkg)
-                                outcomes[pkg] = RuStoreCheckOutcome.UpToDate
+                                outcomes[pkg] = resolveViaOverallInfo(
+                                    pkg = pkg,
+                                    localVersionCode = local.versionCode,
+                                    notFoundCache = notFoundCache,
+                                    nowMillis = nowMillis,
+                                    fetchOverallInfo = fetchOverallInfo
+                                )
+                                reportProgress(index + 1)
                             }
                             else -> {
-                                notFoundCache.markNotFound(pkg, nowMillis)
-                                outcomes[pkg] = RuStoreCheckOutcome.NotFound("Not found in RuStore batch check")
+                                notFoundCache.clear(pkg)
+                                outcomes[pkg] = RuStoreCheckOutcome.UpToDate
                             }
                         }
                     }
@@ -886,52 +927,46 @@ internal object RuStoreBatchUpdateChecker {
 
         // Per-app fallback (used for single-app manual checks or when batch endpoints fail).
         var perAppCalls = 0
-        for ((managed, local) in toCheck) {
+        for ((index, pair) in toCheck.withIndex()) {
+            reportProgress(index)
             if (perAppCalls > 0) paceDelay()
             perAppCalls++
-            val pkg = managed.packageName
-            try {
-                val app = fetchOverallInfo(pkg)
-                notFoundCache.clear(pkg)
-                outcomes[pkg] = if (app.versionCode > local.versionCode) {
-                    RuStoreCheckOutcome.UpdateAvailable(app)
-                } else {
-                    RuStoreCheckOutcome.UpToDate
-                }
-            } catch (cancellation: CancellationException) {
-                if (cancellation !is TimeoutCancellationException) throw cancellation
-                outcomes[pkg] = RuStoreCheckOutcome.Failed(cancellation)
-            } catch (error: Throwable) {
-                if (error is SourceFormatException && error.error == SourceError.RUSTORE_NOT_FOUND) {
-                    notFoundCache.markNotFound(pkg, nowMillis)
-                    outcomes[pkg] = RuStoreCheckOutcome.NotFound(error.message ?: "RuStore HTTP 404")
-                } else {
-                    outcomes[pkg] = RuStoreCheckOutcome.Failed(error)
-                }
-            }
+            val (managed, local) = pair
+            outcomes[managed.packageName] = resolveViaOverallInfo(
+                pkg = managed.packageName,
+                localVersionCode = local.versionCode,
+                notFoundCache = notFoundCache,
+                nowMillis = nowMillis,
+                fetchOverallInfo = fetchOverallInfo
+            )
+            reportProgress(index + 1)
         }
         return outcomes
     }
 
-    private fun RuStoreBatchUpdate.toFallbackStoreApp(fallbackLabel: String): StoreApp = StoreApp(
-        appId = appId,
-        packageName = packageName,
-        name = appName.ifBlank { fallbackLabel },
-        publisher = "",
-        categories = categories,
-        shortDescription = shortDescription,
-        fullDescription = "",
-        iconUrl = iconUrl,
-        screenshots = emptyList(),
-        rating = null,
-        ratingCount = null,
-        downloadsText = null,
-        versionName = "",
-        versionCode = versionCode,
-        updatedAt = updatedAt,
-        sizeBytes = 0L,
-        minAndroidVersion = null,
-        signatureHint = signatures.firstOrNull(),
-        sourceVersionId = null
-    )
+    private suspend fun resolveViaOverallInfo(
+        pkg: String,
+        localVersionCode: Long,
+        notFoundCache: StoreNotFoundCache,
+        nowMillis: Long,
+        fetchOverallInfo: suspend (String) -> StoreApp
+    ): RuStoreCheckOutcome = try {
+        val app = fetchOverallInfo(pkg)
+        notFoundCache.clear(pkg)
+        if (app.versionCode > localVersionCode) {
+            RuStoreCheckOutcome.UpdateAvailable(app)
+        } else {
+            RuStoreCheckOutcome.UpToDate
+        }
+    } catch (cancellation: CancellationException) {
+        if (cancellation !is TimeoutCancellationException) throw cancellation
+        RuStoreCheckOutcome.Failed(cancellation)
+    } catch (error: Throwable) {
+        if (error is SourceFormatException && error.error == SourceError.RUSTORE_NOT_FOUND) {
+            notFoundCache.markNotFound(pkg, nowMillis)
+            RuStoreCheckOutcome.NotFound(error.message ?: "RuStore HTTP 404")
+        } else {
+            RuStoreCheckOutcome.Failed(error)
+        }
+    }
 }

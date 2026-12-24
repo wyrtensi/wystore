@@ -3,6 +3,7 @@ package dev.wystore.data
 import android.content.Context
 import android.os.Build
 import dev.wystore.BuildConfig
+import dev.wystore.data.delta.NormalizedApkInputStream
 import dev.wystore.data.delta.RuStoreBatchUpdate
 import dev.wystore.data.delta.RuStoreDeltaInfo
 import dev.wystore.data.delta.RuStoreDownloadFileInfo
@@ -48,8 +49,18 @@ class RuStoreSource(context: Context) : StoreSource {
         sdkVersion = Build.VERSION.SDK_INT,
         supportedAbis = Build.SUPPORTED_ABIS.toList(),
         supportedLocalesProvider = { RuStoreDeviceSpec.systemLocales() },
-        sessionsRefusedProvider = { dev.wystore.updates.SessionInstallSupport(appContext).sessionsRefused() }
+        sessionsRefusedProvider = { dev.wystore.updates.SessionInstallSupport(appContext).sessionsRefused() },
+        mobileServicesProvider = ::mobileServices
     )
+
+    private fun mobileServices(): List<String> = buildList {
+        if (InstalledPackageLookup.isInstalled(appContext.packageManager, "com.google.android.gms")) {
+            add("GMS")
+        }
+        if (InstalledPackageLookup.isInstalled(appContext.packageManager, "com.huawei.hwid")) {
+            add("HMS")
+        }
+    }
 
     /**
      * Read per request rather than once: the source is a process-wide singleton, and a change of
@@ -128,14 +139,18 @@ class RuStoreSource(context: Context) : StoreSource {
         forceWithoutSplits: Boolean = false,
         installedApkPaths: List<String> = emptyList(),
         existingVersionCode: Long? = null,
-        installedSignatureFingerprints: List<String> = emptyList()
+        installedSignatureFingerprints: List<String> = emptyList(),
+        installedBaseNormHash: String? = null,
+        installedSplitNormHashes: List<String> = emptyList()
     ): RuStoreDownloadPlan = withContext(Dispatchers.IO) {
         backend.resolveDownloadPlan(
             app = app,
             forceWithoutSplits = forceWithoutSplits,
             installedApkPaths = installedApkPaths,
             existingVersionCode = existingVersionCode,
-            installedSignatureFingerprints = installedSignatureFingerprints
+            installedSignatureFingerprints = installedSignatureFingerprints,
+            installedBaseNormHash = installedBaseNormHash,
+            installedSplitNormHashes = installedSplitNormHashes
         )
     }
 
@@ -200,7 +215,8 @@ internal class RuStoreBackendClient(
     private val sdkVersion: Int = 34,
     private val supportedAbis: List<String> = listOf("arm64-v8a", "armeabi-v7a"),
     private val supportedLocalesProvider: () -> List<String> = { listOf("ru-RU") },
-    private val sessionsRefusedProvider: () -> Boolean = { false }
+    private val sessionsRefusedProvider: () -> Boolean = { false },
+    private val mobileServicesProvider: () -> List<String> = { listOf("GMS") }
 ) {
     private val base = apiBaseUrl.trimEnd('/')
 
@@ -263,7 +279,9 @@ internal class RuStoreBackendClient(
         forceWithoutSplits: Boolean = false,
         installedApkPaths: List<String> = emptyList(),
         existingVersionCode: Long? = null,
-        installedSignatureFingerprints: List<String> = emptyList()
+        installedSignatureFingerprints: List<String> = emptyList(),
+        installedBaseNormHash: String? = null,
+        installedSplitNormHashes: List<String> = emptyList()
     ): RuStoreDownloadPlan {
         PackageNameValidator.requireValid(app.packageName)
         AndroidSdkCompatibility.requireSupported(app.minSdkVersion, sdkVersion)
@@ -277,7 +295,9 @@ internal class RuStoreBackendClient(
                 forceWithoutSplits = forceWithoutSplits,
                 installedApkPaths = installedApkPaths,
                 existingVersionCode = existingVersionCode,
-                installedSignatureFingerprints = installedSignatureFingerprints
+                installedSignatureFingerprints = installedSignatureFingerprints,
+                installedBaseNormHash = installedBaseNormHash,
+                installedSplitNormHashes = installedSplitNormHashes
             )
         } catch (cancellation: CancellationException) {
             throw cancellation
@@ -310,13 +330,15 @@ internal class RuStoreBackendClient(
         forceWithoutSplits: Boolean,
         installedApkPaths: List<String>,
         existingVersionCode: Long?,
-        installedSignatureFingerprints: List<String>
+        installedSignatureFingerprints: List<String>,
+        installedBaseNormHash: String? = null,
+        installedSplitNormHashes: List<String> = emptyList()
     ): RuStoreDownloadPlan {
         val withoutSplits = forceWithoutSplits || sessionsRefusedProvider()
         val payload = JsonObject().apply {
             addProperty("appId", appId)
             addProperty("firstInstall", existingVersionCode == null)
-            add("mobileServices", JsonArray().apply { add("GMS") })
+            add("mobileServices", JsonArray().apply { mobileServicesProvider().forEach { add(it) } })
             add("supportedAbis", JsonArray().apply { supportedAbis.forEach { add(it) } })
             addProperty("screenDensity", densityDpi)
             add("supportedLocales", JsonArray().apply { supportedLocalesProvider().forEach { add(it) } })
@@ -324,15 +346,28 @@ internal class RuStoreBackendClient(
             addProperty("withoutSplits", withoutSplits)
             if (existingVersionCode != null) {
                 addProperty("existingVersionCode", existingVersionCode)
-                val apkFiles = installedApkPaths.map(::File).filter { it.isFile && it.canRead() }
-                val baseHash = apkFiles.firstOrNull()?.let { file ->
-                    runCatching { XxHash64.hash(file) }.getOrNull()
+                val usePrecomputed = !installedBaseNormHash.isNullOrBlank() || installedSplitNormHashes.isNotEmpty()
+                val apkFiles = if (usePrecomputed) {
+                    emptyList()
+                } else {
+                    installedApkPaths.map(::File).filter { it.isFile && it.canRead() }
+                }
+                val baseHash = if (usePrecomputed) {
+                    installedBaseNormHash?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+                } else {
+                    apkFiles.firstOrNull()?.let { file ->
+                        runCatching { NormalizedApkInputStream(file).use { XxHash64.hash(it) } }.getOrNull()
+                    }
                 }
                 if (!baseHash.isNullOrBlank()) {
                     addProperty("baseApkHash", baseHash)
                 }
-                val splitHashes = apkFiles.drop(1).mapNotNull { file ->
-                    runCatching { XxHash64.hash(file) }.getOrNull()
+                val splitHashes = if (usePrecomputed) {
+                    installedSplitNormHashes.map { it.trim().lowercase() }.filter { it.isNotEmpty() }
+                } else {
+                    apkFiles.drop(1).mapNotNull { file ->
+                        runCatching { NormalizedApkInputStream(file).use { XxHash64.hash(it) } }.getOrNull()
+                    }
                 }
                 if (splitHashes.isNotEmpty()) {
                     add("splitApkHashes", JsonArray().apply { splitHashes.forEach { add(it) } })

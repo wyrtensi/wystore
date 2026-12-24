@@ -15,8 +15,8 @@ enum class DeltaPatchError {
     MISSING_INPUT,
     PATCH_HASH_MISMATCH,
     SIGNATURE_BLOCK_HASH_MISMATCH,
+    SOURCE_NORM_HASH_MISMATCH,
     DECOMPRESSION_FAILED,
-    NORM_HASH_MISMATCH,
     SIGNATURE_REATTACH_FAILED,
     FINAL_HASH_MISMATCH
 }
@@ -52,7 +52,7 @@ object RuStoreDeltaPatcher {
         workDir: File = outputApkFile.parentFile ?: File("."),
         expectedPatchHash: String? = null,
         expectedSignatureBlockHash: String? = null,
-        expectedNormApkHash: String? = null,
+        expectedSourceNormApkHash: String? = null,
         expectedFinalApkHash: String? = null,
         targetSizeBytes: Long = 0L,
         availableSpaceBytes: Long = workDir.usableSpace
@@ -102,17 +102,21 @@ object RuStoreDeltaPatcher {
             }
 
             normalizeBaseApk(baseApkFile, normalizedBaseFile)
-            decompressWithDictionary(normalizedBaseFile, patchFile, patchedNormFile)
 
-            if (!expectedNormApkHash.isNullOrBlank()) {
-                val actualNormHash = XxHash64.hash(patchedNormFile)
-                if (!actualNormHash.equals(expectedNormApkHash, ignoreCase = true)) {
+            // In RuStore's delta protocol, normApkHash is the normalized XXH64 of the installed
+            // source APK that acts as the ZSTD dictionary. Checking it before decompression lets us
+            // abort immediately if the local APK does not match what the patch was generated against.
+            if (!expectedSourceNormApkHash.isNullOrBlank()) {
+                val actualSourceNormHash = XxHash64.hash(normalizedBaseFile)
+                if (!actualSourceNormHash.equals(expectedSourceNormApkHash, ignoreCase = true)) {
                     throw DeltaPatchException(
-                        DeltaPatchError.NORM_HASH_MISMATCH,
-                        "Normalized APK XXH64 mismatch: expected=$expectedNormApkHash, actual=$actualNormHash"
+                        DeltaPatchError.SOURCE_NORM_HASH_MISMATCH,
+                        "Source normalized APK XXH64 mismatch: expected=$expectedSourceNormApkHash, actual=$actualSourceNormHash"
                     )
                 }
             }
+
+            decompressWithDictionary(normalizedBaseFile, patchFile, patchedNormFile)
 
             reattachSignatureBlock(patchedNormFile, signatureBlockFile)
 

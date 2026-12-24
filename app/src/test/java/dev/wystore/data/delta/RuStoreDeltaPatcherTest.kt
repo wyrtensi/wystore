@@ -1,9 +1,12 @@
 package dev.wystore.data.delta
 
 import com.github.luben.zstd.Zstd
+import dev.wystore.background.UpdateDownloadWorker
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -115,7 +118,9 @@ class RuStoreDeltaPatcherTest {
 
         val expectedPatchHash = XxHash64.hash(patchBytes)
         val expectedSigHash = XxHash64.hash(sigBlockV2)
-        val expectedNormHash = XxHash64.hash(v2Zip)
+        val expectedSourceNormHash = XxHash64.hash(v1Zip)
+        val targetNormHash = XxHash64.hash(v2Zip)
+        assertNotEquals(expectedSourceNormHash, targetNormHash)
         val expectedFinalHash = XxHash64.hash(expectedV2ApkBytes)
 
         val result = RuStoreDeltaPatcher.applyPatch(
@@ -126,7 +131,7 @@ class RuStoreDeltaPatcherTest {
             workDir = workDir,
             expectedPatchHash = expectedPatchHash,
             expectedSignatureBlockHash = expectedSigHash,
-            expectedNormApkHash = expectedNormHash,
+            expectedSourceNormApkHash = expectedSourceNormHash,
             expectedFinalApkHash = expectedFinalHash,
             targetSizeBytes = expectedV2ApkBytes.size.toLong()
         )
@@ -186,21 +191,21 @@ class RuStoreDeltaPatcherTest {
         assertEquals(DeltaPatchError.DECOMPRESSION_FAILED, err1.error)
         assertFalse(out1.exists())
 
-        // 2. Normalized APK hash mismatch
-        val patch2 = tempFolder.newFile("p2.zst").apply { writeBytes(validPatch) }
+        // 2. Source normalized APK hash mismatch fails BEFORE decompression (even with a corrupt patch)
+        val corruptPatch2 = tempFolder.newFile("p2_corrupt.zst").apply { writeBytes("not-a-zstd-frame".toByteArray()) }
         val sig2 = tempFolder.newFile("sig_b.bin").apply { writeBytes(sigV2) }
         val out2 = File(tempFolder.root, "out_norm.apk")
         val err2 = runCatching {
             RuStoreDeltaPatcher.applyPatch(
                 baseApkFile = v1Apk,
-                patchFile = patch2,
+                patchFile = corruptPatch2,
                 signatureBlockFile = sig2,
                 outputApkFile = out2,
                 workDir = tempFolder.newFolder("w2"),
-                expectedNormApkHash = "0000000000000000"
+                expectedSourceNormApkHash = XxHash64.hash(v2Zip)
             )
         }.exceptionOrNull() as DeltaPatchException
-        assertEquals(DeltaPatchError.NORM_HASH_MISMATCH, err2.error)
+        assertEquals(DeltaPatchError.SOURCE_NORM_HASH_MISMATCH, err2.error)
         assertFalse(out2.exists())
 
         // 3. Final APK hash mismatch
@@ -241,6 +246,68 @@ class RuStoreDeltaPatcherTest {
         assertFalse(RuStoreDownloadOption(full, zstd, null).hasUsableZstdDelta())
         assertFalse(RuStoreDownloadOption(full, zstd.copy(algorithm = "BSDIFF"), sig).hasUsableZstdDelta())
         assertFalse(RuStoreDownloadOption(full, zstd.copy(size = 9_600L), sig).hasUsableZstdDelta())
+        assertFalse(RuStoreDownloadOption(full, zstd.copy(finalApkHash = null), sig).hasUsableZstdDelta())
+        assertFalse(RuStoreDownloadOption(full, zstd.copy(finalApkHash = "   "), sig).hasUsableZstdDelta())
+    }
+
+    @Test
+    fun splitMatchingByNormApkHashHandlesShuffledInstalledSplitsAndMissingHashes() {
+        val baseZip = buildZipBytes(mapOf("AndroidManifest.xml" to "base".toByteArray()))
+        val arm64Zip = buildZipBytes(mapOf("lib/arm64-v8a/liba.so" to "arm64".toByteArray()))
+        val ruZip = buildZipBytes(mapOf("res/values-ru.arsc" to "ru".toByteArray()))
+
+        val baseFile = tempFolder.newFile("base.apk").apply {
+            writeBytes(injectSigningBlock(baseZip, buildApkSigningBlock("sig-base".toByteArray())))
+        }
+        val arm64File = tempFolder.newFile("split_config.arm64_v8a.apk").apply {
+            writeBytes(injectSigningBlock(arm64Zip, buildApkSigningBlock("sig-arm64".toByteArray())))
+        }
+        val ruFile = tempFolder.newFile("split_config.ru.apk").apply {
+            writeBytes(injectSigningBlock(ruZip, buildApkSigningBlock("sig-ru".toByteArray())))
+        }
+
+        val baseHash = NormalizedApkInputStream(baseFile).use { XxHash64.hash(it) }
+        val arm64Hash = NormalizedApkInputStream(arm64File).use { XxHash64.hash(it) }
+        val ruHash = NormalizedApkInputStream(ruFile).use { XxHash64.hash(it) }
+
+        // Installed files populated in reversed/shuffled order relative to downloads[].
+        val installedByNormHash = linkedMapOf(
+            ruHash to ruFile,
+            arm64Hash to arm64File,
+            baseHash to baseFile
+        )
+
+        val full = RuStoreDownloadFileInfo("https://static-m.rustore.ru/a.apk", size = 10_000L, hash = "abcd")
+        val sig = RuStoreSignatureBlockInfo("https://static-m.rustore.ru/a.sig", size = 500L, hash = "4444")
+        fun optionWithNormHash(normHash: String?) = RuStoreDownloadOption(
+            fileInfo = full,
+            deltaInfo = RuStoreDeltaInfo(
+                url = "https://static-m.rustore.ru/a.zst",
+                size = 2_000L,
+                hash = "1111",
+                algorithm = "ZSTD",
+                finalApkHash = "2222",
+                normApkHash = normHash
+            ),
+            signatureBlockInfo = sig
+        )
+
+        val optBase = optionWithNormHash(baseHash.uppercase())
+        val optArm64 = optionWithNormHash(arm64Hash)
+        val optRu = optionWithNormHash(ruHash)
+        val optNoHash = optionWithNormHash(null)
+        val optUnknown = optionWithNormHash("deadbeefdeadbeef")
+
+        assertEquals(baseFile, UpdateDownloadWorker.matchInstalledApkForOption(optBase, 3, baseFile, installedByNormHash))
+        assertEquals(arm64File, UpdateDownloadWorker.matchInstalledApkForOption(optArm64, 3, baseFile, installedByNormHash))
+        assertEquals(ruFile, UpdateDownloadWorker.matchInstalledApkForOption(optRu, 3, baseFile, installedByNormHash))
+
+        // Multi-split option without normApkHash must NOT guess by index.
+        assertNull(UpdateDownloadWorker.matchInstalledApkForOption(optNoHash, 3, baseFile, installedByNormHash))
+        // Unknown normApkHash returns null even for single-option plans so caller falls back to full APK.
+        assertNull(UpdateDownloadWorker.matchInstalledApkForOption(optUnknown, 1, baseFile, installedByNormHash))
+        // Single-option plan with blank normApkHash falls back to baseApkFile.
+        assertEquals(baseFile, UpdateDownloadWorker.matchInstalledApkForOption(optNoHash, 1, baseFile, installedByNormHash))
     }
 
     private fun buildZipBytes(entries: Map<String, ByteArray>): ByteArray {

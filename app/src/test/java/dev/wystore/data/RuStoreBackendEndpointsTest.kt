@@ -1,6 +1,11 @@
 package dev.wystore.data
 
 import com.google.gson.JsonParser
+import dev.wystore.data.delta.NormalizedApkInputStream
+import dev.wystore.data.delta.RuStoreDeltaInfo
+import dev.wystore.data.delta.RuStoreDownloadFileInfo
+import dev.wystore.data.delta.RuStoreDownloadOption
+import dev.wystore.data.delta.RuStoreSignatureBlockInfo
 import dev.wystore.data.delta.XxHash64
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
@@ -9,6 +14,7 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -16,6 +22,12 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayOutputStream
+import java.io.RandomAccessFile
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class RuStoreBackendEndpointsTest {
 
@@ -234,9 +246,22 @@ class RuStoreBackendEndpointsTest {
     }
 
     @Test
-    fun resolveDownloadPlanUsesV5WithDeltaInfoAndBaseSplitHashes() = runTest {
-        val baseApk = tempFolder.newFile("base.apk").apply { writeBytes("base-apk-bytes".toByteArray()) }
-        val splitApk = tempFolder.newFile("split_arm64.apk").apply { writeBytes("split-apk-bytes".toByteArray()) }
+    fun resolveDownloadPlanUsesV5WithDeltaInfoAndNormalizedBaseSplitHashes() = runTest {
+        val baseZip = buildZipBytes(mapOf("AndroidManifest.xml" to "base-apk-manifest".toByteArray()))
+        val splitZip = buildZipBytes(mapOf("lib/arm64-v8a/lib.so" to "split-apk-bytes".toByteArray()))
+        val baseApk = tempFolder.newFile("base.apk").apply {
+            writeBytes(injectSigningBlock(baseZip, buildApkSigningBlock("base-signing-block-payload".toByteArray())))
+        }
+        val splitApk = tempFolder.newFile("split_arm64.apk").apply {
+            writeBytes(injectSigningBlock(splitZip, buildApkSigningBlock("split-signing-block-payload".toByteArray())))
+        }
+
+        val rawBaseHash = XxHash64.hash(baseApk)
+        val normBaseHash = NormalizedApkInputStream(baseApk).use { XxHash64.hash(it) }
+        val rawSplitHash = XxHash64.hash(splitApk)
+        val normSplitHash = NormalizedApkInputStream(splitApk).use { XxHash64.hash(it) }
+        assertNotEquals(rawBaseHash, normBaseHash)
+        assertNotEquals(rawSplitHash, normSplitHash)
 
         server.enqueue(
             MockResponse().setResponseCode(200).setBody(
@@ -292,10 +317,114 @@ class RuStoreBackendEndpointsTest {
         val body = JsonParser.parseString(req.body.readUtf8()).asJsonObject
         assertEquals(false, body.get("firstInstall").asBoolean)
         assertEquals(190L, body.get("existingVersionCode").asLong)
-        assertEquals(XxHash64.hash(baseApk), body.get("baseApkHash").asString)
-        assertEquals(XxHash64.hash(splitApk), body.getAsJsonArray("splitApkHashes")[0].asString)
+        assertEquals(normBaseHash, body.get("baseApkHash").asString)
+        assertEquals(normSplitHash, body.getAsJsonArray("splitApkHashes")[0].asString)
         assertEquals("aabbcc", body.getAsJsonArray("signatureFingerprints")[0].asString)
         assertEquals("GMS", body.getAsJsonArray("mobileServices")[0].asString)
+    }
+
+    @Test
+    fun resolveDownloadPlanFirstInstallAndReinstallOmitDeltaFields() = runTest {
+        val baseApk = tempFolder.newFile("reinstall_base.apk").apply {
+            writeBytes(buildZipBytes(mapOf("AndroidManifest.xml" to "manifest".toByteArray())))
+        }
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """
+                {
+                  "appId": 462271,
+                  "versionCode": 200,
+                  "downloads": [
+                    {
+                      "fileInfo": {
+                        "url": "https://static-m.rustore.ru/full.apk",
+                        "size": 10000000,
+                        "hash": "aaaaaaaaaaaaaaaa"
+                      }
+                    }
+                  ]
+                }
+                """.trimIndent()
+            )
+        )
+
+        val plan = backend.resolveDownloadPlan(
+            app = sampleStoreApp(),
+            installedApkPaths = listOf(baseApk.absolutePath),
+            existingVersionCode = null,
+            installedSignatureFingerprints = listOf("AA:BB:CC")
+        )
+
+        assertTrue(plan.fromV5)
+        val req = server.takeRequest()
+        val body = JsonParser.parseString(req.body.readUtf8()).asJsonObject
+        assertEquals(true, body.get("firstInstall").asBoolean)
+        assertFalse(body.has("existingVersionCode"))
+        assertFalse(body.has("baseApkHash"))
+        assertFalse(body.has("splitApkHashes"))
+        assertFalse(body.has("signatureFingerprints"))
+    }
+
+    @Test
+    fun hasUsableZstdDeltaReturnsFalseWhenFinalApkHashIsNullOrBlank() {
+        val fileInfo = RuStoreDownloadFileInfo("https://static-m.rustore.ru/full.apk", size = 50_000L, hash = "aaaa")
+        val sig = RuStoreSignatureBlockInfo("https://static-m.rustore.ru/sig.bin", size = 1_000L, hash = "bbbb")
+        val validDelta = RuStoreDeltaInfo(
+            url = "https://static-m.rustore.ru/patch.zst",
+            size = 5_000L,
+            hash = "cccc",
+            algorithm = "ZSTD",
+            finalApkHash = "dddd",
+            normApkHash = "eeee"
+        )
+
+        assertTrue(RuStoreDownloadOption(fileInfo, validDelta, sig).hasUsableZstdDelta())
+        assertFalse(RuStoreDownloadOption(fileInfo, validDelta.copy(finalApkHash = null), sig).hasUsableZstdDelta())
+        assertFalse(RuStoreDownloadOption(fileInfo, validDelta.copy(finalApkHash = ""), sig).hasUsableZstdDelta())
+        assertFalse(RuStoreDownloadOption(fileInfo, validDelta.copy(finalApkHash = "   "), sig).hasUsableZstdDelta())
+    }
+
+    @Test
+    fun resolveDownloadPlanUsesInjectedMobileServicesProvider() = runTest {
+        val v5Response = """
+            {
+              "appId": 462271,
+              "versionCode": 200,
+              "downloads": [
+                {
+                  "fileInfo": {
+                    "url": "https://static-m.rustore.ru/full.apk",
+                    "size": 10000000,
+                    "hash": "aaaaaaaaaaaaaaaa"
+                  }
+                }
+              ]
+            }
+        """.trimIndent()
+        server.enqueue(MockResponse().setResponseCode(200).setBody(v5Response))
+        server.enqueue(MockResponse().setResponseCode(200).setBody(v5Response))
+
+        val hmsBackend = RuStoreBackendClient(
+            apiClient = RuStoreApiClient(OkHttpClient()),
+            apiBaseUrl = server.url("").toString().trimEnd('/'),
+            userAgent = "WyStore/test",
+            mobileServicesProvider = { listOf("HMS") }
+        )
+        hmsBackend.resolveDownloadPlan(app = sampleStoreApp())
+        val hmsBody = JsonParser.parseString(server.takeRequest().body.readUtf8()).asJsonObject
+        val hmsServices = hmsBody.getAsJsonArray("mobileServices")
+        assertEquals(1, hmsServices.size())
+        assertEquals("HMS", hmsServices[0].asString)
+
+        val emptyBackend = RuStoreBackendClient(
+            apiClient = RuStoreApiClient(OkHttpClient()),
+            apiBaseUrl = server.url("").toString().trimEnd('/'),
+            userAgent = "WyStore/test",
+            mobileServicesProvider = { emptyList() }
+        )
+        emptyBackend.resolveDownloadPlan(app = sampleStoreApp())
+        val emptyBody = JsonParser.parseString(server.takeRequest().body.readUtf8()).asJsonObject
+        assertEquals(0, emptyBody.getAsJsonArray("mobileServices").size())
     }
 
     @Test
@@ -329,6 +458,50 @@ class RuStoreBackendEndpointsTest {
         assertEquals(2, server.requestCount)
         assertEquals("/v5/showcase/apps/download-link", server.takeRequest().path)
         assertEquals("/applicationData/v2/download-link", server.takeRequest().path)
+    }
+
+    private fun buildZipBytes(entries: Map<String, ByteArray>): ByteArray {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zos ->
+            entries.forEach { (name, bytes) ->
+                val entry = ZipEntry(name).apply { time = 0L }
+                zos.putNextEntry(entry)
+                zos.write(bytes)
+                zos.closeEntry()
+            }
+        }
+        return out.toByteArray()
+    }
+
+    private fun buildApkSigningBlock(payload: ByteArray): ByteArray {
+        val blockSizeField = payload.size.toLong() + 8L + 16L
+        val total = 8 + payload.size + 8 + 16
+        val buf = ByteBuffer.allocate(total).order(ByteOrder.LITTLE_ENDIAN)
+        buf.putLong(blockSizeField)
+        buf.put(payload)
+        buf.putLong(blockSizeField)
+        buf.put("APK Sig Block 42".toByteArray(Charsets.US_ASCII))
+        return buf.array()
+    }
+
+    private fun injectSigningBlock(zipBytes: ByteArray, sigBlock: ByteArray): ByteArray {
+        val tmp = tempFolder.newFile()
+        tmp.writeBytes(zipBytes)
+        val eocd = RandomAccessFile(tmp, "r").use { raf ->
+            NormalizedApkInputStream.findEocd(raf, raf.length())!!
+        }
+        val cdOffset = eocd.centralDirOffset.toInt()
+        val tail = zipBytes.copyOfRange(cdOffset, zipBytes.size)
+        val newCdOffset = (cdOffset + sigBlock.size).toLong()
+        val eocdCdFieldInTail = (eocd.eocdOffset - eocd.centralDirOffset).toInt() + 16
+        for (i in 0 until 4) {
+            tail[eocdCdFieldInTail + i] = ((newCdOffset ushr (i * 8)) and 0xFFL).toByte()
+        }
+        val out = ByteArrayOutputStream(zipBytes.size + sigBlock.size)
+        out.write(zipBytes, 0, cdOffset)
+        out.write(sigBlock)
+        out.write(tail)
+        return out.toByteArray()
     }
 
     private fun sampleStoreApp() = StoreApp(

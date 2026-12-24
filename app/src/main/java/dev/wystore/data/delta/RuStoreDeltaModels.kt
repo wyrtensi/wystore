@@ -37,6 +37,7 @@ data class RuStoreDownloadOption(
         val sig = signatureBlockInfo ?: return false
         if (!delta.algorithm.equals(ALGORITHM_ZSTD, ignoreCase = true)) return false
         if (delta.url.isBlank() || sig.url.isBlank()) return false
+        if (delta.finalApkHash.isNullOrBlank()) return false
         if (delta.size <= 0L || sig.size <= 0L || fileInfo.size <= 0L) return false
         return delta.size + sig.size < fileInfo.size
     }
