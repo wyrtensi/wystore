@@ -42,12 +42,12 @@ Wy Store uses RuStore's catalogue and servers, but is developed independently of
 - **Wy Store Library.** Open static JSON index of popular international apps unavailable in the Russian region, requiring no Google login. Smart device compatibility matching accounts for Android SDK (`minSdk`/`maxSdk`), ABI (64/32-bit fallback), screen density, and locale splits. Includes an ordinary "Foreign" category (with optional per-app editorial exclusion) and downloads the complete split-APK set with integrity, package, and signature checks before install.
 - **GitHub Releases.** 96+ curated open-source apps across categories plus an instant `+` custom repository dialog accepting either full GitHub URLs or `owner/repo` slugs. Automatically picks stable releases and matching ABI/variant APKs (skipping rolling nightly tags and releases without a usable APK).
 - **F-Droid.** Streaming `index-v2` support for the official F-Droid repository, a toggleable **IzzyOnDroid** preset, and custom HTTPS repositories (`https://` or `fdroidrepos://`). Includes a 6-hour TTL disk cache (ETag / `Last-Modified`), ABI/SDK version selection, and SHA-256 verification of downloaded APKs.
-- **Three install methods.** Standard Android system installer, **Shizuku** (or Sui) for silent single-APK and split-APK installs and updates without root with automatic fallback to the system installer, or optional **Root** (Magisk, KernelSU, and other managers with hardened `su` probing and session installs).
-- **First-Install Setup Wizard.** Guided 4-step onboarding on first launch: app sources, install method and permissions, conflict-aware adoption (separating safe matches from Google Play apps and real signature conflicts), and quick start. Skipped automatically on upgrades and re-runnable anytime from **Settings → Device & data → First-install setup wizard**.
+- **Three install methods.** Standard Android system installer, **Shizuku / Shizuku Next / Sui** for silent single-APK and split-APK installs and updates without root with automatic fallback to the system installer, or optional **Root** (Magisk, KernelSU, and other managers with hardened `su` probing and session installs).
+- **First-Install Setup Wizard.** Guided 3-step onboarding on first launch: app sources, install method and permissions, and smart RuStore-first adoption in place (zero uninstall or data loss; other sources stay collapsed and unchecked) with a recommendation to uninstall RuStore afterwards. Skipped automatically on upgrades from older versions and re-runnable anytime from **Settings → Device & data → First-install setup wizard**.
 - **Smart Apps tab.** Automatically detects installers and stores present on the device (Wy Store, RuStore, Google Play, AppGallery, Galaxy Store, GetApps, F-Droid, and others) and badges every installed app with its installer. Compact two-row filters (by store + Accepted / Not accepted + Auto On / Off), bulk adoption summary (friendly to Android below 14 with no repetitive reinstall prompts), and updates or uninstalls from one list.
 - **Redesigned Wy Hub UI.** Floating 4+1 bottom navigation bar (Home, Updates, Apps, Settings + floating Search button) with flowing pill animation; adaptive Light and Dark ambient gradient (graphite dark, light, and system themes); Manrope typeface (Kazakh, Uzbek, and Chinese keep the system font for full glyph coverage); and 9 accent colours or Material You wallpaper colours (Android 12+).
-- **Unified Search and App Details.** Cross-source Search with Source and Category dropdown filters. On the App page: Downloads caption under the Install button, What's New positioned above Screenshots, collapsible Additional Info (package ID and SHA-256 certificate details), and ratings and reviews for RuStore apps.
-- **Animated downloads and resilient queue.** Backed by a database, survives reboots and dropped connections, and resumes with HTTP Range. Displays explicit pause reasons (`USER`, waiting for Wi-Fi, offline network, metered network) and recovers automatically once conditions return. Open any app's page or inspect "What's new" straight from the queue and the Updates tab.
+- **Unified Search and App Details.** Cross-source Search with Source and Category dropdown filters. On the App page: collapsible "What's new" section above Screenshots (collapsed by default, release date always visible), download count under the Install button, collapsible Additional Info (package ID and SHA-256 certificate details), and ratings and reviews for RuStore apps.
+- **Animated downloads and resilient queue.** Backed by a database, survives reboots and dropped connections, and resumes with HTTP Range. Displays explicit pause reasons (`USER`, waiting for Wi-Fi, offline network, metered network) and recovers automatically once conditions return. New app downloads and installs take priority ahead of queued updates; in manual update mode, cancelling the first system install prompt cleanly stops the rest of the batch; and update checks do not re-download already-installed or catalog-mismatched versions. Open any app's page or inspect "What's new" straight from the queue and the Updates tab.
 - **APK checks before install.** Package name, `versionCode`, completeness of the split-APK set, and the signing certificate are verified before files reach the installer. Compatible signatures update in place; on a real signature conflict or downgrade, removal and reinstallation require explicit consent with a data-loss warning.
 - **Silent-by-default update notifications.** Ready-to-install update notifications arrive silently by default, with an opt-in sound toggle in **Settings → Notifications → Update notification sound**.
 - **Catalogue sections and plain error messages.** RuStore sections on Home and a dedicated all-sections screen, with an option to switch to Wy Store's curated sections. Offline states show "No connection to the server" with a retry instead of "Nothing found", and apps requiring a newer Android version state it upfront when you tap Install.
@@ -90,7 +90,7 @@ Phone, TV).
 1. Download `wystore-<version>.apk` from the
    [latest release](https://github.com/wyrtensi/wystore/releases/latest).
 2. Open the file. Android asks once for permission to install from this source.
-3. On first launch, walk through the 4-step setup wizard — or skip it and configure things later.
+3. On first launch, walk through the 3-step setup wizard — or skip it and configure things later.
 4. After that Wy Store updates itself: it watches the releases in this repository.
 
 Every release carries two files, `wystore-<version>.apk` and `wystore.apk`. They are the same build
@@ -167,7 +167,7 @@ had already checked.
 
 ### The honest summary
 
-- **With Shizuku (no root)** — single and split APKs install and update silently through the Shizuku or Sui service, skipping the system dialog. If Shizuku is stopped or permission is revoked, Wy Store falls back automatically to the standard system installer.
+- **With Shizuku / Shizuku Next / Sui (no root)** — single and split APKs install and update silently through Shizuku, Shizuku Next, or Sui, skipping the system dialog. If the service is stopped or permission is revoked, Wy Store falls back automatically to the standard system installer.
 - **With root** — everything installs with no Android dialogs, first installs included: the install goes through `pm` as root, around the system installer's dialog. Root is off by default.
 - **With the standard installer** — it depends. It usually works on Android 12+, but there is no guarantee: on devices with Google services the last word belongs to Play Protect, turning on whether Google has seen that particular file.
 
@@ -186,7 +186,7 @@ All three are on by default:
 
 ### Shizuku
 
-Shizuku (and Sui) lets Wy Store install and update single and split APKs without system dialogs and without root access. Pick it in the first-install setup wizard or in **Settings → Install & updates**.
+Shizuku, Shizuku Next, and Sui let Wy Store install and update single and split APKs without system dialogs and without root access. Pick it in the first-install setup wizard or in **Settings → Install & updates**.
 
 - After selecting **Shizuku**, tap "Grant permission" while the Shizuku service is running (started via wireless debugging or adb).
 - APKs are streamed into a `pm` session with automatic cleanup of incomplete sessions, recording Wy Store as the installer.
@@ -361,7 +361,7 @@ installed, update available, versions match, and which store installed each app.
 
 **Can I add my own GitHub or F-Droid repository?** Yes. In the GitHub section, tap `+` and enter a repository URL or `owner/repo` slug (rolling nightly tags and releases without a usable APK are skipped). Under F-Droid source settings, you can toggle IzzyOnDroid and add any custom HTTPS `index-v2` repository.
 
-**How do I request a Google Play app for Wy Store Library?** Use the web form at [wystore.ru/feedback/](https://wystore.ru/feedback/) with the Google Play link or package name.
+**How do I request a Google Play app for Wy Store Library?** Use the web form at [wystore.ru/feedback/](https://wystore.ru/feedback/) — no login required, only the app name is needed (Google Play link is optional). You can also reach out in the [Telegram community chat](https://t.me/+_YytpJdDHgQ4OTYy).
 
 ## Building
 
@@ -438,7 +438,7 @@ id is set separately and is `app.wystore`.
 
 ## Feedback, Bug Reports, Ideas & Google Play App Requests
 
-- **Web form (no GitHub account required):** [wystore.ru/feedback/](https://wystore.ru/feedback/) — submit bug reports, feature ideas, and requests to add Google Play apps to Wy Store Library.
+- **Web form (no login required):** [wystore.ru/feedback/](https://wystore.ru/feedback/) — submit bug reports, feature ideas, and requests to add apps to Wy Store Library (only the app name is required; Google Play link is optional).
 - **Community discussion:** [Telegram chat](https://t.me/+_YytpJdDHgQ4OTYy).
 - **Issue tracker:** [GitHub Issues](https://github.com/wyrtensi/wystore/issues).
 

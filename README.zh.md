@@ -30,9 +30,9 @@ Wy Store 是一款开源（MIT）的一站式 Android 应用商店。它将来�
 
 Wy Store 使用 RuStore 的目录和服务器，但其开发独立于 RuStore 团队，并非 RuStore 官方客户端。详见 [DISCLAIMER.md](DISCLAIMER.md)。
 
-| 主页 | 应用页面 | 应用 |
+| 首页 | 应用页面 | 应用 |
 |---|---|---|
-| ![主页](docs/screenshots/en/home.png) | ![应用页面](docs/screenshots/en/app-page.png) | ![应用](docs/screenshots/en/library.png) |
+| ![首页](docs/screenshots/en/home.png) | ![应用页面](docs/screenshots/en/app-page.png) | ![应用](docs/screenshots/en/library.png) |
 
 [逐屏介绍](https://telegra.ph/Wy-Store-magazin-prilozhenij-kotoryj-ne-prosit-vojti-v-akkaunt-09-09) —— 一个屏幕一个屏幕地看这个应用，以及其中哪些地方并不总是能正常工作（俄语）。
 
@@ -42,15 +42,15 @@ Wy Store 使用 RuStore 的目录和服务器，但其开发独立于 RuStore �
 - **Wy Store Library。** 面向俄罗斯地区不可用的热门国际应用的开放静态 JSON 索引，无需登录 Google。按 Android SDK（`minSdk`/`maxSdk`）、ABI 架构（支持 64/32 位回退）、屏幕密度与语言分包进行智能设备匹配。提供常规「国际应用」分类（编辑可针对单个应用排除），下载完整 split-APK 组合并在安装前校验完整性、包名与签名。
 - **GitHub Releases。** 内置 96+ 款精选开源应用分类目录，并提供便捷的 `+` 自定义仓库弹窗，支持直接输入完整仓库 URL 或 `owner/repo` 短格式。自动筛选稳定版本与匹配的 ABI/变体 APK（自动跳过 nightly 标签及无可用 APK 的发布）。
 - **F-Droid。** 流式 `index-v2` 解析，支持官方 F-Droid 仓库、可独立开关的 **IzzyOnDroid** 预设以及自定义 HTTPS 仓库（`https://` 或 `fdroidrepos://`）。配备 6 小时 TTL 磁盘缓存（ETag / `Last-Modified`）、ABI/SDK 版本匹配以及下载 APK 的 SHA-256 校验。
-- **三种安装方式。** 标准 Android 系统安装器、免 Root 的 **Shizuku**（或 Sui）静默安装与更新（支持单个及 split-APK，服务不可用时自动回退到系统安装器），以及可选的 **Root** 模式（Magisk、KernelSU 等管理器，增强的 `su` 探测与会话安装）。
-- **首次安装向导。** 首次启动时的 4 步引导设置：选择应用来源、安装方式与权限、冲突感知的智能接管（将安全匹配项与 Google Play 应用及真实签名冲突分开处理）以及快速开始。老版本升级时自动跳过，随时可在 **设置 → 设备与数据 → 首次安装向导** 重新运行。
+- **三种安装方式。** 标准 Android 系统安装器、免 Root 的 **Shizuku / Shizuku Next / Sui** 静默安装与更新（支持单个及 split-APK，服务不可用时自动回退到系统安装器），以及可选的 **Root** 模式（Magisk、KernelSU 等管理器，增强的 `su` 探测与会话安装）。
+- **首次安装向导。** 首次启动时的 3 步引导设置：选择应用来源、安装方式与权限，以及 RuStore 优先的就地智能接管（无需卸载、零数据丢失，其他来源默认折叠且未勾选）并在迁移后建议卸载 RuStore。从旧版本升级时自动跳过，随时可在 **设置 → 设备与数据 → 首次安装向导** 重新运行。
 - **智能「应用」标签页。** 自动识别设备上已有的安装来源和商店（Wy Store、RuStore、Google Play、AppGallery、Galaxy Store、GetApps、F-Droid 等），为每款应用标注来源徽章。紧凑的两行筛选栏（按商店 + 已接管 / 未接管 + 自动更新开 / 关），带汇总的批量接管（对 Android 14 以下系统友好，避免反复弹出重装对话框），并在同一列表完成更新和卸载。
 - **焕新的 Wy Hub 界面。** 4+1 悬浮底部导航栏（首页、更新、应用、设置 + 独立悬浮搜索按钮）搭配流畅胶囊动画；自适应浅色与石墨深色环境渐变背景；支持跟随系统主题、Manrope 字体（哈萨克语、乌兹别克语和中文保留系统字体以保证完整字形）以及 9 种强调色或 Material You 壁纸取色（Android 12+）。
-- **统一搜索与应用详情页。** 跨全部已启用来源统一搜索，支持「来源」和「分类」下拉筛选。应用页面优化：在「安装」按钮下方显示下载量说明，「更新内容」移至截图上方，新增可折叠「更多信息」区域（显示包名和 SHA-256 证书信息），并保留 RuStore 应用的评分与评价。
-- **动态下载与可靠队列。** 持久化在数据库中，可经受重启和断网，并通过 HTTP Range 断点续传。明确显示暂停原因（`USER`、等待 Wi-Fi、无网络、计费流量网络），条件恢复后自动继续。在队列和「更新」标签页可直接打开应用页面或在列表内查看「更新内容」。
+- **统一搜索与应用详情页。** 跨全部已启用来源统一搜索，支持「来源」和「分类」下拉筛选。应用页面优化：截图上方为可折叠的「更新内容」区域（默认折叠，发布日期始终可见），在「安装」按钮下方显示下载量说明，新增可折叠「更多信息」区域（显示包名和 SHA-256 证书信息），并保留 RuStore 应用的评分与评价。
+- **动态下载与可靠队列。** 持久化在数据库中，可经受重启和断网，并通过 HTTP Range 断点续传。明确显示暂停原因（`USER`、等待 Wi-Fi、无网络、计费流量网络），条件恢复后自动继续。新应用的下载与安装优先于队列中的更新执行；在手动更新模式下，取消第一个系统安装确认弹窗会干净地停止本批其余更新；更新检查不会重复下载已安装或与目录元数据不匹配的版本。在队列和「更新」标签页可直接打开应用页面或在列表内查看「更新内容」。
 - **安装前 APK 校验。** 在文件移交安装器之前核对包名、`versionCode`、split-APK 完整性和签名证书。签名兼容时直接更新；遇到真实签名冲突或版本降级时，仅在用户明确确认并知晓数据可能丢失后才提供卸载重装。
 - **默认静音的更新通知。** 准备就绪的更新通知默认静音送达，如需提示音可在 **设置 → 通知 → 更新通知提示音** 中单独开启。
-- **目录分区与清晰提示。** 主页及全部分区页提供 RuStore 分区，也可切换为 Wy Store 自有分区。离线时明确提示「无法连接服务器」并提供重试，而非「没有找到内容」；对需要更高 Android 版本的应用，点击「安装」即直接告知所需版本。
+- **目录分区与清晰提示。** 首页及全部分区页提供 RuStore 分区，也可切换为 Wy Store 自有分区。离线时明确提示「无法连接服务器」并提供重试，而非「没有找到内容」；对需要更高 Android 版本的应用，点击「安装」即直接告知所需版本。
 - **备份与流量控制。** 将设置、已接管的应用和已添加的仓库导出或导入为单个 JSON 文件。后台下载支持「仅 Wi-Fi」模式，手动使用移动数据下载前会先确认。
 - **Android TV 与 adb 安装。** 同一个 APK 支持 Android TV 与 Google TV 的遥控器界面（详见 [Android TV](#android-tv)），也可通过电脑 adb 为脚本和智能体执行免弹窗、免 Root 安装（详见 [通过 adb 安装](#通过-adb-安装无需-root)）。
 - **九种语言。** Русский、English、Українська、Беларуская、Қазақша、Oʻzbekcha、Latviešu、简体中文、Српски。
@@ -75,7 +75,7 @@ Wy Store 使用 RuStore 的目录和服务器，但其开发独立于 RuStore �
 
 1. 从[最新发布](https://github.com/wyrtensi/wystore/releases/latest)下载 `wystore-<version>.apk`。
 2. 打开这个文件。Android 会就从此来源安装询问一次权限。
-3. 首次启动时按 4 步引导完成配置 —— 也可以先跳过，稍后再调整。
+3. 首次启动时按 3 步引导完成配置 —— 也可以先跳过，稍后再调整。
 4. 之后 Wy Store 会自己更新自己：它会关注这个仓库里的 release。
 
 每个 release 都带两个文件，`wystore-<version>.apk` 和 `wystore.apk`。它们是同一个构建、同一个签名；第二个是为了让固定链接 `releases/latest/download/wystore.apk` 一直可用。
@@ -133,7 +133,7 @@ Play Protect 记住的是文件，不是应用：同一个 APK 第二次就会�
 
 ### 不加修饰的结论
 
-- **使用 Shizuku（免 Root）** —— 单个 APK 和 split-APK 都通过 Shizuku 或 Sui 服务静默安装和更新，跳过系统对话框。如果服务停止或权限被撤销，Wy Store 会自动回退到标准系统安装器。
+- **使用 Shizuku / Shizuku Next / Sui（免 Root）** —— 单个 APK 和 split-APK 都通过 Shizuku、Shizuku Next 或 Sui 服务静默安装和更新，跳过系统对话框。如果服务停止或权限被撤销，Wy Store 会自动回退到标准系统安装器。
 - **有 Root** —— 一切安装都不出现 Android 窗口，首次安装也包括在内：安装以 Root 身份通过 `pm` 进行，绕过系统安装器对话框。Root 默认关闭。
 - **使用标准安装器** —— 看情况。在 Android 12+ 上通常有效，但没有保证：装有 Google 服务的设备上最终决定权仍在 Play Protect，取决于 Google 是否见过该具体文件。
 
@@ -151,7 +151,7 @@ Play Protect 记住的是文件，不是应用：同一个 APK 第二次就会�
 
 ### Shizuku
 
-Shizuku（及 Sui）让 Wy Store 无需 Root 权限即可静默安装和更新单个 APK 与 split-APK，不弹系统安装对话框。你可以在首次安装向导或 **设置 → 安装与更新** 中选择此方式。
+Shizuku、Shizuku Next 和 Sui 让 Wy Store 无需 Root 权限即可静默安装和更新单个 APK 与 split-APK，不弹系统安装对话框。你可以在首次安装向导或 **设置 → 安装与更新** 中选择此方式。
 
 - 选择 **Shizuku** 后，在 Shizuku 服务运行状态下（通过无线调试或 adb 启动）点击「授予权限」。
 - APK 通过流式写入 `pm` 会话安装，自动清理未完成会话，并将 Wy Store 记录为安装来源。
@@ -278,7 +278,7 @@ Wy Store 校验的是分发过程，而不是应用本身。已安装的程序�
 
 **可以添加我自己的 GitHub 或 F-Droid 仓库吗？** 可以。在 GitHub 分区点击 `+` 并输入仓库链接或 `owner/repo`（滚动的 nightly 标签和没有可用 APK 的 release 会被跳过）。在 F-Droid 来源设置里可以启用 IzzyOnDroid，并添加任意自定义 HTTPS `index-v2` 仓库。
 
-**如何申请将 Google Play 应用加入 Wy Store Library？** 通过网页表单 [wystore.ru/feedback/](https://wystore.ru/feedback/) 提交 Google Play 链接或包名即可。
+**如何申请将 Google Play 应用加入 Wy Store Library？** 通过网页表单 [wystore.ru/feedback/](https://wystore.ru/feedback/) 提交即可 —— 无需登录，只需填写应用名称（Google Play 链接可选）。也可以在 [Telegram 交流群](https://t.me/+_YytpJdDHgQ4OTYy)中讨论。
 
 ## 构建
 
@@ -344,7 +344,7 @@ CI secrets 里的签名密钥，任何能修改这个仓库里 workflow 的人�
 
 ## 反馈、缺陷报告、建议与 Google Play 应用申请
 
-- **网页表单（无需 GitHub 账号）：** [wystore.ru/feedback/](https://wystore.ru/feedback/) —— 提交缺陷报告、功能建议，以及申请将 Google Play 应用收录到 Wy Store Library。
+- **网页表单（无需登录）：** [wystore.ru/feedback/](https://wystore.ru/feedback/) —— 提交缺陷报告、功能建议，以及申请将应用收录到 Wy Store Library（只需应用名称，Google Play 链接可选）。
 - **社区交流：** [Telegram 交流群](https://t.me/+_YytpJdDHgQ4OTYy)。
 - **问题追踪：** [GitHub Issues](https://github.com/wyrtensi/wystore/issues)。
 
