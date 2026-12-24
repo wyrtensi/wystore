@@ -262,47 +262,46 @@ class UpdateDownloadWorker(
                         val version = AvailableUpdateVersion.RuStore(storeApp.versionCode)
                         checkedDownload(queueId, version) {
                             val sessionsRefused = dev.wystore.updates.SessionInstallSupport(context).sessionsRefused()
-                            val artifacts = ruStoreSource.resolveArtifacts(storeApp, forceWithoutSplits = false)
+                            val installedPackage = dev.wystore.data.InstalledPackageLookup.packageInfo(
+                                context.packageManager,
+                                entity.packageName,
+                                dev.wystore.data.SigningFlags.forSdk(Build.VERSION.SDK_INT)
+                            )
+                            val installedApkPaths = installedPackage?.applicationInfo?.let { info ->
+                                buildList {
+                                    info.sourceDir?.takeIf { it.isNotBlank() }?.let(::add)
+                                    info.splitSourceDirs?.filter { it.isNotBlank() }?.let(::addAll)
+                                }
+                            }.orEmpty()
+                            val existingVersionCode = installedPackage?.longVersionCode
+                            val installedFingerprints = installedPackage?.let {
+                                SigningVerifier.installedDigests(it).toList()
+                            }.orEmpty()
+                            val plan = ruStoreSource.resolveDownloadPlan(
+                                app = storeApp,
+                                forceWithoutSplits = false,
+                                installedApkPaths = installedApkPaths,
+                                existingVersionCode = existingVersionCode,
+                                installedSignatureFingerprints = installedFingerprints
+                            )
                             sourceSignatureHint = storeApp.signatureHint
-                            sourceArtifactHash = artifacts.firstOrNull()?.sourceHash
+                            sourceArtifactHash = plan.downloads.firstOrNull()?.fileInfo?.hash
                             // Resolving links is another network wait. Google Play may have
                             // installed this version while that request was in flight.
                             checkedDownload(queueId, version) {
-                                try {
-                                    downloader.download(artifacts, tempDir) { progress ->
-                                        currentCoroutineContext().ensureActive()
-                                        reportProgress(queueId, progress, coordinator, transferGeneration)
+                                downloadRuStorePlan(
+                                    plan = plan,
+                                    storeApp = storeApp,
+                                    packageName = entity.packageName,
+                                    tempDir = tempDir,
+                                    sessionsRefused = sessionsRefused,
+                                    installedApkPaths = installedApkPaths,
+                                    queueId = queueId,
+                                    transferGeneration = transferGeneration,
+                                    onFullArtifactsFallback = { wholeArtifacts ->
+                                        sourceArtifactHash = wholeArtifacts.firstOrNull()?.sourceHash
                                     }
-                                } catch (error: Throwable) {
-                                    val hasZipArtifact = artifacts.any {
-                                        it.url.substringBefore('?').endsWith(".zip", ignoreCase = true)
-                                    }
-                                    if (!dev.wystore.data.RuStoreSplitFallbackPolicy.shouldFallbackToWholeApk(
-                                            requestedWithoutSplits = sessionsRefused,
-                                            artifactCount = artifacts.size,
-                                            error = error,
-                                            hasZipArtifact = hasZipArtifact
-                                        )
-                                    ) {
-                                        throw error
-                                    }
-                                    // A split artifact went missing on the CDN; retry once with the
-                                    // universal APK before surfacing a download failure.
-                                    runCatching {
-                                        EventLog(context).record(
-                                            packageName = entity.packageName,
-                                            code = "RUSTORE_SPLIT_FALLBACK",
-                                            detail = error.message
-                                        )
-                                    }
-                                    tempDir.listFiles()?.forEach { it.deleteRecursively() }
-                                    val wholeArtifacts = ruStoreSource.resolveArtifacts(storeApp, forceWithoutSplits = true)
-                                    sourceArtifactHash = wholeArtifacts.firstOrNull()?.sourceHash
-                                    downloader.download(wholeArtifacts, tempDir) { progress ->
-                                        currentCoroutineContext().ensureActive()
-                                        reportProgress(queueId, progress, coordinator, transferGeneration)
-                                    }
-                                }
+                                )
                             }
                         }
                     }
@@ -832,6 +831,312 @@ class UpdateDownloadWorker(
             if (!wanted) return
             runCatching { AutoInstallStore(context).request(packageName) }
         }
+
+        private suspend fun downloadRuStorePlan(
+            plan: dev.wystore.data.delta.RuStoreDownloadPlan,
+            storeApp: dev.wystore.data.StoreApp,
+            packageName: String,
+            tempDir: File,
+            sessionsRefused: Boolean,
+            installedApkPaths: List<String>,
+            queueId: String,
+            transferGeneration: Long,
+            onFullArtifactsFallback: (List<dev.wystore.data.DownloadArtifact>) -> Unit
+        ): List<File> {
+            val hasAnyDelta = installedApkPaths.isNotEmpty() &&
+                plan.downloads.any { it.hasUsableZstdDelta() }
+            if (!hasAnyDelta) {
+                return downloadRuStoreFull(
+                    artifacts = plan.toFullArtifacts(),
+                    storeApp = storeApp,
+                    packageName = packageName,
+                    tempDir = tempDir,
+                    sessionsRefused = sessionsRefused,
+                    queueId = queueId,
+                    transferGeneration = transferGeneration,
+                    onWholeArtifacts = onFullArtifactsFallback
+                )
+            }
+
+            val deltaHttpClient = dev.wystore.data.HttpClients.withTimeouts(context, 20, 90)
+            val totalOptions = plan.downloads.size
+            val resultFiles = mutableListOf<File>()
+
+            for ((index, option) in plan.downloads.withIndex()) {
+                currentCoroutineContext().ensureActive()
+                val sourceApk = matchInstalledApkForOption(index, totalOptions, installedApkPaths)
+                val delta = option.deltaInfo
+                val sig = option.signatureBlockInfo
+
+                if (option.hasUsableZstdDelta() && delta != null && sig != null && sourceApk != null) {
+                    val deltaWorkDir = File(tempDir, "delta_$index").apply { mkdirs() }
+                    val patchFile = File(deltaWorkDir, "patch.zst")
+                    val sigFile = File(deltaWorkDir, "signature.bin")
+                    val patchedApk = File(tempDir, "delta_patched_$index.apk")
+                    try {
+                        val expectedDeltaBytes = delta.size + sig.size
+                        var downloadedDeltaBytes = 0L
+                        downloadTrustedDeltaFile(
+                            client = deltaHttpClient,
+                            url = delta.url,
+                            expectedSize = delta.size,
+                            destination = patchFile
+                        ) { deltaBytes ->
+                            currentCoroutineContext().ensureActive()
+                            downloadedDeltaBytes = deltaBytes
+                            reportProgress(
+                                queueId,
+                                dev.wystore.data.DownloadProgress(
+                                    downloadedBytes = downloadedDeltaBytes,
+                                    totalBytes = expectedDeltaBytes,
+                                    artifactIndex = index + 1,
+                                    artifactCount = totalOptions
+                                ),
+                                coordinator,
+                                transferGeneration
+                            )
+                        }
+                        val patchDownloaded = patchFile.length()
+                        downloadTrustedDeltaFile(
+                            client = deltaHttpClient,
+                            url = sig.url,
+                            expectedSize = sig.size,
+                            destination = sigFile
+                        ) { sigBytes ->
+                            currentCoroutineContext().ensureActive()
+                            reportProgress(
+                                queueId,
+                                dev.wystore.data.DownloadProgress(
+                                    downloadedBytes = patchDownloaded + sigBytes,
+                                    totalBytes = expectedDeltaBytes,
+                                    artifactIndex = index + 1,
+                                    artifactCount = totalOptions
+                                ),
+                                coordinator,
+                                transferGeneration
+                            )
+                        }
+                        dev.wystore.data.delta.RuStoreDeltaPatcher.applyPatch(
+                            baseApkFile = sourceApk,
+                            patchFile = patchFile,
+                            signatureBlockFile = sigFile,
+                            outputApkFile = patchedApk,
+                            workDir = deltaWorkDir,
+                            expectedPatchHash = delta.hash,
+                            expectedSignatureBlockHash = sig.hash,
+                            expectedNormApkHash = delta.normApkHash,
+                            expectedFinalApkHash = delta.finalApkHash,
+                            targetSizeBytes = option.fileInfo.size
+                        )
+                        runCatching {
+                            EventLog(context).record(
+                                packageName = packageName,
+                                code = "RUSTORE_DELTA_APPLIED",
+                                detail = "saved=${(option.fileInfo.size - expectedDeltaBytes).coerceAtLeast(0L)}"
+                            )
+                        }
+                        deltaWorkDir.deleteRecursively()
+                        resultFiles += patchedApk
+                        continue
+                    } catch (cancellation: CancellationException) {
+                        throw cancellation
+                    } catch (error: Throwable) {
+                        runCatching {
+                            EventLog(context).record(
+                                packageName = packageName,
+                                code = "RUSTORE_DELTA_FALLBACK",
+                                detail = error.message ?: error::class.java.simpleName
+                            )
+                        }
+                        runCatching { patchedApk.delete() }
+                        runCatching { deltaWorkDir.deleteRecursively() }
+                    }
+                }
+
+                // Fallback for this artifact (or non-delta split): regular full download without
+                // XXH64 verification.
+                val fullArtifact = dev.wystore.data.DownloadArtifact(
+                    url = option.fileInfo.url,
+                    sizeBytes = option.fileInfo.size,
+                    sourceHash = option.fileInfo.hash
+                )
+                val itemDir = File(tempDir, "item_$index").apply { mkdirs() }
+                try {
+                    resultFiles += downloader.download(listOf(fullArtifact), itemDir) { progress ->
+                        currentCoroutineContext().ensureActive()
+                        reportProgress(
+                            queueId,
+                            progress.copy(artifactIndex = index + 1, artifactCount = totalOptions),
+                            coordinator,
+                            transferGeneration
+                        )
+                    }
+                } catch (error: Throwable) {
+                    val allArtifacts = plan.toFullArtifacts()
+                    val hasZipArtifact = allArtifacts.any {
+                        it.url.substringBefore('?').endsWith(".zip", ignoreCase = true)
+                    }
+                    if (!dev.wystore.data.RuStoreSplitFallbackPolicy.shouldFallbackToWholeApk(
+                            requestedWithoutSplits = sessionsRefused,
+                            artifactCount = allArtifacts.size,
+                            error = error,
+                            hasZipArtifact = hasZipArtifact
+                        )
+                    ) {
+                        throw error
+                    }
+                    runCatching {
+                        EventLog(context).record(
+                            packageName = packageName,
+                            code = "RUSTORE_SPLIT_FALLBACK",
+                            detail = error.message
+                        )
+                    }
+                    tempDir.listFiles()?.forEach { it.deleteRecursively() }
+                    val wholeArtifacts = ruStoreSource.resolveArtifacts(storeApp, forceWithoutSplits = true)
+                    onFullArtifactsFallback(wholeArtifacts)
+                    return downloader.download(wholeArtifacts, tempDir) { progress ->
+                        currentCoroutineContext().ensureActive()
+                        reportProgress(queueId, progress, coordinator, transferGeneration)
+                    }
+                }
+            }
+            return resultFiles
+        }
+
+        private suspend fun downloadRuStoreFull(
+            artifacts: List<dev.wystore.data.DownloadArtifact>,
+            storeApp: dev.wystore.data.StoreApp,
+            packageName: String,
+            tempDir: File,
+            sessionsRefused: Boolean,
+            queueId: String,
+            transferGeneration: Long,
+            onWholeArtifacts: (List<dev.wystore.data.DownloadArtifact>) -> Unit
+        ): List<File> {
+            return try {
+                downloader.download(artifacts, tempDir) { progress ->
+                    currentCoroutineContext().ensureActive()
+                    reportProgress(queueId, progress, coordinator, transferGeneration)
+                }
+            } catch (error: Throwable) {
+                val hasZipArtifact = artifacts.any {
+                    it.url.substringBefore('?').endsWith(".zip", ignoreCase = true)
+                }
+                if (!dev.wystore.data.RuStoreSplitFallbackPolicy.shouldFallbackToWholeApk(
+                        requestedWithoutSplits = sessionsRefused,
+                        artifactCount = artifacts.size,
+                        error = error,
+                        hasZipArtifact = hasZipArtifact
+                    )
+                ) {
+                    throw error
+                }
+                // A split artifact went missing on the CDN; retry once with the
+                // universal APK before surfacing a download failure.
+                runCatching {
+                    EventLog(context).record(
+                        packageName = packageName,
+                        code = "RUSTORE_SPLIT_FALLBACK",
+                        detail = error.message
+                    )
+                }
+                tempDir.listFiles()?.forEach { it.deleteRecursively() }
+                val wholeArtifacts = ruStoreSource.resolveArtifacts(storeApp, forceWithoutSplits = true)
+                onWholeArtifacts(wholeArtifacts)
+                downloader.download(wholeArtifacts, tempDir) { progress ->
+                    currentCoroutineContext().ensureActive()
+                    reportProgress(queueId, progress, coordinator, transferGeneration)
+                }
+            }
+        }
+
+        private fun matchInstalledApkForOption(
+            optionIndex: Int,
+            totalOptions: Int,
+            installedApkPaths: List<String>
+        ): File? {
+            val candidatePath = when {
+                optionIndex == 0 -> installedApkPaths.firstOrNull()
+                installedApkPaths.size == totalOptions -> installedApkPaths.getOrNull(optionIndex)
+                else -> null
+            } ?: return null
+            return File(candidatePath).takeIf { it.isFile && it.canRead() }
+        }
+
+        private suspend fun downloadTrustedDeltaFile(
+            client: okhttp3.OkHttpClient,
+            url: String,
+            expectedSize: Long,
+            destination: File,
+            onProgress: suspend (Long) -> Unit
+        ) {
+            if (!dev.wystore.data.RustoreUrlPolicy.isTrustedMedia(url)) {
+                throw dev.wystore.data.SourceFormatException(
+                    dev.wystore.data.SourceError.UNTRUSTED_HOST,
+                    "Untrusted delta artifact URL"
+                )
+            }
+            if (expectedSize < 0L || expectedSize > MAX_DELTA_FILE_BYTES) {
+                throw dev.wystore.data.SourceFormatException(
+                    dev.wystore.data.SourceError.ARTIFACT_TOO_LARGE,
+                    "Delta artifact size $expectedSize"
+                )
+            }
+            val request = okhttp3.Request.Builder().url(url).build()
+            val call = client.newCall(request)
+            val completionHook = currentCoroutineContext()[kotlinx.coroutines.Job]?.invokeOnCompletion { cause ->
+                if (cause != null) call.cancel()
+            }
+            try {
+                call.execute().use { response ->
+                    if (!response.isSuccessful) {
+                        throw dev.wystore.data.SourceFormatException(
+                            dev.wystore.data.SourceError.DOWNLOAD_FAILED,
+                            "Delta HTTP ${response.code}"
+                        )
+                    }
+                    val body = response.body ?: throw dev.wystore.data.SourceFormatException(
+                        dev.wystore.data.SourceError.DOWNLOAD_FAILED,
+                        "Delta response without body"
+                    )
+                    body.byteStream().use { input ->
+                        java.io.FileOutputStream(destination).use { output ->
+                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                            var total = 0L
+                            var lastReportAt = 0L
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                if (total > MAX_DELTA_FILE_BYTES) {
+                                    throw dev.wystore.data.SourceFormatException(
+                                        dev.wystore.data.SourceError.ARTIFACT_TOO_LARGE,
+                                        "Delta exceeded $MAX_DELTA_FILE_BYTES bytes"
+                                    )
+                                }
+                                output.write(buffer, 0, count)
+                                val now = System.nanoTime()
+                                if (now - lastReportAt >= DELTA_PROGRESS_INTERVAL_NANOS ||
+                                    (expectedSize > 0L && total == expectedSize)
+                                ) {
+                                    onProgress(total)
+                                    lastReportAt = now
+                                }
+                            }
+                            if (expectedSize > 0L && total != expectedSize) {
+                                throw dev.wystore.data.SourceFormatException(
+                                    dev.wystore.data.SourceError.ARTIFACT_SIZE_MISMATCH,
+                                    "Delta got $total, expected $expectedSize"
+                                )
+                            }
+                        }
+                    }
+                }
+            } finally {
+                completionHook?.dispose()
+            }
+        }
     }
 
     private fun workingDirectory(queueId: String) = File(applicationContext.cacheDir, "download_$queueId")
@@ -839,6 +1144,8 @@ class UpdateDownloadWorker(
     companion object {
         const val KEY_QUEUE_ID = "queue_id"
         const val MAX_RUN_ATTEMPTS = 5
+        private const val MAX_DELTA_FILE_BYTES = 1_073_741_824L
+        private const val DELTA_PROGRESS_INTERVAL_NANOS = 500_000_000L
 
         /** Leaves the row of a stopped runner where [RunnerStopPolicy] says. Shared by both runners. */
         suspend fun settleStopped(context: Context, queueRepository: QueueRepository, queueId: String) =

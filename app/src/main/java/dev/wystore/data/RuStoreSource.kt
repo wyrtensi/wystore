@@ -3,9 +3,19 @@ package dev.wystore.data
 import android.content.Context
 import android.os.Build
 import dev.wystore.BuildConfig
+import dev.wystore.data.delta.RuStoreBatchUpdate
+import dev.wystore.data.delta.RuStoreDeltaInfo
+import dev.wystore.data.delta.RuStoreDownloadFileInfo
+import dev.wystore.data.delta.RuStoreDownloadOption
+import dev.wystore.data.delta.RuStoreDownloadPlan
+import dev.wystore.data.delta.RuStoreSignatureBlockInfo
+import dev.wystore.data.delta.RuStoreSuggestion
+import dev.wystore.data.delta.XxHash64
+import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -15,6 +25,7 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.jsoup.Jsoup
+import java.io.File
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
@@ -28,6 +39,17 @@ class RuStoreSource(context: Context) : StoreSource {
     private val versionSync = RuStoreVersionSync(appContext, repository)
     private val apiClient = RuStoreApiClient(client) { force -> versionSync.currentVersionCode(force) }
     private val deviceTraits by lazy { dev.wystore.device.DeviceTraits.read(appContext) }
+    private val backend = RuStoreBackendClient(
+        apiClient = apiClient,
+        apiBaseUrl = "https://backapi.rustore.ru",
+        userAgent = "WyStore/${BuildConfig.VERSION_NAME}",
+        cataloguesProvider = ::catalogues,
+        densityDpi = density,
+        sdkVersion = Build.VERSION.SDK_INT,
+        supportedAbis = Build.SUPPORTED_ABIS.toList(),
+        supportedLocalesProvider = { RuStoreDeviceSpec.systemLocales() },
+        sessionsRefusedProvider = { dev.wystore.updates.SessionInstallSupport(appContext).sessionsRefused() }
+    )
 
     /**
      * Read per request rather than once: the source is a process-wide singleton, and a change of
@@ -58,78 +80,63 @@ class RuStoreSource(context: Context) : StoreSource {
         RustoreHtmlParser.parseSearchPage(html, page)
     }
 
+    suspend fun searchSuggest(query: String): List<RuStoreSuggestion> = withContext(Dispatchers.IO) {
+        backend.searchSuggest(query)
+    }
+
+    suspend fun versionHistory(appId: Long, page: Int = 0, pageSize: Int = 10): List<AppChangelog> =
+        withContext(Dispatchers.IO) {
+            backend.versionHistory(appId, page, pageSize)
+        }
+
+    suspend fun checkBatchUpdates(installedVersions: Map<String, Long>): List<RuStoreBatchUpdate> =
+        withContext(Dispatchers.IO) {
+            backend.checkBatchUpdates(installedVersions)
+        }
+
+    suspend fun batchStoreApps(packageNames: List<String>): List<StoreApp> =
+        withContext(Dispatchers.IO) {
+            backend.batchStoreApps(packageNames)
+        }
+
     override suspend fun details(packageName: String, includeReviews: Boolean): StoreApp = withContext(Dispatchers.IO) {
         val validPackageName = PackageNameValidator.requireValid(packageName)
-        val root = parseObject(getText("https://backapi.rustore.ru/applicationData/overallInfo/$validPackageName"))
-        val body = root.requiredObject("body")
-        body.toStoreApp().also {
-            if (it.packageName != validPackageName) throw SourceFormatException(SourceError.WRONG_PACKAGE, "Overview returned another package")
-        }.let { app ->
-            if (!includeReviews) app
-            else {
-                // One fetch feeds both reviews and the changelog.
-                val page = runCatching { getText("https://www.rustore.ru/catalog/app/$validPackageName") }
-                app.copy(
-                    reviews = page.mapCatching { RustoreHtmlParser.parseReviews(it) }
-                        .getOrDefault(emptyList()),
-                    changelog = page.mapCatching { RustoreHtmlParser.parseChangelog(it) }.getOrNull()
-                )
-            }
+        val app = backend.overallInfo(validPackageName)
+        if (!includeReviews) {
+            app
+        } else {
+            // One fetch feeds both reviews and the changelog.
+            val page = runCatching { getText("https://www.rustore.ru/catalog/app/$validPackageName") }
+            app.copy(
+                reviews = page.mapCatching { RustoreHtmlParser.parseReviews(it) }
+                    .getOrDefault(emptyList()),
+                changelog = page.mapCatching { RustoreHtmlParser.parseChangelog(it) }.getOrNull()
+            )
         }
     }
 
     override suspend fun resolveArtifacts(app: StoreApp): List<DownloadArtifact> =
         resolveArtifacts(app, forceWithoutSplits = false)
 
-    suspend fun resolveArtifacts(app: StoreApp, forceWithoutSplits: Boolean): List<DownloadArtifact> = withContext(Dispatchers.IO) {
-        PackageNameValidator.requireValid(app.packageName)
-        AndroidSdkCompatibility.requireSupported(app.minSdkVersion, Build.VERSION.SDK_INT)
-        val payload = JsonObject().apply {
-            addProperty("appId", app.appId.takeIf { app.source == ManagedSource.RUSTORE }
-                ?: throw SourceFormatException(SourceError.FORMAT_CHANGED, "Missing RuStore application identity"))
-            addProperty("firstInstall", true)
-            addProperty("screenDensity", density)
-            addProperty("sdkVersion", Build.VERSION.SDK_INT)
-            // Split parts need an installer session. A device whose firmware refuses sessions
-            // installs through the system installer, which takes one file, so it gets the whole
-            // APK the source also publishes - larger, and the only thing that device can install.
-            // Callers can also force the whole APK as a fallback if a split CDN artifact is missing.
-            addProperty("withoutSplits", forceWithoutSplits || dev.wystore.updates.SessionInstallSupport(appContext).sessionsRefused())
-            add("supportedAbis", com.google.gson.JsonArray().apply {
-                Build.SUPPORTED_ABIS.forEach { add(it) }
-            })
-            add("supportedLocales", com.google.gson.JsonArray().apply {
-                RuStoreDeviceSpec.systemLocales().forEach { add(it) }
-            })
+    suspend fun resolveArtifacts(app: StoreApp, forceWithoutSplits: Boolean): List<DownloadArtifact> =
+        withContext(Dispatchers.IO) {
+            backend.resolveArtifactsV2(app, forceWithoutSplits)
         }
-        val root = withRateLimitRetries { apiClient.execute(catalogues()) { versionCode ->
-            Request.Builder()
-                .url("https://backapi.rustore.ru/applicationData/v2/download-link")
-                .header("Content-Type", "application/json; charset=utf-8")
-                .header("Accept", "application/json")
-                .header("User-Agent", "WyStore/${BuildConfig.VERSION_NAME}")
-                .header("ruStoreVerCode", versionCode.toString())
-                .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
-        } }.use { response ->
-            if (!response.isSuccessful) throw SourceFormatException(SourceError.RUSTORE_NO_DOWNLOAD_LINK, "download-link HTTP ${response.code}")
-            parseObject(response.body?.string() ?: throw SourceFormatException(SourceError.RUSTORE_EMPTY_RESPONSE, "Empty response body"))
-        }
-        val urls = root.requiredObject("body").getAsJsonArray("downloadUrls")
-            ?: throw SourceFormatException(SourceError.RUSTORE_NO_DOWNLOAD_LINK, "downloadUrls missing")
-        urls.map { item ->
-            val objectItem = item.asJsonObject
-            val url = objectItem.string("url") ?: throw SourceFormatException(SourceError.RUSTORE_NO_DOWNLOAD_LINK, "Artifact without url")
-            val size = objectItem.long("size")?.takeIf { it > 0L } ?: 0L
-            DownloadArtifact(url, size, objectItem.string("hash"))
-        }.also {
-            if (it.isEmpty()) {
-                throw SourceFormatException(
-                    SourceError.RUSTORE_NO_DOWNLOAD_LINK,
-                    "No APK for ${AndroidSdkCompatibility.label(Build.VERSION.SDK_INT)} " +
-                        "and ABIs ${Build.SUPPORTED_ABIS.joinToString()}"
-                )
-            }
-        }
+
+    suspend fun resolveDownloadPlan(
+        app: StoreApp,
+        forceWithoutSplits: Boolean = false,
+        installedApkPaths: List<String> = emptyList(),
+        existingVersionCode: Long? = null,
+        installedSignatureFingerprints: List<String> = emptyList()
+    ): RuStoreDownloadPlan = withContext(Dispatchers.IO) {
+        backend.resolveDownloadPlan(
+            app = app,
+            forceWithoutSplits = forceWithoutSplits,
+            installedApkPaths = installedApkPaths,
+            existingVersionCode = existingVersionCode,
+            installedSignatureFingerprints = installedSignatureFingerprints
+        )
     }
 
     override suspend fun categories(): List<StoreCategory> = withContext(Dispatchers.IO) {
@@ -152,23 +159,6 @@ class RuStoreSource(context: Context) : StoreSource {
         val base = if (section.isEmpty()) "catalog" else "catalog/$section"
         val route = if (page <= 1) base else "$base/page-$page"
         RustoreHtmlParser.parseCatalogPage(getText("https://www.rustore.ru/$route"), section, page)
-    }
-
-    /**
-     * Sends [call] again while RuStore answers 429, waiting as [RuStoreRateLimitPolicy] says, and
-     * returns the last response - still a 429 when the waits ran out.
-     */
-    private suspend fun withRateLimitRetries(call: () -> Response): Response {
-        var retry = 0
-        while (true) {
-            val response = call()
-            if (response.code != RuStoreRateLimitPolicy.TOO_MANY_REQUESTS) return response
-            val wait = RuStoreRateLimitPolicy.delayBeforeRetry(retry, parseRetryAfterHeader(response.header("Retry-After")))
-                ?: return response
-            response.close()
-            delay(wait)
-            retry++
-        }
     }
 
     private suspend fun getText(url: String): String {
@@ -194,11 +184,450 @@ class RuStoreSource(context: Context) : StoreSource {
             it.body?.string() ?: throw SourceFormatException(SourceError.RUSTORE_EMPTY_RESPONSE, "Empty response body")
         }
     }
+}
+
+/**
+ * Pure-JVM HTTP client for RuStore's JSON backend endpoints so every request/response contract
+ * (v5 download-link with delta, v2 fallback, search suggest, version history, batch update checks,
+ * and batch showcase metadata) can be exercised directly against MockWebServer in unit tests.
+ */
+internal class RuStoreBackendClient(
+    private val apiClient: RuStoreApiClient,
+    private val apiBaseUrl: String = "https://backapi.rustore.ru",
+    private val userAgent: String = "WyStore/${BuildConfig.VERSION_NAME}",
+    private val cataloguesProvider: () -> List<RuStoreCatalogPolicy.Catalog> = { listOf(RuStoreCatalogPolicy.Catalog.PHONE) },
+    private val densityDpi: Int = 440,
+    private val sdkVersion: Int = 34,
+    private val supportedAbis: List<String> = listOf("arm64-v8a", "armeabi-v7a"),
+    private val supportedLocalesProvider: () -> List<String> = { listOf("ru-RU") },
+    private val sessionsRefusedProvider: () -> Boolean = { false }
+) {
+    private val base = apiBaseUrl.trimEnd('/')
+
+    suspend fun overallInfo(packageName: String): StoreApp {
+        val validPackageName = PackageNameValidator.requireValid(packageName)
+        val root = parseObject(getApiText("$base/applicationData/overallInfo/$validPackageName"))
+        val body = root.requiredObject("body")
+        return body.toStoreApp().also {
+            if (it.packageName != validPackageName) {
+                throw SourceFormatException(SourceError.WRONG_PACKAGE, "Overview returned another package")
+            }
+        }
+    }
+
+    suspend fun resolveArtifactsV2(app: StoreApp, forceWithoutSplits: Boolean): List<DownloadArtifact> {
+        PackageNameValidator.requireValid(app.packageName)
+        AndroidSdkCompatibility.requireSupported(app.minSdkVersion, sdkVersion)
+        val appId = app.appId.takeIf { app.source == ManagedSource.RUSTORE }
+            ?: throw SourceFormatException(SourceError.FORMAT_CHANGED, "Missing RuStore application identity")
+        val payload = JsonObject().apply {
+            addProperty("appId", appId)
+            addProperty("firstInstall", true)
+            addProperty("screenDensity", densityDpi)
+            addProperty("sdkVersion", sdkVersion)
+            // Split parts need an installer session. A device whose firmware refuses sessions
+            // installs through the system installer, which takes one file, so it gets the whole
+            // APK the source also publishes - larger, and the only thing that device can install.
+            // Callers can also force the whole APK as a fallback if a split CDN artifact is missing.
+            addProperty("withoutSplits", forceWithoutSplits || sessionsRefusedProvider())
+            add("supportedAbis", JsonArray().apply { supportedAbis.forEach { add(it) } })
+            add("supportedLocales", JsonArray().apply { supportedLocalesProvider().forEach { add(it) } })
+        }
+        val root = postApiJsonObject(
+            url = "$base/applicationData/v2/download-link",
+            payload = payload.toString(),
+            errorOnHttpFailure = SourceError.RUSTORE_NO_DOWNLOAD_LINK,
+            failurePrefix = "download-link"
+        )
+        val urls = root.requiredObject("body").getAsJsonArray("downloadUrls")
+            ?: throw SourceFormatException(SourceError.RUSTORE_NO_DOWNLOAD_LINK, "downloadUrls missing")
+        return urls.map { item ->
+            val objectItem = item.asJsonObject
+            val url = objectItem.string("url")
+                ?: throw SourceFormatException(SourceError.RUSTORE_NO_DOWNLOAD_LINK, "Artifact without url")
+            val size = objectItem.long("size")?.takeIf { it > 0L } ?: 0L
+            DownloadArtifact(url, size, objectItem.string("hash"))
+        }.also {
+            if (it.isEmpty()) {
+                throw SourceFormatException(
+                    SourceError.RUSTORE_NO_DOWNLOAD_LINK,
+                    "No APK for ${AndroidSdkCompatibility.label(sdkVersion)} " +
+                        "and ABIs ${supportedAbis.joinToString()}"
+                )
+            }
+        }
+    }
+
+    suspend fun resolveDownloadPlan(
+        app: StoreApp,
+        forceWithoutSplits: Boolean = false,
+        installedApkPaths: List<String> = emptyList(),
+        existingVersionCode: Long? = null,
+        installedSignatureFingerprints: List<String> = emptyList()
+    ): RuStoreDownloadPlan {
+        PackageNameValidator.requireValid(app.packageName)
+        AndroidSdkCompatibility.requireSupported(app.minSdkVersion, sdkVersion)
+        val appId = app.appId.takeIf { app.source == ManagedSource.RUSTORE }
+            ?: throw SourceFormatException(SourceError.FORMAT_CHANGED, "Missing RuStore application identity")
+
+        val v5Result = try {
+            resolveDownloadPlanV5(
+                appId = appId,
+                fallbackVersionCode = app.versionCode,
+                forceWithoutSplits = forceWithoutSplits,
+                installedApkPaths = installedApkPaths,
+                existingVersionCode = existingVersionCode,
+                installedSignatureFingerprints = installedSignatureFingerprints
+            )
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Throwable) {
+            null
+        }
+        if (v5Result != null) return v5Result
+
+        val v2Artifacts = resolveArtifactsV2(app, forceWithoutSplits)
+        return RuStoreDownloadPlan(
+            appId = appId,
+            versionCode = app.versionCode,
+            versionId = app.sourceVersionId,
+            downloads = v2Artifacts.map { artifact ->
+                RuStoreDownloadOption(
+                    fileInfo = RuStoreDownloadFileInfo(
+                        url = artifact.url,
+                        size = artifact.sizeBytes,
+                        hash = artifact.sourceHash
+                    )
+                )
+            },
+            fromV5 = false
+        )
+    }
+
+    private suspend fun resolveDownloadPlanV5(
+        appId: Long,
+        fallbackVersionCode: Long,
+        forceWithoutSplits: Boolean,
+        installedApkPaths: List<String>,
+        existingVersionCode: Long?,
+        installedSignatureFingerprints: List<String>
+    ): RuStoreDownloadPlan {
+        val withoutSplits = forceWithoutSplits || sessionsRefusedProvider()
+        val payload = JsonObject().apply {
+            addProperty("appId", appId)
+            addProperty("firstInstall", existingVersionCode == null)
+            add("mobileServices", JsonArray().apply { add("GMS") })
+            add("supportedAbis", JsonArray().apply { supportedAbis.forEach { add(it) } })
+            addProperty("screenDensity", densityDpi)
+            add("supportedLocales", JsonArray().apply { supportedLocalesProvider().forEach { add(it) } })
+            addProperty("sdkVersion", sdkVersion)
+            addProperty("withoutSplits", withoutSplits)
+            if (existingVersionCode != null) {
+                addProperty("existingVersionCode", existingVersionCode)
+                val apkFiles = installedApkPaths.map(::File).filter { it.isFile && it.canRead() }
+                val baseHash = apkFiles.firstOrNull()?.let { file ->
+                    runCatching { XxHash64.hash(file) }.getOrNull()
+                }
+                if (!baseHash.isNullOrBlank()) {
+                    addProperty("baseApkHash", baseHash)
+                }
+                val splitHashes = apkFiles.drop(1).mapNotNull { file ->
+                    runCatching { XxHash64.hash(file) }.getOrNull()
+                }
+                if (splitHashes.isNotEmpty()) {
+                    add("splitApkHashes", JsonArray().apply { splitHashes.forEach { add(it) } })
+                }
+                val fingerprints = installedSignatureFingerprints
+                    .map { it.replace(":", "").trim().lowercase() }
+                    .filter { it.isNotEmpty() }
+                    .distinct()
+                if (fingerprints.isNotEmpty()) {
+                    add("signatureFingerprints", JsonArray().apply { fingerprints.forEach { add(it) } })
+                }
+            }
+        }
+
+        val rawRoot = postApiJsonObject(
+            url = "$base/v5/showcase/apps/download-link",
+            payload = payload.toString(),
+            errorOnHttpFailure = SourceError.RUSTORE_NO_DOWNLOAD_LINK,
+            failurePrefix = "v5 download-link"
+        )
+        // Production v5 returns a top-level object without a `body` envelope, while still
+        // tolerating an envelope if a proxy or future version wraps it.
+        val container = rawRoot.get("body")?.takeIf { it.isJsonObject }?.asJsonObject ?: rawRoot
+        val downloadsArray = container.getAsJsonArray("downloads")
+            ?: throw SourceFormatException(SourceError.RUSTORE_NO_DOWNLOAD_LINK, "v5 downloads missing")
+
+        val options = downloadsArray.mapNotNull { element ->
+            val obj = element.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
+            val fileObj = obj.get("fileInfo")?.takeIf { it.isJsonObject }?.asJsonObject
+                ?: throw SourceFormatException(SourceError.RUSTORE_NO_DOWNLOAD_LINK, "v5 fileInfo missing")
+            val url = fileObj.string("url")
+                ?: throw SourceFormatException(SourceError.RUSTORE_NO_DOWNLOAD_LINK, "v5 fileInfo url missing")
+            val fileInfo = RuStoreDownloadFileInfo(
+                url = url,
+                size = fileObj.long("size")?.takeIf { it > 0L } ?: 0L,
+                hash = fileObj.string("hash")
+            )
+            val deltaInfo = obj.get("deltaInfo")?.takeIf { it.isJsonObject }?.asJsonObject?.let { delta ->
+                val deltaUrl = delta.string("url")
+                val algorithm = delta.string("algorithm")
+                if (deltaUrl.isNullOrBlank() || algorithm.isNullOrBlank()) {
+                    null
+                } else {
+                    RuStoreDeltaInfo(
+                        url = deltaUrl,
+                        size = delta.long("size")?.takeIf { it > 0L } ?: 0L,
+                        hash = delta.string("hash"),
+                        algorithm = algorithm,
+                        finalApkHash = delta.string("finalApkHash"),
+                        normApkHash = delta.string("normApkHash")
+                    )
+                }
+            }
+            val sigInfo = obj.get("signatureBlockInfo")?.takeIf { it.isJsonObject }?.asJsonObject?.let { sig ->
+                val sigUrl = sig.string("url")
+                if (sigUrl.isNullOrBlank()) {
+                    null
+                } else {
+                    RuStoreSignatureBlockInfo(
+                        url = sigUrl,
+                        size = sig.long("size")?.takeIf { it > 0L } ?: 0L,
+                        hash = sig.string("hash")
+                    )
+                }
+            }
+            RuStoreDownloadOption(
+                fileInfo = fileInfo,
+                deltaInfo = deltaInfo,
+                signatureBlockInfo = sigInfo
+            )
+        }
+        if (options.isEmpty()) {
+            throw SourceFormatException(SourceError.RUSTORE_NO_DOWNLOAD_LINK, "v5 returned no downloads")
+        }
+
+        return RuStoreDownloadPlan(
+            appId = container.long("appId") ?: appId,
+            versionCode = container.long("versionCode") ?: fallbackVersionCode,
+            versionId = container.long("versionId"),
+            downloads = options,
+            fromV5 = true
+        )
+    }
+
+    suspend fun searchSuggest(query: String): List<RuStoreSuggestion> {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return emptyList()
+        val encoded = URLEncoder.encode(trimmed, StandardCharsets.UTF_8.toString())
+        val root = parseObject(getApiText("$base/search/suggest?query=$encoded"))
+        val body = root.get("body")?.takeIf { it.isJsonObject }?.asJsonObject ?: return emptyList()
+        val suggests = body.getAsJsonArray("suggests") ?: return emptyList()
+        return suggests.mapNotNull { element ->
+            val obj = element.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
+            val text = obj.string("text")?.trim().orEmpty()
+            if (text.isEmpty()) return@mapNotNull null
+            val pkg = obj.string("packageName")
+                ?.takeIf { runCatching { PackageNameValidator.requireValid(it) }.isSuccess }
+            RuStoreSuggestion(
+                text = text,
+                textMarked = obj.string("textMarked"),
+                packageName = pkg,
+                iconUrl = obj.string("iconUrl")?.takeIf { RustoreUrlPolicy.isTrustedMedia(it) },
+                versionId = obj.long("versionId")
+            )
+        }
+    }
+
+    suspend fun versionHistory(appId: Long, page: Int = 0, pageSize: Int = 10): List<AppChangelog> {
+        require(appId > 0L) { "appId must be positive" }
+        val safePage = page.coerceAtLeast(0)
+        val safeSize = pageSize.coerceIn(1, 100)
+        val root = parseObject(
+            getApiText("$base/applicationData/allAppVersionWhatsNew/$appId?pageNumber=$safePage&pageSize=$safeSize")
+        )
+        val body = root.requiredObject("body")
+        val content = body.getAsJsonArray("content") ?: return emptyList()
+        return content.mapNotNull { element ->
+            val obj = element.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
+            val versionName = obj.string("versionName")?.trim()?.takeIf { it.isNotEmpty() }
+            val publishedAt = obj.string("appVerUpdatedAt")?.trim()?.takeIf { it.isNotEmpty() }
+            val notes = obj.string("whatsNew")?.trim().orEmpty()
+            if (versionName == null && notes.isEmpty()) return@mapNotNull null
+            AppChangelog(
+                versionName = versionName,
+                publishedAt = publishedAt,
+                notes = notes
+            )
+        }
+    }
+
+    suspend fun checkBatchUpdates(installedVersions: Map<String, Long>): List<RuStoreBatchUpdate> {
+        val entries = installedVersions.entries
+            .filter { (pkg, _) -> runCatching { PackageNameValidator.requireValid(pkg) }.isSuccess }
+        if (entries.isEmpty()) return emptyList()
+
+        val results = LinkedHashMap<String, RuStoreBatchUpdate>()
+        entries.chunked(BATCH_CHUNK_SIZE).forEach { chunk ->
+            val payload = JsonObject().apply {
+                add("content", JsonArray().apply {
+                    chunk.forEach { (pkg, versionCode) ->
+                        add(JsonObject().apply {
+                            addProperty("packageName", pkg)
+                            addProperty("versionCode", versionCode)
+                        })
+                    }
+                })
+            }
+            val root = postApiJsonObject(
+                url = "$base/applicationData/newApps",
+                payload = payload.toString()
+            )
+            val content = root.get("body")?.takeIf { it.isJsonObject }?.asJsonObject
+                ?.getAsJsonArray("content") ?: return@forEach
+            content.forEach { element ->
+                val obj = element.takeIf { it.isJsonObject }?.asJsonObject ?: return@forEach
+                val pkg = obj.string("packageName") ?: return@forEach
+                val versionCode = obj.long("versionCode") ?: return@forEach
+                val update = RuStoreBatchUpdate(
+                    appId = obj.long("appId") ?: 0L,
+                    packageName = pkg,
+                    appName = obj.string("appName").orEmpty(),
+                    shortDescription = obj.string("shortDescription").orEmpty(),
+                    categories = obj.getAsJsonArray("categories")
+                        ?.mapNotNull { it.takeUnless { e -> e.isJsonNull }?.asString }
+                        .orEmpty(),
+                    iconUrl = obj.string("iconUrl")?.takeIf { RustoreUrlPolicy.isTrustedMedia(it) },
+                    versionCode = versionCode,
+                    signatures = obj.getAsJsonArray("signatures")
+                        ?.mapNotNull { it.takeUnless { e -> e.isJsonNull }?.asString }
+                        .orEmpty(),
+                    updatedAt = obj.string("updatedAt")
+                )
+                results[pkg] = update
+            }
+        }
+        return results.values.toList()
+    }
+
+    suspend fun batchStoreApps(packageNames: List<String>): List<StoreApp> {
+        val valid = packageNames
+            .filter { runCatching { PackageNameValidator.requireValid(it) }.isSuccess }
+            .distinct()
+        if (valid.isEmpty()) return emptyList()
+
+        val results = LinkedHashMap<String, StoreApp>()
+        valid.chunked(BATCH_CHUNK_SIZE).forEach { chunk ->
+            val payload = JsonObject().apply {
+                add("packageNames", JsonArray().apply { chunk.forEach { add(it) } })
+            }
+            val element = postApiJsonElement(
+                url = "$base/v2/showcase/store-app",
+                payload = payload.toString()
+            )
+            val array = when {
+                element.isJsonArray -> element.asJsonArray
+                element.isJsonObject && element.asJsonObject.get("body")?.isJsonArray == true ->
+                    element.asJsonObject.getAsJsonArray("body")
+                else -> throw SourceFormatException(SourceError.FORMAT_CHANGED, "Expected array from v2/showcase/store-app")
+            }
+            array.forEach { item ->
+                val obj = item.takeIf { it.isJsonObject }?.asJsonObject ?: return@forEach
+                val storeApp = runCatching { obj.toShowcaseStoreApp() }.getOrNull() ?: return@forEach
+                results[storeApp.packageName] = storeApp
+            }
+        }
+        return results.values.toList()
+    }
+
+    private suspend fun getApiText(url: String): String {
+        val response = withRateLimitRetries {
+            apiClient.execute(cataloguesProvider()) { versionCode ->
+                Request.Builder()
+                    .url(url)
+                    .header("Accept", "application/json")
+                    .header("User-Agent", userAgent)
+                    .header("ruStoreVerCode", versionCode.toString())
+            }
+        }
+        return response.use {
+            if (!it.isSuccessful) {
+                throw SourceFormatException(RuStoreRateLimitPolicy.errorFor(it.code), "RuStore HTTP ${it.code}")
+            }
+            it.body?.string() ?: throw SourceFormatException(SourceError.RUSTORE_EMPTY_RESPONSE, "Empty response body")
+        }
+    }
+
+    private suspend fun postApiJsonElement(
+        url: String,
+        payload: String,
+        errorOnHttpFailure: SourceError? = null,
+        failurePrefix: String = "RuStore"
+    ): JsonElement {
+        val response = withRateLimitRetries {
+            apiClient.execute(cataloguesProvider()) { versionCode ->
+                Request.Builder()
+                    .url(url)
+                    .header("Content-Type", "application/json; charset=utf-8")
+                    .header("Accept", "application/json")
+                    .header("User-Agent", userAgent)
+                    .header("ruStoreVerCode", versionCode.toString())
+                    .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+            }
+        }
+        val text = response.use {
+            if (!it.isSuccessful) {
+                val err = errorOnHttpFailure ?: RuStoreRateLimitPolicy.errorFor(it.code)
+                throw SourceFormatException(err, "$failurePrefix HTTP ${it.code}")
+            }
+            it.body?.string() ?: throw SourceFormatException(SourceError.RUSTORE_EMPTY_RESPONSE, "Empty response body")
+        }
+        return try {
+            JsonParser.parseString(text)
+        } catch (_: Exception) {
+            throw SourceFormatException(SourceError.FORMAT_CHANGED, "Unparseable response")
+        }
+    }
+
+    private suspend fun postApiJsonObject(
+        url: String,
+        payload: String,
+        errorOnHttpFailure: SourceError? = null,
+        failurePrefix: String = "RuStore"
+    ): JsonObject {
+        val element = postApiJsonElement(url, payload, errorOnHttpFailure, failurePrefix)
+        if (!element.isJsonObject) {
+            throw SourceFormatException(SourceError.FORMAT_CHANGED, "Expected JSON object")
+        }
+        return element.asJsonObject
+    }
 
     private fun parseObject(text: String): JsonObject = try {
         JsonParser.parseString(text).asJsonObject
-    } catch (error: Exception) {
+    } catch (_: Exception) {
         throw SourceFormatException(SourceError.FORMAT_CHANGED, "Unparseable response")
+    }
+
+    companion object {
+        const val BATCH_CHUNK_SIZE = 50
+    }
+}
+
+/**
+ * Sends [call] again while RuStore answers 429, waiting as [RuStoreRateLimitPolicy] says, and
+ * returns the last response - still a 429 when the waits ran out.
+ */
+private suspend fun withRateLimitRetries(call: () -> Response): Response {
+    var retry = 0
+    while (true) {
+        val response = call()
+        if (response.code != RuStoreRateLimitPolicy.TOO_MANY_REQUESTS) return response
+        val wait = RuStoreRateLimitPolicy.delayBeforeRetry(retry, parseRetryAfterHeader(response.header("Retry-After")))
+            ?: return response
+        response.close()
+        delay(wait)
+        retry++
     }
 }
 
@@ -495,6 +924,55 @@ internal fun JsonObject.toStoreApp(): StoreApp {
         minAndroidVersion = string("minAndroidVersion") ?: minSdkVersion?.let(AndroidSdkCompatibility::label),
         minSdkVersion = minSdkVersion,
         signatureHint = string("signature"),
+        sourceVersionId = long("versionId")
+    )
+}
+
+internal fun JsonObject.toShowcaseStoreApp(): StoreApp {
+    val screenshots = getAsJsonArray("screenshots")?.mapNotNull { element ->
+        val obj = element.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
+        val type = obj.string("type")
+        if (type != null && type !in SCREENSHOT_TYPES) return@mapNotNull null
+        obj.string("url")?.takeIf { RustoreUrlPolicy.isTrustedMedia(it) }
+    }.orEmpty().ifEmpty {
+        getAsJsonArray("fileUrls")?.mapNotNull { element ->
+            element.takeIf { it.isJsonObject }?.asJsonObject
+                ?.takeIf { it.string("type") in SCREENSHOT_TYPES }
+                ?.string("fileUrl")
+                ?.takeIf { RustoreUrlPolicy.isTrustedMedia(it) }
+        }.orEmpty()
+    }
+    val ratingObject = get("rating")?.takeIf { it.isJsonObject }?.asJsonObject
+    val minSdkVersion = int("minSdkVersion")
+    val signatureHint = getAsJsonArray("signatures")
+        ?.firstOrNull()
+        ?.takeUnless { it.isJsonNull }
+        ?.asString
+        ?: string("signature")
+    return StoreApp(
+        appId = long("id") ?: long("appId")
+            ?: throw SourceFormatException(SourceError.FORMAT_CHANGED, "Missing field: id"),
+        packageName = string("packageName")
+            ?: throw SourceFormatException(SourceError.FORMAT_CHANGED, "Missing field: packageName"),
+        name = string("name") ?: string("appName").orEmpty(),
+        publisher = string("companyName").orEmpty(),
+        categories = getAsJsonArray("categories")
+            ?.mapNotNull { it.takeUnless { e -> e.isJsonNull }?.asString }
+            .orEmpty(),
+        shortDescription = string("description") ?: string("shortDescription").orEmpty(),
+        fullDescription = string("fullDescription").orEmpty(),
+        iconUrl = string("iconUrl")?.takeIf { RustoreUrlPolicy.isTrustedMedia(it) },
+        screenshots = screenshots,
+        rating = ratingObject?.get("average")?.takeUnless { it.isJsonNull }?.asDouble,
+        ratingCount = ratingObject?.get("votes")?.takeUnless { it.isJsonNull }?.asInt,
+        downloadsText = string("roundedDownloadsText"),
+        versionName = string("versionName").orEmpty(),
+        versionCode = long("versionCode") ?: 0L,
+        updatedAt = string("appVerUpdatedAt") ?: string("updatedAt"),
+        sizeBytes = long("fileSize") ?: 0L,
+        minAndroidVersion = string("minAndroidVersion") ?: minSdkVersion?.let(AndroidSdkCompatibility::label),
+        minSdkVersion = minSdkVersion,
+        signatureHint = signatureHint,
         sourceVersionId = long("versionId")
     )
 }

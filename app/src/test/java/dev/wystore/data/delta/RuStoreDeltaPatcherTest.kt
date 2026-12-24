@@ -1,0 +1,291 @@
+package dev.wystore.data.delta
+
+import com.github.luben.zstd.Zstd
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.RandomAccessFile
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
+class RuStoreDeltaPatcherTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    @Test
+    fun normalizedApkStreamStripsSigningBlockAndRewritesEocdOffset() {
+        val rawZip = buildZipBytes(
+            mapOf(
+                "AndroidManifest.xml" to ByteArray(256) { (it and 0xFF).toByte() },
+                "classes.dex" to ByteArray(4096) { ((it * 13) and 0xFF).toByte() }
+            )
+        )
+        val sigBlock = buildApkSigningBlock("v1-signature-payload-bytes".toByteArray())
+        val signedApkBytes = injectSigningBlock(rawZip, sigBlock)
+
+        val signedApkFile = tempFolder.newFile("base_v1.apk").apply { writeBytes(signedApkBytes) }
+
+        // Read in small irregular chunks to exercise EOCD 4-byte field boundary crossing
+        val normalizedChunked = ByteArrayOutputStream()
+        NormalizedApkInputStream(signedApkFile).use { stream ->
+            assertTrue(stream.hasSigningBlock)
+            assertEquals(rawZip.size.toLong(), stream.normalizedLength)
+            val buf = ByteArray(7)
+            while (true) {
+                val n = stream.read(buf)
+                if (n < 0) break
+                normalizedChunked.write(buf, 0, n)
+            }
+        }
+        assertArrayEquals(rawZip, normalizedChunked.toByteArray())
+
+        // Also verify single-byte read() produces identical output
+        val normalizedSingleByte = ByteArrayOutputStream()
+        NormalizedApkInputStream(signedApkFile).use { stream ->
+            while (true) {
+                val b = stream.read()
+                if (b < 0) break
+                normalizedSingleByte.write(b)
+            }
+        }
+        assertArrayEquals(rawZip, normalizedSingleByte.toByteArray())
+
+        // Verify normalized output is a valid ZIP archive
+        val normalizedFile = tempFolder.newFile("normalized.apk").apply { writeBytes(rawZip) }
+        ZipFile(normalizedFile).use { zip ->
+            assertEquals(256L, zip.getEntry("AndroidManifest.xml").size)
+            assertEquals(4096L, zip.getEntry("classes.dex").size)
+        }
+    }
+
+    @Test
+    fun normalizedApkStreamPassesThroughUnsignedApkUnchanged() {
+        val unsignedZip = buildZipBytes(mapOf("AndroidManifest.xml" to "manifest".toByteArray()))
+        val file = tempFolder.newFile("unsigned.apk").apply { writeBytes(unsignedZip) }
+        NormalizedApkInputStream(file).use { stream ->
+            assertFalse(stream.hasSigningBlock)
+            assertArrayEquals(unsignedZip, stream.readBytes())
+        }
+    }
+
+    @Test
+    fun appliesZstdDeltaPatchAndReattachesNewSignatureBlockByteForByte() {
+        val sharedPayload = ByteArray(32_768) { ((it * 31 + 7) and 0xFF).toByte() }
+        val v1Zip = buildZipBytes(
+            mapOf(
+                "AndroidManifest.xml" to "manifest-v1".toByteArray(),
+                "classes.dex" to sharedPayload,
+                "res/layout.xml" to "layout-v1".toByteArray()
+            )
+        )
+        val mutatedPayload = sharedPayload.copyOf().apply {
+            for (i in 1000 until 1200) this[i] = (this[i].toInt() xor 0x5A).toByte()
+        }
+        val v2Zip = buildZipBytes(
+            mapOf(
+                "AndroidManifest.xml" to "manifest-v2-newer".toByteArray(),
+                "classes.dex" to mutatedPayload,
+                "res/layout.xml" to "layout-v2-updated".toByteArray()
+            )
+        )
+
+        val sigBlockV1 = buildApkSigningBlock("old-v2-signature-block-content-111".toByteArray())
+        val sigBlockV2 = buildApkSigningBlock("new-v2-signature-block-content-2222222222".toByteArray())
+
+        val v1ApkBytes = injectSigningBlock(v1Zip, sigBlockV1)
+        val expectedV2ApkBytes = injectSigningBlock(v2Zip, sigBlockV2)
+
+        val v1ApkFile = tempFolder.newFile("installed_v1.apk").apply { writeBytes(v1ApkBytes) }
+        // Real ZSTD dictionary compression: dictionary = normalized v1, source = normalized v2
+        val patchBytes = Zstd.compressUsingDict(v2Zip, v1Zip, 3)
+        val patchFile = tempFolder.newFile("update.patch.zst").apply { writeBytes(patchBytes) }
+        val sigBlockFile = tempFolder.newFile("v2.sig").apply { writeBytes(sigBlockV2) }
+        val workDir = tempFolder.newFolder("patch_work")
+        val outputFile = File(tempFolder.root, "patched_v2.apk")
+
+        val expectedPatchHash = XxHash64.hash(patchBytes)
+        val expectedSigHash = XxHash64.hash(sigBlockV2)
+        val expectedNormHash = XxHash64.hash(v2Zip)
+        val expectedFinalHash = XxHash64.hash(expectedV2ApkBytes)
+
+        val result = RuStoreDeltaPatcher.applyPatch(
+            baseApkFile = v1ApkFile,
+            patchFile = patchFile,
+            signatureBlockFile = sigBlockFile,
+            outputApkFile = outputFile,
+            workDir = workDir,
+            expectedPatchHash = expectedPatchHash,
+            expectedSignatureBlockHash = expectedSigHash,
+            expectedNormApkHash = expectedNormHash,
+            expectedFinalApkHash = expectedFinalHash,
+            targetSizeBytes = expectedV2ApkBytes.size.toLong()
+        )
+
+        assertEquals(outputFile, result)
+        assertTrue(outputFile.isFile)
+        assertArrayEquals(expectedV2ApkBytes, outputFile.readBytes())
+        assertEquals(expectedFinalHash, XxHash64.hash(outputFile))
+        // Patch and signature block files are cleaned up in finally
+        assertFalse(patchFile.exists())
+        assertFalse(sigBlockFile.exists())
+        // Reconstructed APK is a valid ZIP archive
+        ZipFile(outputFile).use { zip ->
+            assertEquals("manifest-v2-newer", zip.getInputStream(zip.getEntry("AndroidManifest.xml")).readBytes().decodeToString())
+        }
+    }
+
+    @Test
+    fun failsFastOnInsufficientDiskSpace() {
+        val base = tempFolder.newFile("base.apk").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val patch = tempFolder.newFile("patch.zst").apply { writeBytes(byteArrayOf(4, 5)) }
+        val sig = tempFolder.newFile("sig.bin").apply { writeBytes(byteArrayOf(6, 7)) }
+        val out = File(tempFolder.root, "out.apk")
+
+        val ex = runCatching {
+            RuStoreDeltaPatcher.applyPatch(
+                baseApkFile = base,
+                patchFile = patch,
+                signatureBlockFile = sig,
+                outputApkFile = out,
+                targetSizeBytes = 100L * 1024L * 1024L,
+                availableSpaceBytes = 10L * 1024L * 1024L
+            )
+        }.exceptionOrNull()
+
+        assertTrue(ex is DeltaPatchException)
+        assertEquals(DeltaPatchError.INSUFFICIENT_SPACE, (ex as DeltaPatchException).error)
+        assertFalse(out.exists())
+    }
+
+    @Test
+    fun failsOnCorruptPatchAndHashMismatchesAndMissingSigMagic() {
+        val v1Zip = buildZipBytes(mapOf("AndroidManifest.xml" to "v1".toByteArray(), "a.bin" to ByteArray(2048) { 1 }))
+        val v2Zip = buildZipBytes(mapOf("AndroidManifest.xml" to "v2".toByteArray(), "a.bin" to ByteArray(2048) { 2 }))
+        val sigV1 = buildApkSigningBlock("sig1".toByteArray())
+        val sigV2 = buildApkSigningBlock("sig2".toByteArray())
+        val v1Apk = tempFolder.newFile("base_err.apk").apply { writeBytes(injectSigningBlock(v1Zip, sigV1)) }
+        val validPatch = Zstd.compressUsingDict(v2Zip, v1Zip, 3)
+
+        // 1. Corrupt ZSTD stream
+        val corruptPatch = tempFolder.newFile("corrupt.zst").apply { writeBytes("not-a-zstd-frame".toByteArray()) }
+        val sig1 = tempFolder.newFile("sig_a.bin").apply { writeBytes(sigV2) }
+        val out1 = File(tempFolder.root, "out_corrupt.apk")
+        val err1 = runCatching {
+            RuStoreDeltaPatcher.applyPatch(v1Apk, corruptPatch, sig1, out1, tempFolder.newFolder("w1"))
+        }.exceptionOrNull() as DeltaPatchException
+        assertEquals(DeltaPatchError.DECOMPRESSION_FAILED, err1.error)
+        assertFalse(out1.exists())
+
+        // 2. Normalized APK hash mismatch
+        val patch2 = tempFolder.newFile("p2.zst").apply { writeBytes(validPatch) }
+        val sig2 = tempFolder.newFile("sig_b.bin").apply { writeBytes(sigV2) }
+        val out2 = File(tempFolder.root, "out_norm.apk")
+        val err2 = runCatching {
+            RuStoreDeltaPatcher.applyPatch(
+                baseApkFile = v1Apk,
+                patchFile = patch2,
+                signatureBlockFile = sig2,
+                outputApkFile = out2,
+                workDir = tempFolder.newFolder("w2"),
+                expectedNormApkHash = "0000000000000000"
+            )
+        }.exceptionOrNull() as DeltaPatchException
+        assertEquals(DeltaPatchError.NORM_HASH_MISMATCH, err2.error)
+        assertFalse(out2.exists())
+
+        // 3. Final APK hash mismatch
+        val patch3 = tempFolder.newFile("p3.zst").apply { writeBytes(validPatch) }
+        val sig3 = tempFolder.newFile("sig_c.bin").apply { writeBytes(sigV2) }
+        val out3 = File(tempFolder.root, "out_final.apk")
+        val err3 = runCatching {
+            RuStoreDeltaPatcher.applyPatch(
+                baseApkFile = v1Apk,
+                patchFile = patch3,
+                signatureBlockFile = sig3,
+                outputApkFile = out3,
+                workDir = tempFolder.newFolder("w3"),
+                expectedFinalApkHash = "ffffffffffffffff"
+            )
+        }.exceptionOrNull() as DeltaPatchException
+        assertEquals(DeltaPatchError.FINAL_HASH_MISMATCH, err3.error)
+        assertFalse(out3.exists())
+
+        // 4. Missing APK Sig Block 42 magic in signature block
+        val patch4 = tempFolder.newFile("p4.zst").apply { writeBytes(validPatch) }
+        val badSig = tempFolder.newFile("sig_bad.bin").apply { writeBytes("invalid-signature-block-without-magic".toByteArray()) }
+        val out4 = File(tempFolder.root, "out_badsig.apk")
+        val err4 = runCatching {
+            RuStoreDeltaPatcher.applyPatch(v1Apk, patch4, badSig, out4, tempFolder.newFolder("w4"))
+        }.exceptionOrNull() as DeltaPatchException
+        assertEquals(DeltaPatchError.SIGNATURE_REATTACH_FAILED, err4.error)
+        assertFalse(out4.exists())
+    }
+
+    @Test
+    fun downloadOptionUsableZstdDeltaGuardChecksAlgorithmSigAndSavings() {
+        val full = RuStoreDownloadFileInfo("https://static-m.rustore.ru/a.apk", size = 10_000L, hash = "abcd")
+        val zstd = RuStoreDeltaInfo("https://static-m.rustore.ru/a.zst", size = 2_000L, hash = "1111", algorithm = "ZSTD", finalApkHash = "2222", normApkHash = "3333")
+        val sig = RuStoreSignatureBlockInfo("https://static-m.rustore.ru/a.sig", size = 500L, hash = "4444")
+
+        assertTrue(RuStoreDownloadOption(full, zstd, sig).hasUsableZstdDelta())
+        assertFalse(RuStoreDownloadOption(full, zstd, null).hasUsableZstdDelta())
+        assertFalse(RuStoreDownloadOption(full, zstd.copy(algorithm = "BSDIFF"), sig).hasUsableZstdDelta())
+        assertFalse(RuStoreDownloadOption(full, zstd.copy(size = 9_600L), sig).hasUsableZstdDelta())
+    }
+
+    private fun buildZipBytes(entries: Map<String, ByteArray>): ByteArray {
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use { zos ->
+            entries.forEach { (name, bytes) ->
+                val entry = ZipEntry(name).apply { time = 0L }
+                zos.putNextEntry(entry)
+                zos.write(bytes)
+                zos.closeEntry()
+            }
+        }
+        return out.toByteArray()
+    }
+
+    /** Builds a spec-compliant APK Signing Block: [size_of_block: u64][payload][size_of_block: u64]["APK Sig Block 42"]. */
+    private fun buildApkSigningBlock(payload: ByteArray): ByteArray {
+        val blockSizeField = payload.size.toLong() + 8L + 16L
+        val total = 8 + payload.size + 8 + 16
+        val buf = ByteBuffer.allocate(total).order(ByteOrder.LITTLE_ENDIAN)
+        buf.putLong(blockSizeField)
+        buf.put(payload)
+        buf.putLong(blockSizeField)
+        buf.put("APK Sig Block 42".toByteArray(Charsets.US_ASCII))
+        return buf.array()
+    }
+
+    /** Inserts [sigBlock] before the Central Directory and updates the EOCD central directory offset. */
+    private fun injectSigningBlock(zipBytes: ByteArray, sigBlock: ByteArray): ByteArray {
+        val tmp = tempFolder.newFile()
+        tmp.writeBytes(zipBytes)
+        val eocd = RandomAccessFile(tmp, "r").use { raf ->
+            NormalizedApkInputStream.findEocd(raf, raf.length())!!
+        }
+        val cdOffset = eocd.centralDirOffset.toInt()
+        val tail = zipBytes.copyOfRange(cdOffset, zipBytes.size)
+        val newCdOffset = (cdOffset + sigBlock.size).toLong()
+        val eocdCdFieldInTail = (eocd.eocdOffset - eocd.centralDirOffset).toInt() + 16
+        for (i in 0 until 4) {
+            tail[eocdCdFieldInTail + i] = ((newCdOffset ushr (i * 8)) and 0xFFL).toByte()
+        }
+        val out = ByteArrayOutputStream(zipBytes.size + sigBlock.size)
+        out.write(zipBytes, 0, cdOffset)
+        out.write(sigBlock)
+        out.write(tail)
+        return out.toByteArray()
+    }
+}
