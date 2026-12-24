@@ -53,7 +53,7 @@
         <rect x="6" y="6.5" width="8" height="9.5" rx="4"/>
         <path d="M6 10H3.2M16.8 10H14M6.5 7.5 4 5.5M13.5 7.5 16 5.5M6.5 14 4 16M13.5 14 16 16"/>
       </svg>
-      <span data-i18n="tabBug">Сообщить об ошибке</span>
+      <span data-i18n="tabBug">Ошибка</span>
     </button>
 
     <button
@@ -70,7 +70,23 @@
         <rect x="3.5" y="3.5" width="13" height="13" rx="3.2"/>
         <path d="M10 7v6M7 10h6"/>
       </svg>
-      <span data-i18n="tabApp">Добавить из Google Play</span>
+      <span data-i18n="tabApp">Приложение</span>
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      id="tab-idea"
+      class="tab"
+      aria-selected="false"
+      aria-controls="panel-idea"
+      data-tab="idea"
+      tabindex="-1"
+    >
+      <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7.5 14.5h5M8.2 17h3.6M10 3a4.8 4.8 0 0 0-3 8.5c.7.6 1 1.2 1 2h4c0-.8.3-1.4 1-2A4.8 4.8 0 0 0 10 3Z"/>
+      </svg>
+      <span data-i18n="tabIdea">Идея</span>
     </button>
   </div>
 
@@ -274,6 +290,85 @@
       <div class="actions">
         <button type="submit" class="btn btn-primary" data-submit-btn>
           <span data-i18n="appSubmit">Отправить запрос</span>
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Panel 3: Idea / Suggestion -->
+  <section id="panel-idea" class="card" role="tabpanel" aria-labelledby="tab-idea" hidden>
+    <form id="idea-form" class="form" novalidate>
+      <p class="req-note" data-i18n="requiredNote">Поля со звёздочкой * обязательны.</p>
+
+      <div class="field">
+        <label for="idea-title">
+          <span data-i18n="ideaTitleLabel">Коротко об идее</span>
+          <span class="req" aria-hidden="true">*</span>
+        </label>
+        <input
+          type="text"
+          id="idea-title"
+          name="title"
+          required
+          minlength="4"
+          maxlength="140"
+          enterkeyhint="next"
+          placeholder="Например: переключение темы по расписанию"
+          data-i18n-placeholder="ideaTitlePlaceholder"
+        >
+        <p class="field-error" id="idea-title-error" hidden></p>
+      </div>
+
+      <div class="field">
+        <label for="idea-body">
+          <span data-i18n="ideaDetailsLabel">Описание предложения</span>
+          <span class="req" aria-hidden="true">*</span>
+        </label>
+        <textarea
+          id="idea-body"
+          name="body"
+          rows="4"
+          required
+          minlength="10"
+          maxlength="3500"
+          placeholder="Что стоит добавить или улучшить и какую задачу это решит..."
+          data-i18n-placeholder="ideaDetailsPlaceholder"
+        ></textarea>
+        <p class="field-error" id="idea-body-error" hidden></p>
+      </div>
+
+      <fieldset class="fieldset">
+        <legend data-i18n="ideaAreaLegend">Область</legend>
+        <span class="hint" data-i18n="ideaAreaHint">Необязательно. Повторное нажатие снимает выбор.</span>
+        <div class="pills">
+          <div class="pill">
+            <input type="radio" id="area-interface" name="area" value="Interface" data-optional-radio>
+            <label for="area-interface" data-i18n="areaInterface">Интерфейс</label>
+          </div>
+          <div class="pill">
+            <input type="radio" id="area-sources" name="area" value="Sources" data-optional-radio>
+            <label for="area-sources" data-i18n="areaSources">Источники</label>
+          </div>
+          <div class="pill">
+            <input type="radio" id="area-install" name="area" value="Installation" data-optional-radio>
+            <label for="area-install" data-i18n="areaInstall">Установка</label>
+          </div>
+          <div class="pill">
+            <input type="radio" id="area-notifications" name="area" value="Notifications" data-optional-radio>
+            <label for="area-notifications" data-i18n="areaNotifications">Уведомления</label>
+          </div>
+          <div class="pill">
+            <input type="radio" id="area-other" name="area" value="Other" data-optional-radio>
+            <label for="area-other" data-i18n="areaOther">Другое</label>
+          </div>
+        </div>
+      </fieldset>
+
+      <div id="idea-form-error" class="banner banner--error" role="alert" hidden></div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" data-submit-btn>
+          <span data-i18n="ideaSubmit">Отправить идею</span>
         </button>
       </div>
     </form>

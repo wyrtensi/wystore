@@ -519,7 +519,7 @@ body.fb-page {
 /* Segmented tablist */
 .fb-tabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   padding: 5px;
   margin-block-end: 18px;
@@ -532,15 +532,16 @@ body.fb-page {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: 8px;
+  min-width: 0;
   min-height: 48px;
-  padding: 10px 14px;
+  padding: 10px 12px;
   border: 1px solid transparent;
   border-radius: 12px;
   background: transparent;
   color: var(--fb-dim);
   font: inherit;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.25;
   text-align: center;

@@ -16,7 +16,7 @@
 })();
 </script>
 <title>Обратная связь — Wy Store</title>
-<meta name="description" content="Анонимная форма обратной связи Wy Store: сообщить об ошибке или запросить добавление приложения из Google Play без входа в аккаунт.">
+<meta name="description" content="Анонимная форма обратной связи Wy Store: сообщить об ошибке, предложить идею или запросить добавление приложения из Google Play без входа в аккаунт.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#15161a" id="theme-color-meta">
 <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
@@ -73,7 +73,7 @@
     <p class="fb-eyebrow">Wy&nbsp;Store</p>
     <h1 data-i18n="pageTitle">Обратная связь</h1>
     <p class="fb-lead" data-i18n="pageLead">
-      Анонимно, без аккаунта и входа. Сообщите об ошибке в Wy&nbsp;Store или предложите добавить приложение из Google&nbsp;Play в каталог.
+      Анонимно, без аккаунта и входа. Сообщите об ошибке в Wy&nbsp;Store, предложите идею или запросите добавление приложения из Google&nbsp;Play в каталог.
     </p>
   </section>
 
@@ -99,7 +99,8 @@
     <div class="fb-panel fb-noscript">
       <p>
         Для работы интерактивной формы нужен JavaScript. Вы можете открыть задачу напрямую на GitHub:
-        <a href="https://github.com/wyrtensi/wystore/issues/new">сообщить об ошибке</a> или
+        <a href="https://github.com/wyrtensi/wystore/issues/new?labels=bug">сообщить об ошибке</a>,
+        <a href="https://github.com/wyrtensi/wystore/issues/new?labels=enhancement">предложить идею</a> или
         <a href="https://github.com/wyrtensi/wystore-library/issues/new">запросить приложение из Google Play</a>.
       </p>
     </div>
@@ -138,7 +139,23 @@
         <rect x="3.5" y="3.5" width="13" height="13" rx="3.2"/>
         <path d="M10 7v6M7 10h6"/>
       </svg>
-      <span data-i18n="tabApp">Добавить приложение из Google Play</span>
+      <span data-i18n="tabApp">Запрос приложения</span>
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      id="tab-idea"
+      class="fb-tab"
+      aria-selected="false"
+      aria-controls="panel-idea"
+      data-tab="idea"
+      tabindex="-1"
+    >
+      <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M7.5 14.5h5M8.2 17h3.6M10 3a4.8 4.8 0 0 0-3 8.5c.7.6 1 1.2 1 2h4c0-.8.3-1.4 1-2A4.8 4.8 0 0 0 10 3Z"/>
+      </svg>
+      <span data-i18n="tabIdea">Идея</span>
     </button>
   </div>
 
@@ -412,6 +429,111 @@
     </form>
 
     <div id="app-result" class="fb-result" role="region" aria-live="polite" tabindex="-1" hidden></div>
+  </section>
+
+  <!-- Tab 3: Idea / Suggestion -->
+  <section id="panel-idea" class="fb-panel" role="tabpanel" aria-labelledby="tab-idea" hidden>
+    <form
+      id="idea-form"
+      class="fb-form"
+      action="/api/feedback"
+      method="POST"
+      data-endpoint="/api/feedback"
+      data-kind="idea"
+      aria-labelledby="tab-idea"
+    >
+      <div class="fb-hp" aria-hidden="true">
+        <label for="idea-website">Website</label>
+        <input id="idea-website" name="website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+
+      <p class="fb-required-note" data-i18n="requiredNote">Поля со звёздочкой * обязательны.</p>
+
+      <div class="fb-field">
+        <label for="idea-title">
+          <span data-i18n="ideaTitleLabel">Коротко об идее</span>
+          <span class="fb-req" aria-hidden="true">*</span>
+        </label>
+        <span id="idea-title-hint" class="fb-hint" data-i18n="ideaTitleHint">Например: автоматическая проверка обновлений только по Wi-Fi.</span>
+        <input
+          type="text"
+          id="idea-title"
+          name="title"
+          required
+          minlength="4"
+          maxlength="140"
+          enterkeyhint="next"
+          aria-describedby="idea-title-hint"
+          data-error="idea-title-error"
+          placeholder="Короткий заголовок предложения"
+          data-i18n-placeholder="ideaTitlePlaceholder"
+        >
+        <div id="idea-title-error" class="fb-error">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.8v3.6M8 11.1h.01"/></svg>
+          <span data-i18n="ideaTitleError">Укажите короткий заголовок идеи (минимум 4 символа).</span>
+        </div>
+      </div>
+
+      <div class="fb-field">
+        <label for="idea-details">
+          <span data-i18n="ideaDetailsLabel">Описание предложения</span>
+          <span class="fb-req" aria-hidden="true">*</span>
+        </label>
+        <span id="idea-details-hint" class="fb-hint" data-i18n="ideaDetailsHint">Что вы предлагаете добавить или улучшить и какую задачу это решит.</span>
+        <textarea
+          id="idea-details"
+          name="details"
+          rows="5"
+          required
+          minlength="10"
+          maxlength="4000"
+          aria-describedby="idea-details-hint"
+          data-error="idea-details-error"
+          placeholder="Опишите сценарий использования и желаемое поведение..."
+          data-i18n-placeholder="ideaDetailsPlaceholder"
+        ></textarea>
+        <div id="idea-details-error" class="fb-error">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.8v3.6M8 11.1h.01"/></svg>
+          <span data-i18n="ideaDetailsError">Опишите предложение подробнее (минимум 10 символов).</span>
+        </div>
+      </div>
+
+      <fieldset class="fb-fieldset">
+        <legend data-i18n="ideaAreaLegend">Область</legend>
+        <span class="fb-hint" data-i18n="ideaAreaHint">Необязательно. Повторное нажатие снимает выбор.</span>
+        <div class="fb-pills">
+          <div class="fb-pill">
+            <input type="radio" id="area-interface" name="area" value="Interface" data-optional-radio>
+            <label for="area-interface" data-i18n="areaInterface">Интерфейс</label>
+          </div>
+          <div class="fb-pill">
+            <input type="radio" id="area-sources" name="area" value="Sources" data-optional-radio>
+            <label for="area-sources" data-i18n="areaSources">Источники</label>
+          </div>
+          <div class="fb-pill">
+            <input type="radio" id="area-install" name="area" value="Installation" data-optional-radio>
+            <label for="area-install" data-i18n="areaInstall">Установка</label>
+          </div>
+          <div class="fb-pill">
+            <input type="radio" id="area-notifications" name="area" value="Notifications" data-optional-radio>
+            <label for="area-notifications" data-i18n="areaNotifications">Уведомления</label>
+          </div>
+          <div class="fb-pill">
+            <input type="radio" id="area-other" name="area" value="Other" data-optional-radio>
+            <label for="area-other" data-i18n="areaOther">Другое</label>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="fb-actions">
+        <button type="submit" class="fb-btn-primary" data-submit-btn>
+          <span data-i18n="ideaSubmit">Отправить идею</span>
+        </button>
+        <button type="reset" class="fb-btn-ghost" data-i18n="resetBtn">Очистить</button>
+      </div>
+    </form>
+
+    <div id="idea-result" class="fb-result" role="region" aria-live="polite" tabindex="-1" hidden></div>
   </section>
 
   <footer class="fb-footer">

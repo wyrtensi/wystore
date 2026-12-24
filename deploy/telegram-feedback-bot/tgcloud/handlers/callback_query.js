@@ -52,6 +52,18 @@ export default async function (query) {
     return;
   }
 
+  if (data === 'mode:idea') {
+    await setPendingMode(query.from.id, 'idea');
+    await safeAnswerCallback(query.id);
+    await api.sendMessage({
+      chat_id: chatId,
+      text: isEn
+        ? 'Send a message describing your idea or suggestion: what you would like to add or improve and why it helps. Send /cancel to abort.'
+        : 'Опишите вашу идею или предложение следующим сообщением: что хотите добавить или улучшить и зачем это нужно. Для отмены отправьте /cancel.',
+    });
+    return;
+  }
+
   if (data.startsWith('done:')) {
     if (!isOwner(query.from)) {
       await safeAnswerCallback(query.id, {

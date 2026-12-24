@@ -11,6 +11,20 @@ export const RATE_LIMIT_WINDOW_SEC = 3600;
 export const MODE_TTL_SEC = 1800;
 
 const PACKAGE_RE = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/;
+const IDEA_AREA_LABELS = new Map([
+  ['интерфейс', 'Интерфейс'],
+  ['interface', 'Интерфейс'],
+  ['ui', 'Интерфейс'],
+  ['источники', 'Источники'],
+  ['sources', 'Источники'],
+  ['установка', 'Установка'],
+  ['installation', 'Установка'],
+  ['install', 'Установка'],
+  ['уведомления', 'Уведомления'],
+  ['notifications', 'Уведомления'],
+  ['другое', 'Другое'],
+  ['other', 'Другое'],
+]);
 const IGNORED_HOST_TOKENS = new Set([
   'play.google.com',
   'www.play.google.com',
@@ -154,15 +168,80 @@ export function resolveLang(preferred, user) {
   return 'en';
 }
 
+export function normalizeIdeaArea(raw) {
+  const cleaned = cleanText(raw, LIMITS.sourceMax);
+  if (!cleaned) return { ok: true, value: null };
+  const mapped = IDEA_AREA_LABELS.get(cleaned.toLowerCase());
+  if (!mapped) return { ok: false, value: null };
+  return { ok: true, value: mapped };
+}
+
 export function validateSubmissionInput(input, lang = 'ru') {
   const isEn = lang === 'en';
   if (!input || typeof input !== 'object') {
     return { ok: false, field: 'kind', message: isEn ? 'Invalid payload.' : 'Некорректные данные формы.' };
   }
 
-  const kind = input.kind === 'app_request' ? 'app_request' : input.kind === 'bug' ? 'bug' : null;
+  const kind = input.kind === 'app_request'
+    ? 'app_request'
+    : input.kind === 'idea'
+      ? 'idea'
+      : input.kind === 'bug'
+        ? 'bug'
+        : null;
   if (!kind) {
     return { ok: false, field: 'kind', message: isEn ? 'Unsupported feedback type.' : 'Неизвестный тип обращения.' };
+  }
+
+  if (kind === 'idea') {
+    const title = cleanText(input.title, LIMITS.titleMax);
+    if (title.length < LIMITS.titleMin) {
+      return {
+        ok: false,
+        field: 'title',
+        message: isEn
+          ? 'Enter a short summary of your idea (at least 4 characters).'
+          : 'Укажите короткий заголовок идеи (минимум 4 символа).',
+      };
+    }
+
+    const body = cleanText(input.body ?? input.details, LIMITS.bodyMax, { multiline: true });
+    if (body.length < LIMITS.bodyMin) {
+      return {
+        ok: false,
+        field: 'body',
+        message: isEn
+          ? 'Describe your idea in more detail (at least 10 characters).'
+          : 'Опишите предложение подробнее (минимум 10 символов).',
+      };
+    }
+
+    const areaCheck = normalizeIdeaArea(input.area ?? input.source);
+    if (!areaCheck.ok) {
+      return {
+        ok: false,
+        field: 'area',
+        message: isEn
+          ? 'Choose a valid area (Interface, Sources, Installation, Notifications, Other).'
+          : 'Выберите корректную область (Интерфейс, Источники, Установка, Уведомления, Другое).',
+      };
+    }
+
+    const appVersion = cleanText(input.appVersion, LIMITS.appVersionMax) || null;
+    const deviceInfo = cleanText(input.deviceInfo ?? input.device, LIMITS.deviceInfoMax) || null;
+
+    return {
+      ok: true,
+      data: {
+        kind: 'idea',
+        title,
+        packageName: null,
+        source: areaCheck.value,
+        appVersion,
+        deviceInfo,
+        body,
+      },
+    };
   }
 
   if (kind === 'bug') {
@@ -299,7 +378,11 @@ export function formatSender(row) {
 
 export function formatFeedbackHtml(row) {
   const isDone = row.status === 'done';
-  const kindLabel = row.kind === 'app_request' ? 'Запрос приложения' : 'Отчёт об ошибке';
+  const kindLabel = row.kind === 'app_request'
+    ? 'Запрос приложения'
+    : row.kind === 'idea'
+      ? 'Предложение / Идея'
+      : 'Отчёт об ошибке';
   const statusTag = isDone ? ' [ВЫПОЛНЕНО]' : '';
   const lines = [
     `<b>#${escapeHtml(row.id)} · ${kindLabel}${statusTag}</b>`,
@@ -307,7 +390,7 @@ export function formatFeedbackHtml(row) {
   ];
 
   if (row.title) {
-    const label = row.kind === 'app_request' ? 'Название' : 'Заголовок';
+    const label = row.kind === 'app_request' ? 'Название' : row.kind === 'idea' ? 'Идея' : 'Заголовок';
     lines.push(`<b>${label}:</b> ${escapeHtml(row.title)}`);
   }
 
@@ -319,7 +402,15 @@ export function formatFeedbackHtml(row) {
   }
 
   const meta = [];
-  if (row.source) meta.push(`Источник: ${escapeHtml(row.source)}`);
+  if (row.kind === 'idea') {
+    if (row.source && row.source !== 'Telegram chat') {
+      lines.push(`<b>Область:</b> ${escapeHtml(row.source)}`);
+    } else if (row.source === 'Telegram chat') {
+      meta.push('Источник: Telegram chat');
+    }
+  } else if (row.source) {
+    meta.push(`Источник: ${escapeHtml(row.source)}`);
+  }
   if (row.appVersion) meta.push(`Версия: ${escapeHtml(row.appVersion)}`);
   if (row.deviceInfo) meta.push(`Устройство: ${escapeHtml(row.deviceInfo)}`);
   if (meta.length) {
@@ -353,6 +444,7 @@ export function welcomeReplyMarkup() {
       [{ text: 'Открыть форму Wy Store', web_app: { url: MINI_APP_URL } }],
       [{ text: 'Ошибка в чате', callback_data: 'mode:bug' }],
       [{ text: 'Запросить приложение (Google Play)', callback_data: 'mode:app' }],
+      [{ text: 'Предложить идею', callback_data: 'mode:idea' }],
     ],
   };
 }

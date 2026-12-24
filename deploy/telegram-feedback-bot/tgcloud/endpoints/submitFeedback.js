@@ -35,10 +35,11 @@ export default async function (input, ctx) {
     });
   }
 
+  // Accepts 'bug', 'app_request', and 'idea' via validateSubmissionInput.
   const { id, deliveredToOwner } = await createAndDeliverFeedback({
     user,
     data: validation.data,
   });
 
-  return { id, deliveredToOwner };
+  return { id, kind: validation.data.kind, deliveredToOwner };
 }

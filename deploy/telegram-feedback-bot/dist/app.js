@@ -11,8 +11,9 @@
       langGroupAria: 'Язык интерфейса',
       tablistAria: 'Тип обращения',
       envNotice: 'Эта форма работает внутри Telegram Mini App. Откройте её через @wystore_feedback_bot.',
-      tabBug: 'Сообщить об ошибке',
-      tabApp: 'Добавить из Google Play',
+      tabBug: 'Ошибка',
+      tabApp: 'Приложение',
+      tabIdea: 'Идея',
       requiredNote: 'Поля со звёздочкой * обязательны.',
       bugTitleLabel: 'Коротко о проблеме',
       bugTitlePlaceholder: 'Например: не скачивается обновление банка',
@@ -39,11 +40,26 @@
       appNoteLabel: 'Комментарий или устройство',
       appNotePlaceholder: 'Например: нужна версия для Android TV...',
       appSubmit: 'Отправить запрос',
+      ideaTitleLabel: 'Коротко об идее',
+      ideaTitlePlaceholder: 'Например: переключение темы по расписанию',
+      ideaTitleError: 'Укажите короткий заголовок идеи (минимум 4 символа).',
+      ideaDetailsLabel: 'Описание предложения',
+      ideaDetailsPlaceholder: 'Что стоит добавить или улучшить и какую задачу это решит...',
+      ideaDetailsError: 'Опишите предложение подробнее (минимум 10 символов).',
+      ideaAreaLegend: 'Область',
+      ideaAreaHint: 'Необязательно. Повторное нажатие снимает выбор.',
+      areaInterface: 'Интерфейс',
+      areaSources: 'Источники',
+      areaInstall: 'Установка',
+      areaNotifications: 'Уведомления',
+      areaOther: 'Другое',
+      ideaSubmit: 'Отправить идею',
       sending: 'Отправка...',
       doneTitle: 'Обращение отправлено',
       doneTicket: 'Заявка #',
       doneBugText: 'Спасибо! Отчёт об ошибке сохранён и передан разработчику Wy Store.',
       doneAppText: 'Спасибо! Запрос на добавление приложения сохранён и передан разработчику Wy Store.',
+      doneIdeaText: 'Спасибо! Ваше предложение сохранено и передано разработчику Wy Store.',
       sendAnother: 'Отправить ещё',
       closeApp: 'Закрыть',
       genericError: 'Не удалось отправить обращение. Попробуйте ещё раз.',
@@ -55,8 +71,9 @@
       langGroupAria: 'Interface language',
       tablistAria: 'Feedback type',
       envNotice: 'This form runs inside Telegram Mini App. Open it via @wystore_feedback_bot.',
-      tabBug: 'Report a bug',
-      tabApp: 'Request Google Play app',
+      tabBug: 'Bug',
+      tabApp: 'App',
+      tabIdea: 'Idea',
       requiredNote: 'Fields marked with * are required.',
       bugTitleLabel: 'Short summary',
       bugTitlePlaceholder: 'e.g. bank app update fails to download',
@@ -83,11 +100,26 @@
       appNoteLabel: 'Comment or device note',
       appNotePlaceholder: 'e.g. Android TV build needed...',
       appSubmit: 'Send request',
+      ideaTitleLabel: 'Short summary',
+      ideaTitlePlaceholder: 'e.g. automatic theme scheduling',
+      ideaTitleError: 'Enter a short summary of your idea (at least 4 characters).',
+      ideaDetailsLabel: 'Details',
+      ideaDetailsPlaceholder: 'What would you like to add or improve, and how would it help...',
+      ideaDetailsError: 'Describe your idea in more detail (at least 10 characters).',
+      ideaAreaLegend: 'Area',
+      ideaAreaHint: 'Optional. Tap the selected option again to clear.',
+      areaInterface: 'Interface',
+      areaSources: 'Sources',
+      areaInstall: 'Installation',
+      areaNotifications: 'Notifications',
+      areaOther: 'Other',
+      ideaSubmit: 'Send idea',
       sending: 'Sending...',
       doneTitle: 'Submission sent',
       doneTicket: 'Ticket #',
       doneBugText: 'Thank you. Your bug report was saved and delivered to the Wy Store maintainer.',
       doneAppText: 'Thank you. Your app request was saved and delivered to the Wy Store maintainer.',
+      doneIdeaText: 'Thank you. Your idea was saved and delivered to the Wy Store maintainer.',
       sendAnother: 'Submit another',
       closeApp: 'Close',
       genericError: 'Could not send your submission. Please try again.',
@@ -195,23 +227,51 @@
   const tabs = [...document.querySelectorAll('[role="tab"]')];
   const panelBug = document.getElementById('panel-bug');
   const panelApp = document.getElementById('panel-app');
+  const panelIdea = document.getElementById('panel-idea');
   const doneView = document.getElementById('done-view');
 
-  function activateTab(name) {
-    activeTab = name === 'app' ? 'app' : 'bug';
+  function activateTab(name, { focus = false } = {}) {
+    activeTab = name === 'app' ? 'app' : name === 'idea' ? 'idea' : 'bug';
     for (const tab of tabs) {
       const selected = tab.dataset.tab === activeTab;
       tab.setAttribute('aria-selected', selected ? 'true' : 'false');
       tab.tabIndex = selected ? 0 : -1;
+      if (selected && focus) tab.focus();
     }
     if (doneView.hidden) {
       panelBug.hidden = activeTab !== 'bug';
       panelApp.hidden = activeTab !== 'app';
+      panelIdea.hidden = activeTab !== 'idea';
     }
   }
 
   for (const tab of tabs) {
     tab.addEventListener('click', () => activateTab(tab.dataset.tab));
+    tab.addEventListener('keydown', (event) => {
+      const idx = tabs.indexOf(tab);
+      let nextIdx = null;
+      if (event.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+      else if (event.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+      else if (event.key === 'Home') nextIdx = 0;
+      else if (event.key === 'End') nextIdx = tabs.length - 1;
+      if (nextIdx === null) return;
+      event.preventDefault();
+      activateTab(tabs[nextIdx].dataset.tab, { focus: true });
+    });
+  }
+
+  for (const radio of document.querySelectorAll('input[type="radio"][data-optional-radio]')) {
+    let wasChecked = false;
+    const wrapper = radio.closest('.pill') || radio;
+    wrapper.addEventListener('pointerdown', () => {
+      wasChecked = radio.checked;
+    });
+    radio.addEventListener('click', () => {
+      if (wasChecked) {
+        radio.checked = false;
+        wasChecked = false;
+      }
+    });
   }
 
   /* -------------------------------------------------------------------------
@@ -295,6 +355,8 @@
   const bugTitle = document.getElementById('bug-title');
   const bugBody = document.getElementById('bug-body');
   const bugPackage = document.getElementById('bug-package');
+  const ideaTitle = document.getElementById('idea-title');
+  const ideaBody = document.getElementById('idea-body');
 
   bugTitle.addEventListener('input', () => {
     if (bugTitle.value.trim().length >= 4) clearFieldError(bugTitle, 'bug-title-error');
@@ -306,6 +368,12 @@
     if (!bugPackage.value.trim() || extractPackageName(bugPackage.value)) {
       clearFieldError(bugPackage, 'bug-package-error');
     }
+  });
+  ideaTitle.addEventListener('input', () => {
+    if (ideaTitle.value.trim().length >= 4) clearFieldError(ideaTitle, 'idea-title-error');
+  });
+  ideaBody.addEventListener('input', () => {
+    if (ideaBody.value.trim().length >= 10) clearFieldError(ideaBody, 'idea-body-error');
   });
 
   /* -------------------------------------------------------------------------
@@ -328,7 +396,11 @@
     const ticketEl = document.getElementById('done-ticket');
     const textEl = document.getElementById('done-text');
     ticketEl.textContent = `${t('doneTicket')}${info.id}`;
-    textEl.textContent = info.kind === 'app_request' ? t('doneAppText') : t('doneBugText');
+    textEl.textContent = info.kind === 'app_request'
+      ? t('doneAppText')
+      : info.kind === 'idea'
+        ? t('doneIdeaText')
+        : t('doneBugText');
   }
 
   function showDoneView(info) {
@@ -337,6 +409,7 @@
     tabsWrap.hidden = true;
     panelBug.hidden = true;
     panelApp.hidden = true;
+    panelIdea.hidden = true;
     doneView.hidden = false;
     if (tg?.HapticFeedback?.notificationOccurred) {
       try {
@@ -353,14 +426,17 @@
     tabsWrap.hidden = false;
     panelBug.hidden = activeTab !== 'bug';
     panelApp.hidden = activeTab !== 'app';
+    panelIdea.hidden = activeTab !== 'idea';
   }
 
   document.getElementById('btn-another').addEventListener('click', () => {
     document.getElementById('bug-form').reset();
     document.getElementById('app-form').reset();
+    document.getElementById('idea-form').reset();
     appPreview.hidden = true;
     showFormError('bug-form-error', '');
     showFormError('app-form-error', '');
+    showFormError('idea-form-error', '');
     resetToForm();
   });
 
@@ -492,15 +568,80 @@
     }
   }
 
+  async function handleIdeaSubmit(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    showFormError('idea-form-error', '');
+
+    let valid = true;
+    const title = ideaTitle.value.trim();
+    const body = ideaBody.value.trim();
+
+    if (title.length < 4) {
+      setFieldError(ideaTitle, 'idea-title-error', t('ideaTitleError'));
+      valid = false;
+    } else {
+      clearFieldError(ideaTitle, 'idea-title-error');
+    }
+
+    if (body.length < 10) {
+      setFieldError(ideaBody, 'idea-body-error', t('ideaDetailsError'));
+      valid = false;
+    } else {
+      clearFieldError(ideaBody, 'idea-body-error');
+    }
+
+    if (!valid) return;
+
+    const data = new FormData(form);
+    const payload = {
+      kind: 'idea',
+      lang: currentLang,
+      title,
+      body,
+      area: String(data.get('area') || '').trim()
+    };
+
+    const submitBtn = form.querySelector('[data-submit-btn]');
+    const labelSpan = submitBtn.querySelector('span');
+    submitBtn.disabled = true;
+    labelSpan.textContent = t('sending');
+
+    try {
+      const result = await callServerless('submitFeedback', payload);
+      form.reset();
+      showDoneView({ id: result?.id ?? '?', kind: 'idea' });
+    } catch (err) {
+      const msg = (err && (err.type === 'ENDPOINT_ERROR' || err.type === 'NO_SDK') && err.message)
+        ? err.message
+        : t('genericError');
+      showFormError('idea-form-error', msg);
+      if (tg?.HapticFeedback?.notificationOccurred) {
+        try {
+          tg.HapticFeedback.notificationOccurred('error');
+        } catch {}
+      }
+    } finally {
+      submitBtn.disabled = false;
+      labelSpan.textContent = t('ideaSubmit');
+    }
+  }
+
   document.getElementById('bug-form').addEventListener('submit', handleBugSubmit);
   document.getElementById('app-form').addEventListener('submit', handleAppSubmit);
+  document.getElementById('idea-form').addEventListener('submit', handleIdeaSubmit);
 
   /* -------------------------------------------------------------------------
    * Initial language & tab from query or Telegram start_param
    * ---------------------------------------------------------------------- */
   const params = new URLSearchParams(window.location.search);
+  const queryTab = (params.get('tab') || '').toLowerCase();
   const startParam = String(tg?.initDataUnsafe?.start_param || '').toLowerCase();
-  const initialTab = (params.get('tab') || '').toLowerCase() === 'app' || startParam === 'app' ? 'app' : 'bug';
+  const initialTab = queryTab === 'app' || startParam === 'app'
+    ? 'app'
+    : queryTab === 'idea' || startParam === 'idea'
+      ? 'idea'
+      : 'bug';
 
   applyLanguage(detectInitialLang());
   activateTab(initialTab);

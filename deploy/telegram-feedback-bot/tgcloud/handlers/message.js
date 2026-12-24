@@ -31,7 +31,7 @@ function buildWelcomeText(lang) {
     return [
       '<b>Wy Store Feedback</b>',
       '',
-      'Report a bug in Wy Store or request an app from Google Play.',
+      'Report a bug in Wy Store, suggest an idea, or request an app from Google Play.',
       'Open the interactive form below or send your message right here in chat.',
     ].join('\n');
   }
@@ -39,7 +39,7 @@ function buildWelcomeText(lang) {
   return [
     '<b>Обратная связь Wy Store</b>',
     '',
-    'Сообщите об ошибке в Wy Store или предложите добавить приложение из Google Play.',
+    'Сообщите об ошибке в Wy Store, предложите идею или запросите добавление приложения из Google Play.',
     'Откройте удобную форму по кнопке ниже или напишите прямо в этот чат.',
   ].join('\n');
 }
@@ -90,6 +90,18 @@ async function handleInbox(message) {
     return;
   }
 
+  const allUnreadKinds = await db.select({ kind: feedback.kind })
+    .from(feedback)
+    .where(eq(feedback.status, 'new'))
+    .all();
+
+  const counts = { bug: 0, app_request: 0, idea: 0 };
+  for (const row of allUnreadKinds) {
+    if (row.kind === 'app_request') counts.app_request += 1;
+    else if (row.kind === 'idea') counts.idea += 1;
+    else counts.bug += 1;
+  }
+
   const items = await db.select()
     .from(feedback)
     .where(eq(feedback.status, 'new'))
@@ -99,7 +111,10 @@ async function handleInbox(message) {
 
   await api.sendMessage({
     chat_id: chatId,
-    text: `Новых обращений: <b>${totalUnread}</b> (показано: ${items.length}).`,
+    text: [
+      `Новых обращений: <b>${totalUnread}</b> (показано: ${items.length}).`,
+      `Ошибки: ${counts.bug} · Приложения: ${counts.app_request} · Идеи: ${counts.idea}`,
+    ].join('\n'),
     parse_mode: 'HTML',
   });
 
@@ -177,6 +192,58 @@ async function handlePendingSubmission(message, pending, lang) {
       text: isEn
         ? `Thank you! Bug report <b>#${id}</b> has been saved.`
         : `Спасибо! Отчёт об ошибке <b>#${id}</b> сохранён и передан.`,
+      parse_mode: 'HTML',
+      reply_markup: welcomeReplyMarkup(),
+    });
+    return;
+  }
+
+  if (pending.kind === 'idea') {
+    const cleanedBody = cleanText(rawText, LIMITS.bodyMax, { multiline: true });
+    if (cleanedBody.length < LIMITS.bodyMin) {
+      await api.sendMessage({
+        chat_id: chatId,
+        text: isEn
+          ? 'Please describe your idea in a bit more detail (at least 10 characters), or send /cancel.'
+          : 'Опишите идею чуть подробнее (минимум 10 символов) или отправьте /cancel.',
+      });
+      return;
+    }
+
+    const rate = await checkRateLimit(user.id);
+    if (!rate.allowed) {
+      await clearPendingMode(user.id);
+      await api.sendMessage({
+        chat_id: chatId,
+        text: isEn
+          ? `Rate limit reached (${RATE_LIMIT_MAX} submissions per hour). Please try again later.`
+          : `Достигнут лимит отправки (${RATE_LIMIT_MAX} обращений в час). Попробуйте позже.`,
+      });
+      return;
+    }
+
+    const firstLine = cleanedBody.split('\n').find((line) => line.trim()) || cleanedBody;
+    const title = cleanText(firstLine, 120) || 'Idea';
+
+    const { id } = await createAndDeliverFeedback({
+      user,
+      data: {
+        kind: 'idea',
+        title,
+        packageName: null,
+        source: 'Telegram chat',
+        appVersion: null,
+        deviceInfo: null,
+        body: cleanedBody,
+      },
+    });
+
+    await clearPendingMode(user.id);
+    await api.sendMessage({
+      chat_id: chatId,
+      text: isEn
+        ? `Thank you! Idea <b>#${id}</b> has been saved.`
+        : `Спасибо! Предложение <b>#${id}</b> сохранено и передано.`,
       parse_mode: 'HTML',
       reply_markup: welcomeReplyMarkup(),
     });
@@ -265,7 +332,7 @@ export default async function (message) {
   }
 
   const pending = await getPendingMode(message.from.id);
-  if (pending && (pending.kind === 'bug' || pending.kind === 'app_request')) {
+  if (pending && (pending.kind === 'bug' || pending.kind === 'app_request' || pending.kind === 'idea')) {
     await handlePendingSubmission(message, pending, lang);
     return;
   }

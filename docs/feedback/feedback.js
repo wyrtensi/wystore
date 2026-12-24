@@ -19,13 +19,14 @@
       themeSwitchToLight: 'Включить светлую тему',
       themeSwitchToDark: 'Включить тёмную тему',
       pageTitle: 'Обратная связь',
-      pageLead: 'Анонимно, без аккаунта и входа. Сообщите об ошибке в Wy Store или предложите добавить приложение из Google Play в каталог.',
+      pageLead: 'Анонимно, без аккаунта и входа. Сообщите об ошибке в Wy Store, предложите идею или запросите добавление приложения из Google Play в каталог.',
       tgCtaTitle: 'Быстрая отправка через Telegram',
       tgCtaText: 'Встроенная форма Mini App и чат-бот доставляют обращение напрямую разработчику за секунду.',
       tgCtaBtn: 'Открыть @wystore_feedback_bot в Telegram',
       tablistAria: 'Тип обращения',
       tabBug: 'Сообщить об ошибке',
-      tabApp: 'Добавить приложение из Google Play',
+      tabApp: 'Запрос приложения',
+      tabIdea: 'Идея',
       requiredNote: 'Поля со звёздочкой * обязательны.',
       bugTitleLabel: 'Коротко о проблеме',
       bugTitleHint: 'Например: не скачивается обновление банка на Android 14.',
@@ -58,6 +59,22 @@
       appNoteHint: 'Необязательно. Например: нужна версия для Android TV или приложение недоступно в РФ.',
       appNotePlaceholder: 'Дополнительные детали...',
       appSubmit: 'Отправить запрос',
+      ideaTitleLabel: 'Коротко об идее',
+      ideaTitleHint: 'Например: автоматическая проверка обновлений только по Wi-Fi.',
+      ideaTitlePlaceholder: 'Короткий заголовок предложения',
+      ideaTitleError: 'Укажите короткий заголовок идеи (минимум 4 символа).',
+      ideaDetailsLabel: 'Описание предложения',
+      ideaDetailsHint: 'Что вы предлагаете добавить или улучшить и какую задачу это решит.',
+      ideaDetailsPlaceholder: 'Опишите сценарий использования и желаемое поведение...',
+      ideaDetailsError: 'Опишите предложение подробнее (минимум 10 символов).',
+      ideaAreaLegend: 'Область',
+      ideaAreaHint: 'Необязательно. Повторное нажатие снимает выбор.',
+      areaInterface: 'Интерфейс',
+      areaSources: 'Источники',
+      areaInstall: 'Установка',
+      areaNotifications: 'Уведомления',
+      areaOther: 'Другое',
+      ideaSubmit: 'Отправить идею',
       resetBtn: 'Очистить',
       sending: 'Отправка...',
       privacyNoteHtml: 'Анонимно: без аккаунта, cookie и трекеров. Пока серверный приёмник <code>/api/feedback</code> не подключён, всё введённое остаётся только в вашем браузере и никуда не отправляется, пока вы сами не скопируете отчёт или не откроете GitHub.',
@@ -68,6 +85,7 @@
       sentTitle: 'Обращение принято',
       sentBugText: 'Спасибо! Отчёт об ошибке отправлен анонимно.',
       sentAppText: 'Спасибо! Запрос на добавление приложения отправлен анонимно.',
+      sentIdeaText: 'Спасибо! Ваше предложение отправлено анонимно.',
       sentRefLabel: 'Номер обращения:',
       sentOpenLink: 'Открыть ссылку',
       submitAnother: 'Отправить ещё',
@@ -91,13 +109,14 @@
       themeSwitchToLight: 'Switch to light theme',
       themeSwitchToDark: 'Switch to dark theme',
       pageTitle: 'Feedback',
-      pageLead: 'Anonymous, with no account or sign-in required. Report a Wy Store bug or request a Google Play app for the catalogue.',
+      pageLead: 'Anonymous, with no account or sign-in required. Report a Wy Store bug, suggest an idea, or request a Google Play app for the catalogue.',
       tgCtaTitle: 'Fast submission via Telegram',
       tgCtaText: 'The built-in Mini App form and chat bot deliver your report straight to the maintainer in a second.',
       tgCtaBtn: 'Open @wystore_feedback_bot in Telegram',
       tablistAria: 'Feedback type',
       tabBug: 'Report a bug',
-      tabApp: 'Request Google Play app',
+      tabApp: 'Request an app',
+      tabIdea: 'Idea',
       requiredNote: 'Fields marked with * are required.',
       bugTitleLabel: 'Short summary',
       bugTitleHint: 'For example: bank app update fails to download on Android 14.',
@@ -130,6 +149,22 @@
       appNoteHint: 'Optional. For example: Android TV build needed or region restriction note.',
       appNotePlaceholder: 'Additional notes...',
       appSubmit: 'Send request',
+      ideaTitleLabel: 'Short summary',
+      ideaTitleHint: 'For example: automatic update checks over Wi-Fi only.',
+      ideaTitlePlaceholder: 'Short idea title',
+      ideaTitleError: 'Enter a short summary of your idea (at least 4 characters).',
+      ideaDetailsLabel: 'Details',
+      ideaDetailsHint: 'What you would like to add or improve, and what problem it solves.',
+      ideaDetailsPlaceholder: 'Describe the use case and desired behavior...',
+      ideaDetailsError: 'Describe your idea in more detail (at least 10 characters).',
+      ideaAreaLegend: 'Area',
+      ideaAreaHint: 'Optional. Click the selected option again to clear.',
+      areaInterface: 'Interface',
+      areaSources: 'Sources',
+      areaInstall: 'Installation',
+      areaNotifications: 'Notifications',
+      areaOther: 'Other',
+      ideaSubmit: 'Send idea',
       resetBtn: 'Clear',
       sending: 'Sending...',
       privacyNoteHtml: 'Anonymous: no account, cookies, or tracking. Until the <code>/api/feedback</code> relay is deployed, everything you type stays strictly in your browser and is not sent anywhere unless you copy the report or open GitHub.',
@@ -140,6 +175,7 @@
       sentTitle: 'Submission received',
       sentBugText: 'Thank you. Your bug report was sent anonymously.',
       sentAppText: 'Thank you. Your app request was sent anonymously.',
+      sentIdeaText: 'Thank you. Your idea was sent anonymously.',
       sentRefLabel: 'Reference ID:',
       sentOpenLink: 'Open link',
       submitAnother: 'Submit another',
@@ -157,7 +193,7 @@
   };
 
   let currentLang = 'ru';
-  const lastResults = { bug: null, app_request: null };
+  const lastResults = { bug: null, app_request: null, idea: null };
 
   const t = (key) => (I18N[currentLang] && I18N[currentLang][key]) || I18N.ru[key] || key;
 
@@ -291,6 +327,7 @@
     // Re-render any open result panels in the newly selected language.
     if (lastResults.bug) renderResult(document.getElementById('bug-result'), lastResults.bug);
     if (lastResults.app_request) renderResult(document.getElementById('app-result'), lastResults.app_request);
+    if (lastResults.idea) renderResult(document.getElementById('idea-result'), lastResults.idea);
 
     if (syncUrl) {
       updateUrlParam('lang', currentLang === 'en' ? 'en' : null);
@@ -324,7 +361,7 @@
       if (selected && focus) tab.focus();
     }
     if (syncUrl) {
-      updateUrlParam('tab', validName === 'app' ? 'app' : null);
+      updateUrlParam('tab', validName === 'bug' ? null : validName);
     }
   }
 
@@ -343,6 +380,20 @@
       if (nextIdx === null) return;
       event.preventDefault();
       activateTab(tabs[nextIdx].dataset.tab, { focus: true, syncUrl: true });
+    });
+  }
+
+  for (const radio of document.querySelectorAll('input[type="radio"][data-optional-radio]')) {
+    let wasChecked = false;
+    const wrapper = radio.closest('.fb-pill') || radio;
+    wrapper.addEventListener('pointerdown', () => {
+      wasChecked = radio.checked;
+    });
+    radio.addEventListener('click', () => {
+      if (wasChecked) {
+        radio.checked = false;
+        wasChecked = false;
+      }
     });
   }
 
@@ -583,7 +634,8 @@
     const kind = form.dataset.kind;
     if (kind) {
       lastResults[kind] = null;
-      const resultBox = document.getElementById(kind === 'bug' ? 'bug-result' : 'app-result');
+      const resultId = kind === 'bug' ? 'bug-result' : kind === 'idea' ? 'idea-result' : 'app-result';
+      const resultBox = document.getElementById(resultId);
       if (resultBox) {
         resultBox.hidden = true;
         resultBox.innerHTML = '';
@@ -638,6 +690,19 @@
     return lines.join('\n');
   }
 
+  function buildIdeaMarkdown(payload) {
+    const lines = [
+      `## ${payload.title}`,
+      '',
+      '### Idea / Suggestion',
+      payload.details
+    ];
+    if (payload.area) {
+      lines.push('', `- **Area:** ${payload.area}`);
+    }
+    return lines.join('\n');
+  }
+
   function buildGitHubUrl(kind, payload, fullMarkdown) {
     let body = fullMarkdown;
     if (body.length > MAX_GH_BODY_CHARS) {
@@ -648,6 +713,14 @@
       const url = new URL(GITHUB_BUG_NEW);
       url.searchParams.set('title', payload.title);
       url.searchParams.set('labels', 'bug');
+      url.searchParams.set('body', body);
+      return url.toString();
+    }
+
+    if (kind === 'idea') {
+      const url = new URL(GITHUB_BUG_NEW);
+      url.searchParams.set('title', payload.title);
+      url.searchParams.set('labels', 'enhancement');
       url.searchParams.set('body', body);
       return url.toString();
     }
@@ -742,7 +815,11 @@
 
       const text = document.createElement('p');
       text.className = 'fb-result-text';
-      text.textContent = state.kind === 'bug' ? t('sentBugText') : t('sentAppText');
+      text.textContent = state.kind === 'bug'
+        ? t('sentBugText')
+        : state.kind === 'idea'
+          ? t('sentIdeaText')
+          : t('sentAppText');
       container.appendChild(text);
 
       if (state.ref || state.issueUrl) {
@@ -771,7 +848,8 @@
       anotherBtn.className = 'fb-btn-secondary';
       anotherBtn.textContent = t('submitAnother');
       anotherBtn.addEventListener('click', () => {
-        const form = document.getElementById(state.kind === 'bug' ? 'bug-form' : 'app-form');
+        const formId = state.kind === 'bug' ? 'bug-form' : state.kind === 'idea' ? 'idea-form' : 'app-form';
+        const form = document.getElementById(formId);
         if (form) {
           form.reset();
           const firstField = form.querySelector('input:not([tabindex="-1"]), textarea');
@@ -880,6 +958,17 @@
       return { kind, honeypot, payload, markdown: buildBugMarkdown(payload) };
     }
 
+    if (kind === 'idea') {
+      const payload = {
+        kind: 'idea',
+        lang: currentLang,
+        title: String(data.get('title') || '').trim(),
+        details: String(data.get('details') || '').trim(),
+        area: String(data.get('area') || '').trim()
+      };
+      return { kind, honeypot, payload, markdown: buildIdeaMarkdown(payload) };
+    }
+
     const parsed = extractPackageName(String(data.get('appInput') || ''));
     const payload = {
       kind: 'app_request',
@@ -908,7 +997,8 @@
     }
 
     const { kind, honeypot, payload, markdown } = collectPayload(form);
-    const resultBox = document.getElementById(kind === 'bug' ? 'bug-result' : 'app-result');
+    const resultId = kind === 'bug' ? 'bug-result' : kind === 'idea' ? 'idea-result' : 'app-result';
+    const resultBox = document.getElementById(resultId);
     const elapsedMs = Date.now() - PAGE_LOADED_AT;
 
     // Silent honeypot drop: do not contact backend if hidden trap field was filled.
@@ -931,7 +1021,7 @@
 
     const submitBtn = form.querySelector('[data-submit-btn]');
     const submitLabel = submitBtn ? submitBtn.querySelector('span') : null;
-    const originalKey = kind === 'bug' ? 'bugSubmit' : 'appSubmit';
+    const originalKey = kind === 'bug' ? 'bugSubmit' : kind === 'idea' ? 'ideaSubmit' : 'appSubmit';
     if (submitBtn) submitBtn.disabled = true;
     if (submitLabel) submitLabel.textContent = t('sending');
 
@@ -1001,11 +1091,12 @@
   }
 
   /* -------------------------------------------------------------------------
-   * Initial URL params (?lang=en, ?tab=app)
+   * Initial URL params (?lang=en, ?tab=app, ?tab=idea)
    * ---------------------------------------------------------------------- */
   const params = new URLSearchParams(window.location.search);
   const initialLang = (params.get('lang') || '').toLowerCase() === 'en' ? 'en' : 'ru';
-  const initialTab = (params.get('tab') || '').toLowerCase() === 'app' ? 'app' : 'bug';
+  const rawTab = (params.get('tab') || '').toLowerCase();
+  const initialTab = rawTab === 'app' ? 'app' : rawTab === 'idea' ? 'idea' : 'bug';
 
   applyLanguage(initialLang, false);
   activateTab(initialTab, { syncUrl: false });
