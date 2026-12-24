@@ -1011,10 +1011,10 @@
     <string name="library_filter_auto_off">Выкл</string>
     <string name="github_asset_recommended">Рекомендуется</string>
     <string name="feedback_section_title">Обратная связь и сообщество</string>
-    <string name="feedback_report_title">Сообщить об ошибке или предложить идею</string>
-    <string name="feedback_report_subtitle">Открыть форму обратной связи на wystore.ru</string>
-    <string name="feedback_request_app_title">Запросить приложение из Google Play</string>
-    <string name="feedback_request_app_subtitle">Предложить добавление в Wy Store Library</string>
+    <string name="feedback_report_title">Обратная связь и идеи</string>
+    <string name="feedback_report_subtitle">Ошибки и предложения на wystore.ru</string>
+    <string name="feedback_request_app_title">Запросить из Google Play</string>
+    <string name="feedback_request_app_subtitle">Добавить в Wy Store Library</string>
     <string name="feedback_telegram_chat_title">Telegram-чат сообщества</string>
-    <string name="feedback_telegram_chat_subtitle">Обсуждение, помощь и новости в Telegram</string>
+    <string name="feedback_telegram_chat_subtitle">Обсуждение, помощь и новости</string>
 </resources>

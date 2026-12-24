@@ -1011,10 +1011,10 @@
     <string name="library_filter_auto_off">Oʻchiq</string>
     <string name="github_asset_recommended">Tavsiya etiladi</string>
     <string name="feedback_section_title">Fikr-mulohaza va hamjamiyat</string>
-    <string name="feedback_report_title">Xato haqida xabar berish yoki gʻoya taklif qilish</string>
-    <string name="feedback_report_subtitle">wystore.ru saytida fikr-mulohaza shaklini ochish</string>
-    <string name="feedback_request_app_title">Google Play’dan ilova soʻrash</string>
-    <string name="feedback_request_app_subtitle">Wy Store Library katalogiga qoʻshishni taklif qilish</string>
+    <string name="feedback_report_title">Fikr-mulohaza va gʻoyalar</string>
+    <string name="feedback_report_subtitle">wystore.ru saytidagi fikr shakli</string>
+    <string name="feedback_request_app_title">Google Play’dan soʻrash</string>
+    <string name="feedback_request_app_subtitle">Wy Store Library’ga qoʻshish</string>
     <string name="feedback_telegram_chat_title">Telegram hamjamiyat chati</string>
-    <string name="feedback_telegram_chat_subtitle">Telegram’da muhokama, yordam va yangiliklar</string>
+    <string name="feedback_telegram_chat_subtitle">Muhokama, yordam va yangiliklar</string>
 </resources>

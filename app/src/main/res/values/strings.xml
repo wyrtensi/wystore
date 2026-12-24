@@ -1011,10 +1011,10 @@
     <string name="library_filter_auto_off">Off</string>
     <string name="github_asset_recommended">Recommended</string>
     <string name="feedback_section_title">Feedback &amp; community</string>
-    <string name="feedback_report_title">Report a bug or suggest an idea</string>
-    <string name="feedback_report_subtitle">Open the feedback form on wystore.ru</string>
-    <string name="feedback_request_app_title">Request an app from Google Play</string>
-    <string name="feedback_request_app_subtitle">Suggest adding it to Wy Store Library</string>
+    <string name="feedback_report_title">Bug report or idea</string>
+    <string name="feedback_report_subtitle">Feedback form on wystore.ru</string>
+    <string name="feedback_request_app_title">Request from Google Play</string>
+    <string name="feedback_request_app_subtitle">Add to Wy Store Library</string>
     <string name="feedback_telegram_chat_title">Telegram community chat</string>
-    <string name="feedback_telegram_chat_subtitle">Discussion, help, and news on Telegram</string>
+    <string name="feedback_telegram_chat_subtitle">Discussion, help, and news</string>
 </resources>

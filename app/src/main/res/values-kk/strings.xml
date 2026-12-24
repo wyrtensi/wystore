@@ -1011,10 +1011,10 @@
     <string name="library_filter_auto_off">Өшірулі</string>
     <string name="github_asset_recommended">Ұсынылады</string>
     <string name="feedback_section_title">Кері байланыс және қауымдастық</string>
-    <string name="feedback_report_title">Қате туралы хабарлау немесе идея ұсыну</string>
-    <string name="feedback_report_subtitle">wystore.ru сайтындағы кері байланыс нысанын ашу</string>
-    <string name="feedback_request_app_title">Google Play-ден қолданба сұрау</string>
-    <string name="feedback_request_app_subtitle">Wy Store Library каталогына қосуды ұсыну</string>
+    <string name="feedback_report_title">Кері байланыс пен идеялар</string>
+    <string name="feedback_report_subtitle">wystore.ru сайтындағы пікір нысаны</string>
+    <string name="feedback_request_app_title">Google Play-ден сұрау</string>
+    <string name="feedback_request_app_subtitle">Wy Store Library-ге қосу</string>
     <string name="feedback_telegram_chat_title">Telegram қауымдастық чаты</string>
-    <string name="feedback_telegram_chat_subtitle">Telegram-да талқылау, көмек және жаңалықтар</string>
+    <string name="feedback_telegram_chat_subtitle">Талқылау, көмек және жаңалықтар</string>
 </resources>

@@ -1011,10 +1011,10 @@
     <string name="library_filter_auto_off">Вимк</string>
     <string name="github_asset_recommended">Рекомендовано</string>
     <string name="feedback_section_title">Зворотний зв’язок і спільнота</string>
-    <string name="feedback_report_title">Повідомити про помилку або запропонувати ідею</string>
-    <string name="feedback_report_subtitle">Відкрити форму зворотного зв’язку на wystore.ru</string>
-    <string name="feedback_request_app_title">Запитати застосунок із Google Play</string>
-    <string name="feedback_request_app_subtitle">Запропонувати додавання до Wy Store Library</string>
+    <string name="feedback_report_title">Зворотний зв\'язок та ідеї</string>
+    <string name="feedback_report_subtitle">Помилки та пропозиції на wystore.ru</string>
+    <string name="feedback_request_app_title">Запитати з Google Play</string>
+    <string name="feedback_request_app_subtitle">Додати до Wy Store Library</string>
     <string name="feedback_telegram_chat_title">Telegram-чат спільноти</string>
-    <string name="feedback_telegram_chat_subtitle">Обговорення, допомога та новини в Telegram</string>
+    <string name="feedback_telegram_chat_subtitle">Обговорення, допомога та новини</string>
 </resources>
