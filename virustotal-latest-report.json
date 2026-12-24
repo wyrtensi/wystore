@@ -1,13 +1,13 @@
 {
-  "version": "v0.6.5",
-  "sha256": "964bbd848c8cbd55c07e48612883abc03c7e7cbd26c8906dac375b8a803b490a",
-  "size": 34631577,
-  "checkedAt": "2026-11-22T16:27:53Z",
-  "analysisDate": "2026-11-22T16:26:19Z",
-  "analysisId": "ZmMzYzBiYmQzNjQ2MTUyZDQwOWUwMDgyNzIyYjUwOWU6MTc5NTM2NDc3OQ==",
-  "status": "completed",
-  "malicious": 0,
-  "suspicious": 0,
-  "analysed": 67,
-  "report_url": "https://www.virustotal.com/gui/file/964bbd848c8cbd55c07e48612883abc03c7e7cbd26c8906dac375b8a803b490a"
+  "version": "v0.7.0",
+  "sha256": "aafd331888675894d671378a2dd22b36b5e1e7ec67d8c0d1b358ecf8b2935114",
+  "size": 36036545,
+  "checkedAt": "2026-12-24T05:18:07Z",
+  "analysisDate": null,
+  "analysisId": null,
+  "status": "pending",
+  "malicious": null,
+  "suspicious": null,
+  "analysed": null,
+  "report_url": "https://www.virustotal.com/gui/file/aafd331888675894d671378a2dd22b36b5e1e7ec67d8c0d1b358ecf8b2935114"
 }
