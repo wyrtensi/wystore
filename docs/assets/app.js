@@ -12,7 +12,7 @@
   /* Nothing is drawn behind the field, so the context is opaque: the frame is
      painted over, not cleared and blended. */
   var ctx = canvas && canvas.getContext ? canvas.getContext("2d", { alpha: false }) : null;
-  var INK = getComputedStyle(root).getPropertyValue("--ink").trim() || "#0e0e0e";
+  var INK = getComputedStyle(root).getPropertyValue("--ink").trim() || "#15161a";
   var stars = [];
   var W = 0;
   var H = 0;
@@ -37,14 +37,6 @@
   var RIPPLE_PUSH = 34;
   var RIPPLE_LIFE = 2300;
 
-  /* Alpha and width follow z alone, so the field is drawn as one path per tier
-     rather than one per star: sixteen strokes a frame instead of two hundred.
-     Each star keeps its own place and length inside the path. This is not the
-     same pixels — a stroke over many subpaths is rasterised a little
-     differently from many strokes over one each, whatever the tier count, so
-     sixteen is simply the fewest paths, not a balance struck. What holds is
-     the field: measured against the old drawing, its total light differs by
-     0.07 per cent, and at four times life size the two cannot be told apart. */
   var TIERS = 16;
   var tiers = [];
   for (var t = 0; t < TIERS; t++) tiers.push([]);
@@ -63,9 +55,7 @@
   var lastH = 0;
 
   function sizeCanvas(reseed) {
-    /* Every frame fills the whole backing store, so its size is the cost. At 2x
-       a phone filled four times the pixels of its screen for streaks a pixel or
-       two wide; 1.5x draws them as sharp for a little over half the work. */
+    /* Cap backing-store DPR at 1.5x to halve pixel fill cost on high-DPI phones. */
     dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     lastW = window.innerWidth;
     lastH = window.innerHeight;
@@ -73,10 +63,6 @@
     H = canvas.height = Math.floor(lastH * dpr);
     canvas.style.width = lastW + "px";
     canvas.style.height = lastH + "px";
-    /* Resizing the backing store resets the context, so the state it keeps for
-       the whole run is set here rather than once per frame. An opaque canvas
-       starts black, not clear, so the ground is laid at once: until the next
-       frame the page must look exactly as it did with nothing drawn. */
     ctx.lineCap = "round";
     ctx.fillStyle = INK;
     ctx.fillRect(0, 0, W, H);
@@ -89,8 +75,6 @@
   function paint(now) {
     ctx.fillStyle = INK;
     ctx.fillRect(0, 0, W, H);
-    /* A ripple moves and brightens each star by its own distance to the front,
-       so while one is alive the field goes back to being drawn star by star. */
     if (ripples.length) paintStars(now);
     else paintTiers();
     for (var q = 0; q < rings.length; q++) paintRing(rings[q], now);
@@ -105,7 +89,6 @@
     for (var k = 0; k < TIERS; k++) {
       var bucket = tiers[k];
       if (!bucket.length) continue;
-      /* The middle of the tier stands for all of it. */
       var z = 0.15 + ((k + 0.5) / TIERS) * 0.85;
       ctx.strokeStyle = "rgba(242,239,233," + Math.min(1, 0.1 + z * 0.5) + ")";
       ctx.lineWidth = (0.6 + z * 0.9) * dpr;
@@ -136,8 +119,6 @@
         var front = age * RIPPLE_SPEED * dpr;
         var k = (d - front) / (RIPPLE_WIDTH * dpr);
         if (k > 2 || k < -2) continue;
-        /* Gaussian ring that swells over its first moments, then fades with
-           age; nearer stars move more. */
         var rise = Math.min(1, age / 220);
         var g = Math.exp(-k * k * 1.6) * rise * Math.pow(1 - age / RIPPLE_LIFE, 1.4);
         var push = g * RIPPLE_PUSH * dpr * (0.5 + s.z);
@@ -164,7 +145,6 @@
       var p = (now - rg.t0 - n * RING_GAP) / RING_LIFE;
       if (p <= 0 || p >= 1) continue;
       var e = easeOut(p);
-      /* Swells in over the first stretch, then fades as it grows. */
       var a = Math.min(1, p / 0.12) * (1 - p) * 0.75;
       var w = rg.w + rg.w * 0.7 * e;
       var h = rg.h + rg.h * 1.3 * e;
@@ -179,17 +159,35 @@
     }
   }
 
-  /* Integrated against real time, so a throttled tab settles at the same rate. */
+  /* Integrated against real time, paused completely when the tab is hidden. */
   var last = 0;
-  /* Most of the time the field only drifts, under a pixel a frame, and the
-     page repainted the whole screen sixty or a hundred and twenty times a
-     second for it - a phone kept warm by a page someone was reading. A drift
-     is drawn at thirty frames; a burst, a ripple or a ring at the display's
-     own rate, since that is when motion is fast enough for a frame to show. */
   var IDLE_FRAME = 1000 / 30;
   var lastPaint = 0;
+  var rafId = 0;
+  var loopActive = false;
+
+  function stopLoop() {
+    if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    loopActive = false;
+    last = 0;
+  }
+
+  function startLoop() {
+    if (!ctx || reduced.matches || document.hidden || loopActive) return;
+    loopActive = true;
+    last = 0;
+    rafId = window.requestAnimationFrame(step);
+  }
 
   function step(now) {
+    rafId = 0;
+    if (document.hidden || reduced.matches) {
+      stopLoop();
+      return;
+    }
     var dt = last ? Math.min(96, now - last) / 16.67 : 1;
     last = now;
     speed += (target - speed) * (1 - Math.pow(1 - 0.05, dt));
@@ -209,14 +207,12 @@
     for (var q = rings.length - 1; q >= 0; q--) {
       if (now - rings[q].t0 > RING_LIFE + RING_GAP) rings.splice(q, 1);
     }
-    /* A few milliseconds of slack, so a 60 Hz display lands on every other
-       frame rather than drifting between one and three. */
     var busy = speed > 1 || stretch > 1 || ripples.length || rings.length;
     if (busy || now - lastPaint >= IDLE_FRAME - 4) {
       paint(now);
       lastPaint = now;
     }
-    window.requestAnimationFrame(step);
+    if (loopActive) rafId = window.requestAnimationFrame(step);
   }
 
   function burst(v) {
@@ -233,28 +229,46 @@
 
   if (ctx) {
     sizeCanvas(true);
-    /* A page laid out at zero — prerendered, or in a frame with no room yet —
-       gets no resize when it finally has some, and the field would never
-       appear. Frames only run once there is something to show, so the first
-       one measures again. */
     if (!W || !H) {
       window.requestAnimationFrame(function again() {
         if (!window.innerWidth || !window.innerHeight) return window.requestAnimationFrame(again);
         sizeCanvas(true);
+        if (reduced.matches) paint(performance.now());
       });
     }
     var resizeTimer;
     window.addEventListener("resize", function () {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
-        /* Android shows and hides its address bar as you move through the page,
-           and every such move is a resize with nothing but the height changed.
-           The buffer follows it; the field is only re-seeded on a real one, so
-           the stars do not jump under the reader. */
         sizeCanvas(window.innerWidth !== lastW || Math.abs(window.innerHeight - lastH) > 120);
-        if (reduced.matches) paint(performance.now());
+        if (reduced.matches || document.hidden) paint(performance.now());
       }, 180);
     });
+
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) {
+        stopLoop();
+      } else if (!reduced.matches) {
+        startLoop();
+      }
+    });
+
+    var onMotionChange = function () {
+      if (reduced.matches) {
+        stopLoop();
+        speed = 0;
+        target = 0;
+        stretch = 0;
+        ripples.length = 0;
+        rings.length = 0;
+        paint(performance.now());
+      } else {
+        target = DRIFT;
+        startLoop();
+      }
+    };
+    if (reduced.addEventListener) reduced.addEventListener("change", onMotionChange);
+    else if (reduced.addListener) reduced.addListener(onMotionChange);
 
     if (reduced.matches) {
       speed = 0;
@@ -265,7 +279,7 @@
       speed = 38;
       target = 38;
       stretch = 4;
-      window.requestAnimationFrame(step);
+      startLoop();
       setTimeout(function () {
         target = DRIFT;
       }, 560);
@@ -282,13 +296,92 @@
   var index = 0;
   var locked = false;
 
-  /* ------------------------------------------------------------- pictures */
+  /* ----------------------------------------------------------- deck nav */
 
-  /* Only the first handset shot is in the markup with a source. The rest — and
-     the Play Protect dialog on the last scene — carry data-src and are fetched
-     one at a time once the page itself is up, so the arrival is not competing
-     with six screenshots nobody is looking at yet. A picture whose scene is
-     reached before its turn is fetched at once; the queue then skips it. */
+  var NAV_LABELS = {
+    ru: "Разделы",
+    en: "Slides",
+    uk: "Розділи",
+    be: "Раздзелы",
+    kk: "Бөлімдер",
+    uz: "Boʻlimlar",
+    lv: "Sadaļas",
+    zh: "章节"
+  };
+
+  function deckNavLabel() {
+    var lang = (root.getAttribute("lang") || "en").toLowerCase().split("-")[0];
+    return NAV_LABELS[lang] || NAV_LABELS.en;
+  }
+
+  function sceneLabel(scene, i) {
+    var explicit = scene.getAttribute("data-label");
+    if (explicit) return explicit;
+    var heading = scene.querySelector("h2, h1");
+    if (heading && heading.textContent) return heading.textContent.trim();
+    return String(i + 1);
+  }
+
+  var deckNav = document.createElement("nav");
+  deckNav.className = "deck-nav";
+  deckNav.setAttribute("aria-label", deckNavLabel());
+
+  var dots = [];
+  for (var d = 0; d < scenes.length; d++) {
+    (function (slideIndex) {
+      var label = sceneLabel(scenes[slideIndex], slideIndex);
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "deck-dot";
+      btn.setAttribute("data-label", label);
+      btn.setAttribute("aria-label", label + " (" + (slideIndex + 1) + "/" + scenes.length + ")");
+
+      var pip = document.createElement("span");
+      pip.className = "deck-dot-pip";
+      pip.setAttribute("aria-hidden", "true");
+      btn.appendChild(pip);
+
+      btn.addEventListener("click", function () {
+        show(slideIndex);
+      });
+
+      deckNav.appendChild(btn);
+      dots.push(btn);
+    })(d);
+  }
+
+  deckNav.addEventListener("keydown", function (e) {
+    var current = dots.indexOf(document.activeElement);
+    if (current < 0) return;
+    var nextFocus = -1;
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+      nextFocus = (current + 1) % dots.length;
+    } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+      nextFocus = (current - 1 + dots.length) % dots.length;
+    } else if (e.key === "Home") {
+      nextFocus = 0;
+    } else if (e.key === "End") {
+      nextFocus = dots.length - 1;
+    }
+    if (nextFocus > -1) {
+      e.preventDefault();
+      e.stopPropagation();
+      dots[nextFocus].focus();
+    }
+  });
+
+  if (deck.parentNode) deck.parentNode.insertBefore(deckNav, deck.nextSibling);
+
+  function syncDeckNav() {
+    for (var i = 0; i < dots.length; i++) {
+      var active = i === index;
+      dots[i].classList.toggle("is-on", active);
+      if (active) dots[i].setAttribute("aria-current", "step");
+      else dots[i].removeAttribute("aria-current");
+    }
+  }
+
+  /* ------------------------------------------------------------- pictures */
 
   function fetchImage(img, then) {
     var src = img.getAttribute("data-src");
@@ -313,9 +406,6 @@
     for (var i = 0; i < waiting.length; i++) fetchImage(waiting[i]);
   }
 
-  /* The handset only changes once the new picture is there to change to, so a
-     scene reached before its turn in the queue holds the shot it had rather
-     than showing an empty screen for as long as the fetch takes. */
   function showScreen(k) {
     var img = screens[k];
     fetchImage(img);
@@ -324,8 +414,6 @@
       return;
     }
     var at = index;
-    /* On an error the swap still happens: an empty screen is honest, a shot
-       from another scene is not. */
     var swap = function () {
       if (index !== at) return;
       for (var i = 0; i < screens.length; i++) screens[i].classList.toggle("is-on", i === k);
@@ -343,15 +431,17 @@
     return -1;
   }
 
-  function show(next, silent) {
-    next = Math.max(0, Math.min(scenes.length - 1, next));
-    if (next === index && silent !== "force") return;
+  function show(nextIndex, silent) {
+    nextIndex = Math.max(0, Math.min(scenes.length - 1, nextIndex));
+    if (nextIndex === index && silent !== "force") return;
 
-    scenes[index].classList.remove("is-on");
-    scenes[index].setAttribute("aria-hidden", "true");
-    index = next;
-    scenes[index].classList.add("is-on");
-    scenes[index].setAttribute("aria-hidden", "false");
+    index = nextIndex;
+    for (var i = 0; i < scenes.length; i++) {
+      var active = i === index;
+      scenes[i].classList.toggle("is-on", active);
+      scenes[i].setAttribute("aria-hidden", active ? "false" : "true");
+      scenes[i].inert = !active;
+    }
     scenes[index].scrollTop = 0;
 
     var s = screenFor(index);
@@ -359,8 +449,9 @@
     fetchNow(scenes[index]);
 
     root.setAttribute("data-scene", scenes[index].id);
+    syncDeckNav();
 
-    /* The scene left behind becomes aria-hidden, so focus must not stay in it. */
+    /* Move focus into the newly revealed scene so screen readers follow navigation. */
     if (!silent && scenes[index].focus) scenes[index].focus({ preventScroll: true });
 
     if (!reduced.matches && silent !== "force") burst(index === scenes.length - 1 ? 14 : 7);
@@ -411,26 +502,80 @@
 
   document.addEventListener("keydown", function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target && e.target.closest && (e.target.closest(".deck-nav") || e.target.closest(".lang"))) return;
     var tag = (e.target.tagName || "").toLowerCase();
-    if (tag === "input" || tag === "textarea") return;
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
     if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown") { next(); e.preventDefault(); }
     else if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "PageUp") { prev(); e.preventDefault(); }
-    else if (e.key === " " && tag !== "a" && tag !== "button") { next(); e.preventDefault(); }
-    else if (e.key === "Home") { show(0); }
-    else if (e.key === "End") { show(scenes.length - 1); }
+    else if (e.key === " " && tag !== "a" && tag !== "button" && tag !== "summary") { next(); e.preventDefault(); }
+    else if (e.key === "Home") { show(0); e.preventDefault(); }
+    else if (e.key === "End") { show(scenes.length - 1); e.preventDefault(); }
   });
 
+  /* Precision touchpad / wheel debounce: consume one gesture per inertia stream
+     while allowing a distinct new flick once the previous transition settles. */
   var wheelAt = 0;
+  var wheelDelta = 0;
+  var wheelConsumed = false;
+  var lastAbsDy = 0;
+  var wheelIdleTimer = 0;
+  var WHEEL_IDLE_MS = 180;
+  var WHEEL_THRESHOLD = 36;
+
   window.addEventListener(
     "wheel",
     function (e) {
-      if (locked) return;
+      if (e.ctrlKey) return;
+      var dy = e.deltaY;
+      if (e.deltaMode === 1) dy *= 24;
+      else if (e.deltaMode === 2) dy *= 240;
+
+      var dx = e.deltaX;
+      if (e.deltaMode === 1) dx *= 24;
+      else if (e.deltaMode === 2) dx *= 240;
+
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 10) return;
+
+      clearTimeout(wheelIdleTimer);
+      wheelIdleTimer = setTimeout(function () {
+        wheelConsumed = false;
+        wheelDelta = 0;
+        lastAbsDy = 0;
+      }, WHEEL_IDLE_MS);
+
+      var absDy = Math.abs(dy);
+      var prevAbsDy = lastAbsDy;
+      lastAbsDy = absDy;
+
+      if (absDy < 4) return;
+      if (absorbs(dy > 0)) {
+        wheelDelta = 0;
+        return;
+      }
+
       var now = Date.now();
-      if (now - wheelAt < 620) return;
-      if (Math.abs(e.deltaY) < 14) return;
-      if (absorbs(e.deltaY > 0)) return;
+      if (wheelConsumed) {
+        /* Only break out of a consumed stream on a clear new acceleration spike. */
+        var isNewFlick = !locked && now - wheelAt > 480 && prevAbsDy > 0 && absDy > prevAbsDy * 1.65 && absDy >= 24;
+        if (!isNewFlick) return;
+        wheelConsumed = false;
+        wheelDelta = 0;
+      }
+
+      if (locked) return;
+
+      /* Reset accumulator if scroll direction reverses mid-gesture. */
+      if ((wheelDelta > 0 && dy < 0) || (wheelDelta < 0 && dy > 0)) wheelDelta = 0;
+      wheelDelta += dy;
+
+      if (Math.abs(wheelDelta) < WHEEL_THRESHOLD) return;
+
+      var forward = wheelDelta > 0;
+      wheelDelta = 0;
+      wheelConsumed = true;
       wheelAt = now;
-      if (e.deltaY > 0) next();
+
+      if (forward) next();
       else prev();
     },
     { passive: true }
@@ -480,13 +625,10 @@
   if (document.readyState === "complete") startQueue();
   else {
     window.addEventListener("load", startQueue, { once: true });
-    /* The download badge is fetched from a third party and can take seconds,
-       and "load" waits for it. The queue does not. */
     setTimeout(startQueue, 2500);
   }
 
-  /* The language menu closes the way a menu is expected to: anywhere else, or Escape.
-     <details> does neither on its own. */
+  /* The language menu closes the way a menu is expected to: anywhere else, or Escape. */
 
   var lang = document.querySelector(".lang");
   if (lang) {

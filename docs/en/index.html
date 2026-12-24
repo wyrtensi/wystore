@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Wy Store – Russian apps, with nobody watching what you install</title>
-<meta name="description" content="An alternative RuStore client for Android: the same apps as in RuStore, plus GitHub releases. No account, no tracking, no ads. Open source, MIT.">
-<meta name="keywords" content="Wy Store, alternative RuStore client, RuStore without an account, Russian apps, APK, Android">
+<title>Wy Store — Unified Android App Store and Catalogue</title>
+<meta name="description" content="A unified Android app store and catalogue: Russian apps from RuStore, popular international apps via Wy Store Library, GitHub Releases, and F-Droid. No login, no ads, open source (MIT).">
+<meta name="keywords" content="Wy Store, Android app store, Android catalogue, RuStore, Wy Store Library, GitHub Releases, F-Droid, APK, Android TV">
 <link rel="canonical" href="https://wystore.ru/en/">
 <link rel="alternate" hreflang="ru" href="https://wystore.ru/">
 <link rel="alternate" hreflang="en" href="https://wystore.ru/en/">
@@ -20,8 +20,8 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_GB">
 <meta property="og:site_name" content="Wy Store">
-<meta property="og:title" content="Wy Store – Russian apps, with nobody watching what you install">
-<meta property="og:description" content="An alternative RuStore client: the same apps, plus GitHub releases. No account, no tracking, no ads.">
+<meta property="og:title" content="Wy Store — Unified Android App Store and Catalogue">
+<meta property="og:description" content="Russian apps from RuStore, international apps via Wy Store Library, GitHub Releases, and F-Droid. No login, no ads, open source (MIT).">
 <meta property="og:url" content="https://wystore.ru/en/">
 <meta property="og:image" content="https://wystore.ru/assets/img/og-en.png">
 <meta property="og:image:width" content="1200">
@@ -45,15 +45,15 @@
       "@id": "https://wystore.ru/en/#website",
       "url": "https://wystore.ru/en/",
       "name": "Wy Store",
-      "alternateName": "Alternative RuStore client",
-      "description": "An alternative RuStore client for Android: the same apps as in RuStore, plus GitHub releases. No account, no tracking, no ads.",
+      "alternateName": "Unified Android App Catalogue",
+      "description": "A unified Android app store and catalogue: Russian apps from RuStore, international apps via Wy Store Library, GitHub Releases, and F-Droid. No login, no ads, open source (MIT).",
       "inLanguage": "en"
     },
     {
       "@type": "SoftwareApplication",
       "@id": "https://wystore.ru/#app",
       "name": "Wy Store",
-      "alternateName": "Alternative RuStore client",
+      "alternateName": "Unified Android App Catalogue",
       "url": "https://wystore.ru/en/",
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "Android 9.0+",
@@ -98,14 +98,14 @@
 
   <div class="pane">
 
-    <section class="scene is-on" id="hero" tabindex="-1" data-screen="home" aria-hidden="true">
+    <section class="scene is-on" id="hero" tabindex="-1" data-screen="home" data-label="Overview">
       <p class="brandline" style="--i:0"><img src="../assets/img/icon-192.webp" width="192" height="192" alt="">Wy&nbsp;Store</p>
-      <h1 style="--i:1">Familiar Russian apps — and <em>nobody watching</em> what you install</h1>
+      <h1 style="--i:1">A unified Android app catalogue — <em>no login, no ads</em></h1>
       <p style="--i:2">
-        The same apps as in RuStore, plus releases from GitHub. Wy&nbsp;Store downloads and
-        installs them itself, through Android's own package installer. No account needed — not
-        with RuStore, not with anyone.
-        Some apps unavailable or blocked in Russian Google Play can be downloaded and installed through <a href="https://github.com/wyrtensi/wystore-library">Wy Store Library</a> without signing in to Google.
+        Russian apps from RuStore, popular international apps unavailable in the Russian region via the
+        open <a href="https://github.com/wyrtensi/wystore-library">Wy&nbsp;Store Library</a> catalogue,
+        plus open-source GitHub Releases and F-Droid. Downloaded and installed directly through Android's
+        system installer.
       </p>
       <p class="cta" style="--i:3">
         <a class="btn" data-download href="https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk">
@@ -116,20 +116,18 @@
         <img class="badge" fetchpriority="low" decoding="async" alt="GitHub download count" width="120" height="20" src="https://img.shields.io/github/downloads/wyrtensi/wystore/total?style=flat-square&amp;label=downloads&amp;labelColor=25262b&amp;color=a85a38">
         <a class="scan-badge" href="https://wystore.ru/virustotal/" target="_blank" rel="noopener" title="VirusTotal report for the latest release"><img class="badge" fetchpriority="low" decoding="async" alt="VirusTotal" width="230" height="20" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwyrtensi%2Fwystore%2Frelease-reports%2Fvirustotal-latest.json&amp;style=flat&amp;logo=virustotal&amp;logoColor=white&amp;labelColor=202938&amp;cacheSeconds=300"></a>
       </p>
-      <p class="small" style="--i:4">Android 9.0 and newer · phones and Android&nbsp;TV · about 32 MB · open source, MIT licence</p>
+      <p class="small" style="--i:4">Android 9.0 and newer · phones and Android&nbsp;TV · about 32 MB · open source (MIT)</p>
     </section>
 
-    <section class="scene" id="github" tabindex="-1" aria-hidden="true">
-      <h2 style="--i:0">A second source: GitHub</h2>
+    <section class="scene" id="search" tabindex="-1" data-screen="home" data-label="Search">
+      <h2 style="--i:0">Unified search and categories</h2>
       <p style="--i:1">
-        Releases of open-source projects RuStore does not carry — Droid-ify, Neo Store, Syncthing,
-        Ente Photos, Stratum and others — installed straight from their releases, each entry
-        labelled with its source.
+        Search by app name, developer, or package name across every source at once. Compact Source and
+        Category dropdowns sit cleanly in a single row, with the search button built right into the input bar.
       </p>
       <p style="--i:2">
-        Any public repository can be added by URL. The release is picked by rule: nightly tags and
-        releases without a usable APK are skipped. The catalogue itself is aimed at users in Russia,
-        so most of it is in Russian; the interface itself speaks every language in the menu above.
+        Browse categories directly inside Search without jumping between screens. Each result clearly marks
+        its source and install status — installed, update available, or ready to install.
       </p>
       <p class="nav-links" style="--i:3">
         <button class="link" type="button" data-go="prev">← Back</button>
@@ -137,17 +135,17 @@
       </p>
     </section>
 
-    <section class="scene" id="app" tabindex="-1" data-screen="app" aria-hidden="true">
-      <h2 style="--i:0">The same files as in RuStore</h2>
+    <section class="scene" id="github" tabindex="-1" data-screen="home" data-label="Sources">
+      <h2 style="--i:0">Four app sources in one place</h2>
       <p style="--i:1">
-        Wy&nbsp;Store installs exactly the apps developers themselves publish to RuStore —
-        unchanged, with nobody in between. The file comes from RuStore's servers, and before
-        installing Wy&nbsp;Store confirms it is the genuine one: the developer's signature and
-        the version match the listing.
+        <strong>RuStore</strong> — Russian apps and services fetched straight from the catalogue servers.
+        <strong><a href="https://github.com/wyrtensi/wystore-library">Wy&nbsp;Store Library</a></strong> —
+        an open catalogue of popular international apps unavailable in the Russian region.
       </p>
       <p style="--i:2">
-        The page shows the version, size, required Android, rating and download count, as in
-        RuStore.
+        <strong>GitHub Releases</strong> — 96+ curated open-source apps plus a quick <code>+</code> button
+        to add any public repo by link or <code>owner/repo</code>. <strong>F-Droid</strong> — the official
+        repository, plus toggleable IzzyOnDroid and custom repos.
       </p>
       <p class="nav-links" style="--i:3">
         <button class="link" type="button" data-go="prev">← Back</button>
@@ -155,22 +153,37 @@
       </p>
     </section>
 
-    <section class="scene" id="updates" tabindex="-1" data-screen="home" aria-hidden="true">
-      <h2 style="--i:0">Updates in the background</h2>
+    <section class="scene" id="app" tabindex="-1" data-screen="app" data-label="App Card">
+      <h2 style="--i:0">Refined app card</h2>
       <p style="--i:1">
-        Wy&nbsp;Store checks for updates on a schedule and downloads them itself. What happens next
-        depends on the phone: some Android versions install updates without asking, others ask you
-        to confirm. We try to keep your part as small as possible, but that cannot be promised on
-        every device.
+        Key details sit right up front: a downloads caption under the Install button, a balanced 2×2 specs
+        grid (version, size, Android version, and rating), and a “What's New” section placed right above
+        the screenshots.
+      </p>
+      <p style="--i:2">
+        Files are verified against the developer signature and version before install. A collapsible
+        Additional Info block reveals the package ID and SHA-256 checksum, while downloads show a smooth
+        progress shimmer and clear pause reasons.
+      </p>
+      <p class="nav-links" style="--i:3">
+        <button class="link" type="button" data-go="prev">← Back</button>
+        <button class="link" type="button" data-go="next">Next →</button>
+      </p>
+    </section>
+
+    <section class="scene" id="updates" tabindex="-1" data-screen="home" data-label="Updates">
+      <h2 style="--i:0">Background updates and install methods</h2>
+      <p style="--i:1">
+        Wy&nbsp;Store checks for updates on a schedule and downloads them in the background. Update
+        notifications are silent by default, with a dedicated sound toggle in settings.
       </p>
       <table class="tbl" style="--i:2">
-        <caption class="vh">How it usually goes</caption>
+        <caption class="vh">Install and update modes</caption>
         <tbody>
-          <tr><th scope="row">Android 12 and newer</th><td>usually without asking — for apps Wy&nbsp;Store installed</td></tr>
-          <tr><th scope="row">Android 9, 10, 11</th><td>the system asks you to confirm, as with any store</td></tr>
-          <tr><th scope="row">First install</th><td>always confirmed, except in root mode</td></tr>
-          <tr><th scope="row">With root</th><td>optional: installs and updates with no Android dialogs, in the background too; uninstalling without confirmation. Turned on in settings, off by default</td></tr>
-          <tr><th scope="row">Android&nbsp;TV</th><td>the same APK, a remote-friendly interface and the RuStore TV catalogue; no notifications — what is ready to install is shown on Home</td></tr>
+          <tr><th scope="row">System installer</th><td>standard mode with no special privileges; on Android 12+, updates for apps installed by Wy&nbsp;Store often proceed without a prompt</td></tr>
+          <tr><th scope="row">Shizuku</th><td>silent installs and background updates without root access</td></tr>
+          <tr><th scope="row">Root</th><td>optional: unattended installs, updates, and uninstalls with no Android dialogs; turned on in settings</td></tr>
+          <tr><th scope="row">Android&nbsp;TV</th><td>the same APK, a remote-friendly interface and TV catalogue; ready updates appear on Home</td></tr>
         </tbody>
       </table>
       <p class="nav-links" style="--i:3">
@@ -179,15 +192,16 @@
       </p>
     </section>
 
-    <section class="scene" id="library" tabindex="-1" data-screen="library" aria-hidden="true">
+    <section class="scene" id="library" tabindex="-1" data-screen="library" data-label="Apps">
       <h2 style="--i:0">Apps</h2>
       <p style="--i:1">
-        Everything installed, filtered by source: Wy&nbsp;Store, GitHub, RuStore. Apps that
-        Wy&nbsp;Store installed or updated itself come first. Update and uninstall from the same
-        list; “Check and install” does it all in one tap.
+        The tab automatically detects installers and stores on your device — Wy&nbsp;Store, RuStore,
+        Google&nbsp;Play, AppGallery, Galaxy&nbsp;Store, GetApps, F-Droid, and more. Compact two-row
+        filters let you slice by store, adoption status (Accepted / Not accepted), and auto-updates (Auto On / Off).
       </p>
       <p style="--i:2">
-        Apps from Google&nbsp;Play are left alone until you turn that on for a specific app.
+        On first launch, a Setup Wizard walks you through choosing which apps Wy&nbsp;Store should manage,
+        with conflict-aware adoption that respects signatures and other stores.
       </p>
       <p class="nav-links" style="--i:3">
         <button class="link" type="button" data-go="prev">← Back</button>
@@ -195,25 +209,30 @@
       </p>
     </section>
 
-    <section class="scene" id="privacy" tabindex="-1" aria-hidden="true">
+    <section class="scene" id="privacy" tabindex="-1" data-label="Privacy">
       <ul class="nos">
-        <li><span>No</span> account.</li>
-        <li><span>No</span> analytics.</li>
+        <li><span>No</span> login.</li>
         <li><span>No</span> ads.</li>
-        <li><span>None</span> of your data.</li>
+        <li><span>No</span> analytics.</li>
+        <li><span>Open</span> source (MIT).</li>
       </ul>
       <p style="--i:5">
-        Wy&nbsp;Store collects nothing about you and sends nothing anywhere. The app talks only to
-        RuStore and GitHub, for the catalogue and the files. Everything else stays on the phone.
-        <a href="https://github.com/wyrtensi/wystore/blob/main/PRIVACY.md">The full policy</a>. The website itself only counts page views, with our own counter, no cookies and no stored IP addresses; the stats are public: <a href="https://stats.wyrtensi.ru/">stats.wyrtensi.ru</a>.
+        Wy&nbsp;Store requires no account, displays no ads, and collects no analytics — it talks only to
+        your chosen sources for catalogues and files (<a href="https://github.com/wyrtensi/wystore/blob/main/PRIVACY.md">privacy policy</a>).
+        The website itself only counts page views without cookies or stored IP addresses: <a href="https://stats.wyrtensi.ru/">stats.wyrtensi.ru</a>.
       </p>
-      <p class="nav-links" style="--i:6">
+      <p style="--i:6">
+        <strong>Feedback.</strong> Report a bug, share an idea or suggestion, or request a Google&nbsp;Play
+        app through the <a href="../feedback/?lang=en">feedback form</a> or our Telegram bot
+        <a href="https://t.me/wystore_feedback_bot" target="_blank" rel="noopener">@wystore_feedback_bot</a>.
+      </p>
+      <p class="nav-links" style="--i:7">
         <button class="link" type="button" data-go="prev">← Back</button>
         <button class="link" type="button" data-go="next">Install →</button>
       </p>
     </section>
 
-    <section class="scene" id="install" tabindex="-1" aria-hidden="true">
+    <section class="scene" id="install" tabindex="-1" data-label="Install">
       <h2 style="--i:0">Install</h2>
       <p class="cta" style="--i:1">
         <a class="btn btn-xl" data-download href="https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk">
@@ -226,29 +245,32 @@
       <ol class="steps" style="--i:2">
         <li>Open the downloaded <code>wystore.apk</code>.</li>
         <li>Android asks once for permission to install from this source.</li>
-        <li>From then on Wy&nbsp;Store updates itself — it watches the releases in its repository.</li>
-        <li>For a TV — download the APK with a file manager, or install it from a computer: <code>adb install wystore.apk</code>.</li>
+        <li>From then on Wy&nbsp;Store tracks its own repository releases and updates itself.</li>
+        <li>For Android&nbsp;TV — download the APK with a file manager, or install from a computer: <code>adb install wystore.apk</code>.</li>
       </ol>
       <figure class="warn" style="--i:3">
         <img decoding="async" data-src="../assets/img/play-protect-en.webp" width="520" height="677" alt="Google Play Protect dialog: “App blocked to protect your device”, with an “Install anyway” link at the bottom">
         <figcaption>
-          <strong>You may see this.</strong> Google Play Protect warns about any app that is not on
-          Google&nbsp;Play: Wy&nbsp;Store is an open-source project Google knows nothing about, and
-          the file arrives from a browser or a messenger. Tap “Install anyway”.
+          <strong>You may see this.</strong> Google Play Protect warns about any app not listed on
+          Google&nbsp;Play: Wy&nbsp;Store is an open-source project installed from a browser or
+          messenger. Tap “Install anyway”.
         </figcaption>
       </figure>
       <p class="fine" style="--i:4">
-        Every version of Wy&nbsp;Store is signed with the same developer key, and Android will not
-        let an update replace it with someone else's build. How to verify the signature by hand is
-        in the <a href="https://github.com/wyrtensi/wystore/blob/main/SECURITY.md">security notes</a>.
+        Every version of Wy&nbsp;Store is signed with the same developer key, so Android will not let an
+        update replace it with another build. Manual verification steps are in the
+        <a href="https://github.com/wyrtensi/wystore/blob/main/SECURITY.md">security notes</a>, and the
+        latest scan report is on <a href="https://wystore.ru/virustotal/" target="_blank" rel="noopener">VirusTotal</a>.
       </p>
       <nav class="links" style="--i:5" aria-label="Project links">
         <a href="https://github.com/wyrtensi/wystore">Source</a>
         <a href="https://github.com/wyrtensi/wystore/releases">Releases</a>
         <a href="https://github.com/wyrtensi/wystore/blob/main/CHANGELOG.md">Changelog</a>
         <a href="https://github.com/wyrtensi/wystore/blob/main/DISCLAIMER.md">About</a>
-        <a href="../feedback/?lang=en">Report a bug</a>
+        <a href="https://wystore.ru/virustotal/" target="_blank" rel="noopener">VirusTotal</a>
+        <a href="../feedback/?lang=en">Feedback</a>
         <a href="../feedback/?lang=en&amp;tab=app">Request an app</a>
+        <a href="https://t.me/wystore_feedback_bot" target="_blank" rel="noopener">@wystore_feedback_bot</a>
         <a href="https://t.me/+_YytpJdDHgQ4OTYy">Telegram</a>
       </nav>
       <p class="nav-links" style="--i:6">

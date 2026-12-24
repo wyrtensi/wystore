@@ -128,12 +128,14 @@
   --paper: #f3f3f1;
   --dim: #a9abb1;
   --faint: #7f8188;
-  --rule: rgba(255, 255, 255, 0.11);
+  --rule: rgba(255, 255, 255, 0.12);
+  --rule-hi: rgba(255, 255, 255, 0.22);
   --accent: #a85a38;
   --accent-hover: #b8664a;
   --accent-ink: #ffffff;
   --accent-text: #d4896a;
   --accent-wash: rgba(168, 90, 56, 0.16);
+  --accent-glow: rgba(212, 137, 106, 0.52);
   --amber: #f2c94c;
 
   --sans: "Manrope", "Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -281,8 +283,8 @@ code {
   border-radius: 23.6%; /* the icon's own corner, 17 of 72 */
 }
 
-/* The glass panel: a soft vertical gradient, a faint wash of the accent low in one corner, and
-   the hairline that tells it from the page. */
+/* The glass panel: a soft vertical gradient, a faint wash of the accent low in one corner,
+   a top specular rim, and the hairline that tells it from the page. */
 .tbl,
 .warn,
 .lang ul {
@@ -290,6 +292,9 @@ code {
   background:
     radial-gradient(120% 90% at 0% 100%, var(--accent-wash), transparent 70%),
     linear-gradient(180deg, var(--glass-hi), var(--glass-lo));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 14px 36px -22px rgba(0, 0, 0, 0.65);
 }
 
 /* Header */
@@ -428,10 +433,22 @@ code {
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .btn:hover {
   background: var(--accent-hover);
+  box-shadow: 0 8px 24px -10px rgba(168, 90, 56, 0.65);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn {
+    transition: background-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
+  }
+
+  .btn:active {
+    transform: translateY(1px);
+  }
 }
 
 .btn svg {
@@ -468,7 +485,7 @@ code {
   justify-content: center;
   align-items: center;
   gap: clamp(44px, 6vw, 96px);
-  padding: 0 var(--gutter);
+  padding: 0 max(var(--gutter), 64px);
 }
 
 .pane {
@@ -530,9 +547,11 @@ code {
   margin-bottom: auto;
 }
 
-.scene.is-on > * {
-  animation: rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both;
-  animation-delay: calc(var(--i, 0) * 70ms + 40ms);
+@media (prefers-reduced-motion: no-preference) {
+  .scene.is-on > * {
+    animation: rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+    animation-delay: calc(var(--i, 0) * 70ms + 40ms);
+  }
 }
 
 @keyframes rise {
@@ -547,12 +566,13 @@ code {
 }
 
 .scene p:not(.brandline) {
-  max-width: 50ch;
+  max-width: 52ch;
   color: var(--dim);
+  text-wrap: pretty;
 }
 
 .scene p strong {
-  font-weight: 400;
+  font-weight: 500;
   color: var(--paper);
 }
 
@@ -661,14 +681,16 @@ code {
   color: var(--faint);
 }
 
-.scene.is-on .nos li {
-  animation: rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both;
-}
+@media (prefers-reduced-motion: no-preference) {
+  .scene.is-on .nos li {
+    animation: rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
 
-.scene.is-on .nos li:nth-child(1) { animation-delay: 140ms; }
-.scene.is-on .nos li:nth-child(2) { animation-delay: 240ms; }
-.scene.is-on .nos li:nth-child(3) { animation-delay: 340ms; }
-.scene.is-on .nos li:nth-child(4) { animation-delay: 440ms; }
+  .scene.is-on .nos li:nth-child(1) { animation-delay: 140ms; }
+  .scene.is-on .nos li:nth-child(2) { animation-delay: 240ms; }
+  .scene.is-on .nos li:nth-child(3) { animation-delay: 340ms; }
+  .scene.is-on .nos li:nth-child(4) { animation-delay: 440ms; }
+}
 
 /* Tables: a panel whose rows are divided by hairlines, as the app groups a
    list - first column the term, second the fact */
@@ -718,15 +740,17 @@ code {
   color: var(--dim);
 }
 
-.scene.is-on .tbl tr {
-  animation: rise 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) both;
-}
+@media (prefers-reduced-motion: no-preference) {
+  .scene.is-on .tbl tr {
+    animation: rise 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
 
-.scene.is-on .tbl tr:nth-child(1) { animation-delay: 160ms; }
-.scene.is-on .tbl tr:nth-child(2) { animation-delay: 240ms; }
-.scene.is-on .tbl tr:nth-child(3) { animation-delay: 320ms; }
-.scene.is-on .tbl tr:nth-child(4) { animation-delay: 400ms; }
-.scene.is-on .tbl tr:nth-child(5) { animation-delay: 480ms; }
+  .scene.is-on .tbl tr:nth-child(1) { animation-delay: 160ms; }
+  .scene.is-on .tbl tr:nth-child(2) { animation-delay: 240ms; }
+  .scene.is-on .tbl tr:nth-child(3) { animation-delay: 320ms; }
+  .scene.is-on .tbl tr:nth-child(4) { animation-delay: 400ms; }
+  .scene.is-on .tbl tr:nth-child(5) { animation-delay: 480ms; }
+}
 
 /* Install */
 
@@ -939,12 +963,126 @@ code {
 
 /* Arrival: the handset rises out of the star field, the type sets after it. */
 
-html.js .stagepane {
-  animation: fly-in 1.1s cubic-bezier(0.2, 0.9, 0.3, 1) 0.25s both;
+@media (prefers-reduced-motion: no-preference) {
+  html.js .stagepane {
+    animation: fly-in 1.1s cubic-bezier(0.2, 0.9, 0.3, 1) 0.25s both;
+  }
+
+  html.js .stage .pane {
+    animation: fade-in 0.6s ease 0.7s both;
+  }
 }
 
-html.js .stage .pane {
-  animation: fade-in 0.6s ease 0.7s both;
+/* Floating slide indicator / dot navigator (Wy Hub glass capsule) */
+
+.deck-nav {
+  position: fixed;
+  right: clamp(12px, 2vw, 26px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  background:
+    radial-gradient(120% 90% at 50% 100%, var(--accent-wash), transparent 72%),
+    linear-gradient(180deg, rgba(43, 44, 50, 0.84), rgba(32, 33, 38, 0.84));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 14px 32px rgba(0, 0, 0, 0.42);
+}
+
+.deck-dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.deck-dot:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 1px;
+}
+
+.deck-dot-pip {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: rgba(243, 243, 241, 0.3);
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .deck-dot-pip {
+    transition: background-color 0.2s ease, box-shadow 0.2s ease, height 0.22s cubic-bezier(0.2, 0.9, 0.3, 1), width 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+}
+
+.deck-dot:hover .deck-dot-pip,
+.deck-dot:focus-visible .deck-dot-pip {
+  background: rgba(243, 243, 241, 0.72);
+}
+
+.deck-dot[aria-current="step"] .deck-dot-pip {
+  width: 7px;
+  height: 22px;
+  background: var(--accent-text);
+  box-shadow:
+    0 0 12px var(--accent-glow),
+    0 0 4px rgba(168, 90, 56, 0.65);
+}
+
+@media (hover: hover) and (min-width: 901px) {
+  .deck-dot::after {
+    content: attr(data-label);
+    position: absolute;
+    right: calc(100% + 12px);
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 5px 10px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: rgba(32, 33, 38, 0.94);
+    color: var(--paper);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+    transition: opacity 0.16s ease;
+  }
+
+  .deck-dot:hover::after,
+  .deck-dot:focus-visible::after {
+    opacity: 1;
+  }
+}
+
+@media (forced-colors: active) {
+  .deck-dot-pip {
+    border-color: CanvasText;
+  }
+
+  .deck-dot[aria-current="step"] .deck-dot-pip {
+    background: Highlight;
+    border-color: Highlight;
+  }
 }
 
 @keyframes fly-in {
@@ -1080,7 +1218,28 @@ html[data-scene="privacy"] .stagepane {
     max-height: none;
     height: 100%;
     overflow-y: auto;
-    padding-block: 8px 20px;
+    padding-block: 8px calc(62px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .deck-nav {
+    left: 50%;
+    right: auto;
+    top: auto;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    flex-direction: row;
+    gap: 2px;
+    padding: 3px 6px;
+  }
+
+  .deck-dot {
+    min-width: 28px;
+    min-height: 28px;
+  }
+
+  .deck-dot[aria-current="step"] .deck-dot-pip {
+    width: 20px;
+    height: 6px;
   }
 
   h1 {
@@ -1234,7 +1393,7 @@ html[data-scene="privacy"] .stagepane {
     max-height: none;
     height: 100%;
     overflow-y: auto;
-    padding-block: 8px 20px;
+    padding-block: 8px calc(62px + env(safe-area-inset-bottom, 0px));
   }
 
   h1 {
@@ -1269,11 +1428,25 @@ html[data-scene="privacy"] .stagepane {
   }
 }
 
+@media (pointer: coarse) {
+  .deck-dot {
+    min-width: 30px;
+    min-height: 30px;
+  }
+}
+
+/* Reduced motion: keep non-spatial color/opacity feedback gentle while omitting spatial animations above. */
 @media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.001ms !important;
-    animation-delay: 0ms !important;
-    transition-duration: 0.001ms !important;
+  .scene {
+    transition: opacity 0.14s ease, visibility 0s linear 0.14s;
+  }
+
+  .scene.is-on {
+    transition: opacity 0.14s ease, visibility 0s linear 0s;
+  }
+
+  .scr {
+    transition: opacity 0.14s ease;
   }
 }
 
@@ -1287,6 +1460,7 @@ html:not(.js) body {
 
 html:not(.js) #warp,
 html:not(.js) .stagepane,
+html:not(.js) .deck-nav,
 html:not(.js) [data-go] {
   display: none;
 }
