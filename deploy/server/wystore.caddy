@@ -21,6 +21,12 @@ wystore.ru {
 		}
 	}
 
+	handle /api/feedback {
+		reverse_proxy wystore-feedback:8080 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
 	handle {
 		reverse_proxy wystore-web:80
 	}
