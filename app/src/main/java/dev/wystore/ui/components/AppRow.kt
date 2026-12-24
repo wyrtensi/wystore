@@ -594,7 +594,8 @@ private fun AnimatedPrimaryActionButton(action: PrimaryAction, onClick: () -> Un
 
 @Composable
 private fun StatusIndicatorDot(color: Color, pulsing: Boolean) {
-    val alpha = if (pulsing) {
+    val isLifecycleStarted = rememberIsLifecycleStarted()
+    val alpha = if (pulsing && isLifecycleStarted) {
         val transition = rememberInfiniteTransition(label = "statusDotPulse")
         val animated by transition.animateFloat(
             initialValue = 0.38f,

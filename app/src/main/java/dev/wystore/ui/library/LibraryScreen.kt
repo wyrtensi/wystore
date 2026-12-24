@@ -3,8 +3,13 @@ package dev.wystore.ui.library
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +30,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -82,7 +87,9 @@ import dev.wystore.ui.components.ScreenPadding
 import dev.wystore.ui.components.bleedToScreenEdges
 import dev.wystore.ui.components.fadingTopEdge
 import dev.wystore.ui.components.groupPosition
+import dev.wystore.ui.components.rememberChevronRotation
 import dev.wystore.ui.components.switchRow
+import dev.wystore.ui.components.wyPressableScale
 import dev.wystore.ui.theme.LocalHubStyle
 import dev.wystore.ui.updates.UpdateCheckText
 import java.text.DateFormat
@@ -324,6 +331,7 @@ fun LibraryScreen(
                                 )
                             }
                         } else if (visibleInstalled.isNotEmpty() && !selecting) {
+                            val expandAllRotation = rememberChevronRotation(allExpanded)
                             IconButton(
                                 onClick = {
                                     expandedPackages = if (allExpanded) {
@@ -334,12 +342,12 @@ fun LibraryScreen(
                                 }
                             ) {
                                 Icon(
-                                    imageVector = if (allExpanded) Icons.Outlined.KeyboardArrowUp
-                                    else Icons.Outlined.KeyboardArrowDown,
+                                    imageVector = Icons.Outlined.KeyboardArrowDown,
                                     contentDescription = stringResource(
                                         if (allExpanded) R.string.library_collapse_all
                                         else R.string.library_expand_all
-                                    )
+                                    ),
+                                    modifier = Modifier.rotate(expandAllRotation)
                                 )
                             }
                         }
@@ -410,30 +418,32 @@ fun LibraryScreen(
             groups.forEach { group ->
                 val collapsed = group.key in collapsedGroups
                 if (group.titled) item(key = "group:${group.key}") {
-                    if (group.key != groups.first().key) Spacer(Modifier.height(16.dp))
-                    val notAdopted = group.key == LibraryGrouping.NOT_ADOPTED
-                    val allSelected = notAdopted && group.apps.all { it.packageName in selectedPackages }
-                    LibraryGroupHeader(
-                        title = stringResource(
-                            if (notAdopted) R.string.library_group_not_adopted else R.string.library_group_adopted,
-                            group.apps.size
-                        ),
-                        collapsed = collapsed,
-                        onToggle = {
-                            collapsedGroups = if (collapsed) collapsedGroups - group.key else collapsedGroups + group.key
-                        },
-                        action = when {
-                            !notAdopted || adoptionBatch != null -> null
-                            !selecting -> stringResource(R.string.library_select) to {
-                                selecting = true
-                                collapsedGroups = collapsedGroups - group.key
+                    Column(modifier = Modifier.animateItem()) {
+                        if (group.key != groups.first().key) Spacer(Modifier.height(16.dp))
+                        val notAdopted = group.key == LibraryGrouping.NOT_ADOPTED
+                        val allSelected = notAdopted && group.apps.all { it.packageName in selectedPackages }
+                        LibraryGroupHeader(
+                            title = stringResource(
+                                if (notAdopted) R.string.library_group_not_adopted else R.string.library_group_adopted,
+                                group.apps.size
+                            ),
+                            collapsed = collapsed,
+                            onToggle = {
+                                collapsedGroups = if (collapsed) collapsedGroups - group.key else collapsedGroups + group.key
+                            },
+                            action = when {
+                                !notAdopted || adoptionBatch != null -> null
+                                !selecting -> stringResource(R.string.library_select) to {
+                                    selecting = true
+                                    collapsedGroups = collapsedGroups - group.key
+                                }
+                                allSelected -> stringResource(R.string.library_select_none) to { selectedPackages = emptySet() }
+                                else -> stringResource(R.string.library_select_all) to {
+                                    selectedPackages = group.apps.mapTo(mutableSetOf()) { it.packageName }
+                                }
                             }
-                            allSelected -> stringResource(R.string.library_select_none) to { selectedPackages = emptySet() }
-                            else -> stringResource(R.string.library_select_all) to {
-                                selectedPackages = group.apps.mapTo(mutableSetOf()) { it.packageName }
-                            }
-                        }
-                    )
+                        )
+                    }
                 }
                 if (!collapsed) itemsIndexed(group.apps, key = { _, it -> it.packageName }) { index, app ->
                     val managedApp = managedByPackage[app.packageName]
@@ -584,17 +594,34 @@ private fun LibraryGroupHeader(
     onToggle: () -> Unit,
     action: Pair<String, () -> Unit>?
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressTint by animateColorAsState(
+        targetValue = if (pressed) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f) else Color.Transparent,
+        animationSpec = tween(durationMillis = 140),
+        label = "libraryGroupHeaderPressTint"
+    )
+    val chevronRotation = rememberChevronRotation(expanded = !collapsed)
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // Custom rounded press tint + gentle press scale instead of Material's circular ripple,
+        // which clipped to a bright flashing sphere inside this narrow header row.
         Row(
             modifier = Modifier
                 .weight(1f)
-                .clip(MaterialTheme.shapes.small)
-                .clickable(onClick = onToggle)
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .wyPressableScale(interactionSource, pressedScale = 0.985f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(pressTint)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onToggle
+                )
+                .padding(horizontal = 4.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
                 title,
@@ -608,10 +635,11 @@ private fun LibraryGroupHeader(
                 overflow = TextOverflow.Ellipsis
             )
             Icon(
-                imageVector = if (collapsed) Icons.Outlined.KeyboardArrowDown else Icons.Outlined.KeyboardArrowUp,
+                imageVector = Icons.Outlined.KeyboardArrowDown,
                 contentDescription = stringResource(
                     if (collapsed) R.string.library_group_expand else R.string.library_group_collapse
                 ),
+                modifier = Modifier.rotate(chevronRotation),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

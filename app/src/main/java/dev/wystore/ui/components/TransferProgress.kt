@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -26,9 +27,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import dev.wystore.updates.QueuePauseReason
@@ -118,7 +123,8 @@ fun TransferProgress(
         else -> TransferVisualMode.ACTIVE_DOWNLOAD
     }
     val isPausedMode = TransferVisualPolicy.isPaused(resolvedMode)
-    val shouldPulse = TransferVisualPolicy.shouldPulse(resolvedMode)
+    val isLifecycleStarted = rememberIsLifecycleStarted()
+    val showSheen = resolvedMode == TransferVisualMode.ACTIVE_DOWNLOAD && isLifecycleStarted
 
     val colors = MaterialTheme.colorScheme
     val isDark = colors.surface.luminance() < 0.5f
@@ -163,27 +169,28 @@ fun TransferProgress(
                 animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
                 label = "transferProgressFraction"
             )
-            val pulseAlpha = if (shouldPulse) {
-                val transition = rememberInfiniteTransition(label = "transferPulse")
+            val sheenPhase: Float? = if (showSheen) {
+                val transition = rememberInfiniteTransition(label = "transferSheen")
                 val value by transition.animateFloat(
-                    initialValue = 0.84f,
+                    initialValue = 0f,
                     targetValue = 1f,
                     animationSpec = infiniteRepeatable(
-                        animation = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
-                        repeatMode = RepeatMode.Reverse
+                        animation = tween(durationMillis = 1550, easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart
                     ),
-                    label = "transferPulseAlpha"
+                    label = "transferSheenPhase"
                 )
                 value
             } else {
-                1f
+                null
             }
 
             SmoothCapsuleProgressBar(
                 progress = animatedProgress,
                 fillColor = fillColor,
                 trackColor = trackColor,
-                highlightAlpha = if (shouldPulse) pulseAlpha else 1f,
+                sheenPhase = sheenPhase,
+                sheenColor = Color.White.copy(alpha = if (isDark) 0.34f else 0.44f),
                 modifier = barModifier
             )
         } else if (isPausedMode) {
@@ -192,7 +199,8 @@ fun TransferProgress(
                 progress = 0f,
                 fillColor = fillColor,
                 trackColor = trackColor,
-                highlightAlpha = 1f,
+                sheenPhase = null,
+                sheenColor = Color.Transparent,
                 modifier = barModifier
             )
         } else {
@@ -228,7 +236,8 @@ private fun SmoothCapsuleProgressBar(
     progress: Float,
     fillColor: Color,
     trackColor: Color,
-    highlightAlpha: Float,
+    sheenPhase: Float?,
+    sheenColor: Color,
     modifier: Modifier = Modifier
 ) {
     Canvas(modifier = modifier) {
@@ -240,8 +249,8 @@ private fun SmoothCapsuleProgressBar(
             drawRoundRect(
                 brush = Brush.horizontalGradient(
                     colors = listOf(
-                        fillColor.copy(alpha = fillColor.alpha * 0.88f * highlightAlpha),
-                        fillColor.copy(alpha = fillColor.alpha * highlightAlpha)
+                        fillColor.copy(alpha = fillColor.alpha * 0.88f),
+                        fillColor
                     ),
                     startX = 0f,
                     endX = fillWidth
@@ -249,6 +258,34 @@ private fun SmoothCapsuleProgressBar(
                 size = Size(fillWidth, size.height),
                 cornerRadius = radius
             )
+            if (sheenPhase != null && sheenColor.alpha > 0f && fillWidth > 1f) {
+                val fillPath = Path().apply {
+                    addRoundRect(
+                        RoundRect(
+                            left = 0f,
+                            top = 0f,
+                            right = fillWidth,
+                            bottom = size.height,
+                            cornerRadius = radius
+                        )
+                    )
+                }
+                val bandWidth = (size.width * 0.34f).coerceAtLeast(size.height * 3f)
+                val travelDistance = maxOf(fillWidth, size.width * 0.45f) + bandWidth
+                val bandStart = -bandWidth + sheenPhase.coerceIn(0f, 1f) * travelDistance
+                val bandEnd = bandStart + bandWidth
+                clipPath(fillPath) {
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(Color.Transparent, sheenColor, Color.Transparent),
+                            startX = bandStart,
+                            endX = bandEnd
+                        ),
+                        topLeft = Offset(bandStart, 0f),
+                        size = Size(bandWidth, size.height)
+                    )
+                }
+            }
         }
     }
 }

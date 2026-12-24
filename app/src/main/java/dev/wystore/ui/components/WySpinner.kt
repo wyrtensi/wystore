@@ -41,11 +41,15 @@ fun WySpinner(
     color: Color = MaterialTheme.colorScheme.primary,
     trackColor: Color = color.copy(alpha = 0.16f)
 ) {
+    val isLifecycleStarted = rememberIsLifecycleStarted()
     var rotation by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(isLifecycleStarted) {
+        if (!isLifecycleStarted) return@LaunchedEffect
         // The frame clock is not scaled, unlike an animation's duration. Deriving the angle from
-        // the frame time also keeps the speed the same on any refresh rate.
-        val startedAt = withInfiniteAnimationFrameMillis { it }
+        // the frame time also keeps the speed the same on any refresh rate, while gating on
+        // lifecycle stops the loop completely when backgrounded or the screen turns off.
+        val resumeOffsetMs = (rotation / 360f * ROTATION_PERIOD_MS).toLong()
+        val startedAt = withInfiniteAnimationFrameMillis { it } - resumeOffsetMs
         while (true) {
             withInfiniteAnimationFrameMillis { frame ->
                 rotation = (frame - startedAt) % ROTATION_PERIOD_MS / ROTATION_PERIOD_MS * 360f
@@ -92,9 +96,13 @@ fun WyIndeterminateBar(
     color: Color = MaterialTheme.colorScheme.primary,
     trackColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest
 ) {
-    var phase by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) {
-        val startedAt = withInfiniteAnimationFrameMillis { it }
+    val isLifecycleStarted = rememberIsLifecycleStarted()
+    // Start mid-sweep so even the first frame or a backgrounded snapshot shows a visible capsule.
+    var phase by remember { mutableFloatStateOf(0.25f) }
+    LaunchedEffect(isLifecycleStarted) {
+        if (!isLifecycleStarted) return@LaunchedEffect
+        val resumeOffsetMs = (phase * SWEEP_PERIOD_MS).toLong()
+        val startedAt = withInfiniteAnimationFrameMillis { it } - resumeOffsetMs
         while (true) {
             withInfiniteAnimationFrameMillis { frame ->
                 phase = (frame - startedAt) % SWEEP_PERIOD_MS / SWEEP_PERIOD_MS
@@ -105,24 +113,28 @@ fun WyIndeterminateBar(
         val radius = CornerRadius(this.size.height / 2f, this.size.height / 2f)
         drawRoundRect(color = trackColor, size = this.size, cornerRadius = radius)
         val width = this.size.width
-        val segment = width * SWEEP_FRACTION
-        // Travels a full width past the right edge and back in, so the segment enters and leaves
-        // instead of jumping back to the start.
-        val start = phase * (width + segment) - segment
-        val clippedStart = start.coerceAtLeast(0f)
-        val clippedEnd = (start + segment).coerceAtMost(width)
-        val segWidth = clippedEnd - clippedStart
-        if (segWidth > 0.5f) {
-            drawRoundRect(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(color.copy(alpha = 0.65f), color, color.copy(alpha = 0.78f)),
-                    startX = clippedStart,
-                    endX = clippedEnd
-                ),
-                topLeft = Offset(clippedStart, 0f),
-                size = Size(width = segWidth, height = this.size.height),
-                cornerRadius = radius
-            )
+        if (width <= 0f) return@Canvas
+        WyMotionPolicy.indeterminateSegments(phase).forEach { segment ->
+            val startX = segment.start * width
+            val endX = segment.end * width
+            val segWidth = (endX - startX).coerceAtLeast(0f)
+            if (segWidth > 0.5f) {
+                val baseAlpha = color.alpha * segment.alpha
+                drawRoundRect(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(
+                            color.copy(alpha = baseAlpha * 0.62f),
+                            color.copy(alpha = baseAlpha),
+                            color.copy(alpha = baseAlpha * 0.80f)
+                        ),
+                        startX = startX,
+                        endX = endX
+                    ),
+                    topLeft = Offset(startX, 0f),
+                    size = Size(width = segWidth, height = this.size.height),
+                    cornerRadius = radius
+                )
+            }
         }
     }
 }
@@ -130,5 +142,4 @@ fun WyIndeterminateBar(
 /** One turn. Slower than Material's own: this one never pauses, so a brisk spin reads as agitated. */
 private const val ROTATION_PERIOD_MS = 1600f
 private const val ARC_DEGREES = 260f
-private const val SWEEP_PERIOD_MS = 2200f
-private const val SWEEP_FRACTION = 0.35f
+private const val SWEEP_PERIOD_MS = 2100f
