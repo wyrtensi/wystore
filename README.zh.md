@@ -278,7 +278,7 @@ Wy Store 校验的是分发过程，而不是应用本身。已安装的程序�
 
 **可以添加我自己的 GitHub 或 F-Droid 仓库吗？** 可以。在 GitHub 分区点击 `+` 并输入仓库链接或 `owner/repo`（滚动的 nightly 标签和没有可用 APK 的 release 会被跳过）。在 F-Droid 来源设置里可以启用 IzzyOnDroid，并添加任意自定义 HTTPS `index-v2` 仓库。
 
-**如何申请将 Google Play 应用加入 Wy Store Library？** 通过网页表单 [wystore.ru/feedback/](https://wystore.ru/feedback/) 或 Telegram 机器人 [@wystore_feedback_bot](https://t.me/wystore_feedback_bot) 提交 Google Play 链接或包名即可。
+**如何申请将 Google Play 应用加入 Wy Store Library？** 通过网页表单 [wystore.ru/feedback/](https://wystore.ru/feedback/) 提交 Google Play 链接或包名即可。
 
 ## 构建
 
@@ -345,7 +345,6 @@ CI secrets 里的签名密钥，任何能修改这个仓库里 workflow 的人�
 ## 反馈、缺陷报告、建议与 Google Play 应用申请
 
 - **网页表单（无需 GitHub 账号）：** [wystore.ru/feedback/](https://wystore.ru/feedback/) —— 提交缺陷报告、功能建议，以及申请将 Google Play 应用收录到 Wy Store Library。
-- **Telegram 反馈机器人与 Mini App：** [@wystore_feedback_bot](https://t.me/wystore_feedback_bot) —— 直接在 Telegram 内提交反馈、建议和应用申请。
 - **社区交流：** [Telegram 交流群](https://t.me/+_YytpJdDHgQ4OTYy)。
 - **问题追踪：** [GitHub Issues](https://github.com/wyrtensi/wystore/issues)。
 

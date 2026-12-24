@@ -129,7 +129,6 @@ python tools/wystore_adb_install.py ru.ozon.app.android ru.nspk.mirpay
 ## Повратне информације, пријаве грешака, идеје и захтеви за Google Play апликације
 
 - **Веб-формулар (без GitHub налога):** [wystore.ru/feedback/](https://wystore.ru/feedback/) — пријаве грешака, предлози за побољшање и захтеви за додавање Google Play апликација у Wy Store Library.
-- **Telegram бот за повратне информације и Mini App:** [@wystore_feedback_bot](https://t.me/wystore_feedback_bot) — брзо слање извештаја, идеја и захтева директно из Telegram-а.
 - **Дискусија са заједницом:** [Telegram ћаскање](https://t.me/+_YytpJdDHgQ4OTYy).
 - **Праћење проблема:** [GitHub Issues](https://github.com/wyrtensi/wystore/issues).
 

@@ -368,7 +368,7 @@ pieejams atjauninājums, versijas sakrīt un kurš veikals lietotni instalēja. 
 
 **Vai var pievienot savu GitHub vai F-Droid repozitoriju?** Jā. Sadaļā GitHub nospiediet `+` un ievadiet repozitorija saiti vai īso formu `owner/repo` (ritošie nightly tagi un laidieni bez izmantojama APK tiek izlaisti). F-Droid avota iestatījumos var ieslēgt IzzyOnDroid un pievienot jebkuru HTTPS `index-v2` repozitoriju.
 
-**Kā pieprasīt Google Play lietotnes pievienošanu Wy Store Library?** Izmantojiet tīmekļa formu [wystore.ru/feedback/](https://wystore.ru/feedback/) vai Telegram botu [@wystore_feedback_bot](https://t.me/wystore_feedback_bot), norādot Google Play saiti vai pakotnes nosaukumu.
+**Kā pieprasīt Google Play lietotnes pievienošanu Wy Store Library?** Izmantojiet tīmekļa formu [wystore.ru/feedback/](https://wystore.ru/feedback/), norādot Google Play saiti vai pakotnes nosaukumu.
 
 ## Būvēšana
 
@@ -446,7 +446,6 @@ identifikators tiek iestatīts atsevišķi un ir `app.wystore`.
 ## Atsauksmes, kļūdu ziņojumi, idejas un Google Play lietotņu pieprasījumi
 
 - **Tīmekļa forma (bez GitHub konta):** [wystore.ru/feedback/](https://wystore.ru/feedback/) — kļūdu ziņojumi, uzlabojumu idejas un pieprasījumi pievienot Google Play lietotnes Wy Store Library.
-- **Telegram atsauksmju bots un Mini App:** [@wystore_feedback_bot](https://t.me/wystore_feedback_bot) — ērta ziņojumu, ieteikumu un lietotņu pieprasījumu iesniegšana tieši no Telegram.
 - **Kopienas diskusija:** [Telegram čats](https://t.me/+_YytpJdDHgQ4OTYy).
 - **Uzdevumu sekotājs:** [GitHub Issues](https://github.com/wyrtensi/wystore/issues).
 

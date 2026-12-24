@@ -45,7 +45,7 @@
   --fb-quiet-hover-dark: #383a44;
   --fb-ink-dark: #f3f3f1;
   --fb-dim-dark: #b3b5bd;
-  --fb-faint-dark: #8e909a;
+  --fb-faint-dark: #9ea1ac;
   --fb-rule-dark: rgba(255, 255, 255, 0.11);
   --fb-input-border-dark: rgba(255, 255, 255, 0.16);
   --fb-input-border-hover-dark: rgba(255, 255, 255, 0.30);
@@ -188,6 +188,7 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
+  --fb-shadow: var(--fb-shadow-light);
 }
 
 /* Modern light-dark() tokens that automatically track :root color-scheme */
@@ -478,7 +479,7 @@ body.fb-page {
   line-height: 1.55;
 }
 
-/* Telegram Mini App / Bot CTA card */
+/* Telegram community chat CTA card */
 .fb-tg-cta {
   display: grid;
   gap: 14px;
@@ -517,13 +518,6 @@ body.fb-page {
   font-size: 13.5px;
   line-height: 1.45;
   color: var(--fb-dim);
-}
-
-.fb-tg-cta-note {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--fb-faint);
 }
 
 .fb-tg-cta-actions {
@@ -702,7 +696,7 @@ body.fb-page {
 .fb-field input::placeholder,
 .fb-field textarea::placeholder {
   color: var(--fb-faint);
-  opacity: 0.85;
+  opacity: 0.88;
 }
 
 .fb-field input:hover,
@@ -1099,6 +1093,16 @@ body.fb-page {
 
 .fb-privacy code {
   color: var(--fb-dim);
+}
+
+.fb-privacy a {
+  color: var(--fb-accent-text);
+  text-decoration: none;
+}
+
+.fb-privacy a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .fb-footer-links {

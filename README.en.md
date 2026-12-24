@@ -361,7 +361,7 @@ installed, update available, versions match, and which store installed each app.
 
 **Can I add my own GitHub or F-Droid repository?** Yes. In the GitHub section, tap `+` and enter a repository URL or `owner/repo` slug (rolling nightly tags and releases without a usable APK are skipped). Under F-Droid source settings, you can toggle IzzyOnDroid and add any custom HTTPS `index-v2` repository.
 
-**How do I request a Google Play app for Wy Store Library?** Use the web form at [wystore.ru/feedback/](https://wystore.ru/feedback/) or the Telegram bot [@wystore_feedback_bot](https://t.me/wystore_feedback_bot) with the Google Play link or package name.
+**How do I request a Google Play app for Wy Store Library?** Use the web form at [wystore.ru/feedback/](https://wystore.ru/feedback/) with the Google Play link or package name.
 
 ## Building
 
@@ -439,7 +439,6 @@ id is set separately and is `app.wystore`.
 ## Feedback, Bug Reports, Ideas & Google Play App Requests
 
 - **Web form (no GitHub account required):** [wystore.ru/feedback/](https://wystore.ru/feedback/) — submit bug reports, feature ideas, and requests to add Google Play apps to Wy Store Library.
-- **Telegram feedback bot & Mini App:** [@wystore_feedback_bot](https://t.me/wystore_feedback_bot) — send bug reports, suggestions, and app requests straight from Telegram.
 - **Community discussion:** [Telegram chat](https://t.me/+_YytpJdDHgQ4OTYy).
 - **Issue tracker:** [GitHub Issues](https://github.com/wyrtensi/wystore/issues).
 

@@ -363,7 +363,7 @@ Wy Store жеткізуді тексереді, қолданбалардың м�
 
 **GitHub немесе F-Droid репозиторийімді қосуға бола ма?** Иә. GitHub бөлімінде `+` түймесін басып, репозиторий сілтемесін немесе қысқаша `owner/repo` атауын енгізіңіз (nightly тегтері мен жарамды APK жоқ шығарылымдар өткізіледі). F-Droid көздері параметрлерінде IzzyOnDroid қосуға және кез келген HTTPS `index-v2` репозиторийін қосуға болады.
 
-**Google Play қолданбасын Wy Store Library-ге қосуды қалай сұрауға болады?** [wystore.ru/feedback/](https://wystore.ru/feedback/) веб-пішіні немесе [@wystore_feedback_bot](https://t.me/wystore_feedback_bot) Telegram боты арқылы — Google Play сілтемесін не пакет атауын көрсету жеткілікті.
+**Google Play қолданбасын Wy Store Library-ге қосуды қалай сұрауға болады?** [wystore.ru/feedback/](https://wystore.ru/feedback/) веб-пішіні арқылы — Google Play сілтемесін не пакет атауын көрсету жеткілікті.
 
 ## Құрастыру
 
@@ -442,7 +442,6 @@ CI құпияларындағы қолтаңба кілті осы репози�
 ## Кері байланыс, қате туралы хабарламалар, идеялар және Google Play қолданбаларын сұрау
 
 - **Веб-пішін (GitHub аккаунтынсыз):** [wystore.ru/feedback/](https://wystore.ru/feedback/) — қателер туралы хабарлау, жақсарту идеялары және Google Play қолданбаларын Wy Store Library-ге қосу сұраулары.
-- **Telegram кері байланыс боты және Mini App:** [@wystore_feedback_bot](https://t.me/wystore_feedback_bot) — есептерді, ұсыныстарды және қолданба сұрауларын тікелей Telegram-нан жылдам жіберу.
 - **Қауымдастық талқылауы:** [Telegram чаты](https://t.me/+_YytpJdDHgQ4OTYy).
 - **Мәселелер трекері:** [GitHub Issues](https://github.com/wyrtensi/wystore/issues).
 

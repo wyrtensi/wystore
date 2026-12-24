@@ -359,7 +359,7 @@ RuStore, недоступні.
 
 **Чи можна додати свій репозиторій GitHub або F-Droid?** Так. У розділі GitHub натисніть кнопку `+` і введіть посилання на репозиторій або коротку назву `owner/repo` (nightly-теги й релізи без придатного APK пропускаються). У налаштуваннях джерел F-Droid можна ввімкнути IzzyOnDroid і додати будь-які HTTPS-репозиторії `index-v2`.
 
-**Як подати запит на додавання застосунку з Google Play у Wy Store Library?** Через веб-форму [wystore.ru/feedback/](https://wystore.ru/feedback/) або Telegram-бот [@wystore_feedback_bot](https://t.me/wystore_feedback_bot) — достатньо вказати посилання на Google Play або ім'я пакета.
+**Як подати запит на додавання застосунку з Google Play у Wy Store Library?** Через веб-форму [wystore.ru/feedback/](https://wystore.ru/feedback/) — достатньо вказати посилання на Google Play або ім'я пакета.
 
 ## Збірка
 
@@ -437,7 +437,6 @@ APK підписано, і падає, якщо ні.
 ## Зворотний зв'язок, повідомлення про помилки, ідеї та запити застосунків із Google Play
 
 - **Веб-форма (без акаунта GitHub):** [wystore.ru/feedback/](https://wystore.ru/feedback/) — повідомлення про помилки, ідеї щодо покращення та запити на додавання застосунків із Google Play до Wy Store Library.
-- **Telegram-бот зворотного зв'язку та Mini App:** [@wystore_feedback_bot](https://t.me/wystore_feedback_bot) — швидке надсилання звітів, пропозицій і запитів застосунків просто з Telegram.
 - **Обговорення зі спільнотою:** [Telegram-чат](https://t.me/+_YytpJdDHgQ4OTYy).
 - **Трекер завдань:** [GitHub Issues](https://github.com/wyrtensi/wystore/issues).
 

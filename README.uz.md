@@ -368,7 +368,7 @@ uchun: oʻrnatilgan, yangilanish mavjud, versiya mos, qaysi doʻkon oʻrnatgan. 
 
 **GitHub yoki F-Droid repozitoriyimni qoʻsha olamanmi?** Ha. GitHub boʻlimida `+` tugmasini bosing va repozitoriy havolasini yoki qisqa `owner/repo` nomini kiriting (nightly teglari va yaroqli APK’si yoʻq relizlar oʻtkazib yuboriladi). F-Droid manba sozlamalarida IzzyOnDroid’ni yoqish va istalgan HTTPS `index-v2` repozitoriyini qoʻshish mumkin.
 
-**Wy Store Library’ga Google Play ilovasini qoʻshishni qanday soʻrash mumkin?** [wystore.ru/feedback/](https://wystore.ru/feedback/) veb-formasi yoki [@wystore_feedback_bot](https://t.me/wystore_feedback_bot) Telegram boti orqali — Google Play havolasi yoki paket nomini koʻrsatish kifoya.
+**Wy Store Library’ga Google Play ilovasini qoʻshishni qanday soʻrash mumkin?** [wystore.ru/feedback/](https://wystore.ru/feedback/) veb-formasi orqali — Google Play havolasi yoki paket nomini koʻrsatish kifoya.
 
 ## Yigʻish
 
@@ -446,7 +446,6 @@ identifikatori alohida beriladi va u `app.wystore` ga teng.
 ## Qayta aloqa, xatolar haqida xabarlar, gʻoyalar va Google Play ilovalari uchun soʻrovlar
 
 - **Veb-forma (GitHub akkauntisiz):** [wystore.ru/feedback/](https://wystore.ru/feedback/) — xatolar haqida xabar berish, yaxshilash gʻoyalari va Google Play ilovalarini Wy Store Library’ga qoʻshish soʻrovlari.
-- **Telegram qayta aloqa boti va Mini App:** [@wystore_feedback_bot](https://t.me/wystore_feedback_bot) — hisobot, taklif va ilova soʻrovlarini toʻgʻridan-toʻgʻri Telegram’dan tez yuborish.
 - **Hamjamiyat muhokamasi:** [Telegram-suhbat](https://t.me/+_YytpJdDHgQ4OTYy).
 - **Masalalar trekeri:** [GitHub Issues](https://github.com/wyrtensi/wystore/issues).
 
