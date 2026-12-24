@@ -1,9 +1,13 @@
 package dev.wystore.ui.search
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,7 +39,6 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
@@ -63,6 +66,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -131,7 +135,9 @@ import dev.wystore.ui.components.formatSpeed
 import dev.wystore.ui.components.groupPosition
 import dev.wystore.ui.components.isNarrowScreen
 import dev.wystore.ui.components.queueStatusLabel
+import dev.wystore.ui.components.rememberChevronRotation
 import dev.wystore.ui.components.rowButtonPadding
+import dev.wystore.ui.components.wyPressableScale
 import dev.wystore.ui.github.GitHubInputPolicy
 import dev.wystore.ui.github.GitHubInputState
 import dev.wystore.ui.theme.LocalHubStyle
@@ -684,7 +690,8 @@ fun SearchScreen(
                             CompactGitHubRow(
                                 entry = entry,
                                 onOpen = { onOpenGitHubApp(entry) },
-                                position = groupPosition(index, visibleGitHub.size)
+                                position = groupPosition(index, visibleGitHub.size),
+                                modifier = Modifier.animateItem()
                             )
                         }
                     }
@@ -907,6 +914,8 @@ private fun SearchDropdownPill(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
+    val chevronRotation = rememberChevronRotation(expanded)
     val container = if (active) colors.primary.copy(alpha = 0.14f) else colors.surfaceContainerHigh
     val content = if (active) colors.primary else colors.onSurface
     val borderColor = when {
@@ -917,7 +926,10 @@ private fun SearchDropdownPill(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 42.dp),
+        interactionSource = interactionSource,
+        modifier = modifier
+            .heightIn(min = 42.dp)
+            .wyPressableScale(interactionSource, pressedScale = 0.97f, enabled = enabled),
         shape = RoundedCornerShape(percent = 50),
         color = container,
         contentColor = content,
@@ -939,9 +951,11 @@ private fun SearchDropdownPill(
             )
             if (enabled) {
                 Icon(
-                    imageVector = if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                    imageVector = Icons.Outlined.KeyboardArrowDown,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier
+                        .size(18.dp)
+                        .rotate(chevronRotation),
                     tint = if (active) colors.primary else colors.onSurfaceVariant
                 )
             }
@@ -1291,6 +1305,14 @@ private fun CollapsibleGitHubHeader(
     onShowAllInGitHub: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val pressTint by animateColorAsState(
+        targetValue = if (pressed) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f) else Color.Transparent,
+        animationSpec = tween(durationMillis = 140),
+        label = "searchGitHubHeaderPressTint"
+    )
+    val chevronRotation = rememberChevronRotation(expanded)
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -1299,9 +1321,15 @@ private fun CollapsibleGitHubHeader(
         Row(
             modifier = Modifier
                 .weight(1f)
+                .wyPressableScale(interactionSource, pressedScale = 0.985f)
                 .clip(RoundedCornerShape(10.dp))
-                .clickable(onClick = onToggle)
-                .padding(vertical = 4.dp),
+                .background(pressTint)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onToggle
+                )
+                .padding(horizontal = 4.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -1312,12 +1340,14 @@ private fun CollapsibleGitHubHeader(
                 overflow = TextOverflow.Ellipsis
             )
             Icon(
-                imageVector = if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                imageVector = Icons.Outlined.KeyboardArrowDown,
                 contentDescription = stringResource(
                     if (expanded) R.string.search_collapse_section else R.string.search_expand_section
                 ),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier
+                    .size(20.dp)
+                    .rotate(chevronRotation)
             )
         }
         if (onShowAllInGitHub != null) {
@@ -1336,10 +1366,11 @@ private fun CollapsibleGitHubHeader(
 private fun CompactGitHubRow(
     entry: GitHubCatalogEntry,
     onOpen: () -> Unit,
-    position: GroupPosition
+    position: GroupPosition,
+    modifier: Modifier = Modifier
 ) {
     val summary = entry.summaryIn(LocalConfiguration.current.locales[0].language)
-    HubGroupRow(position = position, onClick = onOpen) {
+    HubGroupRow(position = position, modifier = modifier, onClick = onOpen) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

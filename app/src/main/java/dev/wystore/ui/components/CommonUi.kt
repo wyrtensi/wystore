@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -21,8 +20,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -210,11 +211,7 @@ fun DetailFacts(app: StoreApp) {
         // Technical provenance (package ID + source SHA-256 fingerprint) stays collapsed by default
         // so the card stays scannable while keeping verification info one tap away.
         var extraExpanded by rememberSaveable(app.packageName) { mutableStateOf(false) }
-        val chevronRotation by animateFloatAsState(
-            targetValue = if (extraExpanded) 180f else 0f,
-            animationSpec = tween(durationMillis = 200),
-            label = "detailFactsExtraChevron"
-        )
+        val chevronRotation = rememberChevronRotation(extraExpanded)
         WyCard(
             modifier = Modifier.fillMaxWidth(),
             onClick = { extraExpanded = !extraExpanded }
@@ -305,8 +302,15 @@ fun DetailFacts(app: StoreApp) {
 fun FactTiles(facts: List<Pair<String, String>>) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         facts.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                pair.forEach { (label, value) -> FactTile(label, value, Modifier.weight(1f)) }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                pair.forEach { (label, value) ->
+                    FactTile(label, value, Modifier.weight(1f).fillMaxHeight())
+                }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
@@ -377,7 +381,8 @@ fun OperationProgress(
     onRetry: (() -> Unit)? = null,
     /** For an install waiting on Android's dialog; see [AwaitingConfirmationActions]. */
     onShowInstallDialog: ((String) -> Unit)? = null,
-    onCancelInstall: ((String) -> Unit)? = null
+    onCancelInstall: ((String) -> Unit)? = null,
+    onPause: (() -> Unit)? = null
 ) {
     val pauseReason = if (item.status == InstallQueueStatus.PAUSED) {
         item.pauseReason ?: dev.wystore.updates.QueuePauseReasonPolicy.decode(item.detail)
@@ -461,6 +466,23 @@ fun OperationProgress(
                     WySpinner(size = 20.dp, strokeWidth = 2.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(stringResource(R.string.progress_dont_close), style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            if (item.status == InstallQueueStatus.DOWNLOADING && (onCancelInstall != null || onPause != null)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                ) {
+                    onCancelInstall?.let { cancel ->
+                        androidx.compose.material3.FilledTonalButton(onClick = { cancel(item.id) }) {
+                            Text(stringResource(R.string.common_cancel))
+                        }
+                    }
+                    onPause?.let { pause ->
+                        androidx.compose.material3.FilledTonalButton(onClick = pause) {
+                            Text(stringResource(R.string.common_pause))
+                        }
+                    }
                 }
             }
         }

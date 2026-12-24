@@ -6,6 +6,8 @@ import androidx.compose.runtime.SideEffect
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -19,6 +21,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.graphics.Color
 import dev.wystore.settings.AppSettings
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WyStoreTheme(
     settings: AppSettings,
@@ -85,6 +88,9 @@ fun WyStoreTheme(
             hubStyle = hub
         )
     }
+    val rippleConfiguration = remember(isDark) {
+        dev.wystore.ui.components.wyRippleConfiguration(isDark = isDark)
+    }
     CompositionLocalProvider(
         LocalHubStyle provides hub,
         LocalWyStoreBackground provides backgroundTokens,
@@ -98,9 +104,13 @@ fun WyStoreTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             shapes = WyStoreShapes,
-            typography = typography,
-            content = content
-        )
+            typography = typography
+        ) {
+            CompositionLocalProvider(
+                LocalRippleConfiguration provides rippleConfiguration,
+                content = content
+            )
+        }
     }
 }
 

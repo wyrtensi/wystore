@@ -7,10 +7,12 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -246,11 +248,29 @@ fun WyCard(
     val hub = dev.wystore.ui.theme.LocalHubStyle.current
     val isDark = colors.surface.luminance() < 0.5f
     val shape = MaterialTheme.shapes.large
+    val interactionSource = remember { MutableInteractionSource() }
+    val indication = LocalIndication.current
     Surface(
         modifier = when {
             onClick != null && onLongClick != null ->
-                modifier.clip(shape).combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            onClick != null -> modifier.clip(shape).clickable(onClick = onClick)
+                modifier
+                    .wyPressableScale(interactionSource, pressedScale = 0.985f)
+                    .clip(shape)
+                    .combinedClickable(
+                        interactionSource = interactionSource,
+                        indication = indication,
+                        onClick = onClick,
+                        onLongClick = onLongClick
+                    )
+            onClick != null ->
+                modifier
+                    .wyPressableScale(interactionSource, pressedScale = 0.985f)
+                    .clip(shape)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = indication,
+                        onClick = onClick
+                    )
             else -> modifier
         },
         shape = shape,

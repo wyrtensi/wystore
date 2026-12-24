@@ -95,6 +95,7 @@ import dev.wystore.ui.components.RatingPill
 import dev.wystore.ui.components.ReviewCard
 import dev.wystore.ui.components.ScreenPadding
 import dev.wystore.ui.components.SectionHeader
+import dev.wystore.ui.components.TransferProgress
 import dev.wystore.ui.components.formatDownloads
 import dev.wystore.ui.components.shareLink
 import dev.wystore.ui.components.SourceDisclaimer
@@ -444,16 +445,11 @@ fun AppDetailsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             pausedItem.progress?.takeIf { it.totalBytes > 0 }?.let { progress ->
-                                LinearProgressIndicator(
-                                    progress = { progress.fraction.coerceIn(0f, 1f) },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(6.dp)
-                                        .clip(MaterialTheme.shapes.extraSmall),
-                                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                    strokeCap = StrokeCap.Round,
-                                    gapSize = 0.dp,
-                                    drawStopIndicator = {}
+                                TransferProgress(
+                                    progress = progress.fraction,
+                                    transferInfo = null,
+                                    paused = true,
+                                    pauseReason = reason
                                 )
                             }
                             Row(
@@ -486,21 +482,13 @@ fun AppDetailsScreen(
                                 onConfirmUnverifiedSource = { onConfirmUnverifiedSource(app.packageName) },
                                 onRetry = onInstall,
                                 onShowInstallDialog = onShowInstallDialog,
-                                onCancelInstall = onCancelInstall
-                            )
-                            if (activeItem.status == InstallQueueStatus.DOWNLOADING) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
-                                ) {
-                                    FilledTonalButton(onClick = { onCancelInstall(activeItem.id) }) {
-                                        Text(stringResource(R.string.common_cancel))
-                                    }
-                                    FilledTonalButton(onClick = { onPause(activeItem.id) }) {
-                                        Text(stringResource(R.string.common_pause))
-                                    }
+                                onCancelInstall = onCancelInstall,
+                                onPause = if (activeItem.status == InstallQueueStatus.DOWNLOADING) {
+                                    { onPause(activeItem.id) }
+                                } else {
+                                    null
                                 }
-                            }
+                            )
                             // Only offer replacement for a real verified APK/install signature conflict,
                             // never for stale catalogue signatureHint strings.
                             val realConflict = activeItem.status == InstallQueueStatus.FAILED &&
@@ -529,18 +517,19 @@ fun AppDetailsScreen(
             // see release notes before scrolling past media and reviews.
             app.changelog?.let { changelog ->
                 item {
+                    val formattedVersion = changelog.versionName
+                        ?.trim()
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.let { stringResource(R.string.whats_new_version, it) }
+                    val changelogSubtitle = ChangelogSubtitlePolicy.format(
+                        versionName = changelog.versionName,
+                        publishedAt = changelog.publishedAt,
+                        formatVersion = { formattedVersion.orEmpty() }
+                    )
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         SectionHeader(
                             title = stringResource(R.string.details_changelog),
-                            subtitle = if (changelog.versionName != null || changelog.publishedAt != null) {
-                                stringResource(
-                                    R.string.details_changelog_meta,
-                                    changelog.versionName.orEmpty(),
-                                    changelog.publishedAt.orEmpty()
-                                )
-                            } else {
-                                null
-                            }
+                            subtitle = changelogSubtitle
                         )
                         WyCard(modifier = Modifier.fillMaxWidth()) {
                             Text(
@@ -830,3 +819,26 @@ private fun ReviewBreakdown(
 }
 
 private const val REVIEW_PAGE = 5
+
+/**
+ * Formats the "What is new" subtitle from optional version and publish date without ever leaving
+ * dangling separators or blank "Version  · date" prefixes when a source omits one half.
+ */
+internal object ChangelogSubtitlePolicy {
+    fun format(
+        versionName: String?,
+        publishedAt: String?,
+        formatVersion: (String) -> String
+    ): String? {
+        val versionPart = versionName
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let(formatVersion)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+        val datePart = publishedAt?.trim()?.takeIf { it.isNotEmpty() }
+        return listOfNotNull(versionPart, datePart)
+            .joinToString(" · ")
+            .takeIf { it.isNotEmpty() }
+    }
+}

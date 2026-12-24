@@ -9,10 +9,12 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -41,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -140,9 +143,12 @@ fun HubHeader(
 /** The small grey glass pill at a header's right: "Manage", "Check". */
 @Composable
 fun HubHeaderPill(text: String, onClick: () -> Unit, enabled: Boolean = true) {
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
         enabled = enabled,
+        interactionSource = interactionSource,
+        modifier = Modifier.wyPressableScale(interactionSource, pressedScale = 0.96f, enabled = enabled),
         shape = RoundedCornerShape(50),
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = if (enabled) MaterialTheme.colorScheme.onSecondaryContainer
@@ -177,6 +183,7 @@ fun HubPanel(
     val hub = LocalHubStyle.current
     val isDark = colors.surface.luminance() < 0.5f
     val shape = RoundedCornerShape(PanelRadius)
+    val interactionSource = remember { MutableInteractionSource() }
     val panelGradient = if (isDark) {
         listOf(colors.surfaceContainerHigh, colors.surfaceContainerLow)
     } else {
@@ -190,6 +197,10 @@ fun HubPanel(
         Column(
             modifier = modifier
                 .fillMaxWidth()
+                .then(
+                    if (onClick != null) Modifier.wyPressableScale(interactionSource, pressedScale = 0.985f)
+                    else Modifier
+                )
                 .clip(shape)
                 .background(Brush.verticalGradient(panelGradient))
                 // The concept's panels catch a little of their meaning's colour low in one corner - a
@@ -205,7 +216,13 @@ fun HubPanel(
                     drawContent()
                 }
                 .then(if (hub) Modifier.border(1.dp, colors.outlineVariant, shape) else Modifier)
-                .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+                .then(
+                    if (onClick != null) Modifier.clickable(
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
+                        onClick = onClick
+                    ) else Modifier
+                )
                 .padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(spacing),
             content = content
@@ -285,11 +302,14 @@ fun HubGroupRow(
         animationSpec = tween(durationMillis = 180),
         label = "hubGroupRowHighlight"
     )
+    val interactive = onClick != null || onLongClick != null
+    val interactionSource = remember { MutableInteractionSource() }
+    val indication = LocalIndication.current
     CompositionLocalProvider(LocalContentColor provides colors.onSurface) {
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .then(if (onClick != null || onLongClick != null) Modifier.heightIn(min = minimumHeight) else Modifier)
+                .then(if (interactive) Modifier.heightIn(min = minimumHeight) else Modifier)
                 .drawWithContent {
                     drawContent()
                     if (!hub) return@drawWithContent
@@ -323,18 +343,41 @@ fun HubGroupRow(
                 .then(
                     when {
                         onClick != null && onLongClick != null ->
-                            Modifier.combinedClickableCompat(onClick, onLongClick)
-                        onClick != null -> Modifier.clickable(onClick = onClick)
+                            Modifier.combinedClickableCompat(interactionSource, indication, onClick, onLongClick)
+                        onClick != null -> Modifier.clickable(
+                            interactionSource = interactionSource,
+                            indication = indication,
+                            onClick = onClick
+                        )
                         else -> Modifier
                     }
-                ),
-            content = content
-        )
+                )
+        ) {
+            // Scale only the inner content so the group's shared hairline outline stays flush across rows.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (interactive) Modifier.wyPressableScale(interactionSource, pressedScale = 0.99f)
+                        else Modifier
+                    ),
+                content = content
+            )
+        }
     }
 }
 
-private fun Modifier.combinedClickableCompat(onClick: () -> Unit, onLongClick: () -> Unit) =
-    combinedClickable(onClick = onClick, onLongClick = onLongClick)
+private fun Modifier.combinedClickableCompat(
+    interactionSource: MutableInteractionSource,
+    indication: androidx.compose.foundation.Indication?,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+) = combinedClickable(
+    interactionSource = interactionSource,
+    indication = indication,
+    onClick = onClick,
+    onLongClick = onLongClick
+)
 
 /** The concept's wide grey pill, "Open Bip 6 ›"; [primary] fills it with the accent. */
 @Composable
@@ -346,9 +389,14 @@ fun HubWideButton(
     chevron: Boolean = !primary
 ) {
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+        interactionSource = interactionSource,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .wyPressableScale(interactionSource, pressedScale = 0.98f),
         shape = RoundedCornerShape(50),
         color = if (primary) colors.primary else colors.secondaryContainer,
         contentColor = if (primary) colors.onPrimary else colors.onSecondaryContainer
@@ -553,13 +601,17 @@ fun HubRoundIconButton(
     contentDescription: String?,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interactionSource,
         shape = androidx.compose.foundation.shape.CircleShape,
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         border = hairline(),
-        modifier = minimumTouchTarget().size(44.dp)
+        modifier = minimumTouchTarget()
+            .size(44.dp)
+            .wyPressableScale(interactionSource, pressedScale = 0.94f)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(22.dp))
@@ -583,6 +635,7 @@ fun HubChoiceChip(
     trailingIcon: (@Composable () -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
     val containerColor by animateColorAsState(
         targetValue = if (selected) colors.primary else colors.secondaryContainer,
         animationSpec = tween(durationMillis = 180),
@@ -596,7 +649,10 @@ fun HubChoiceChip(
     Surface(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 38.dp),
+        interactionSource = interactionSource,
+        modifier = modifier
+            .heightIn(min = 38.dp)
+            .wyPressableScale(interactionSource, pressedScale = 0.96f, enabled = enabled),
         shape = RoundedCornerShape(percent = 50),
         color = containerColor,
         contentColor = contentColor,
@@ -666,7 +722,8 @@ fun HubTag(
     val fgColor by animateColorAsState(targetValue = targetFg, animationSpec = tween(200), label = "hubTagFg")
 
     if (leadingDot || pulsing) {
-        val dotAlpha = if (pulsing) {
+        val isLifecycleStarted = rememberIsLifecycleStarted()
+        val dotAlpha = if (pulsing && isLifecycleStarted) {
             val transition = rememberInfiniteTransition(label = "hubTagPulse")
             val animated by transition.animateFloat(
                 initialValue = 0.38f,
@@ -784,10 +841,9 @@ fun HubRing(
                 color = MaterialTheme.colorScheme.onSurface
             )
         } else {
-            androidx.compose.material3.CircularProgressIndicator(
-                modifier = Modifier.matchParentSize(),
+            WySpinner(
+                size = size,
                 strokeWidth = stroke,
-                strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
                 color = color,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
             )

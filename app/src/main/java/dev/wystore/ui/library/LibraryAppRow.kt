@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
@@ -30,9 +30,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.PlatformTextStyle
@@ -62,9 +64,11 @@ import dev.wystore.ui.components.installerLabel
 import dev.wystore.ui.components.installerShortLabel
 import dev.wystore.ui.components.managedSourceLabel
 import dev.wystore.ui.components.queueStatusLabel
+import dev.wystore.ui.components.rememberChevronRotation
 import dev.wystore.ui.components.rowButtonPadding
 import dev.wystore.ui.components.shortVersionName
 import dev.wystore.ui.components.sourceTint
+import dev.wystore.ui.components.wyPressableScale
 import dev.wystore.updates.QueuePauseReason
 
 /**
@@ -233,11 +237,13 @@ fun LibraryAppRow(
                         }
                     }
                     Spacer(Modifier.width(2.dp))
+                    val chevronRotation = rememberChevronRotation(expanded)
                     Icon(
-                        imageVector = if (expanded) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                        imageVector = Icons.Outlined.KeyboardArrowDown,
                         contentDescription = stringResource(
                             if (expanded) R.string.library_collapse else R.string.library_expand
                         ),
+                        modifier = Modifier.rotate(chevronRotation),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -397,8 +403,11 @@ fun LibraryAppRow(
 @Composable
 private fun RowAction(text: String, accent: Boolean = false, destructive: Boolean = false, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
+        interactionSource = interactionSource,
+        modifier = Modifier.wyPressableScale(interactionSource, pressedScale = 0.96f),
         shape = RoundedCornerShape(percent = 50),
         color = if (accent) colors.primary else colors.secondaryContainer,
         contentColor = when {

@@ -36,7 +36,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -85,8 +84,11 @@ import dev.wystore.ui.components.ScreenPadding
 import dev.wystore.ui.components.SourceLabel
 import dev.wystore.ui.components.StatusTone
 import dev.wystore.ui.components.StatusTones
+import dev.wystore.ui.components.TransferProgress
 import dev.wystore.ui.components.TransferProgressText
+import dev.wystore.ui.components.TransferVisualMode
 import dev.wystore.ui.components.WyCard
+import dev.wystore.ui.components.WySpinner
 import dev.wystore.ui.components.color
 import dev.wystore.ui.components.fadingTopEdge
 import dev.wystore.ui.components.groupPosition
@@ -548,10 +550,9 @@ private fun AnimatedUpdatesRing(
                     .copy(fontWeight = FontWeight.SemiBold)
             )
         } else {
-            CircularProgressIndicator(
-                modifier = Modifier.matchParentSize(),
+            WySpinner(
+                size = size,
                 strokeWidth = stroke,
-                strokeCap = StrokeCap.Round,
                 color = color,
                 trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
             )
@@ -798,24 +799,27 @@ fun QueueItemCard(
                 }
             }
             QueueRetryError(item)
-            item.progress?.takeIf { it.totalBytes > 0 }?.let { progress ->
-                val animatedFraction by animateFloatAsState(
-                    targetValue = progress.fraction.coerceIn(0f, 1f),
-                    animationSpec = tween(durationMillis = 220),
-                    label = "queueProgress"
+            val progress = item.progress?.takeIf { it.totalBytes > 0 }
+            val showTransferBar = item.status == InstallQueueStatus.DOWNLOADING ||
+                item.status == InstallQueueStatus.VERIFYING ||
+                (item.status == InstallQueueStatus.PAUSED && progress != null)
+            if (showTransferBar) {
+                TransferProgress(
+                    progress = if (item.status == InstallQueueStatus.VERIFYING) null else progress?.fraction,
+                    transferInfo = null,
+                    paused = item.status == InstallQueueStatus.PAUSED,
+                    pauseReason = pauseReason,
+                    visualMode = when (item.status) {
+                        InstallQueueStatus.VERIFYING -> TransferVisualMode.VERIFYING
+                        InstallQueueStatus.PAUSED -> if (pauseReason != null && pauseReason != QueuePauseReason.USER) {
+                            TransferVisualMode.PAUSED_NETWORK
+                        } else {
+                            TransferVisualMode.PAUSED_USER
+                        }
+                        else -> TransferVisualMode.ACTIVE_DOWNLOAD
+                    }
                 )
-                LinearProgressIndicator(
-                    progress = { animatedFraction },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(MaterialTheme.shapes.extraSmall),
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    strokeCap = StrokeCap.Round,
-                    gapSize = 0.dp,
-                    drawStopIndicator = {}
-                )
-                if (item.status == InstallQueueStatus.DOWNLOADING) {
+                if (item.status == InstallQueueStatus.DOWNLOADING && progress != null) {
                     TransferProgressText(
                         progress,
                         modifier = Modifier.fillMaxWidth()
