@@ -198,9 +198,12 @@ fun TvHomeScreen(
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
             }
+            val summary = remember(packages) { TvUpdateSummaryPolicy.summarize(packages) }
             TvUpdateHero(
-                readyCount = (packages.pendingUpdates.map { it.packageName } +
-                    packages.activeQueue.map { it.packageName }).distinct().size,
+                readyCount = summary.readyCount,
+                activeTransferCount = summary.activeTransferCount,
+                pausedCount = summary.pausedCount,
+                failedCount = summary.failedCount,
                 onClick = onOpenMyApps,
                 // Home starts here, at the top, and when updates are waiting OK opens them.
                 modifier = Modifier

@@ -16,7 +16,11 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.AnnotatedString
 import dev.wystore.ui.github.ReleaseNotes
 import androidx.compose.ui.Alignment
@@ -39,14 +43,18 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
+import dev.wystore.InstallQueueItem
+import dev.wystore.InstallQueueStatus
 import dev.wystore.R
 import dev.wystore.data.GitHubAsset
 import dev.wystore.data.GitHubCatalogEntry
 import dev.wystore.data.GitHubInstallState
 import dev.wystore.data.GitHubInstallStatePolicy
 import dev.wystore.data.InstalledApp
+import dev.wystore.isInFlight
 import dev.wystore.ui.components.AppIcon
 import dev.wystore.ui.components.formatSize
+import dev.wystore.ui.components.formatStoreDate
 import dev.wystore.ui.github.GitHubAppUiState
 import androidx.compose.material3.MaterialTheme as M3Theme
 
@@ -72,7 +80,8 @@ fun TvGitHubCard(
             .semantics { contentDescription = entry.title },
         shape = CardDefaults.shape(shape),
         scale = CardDefaults.scale(focusedScale = 1.08f),
-        border = CardDefaults.border(focusedBorder = tvFocusBorder(shape)),
+        border = tvCardSurfaceBorder(shape),
+        glow = CardDefaults.glow(focusedGlow = tvFocusGlow()),
         colors = CardDefaults.colors(
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface,
@@ -81,7 +90,12 @@ fun TvGitHubCard(
         )
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppIcon(model = entry.iconUrl, contentDescription = null, size = 52.dp)
+            AppIcon(
+                model = entry.iconUrl,
+                contentDescription = null,
+                size = 52.dp,
+                fallbackPackageName = entry.packageName
+            )
             Text(
                 text = entry.title,
                 style = MaterialTheme.typography.titleSmall,
@@ -98,8 +112,8 @@ fun TvGitHubCard(
  * A GitHub project's page on a TV: the phone's GitHub page, laid out as the TV app page is.
  *
  * The one step that fits the device's state - install, update, open - holds the focus, the facts
- * sit in a card beside it, and the description and release notes are below, each reachable by
- * pressing down.
+ * sit in a card beside it, and collapsible release notes, screenshots, description and technical
+ * info sit below.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -116,7 +130,11 @@ fun TvGitHubAppScreen(
     continueChecksAfterGooglePlayUpdate: Boolean = false,
     onOpenUpdateSettings: () -> Unit = {},
     onAdoptInstalled: () -> Unit = {},
-    sourceSelector: @Composable () -> Unit = {}
+    sourceSelector: @Composable () -> Unit = {},
+    install: InstallQueueItem? = null,
+    onPauseDownload: (String) -> Unit = {},
+    onResumeDownload: (String) -> Unit = {},
+    onCancelInstall: (String) -> Unit = {}
 ) {
     val entry = state.entry ?: return
     val context = LocalContext.current
@@ -129,7 +147,12 @@ fun TvGitHubAppScreen(
     val handover = installedApp?.let { dev.wystore.ui.components.ownershipHandover(context, it) }
     val ownedByUs = handover == dev.wystore.data.OwnershipHandover.OWNED
     val primaryFocus = remember { FocusRequester() }
-    val hasButton = recommended != null || installedApp != null
+    var notesExpanded by rememberSaveable(entry.slug) { mutableStateOf(false) }
+    var extraInfoExpanded by rememberSaveable(entry.slug) { mutableStateOf(false) }
+    val activeInstall = install?.takeIf {
+        it.status.isInFlight || it.status == InstallQueueStatus.PAUSED || it.status == InstallQueueStatus.FAILED
+    }
+    val hasButton = recommended != null || installedApp != null || activeInstall != null
     LaunchedEffect(entry.slug, hasButton, state.loading) {
         runCatching { primaryFocus.requestFocus() }
     }
@@ -158,7 +181,12 @@ fun TvGitHubAppScreen(
                         tint = dev.wystore.ui.components.sourceTint("GitHub") ?: M3Theme.colorScheme.primary
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            AppIcon(model = state.info?.avatarUrl ?: entry.iconUrl, contentDescription = null, size = 112.dp)
+                            AppIcon(
+                                model = state.info?.avatarUrl ?: entry.iconUrl,
+                                contentDescription = null,
+                                size = 112.dp,
+                                fallbackPackageName = entry.packageName ?: installedApp?.packageName
+                            )
                             Column(Modifier.padding(start = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
                                     entry.title,
@@ -177,34 +205,94 @@ fun TvGitHubAppScreen(
                                 }
                             }
                         }
-                        when {
-                            state.loading -> Text(
-                                stringResource(R.string.github_loading),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.primary
+                        if (activeInstall != null) {
+                            val statusMsg = queueItemStatusMessage(activeInstall, androidx.compose.ui.platform.LocalResources.current)
+                            TvTransferStatusBlock(
+                                status = statusMsg,
+                                progress = activeInstall.progress?.fraction,
+                                downloadProgress = activeInstall.progress,
+                                fallbackTransferInfo = null,
+                                pauseReason = activeInstall.pauseReason
                             )
-                            state.error != null -> Text(
-                                stringResource(R.string.github_load_failed),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                            recommended == null && installedApp == null -> Text(
-                                stringResource(R.string.github_no_apk),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        } else {
+                            when {
+                                state.loading -> Text(
+                                    stringResource(R.string.github_loading),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                state.error != null -> Text(
+                                    stringResource(R.string.github_load_failed),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                                recommended == null && installedApp == null -> Text(
+                                    stringResource(R.string.github_no_apk),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            GitHubActions(
-                                installState = installState,
-                                recommended = recommended,
-                                installedApp = installedApp,
-                                ownedByUs = ownedByUs,
-                                primaryFocus = primaryFocus,
-                                onInstallAsset = onInstallAsset,
-                                onOpenInstalled = onOpenInstalled,
-                                onUninstall = onUninstall,
-                                onRetry = onRetry.takeIf { state.error != null }
+                            when (activeInstall?.status) {
+                                InstallQueueStatus.DOWNLOADING -> {
+                                    TvPrimaryButton(
+                                        text = stringResource(R.string.common_pause),
+                                        onClick = { onPauseDownload(activeInstall.packageName) },
+                                        modifier = Modifier.focusRequester(primaryFocus)
+                                    )
+                                    TvSecondaryButton(
+                                        text = stringResource(R.string.common_cancel),
+                                        onClick = { onCancelInstall(activeInstall.id) }
+                                    )
+                                }
+                                InstallQueueStatus.PAUSED -> {
+                                    TvPrimaryButton(
+                                        text = stringResource(R.string.common_resume),
+                                        onClick = { onResumeDownload(activeInstall.packageName) },
+                                        modifier = Modifier.focusRequester(primaryFocus)
+                                    )
+                                    TvSecondaryButton(
+                                        text = stringResource(R.string.common_cancel),
+                                        onClick = { onCancelInstall(activeInstall.id) }
+                                    )
+                                }
+                                InstallQueueStatus.RESOLVING,
+                                InstallQueueStatus.QUEUED,
+                                InstallQueueStatus.VERIFYING,
+                                InstallQueueStatus.INSTALLING -> {
+                                    if (activeInstall.status != InstallQueueStatus.INSTALLING || activeInstall.awaitingConfirmation) {
+                                        TvSecondaryButton(
+                                            text = stringResource(R.string.common_cancel),
+                                            onClick = { onCancelInstall(activeInstall.id) },
+                                            modifier = Modifier.focusRequester(primaryFocus)
+                                        )
+                                    }
+                                }
+                                else -> {
+                                    GitHubActions(
+                                        installState = installState,
+                                        recommended = recommended,
+                                        installedApp = installedApp,
+                                        ownedByUs = ownedByUs,
+                                        primaryFocus = primaryFocus,
+                                        onInstallAsset = onInstallAsset,
+                                        onOpenInstalled = onOpenInstalled,
+                                        onUninstall = onUninstall,
+                                        onRetry = onRetry.takeIf { state.error != null }
+                                    )
+                                }
+                            }
+                        }
+                        if (recommended != null) {
+                            Text(
+                                text = stringResource(
+                                    R.string.github_selected_asset,
+                                    recommended.name,
+                                    formatSize(recommended.sizeBytes)
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         dev.wystore.ui.components.GooglePlayUpdateNotice(
@@ -249,7 +337,10 @@ fun TvGitHubAppScreen(
                         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             val unknown = stringResource(R.string.github_fact_unknown)
                             TvGitHubFact(stringResource(R.string.github_fact_version), state.latestRelease?.tagName ?: unknown)
-                            TvGitHubFact(stringResource(R.string.github_fact_published), state.latestRelease?.publishedAt?.take(10) ?: unknown)
+                            TvGitHubFact(
+                                stringResource(R.string.github_fact_published),
+                                formatStoreDate(state.latestRelease?.publishedAt) ?: state.latestRelease?.publishedAt?.take(10) ?: unknown
+                            )
                             // The size of the build the button will actually fetch.
                             TvGitHubFact(stringResource(R.string.github_fact_size), recommended?.let { formatSize(it.sizeBytes) } ?: unknown)
                             state.info?.stars?.let { TvGitHubFact(stringResource(R.string.github_fact_stars), it.toString()) }
@@ -266,11 +357,35 @@ fun TvGitHubAppScreen(
             }
 
             item(key = "sources") { sourceSelector() }
-            val description = state.info?.description?.takeIf { it.isNotBlank() } ?: entry.summary.takeIf { it.isNotBlank() }
-            if (description != null) {
-                item(key = "description") {
-                    TvSectionTitle(stringResource(R.string.github_about_section))
-                    TvTextCard(description, maxLines = 10)
+
+            // Release notes sit ABOVE screenshots and start collapsed with version tag + date
+            // always visible, matching the Wy Hub app details hierarchy.
+            state.latestRelease?.description?.takeIf { it.isNotBlank() }?.let { notes ->
+                item(key = "notes") {
+                    val release = state.latestRelease
+                    val formattedVersion = release?.tagName
+                        ?.trim()
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.let { stringResource(R.string.whats_new_version, it) }
+                    val releaseDate = formatStoreDate(release?.publishedAt) ?: release?.publishedAt?.take(10)
+                    val subtitle = TvChangelogSubtitlePolicy.format(
+                        versionName = release?.tagName,
+                        publishedAt = releaseDate,
+                        formatVersion = { formattedVersion.orEmpty() }
+                    )
+                    val colors = MaterialTheme.colorScheme
+                    val annotated = remember(notes, colors.primary, colors.surfaceVariant) {
+                        // Nothing to tap a link with on a TV; they are only coloured.
+                        ReleaseNotes.annotated(notes.take(MAX_NOTES), colors.primary, colors.surfaceVariant, clickableLinks = false)
+                    }
+                    TvCollapsiblePanel(
+                        title = stringResource(R.string.github_changelog_section),
+                        subtitle = subtitle,
+                        expanded = notesExpanded,
+                        onToggle = { notesExpanded = !notesExpanded }
+                    ) {
+                        Text(annotated, style = MaterialTheme.typography.bodyLarge)
+                    }
                 }
             }
 
@@ -291,7 +406,7 @@ fun TvGitHubAppScreen(
                                 modifier = Modifier.height(260.dp),
                                 shape = CardDefaults.shape(shape),
                                 scale = CardDefaults.scale(focusedScale = 1.05f),
-                                border = CardDefaults.border(focusedBorder = tvFocusBorder(shape))
+                                border = tvCardSurfaceBorder(shape)
                             ) {
                                 AsyncImage(
                                     model = url,
@@ -305,15 +420,51 @@ fun TvGitHubAppScreen(
                 }
             }
 
-            state.latestRelease?.description?.takeIf { it.isNotBlank() }?.let { notes ->
-                item(key = "notes") {
-                    TvSectionTitle(stringResource(R.string.github_changelog_section))
-                    val colors = MaterialTheme.colorScheme
-                    val annotated = remember(notes, colors.primary, colors.surfaceVariant) {
-                        // Nothing to tap a link with on a TV; they are only coloured.
-                        ReleaseNotes.annotated(notes.take(MAX_NOTES), colors.primary, colors.surfaceVariant, clickableLinks = false)
+            val description = state.info?.description?.takeIf { it.isNotBlank() } ?: entry.summary.takeIf { it.isNotBlank() }
+            if (description != null) {
+                item(key = "description") {
+                    TvSectionTitle(stringResource(R.string.github_about_section))
+                    TvTextCard(description, maxLines = 10)
+                }
+            }
+
+            val resolvedPackageId = entry.packageName?.takeIf { it.isNotBlank() } ?: installedApp?.packageName
+            val resolvedDigest = recommended?.digest?.takeIf { it.isNotBlank() }
+                ?: installedApp?.signingDigests?.firstOrNull()?.takeIf { it.isNotBlank() }
+            if (resolvedPackageId != null || resolvedDigest != null || installedApp != null) {
+                item(key = "additional-info") {
+                    TvCollapsiblePanel(
+                        title = stringResource(R.string.details_extra_info_title),
+                        expanded = extraInfoExpanded,
+                        onToggle = { extraInfoExpanded = !extraInfoExpanded }
+                    ) {
+                        resolvedPackageId?.let { pkgId ->
+                            TvTechnicalFact(
+                                label = stringResource(R.string.details_label_package_id),
+                                value = pkgId,
+                                monospace = true
+                            )
+                        }
+                        resolvedDigest?.let { digest ->
+                            TvTechnicalFact(
+                                label = stringResource(
+                                    if (!recommended?.digest.isNullOrBlank()) R.string.github_sha256_published
+                                    else R.string.details_label_fingerprint
+                                ),
+                                value = digest,
+                                monospace = true
+                            )
+                        }
+                        installedApp?.let { inst ->
+                            TvTechnicalFact(
+                                label = stringResource(
+                                    if (inst.updateOwnerPackageName.isNullOrBlank()) R.string.github_fact_owner
+                                    else R.string.github_fact_update_owner
+                                ),
+                                value = dev.wystore.ui.components.installerLabel(inst)
+                            )
+                        }
                     }
-                    TvTextCard(annotated, maxLines = 14)
                 }
             }
 

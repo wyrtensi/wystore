@@ -9,12 +9,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.tv.material3.Tab
+import androidx.tv.material3.TabDefaults
 import androidx.tv.material3.TabRow
+import androidx.tv.material3.TabRowDefaults
+import dev.wystore.InstallQueueStatus
+import dev.wystore.isInFlight
 import dev.wystore.settings.TvCatalog
+import dev.wystore.ui.theme.WyStoreGradientBackground
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -209,6 +216,10 @@ fun TvApp(
         lastOpened = packageName
         viewModel.openDetailsFromSource(packageName, dev.wystore.data.ManagedSource.WY_STORE)
     }
+    val openFDroid: (String) -> Unit = { packageName ->
+        lastOpened = packageName
+        viewModel.openDetailsFromSource(packageName, dev.wystore.data.ManagedSource.FDROID)
+    }
     val libraryLanguage = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
     val sourceIndex = viewModel.sourceMembershipIndex(state)
     val libraryApps = remember(state.settings.libraryEnabled, state.libraryCards, libraryLanguage, sourceIndex) {
@@ -230,6 +241,15 @@ fun TvApp(
     val decoratedSearch = remember(state.search, sourceIndex) {
         state.search?.apps.orEmpty().map { app -> app.copy(
             availableSources = sourceIndex.sourcesFor(app.packageName, app.availableSources)) }
+    }
+    val decoratedFDroid = remember(state.settings.fdroidEnabled, state.fdroidResults, sourceIndex) {
+        if (state.settings.fdroidEnabled) {
+            state.fdroidResults.map { app ->
+                app.copy(availableSources = sourceIndex.sourcesFor(app.packageName, app.availableSources))
+            }
+        } else {
+            emptyList()
+        }
     }
     val sourceSelector: @Composable (String, dev.wystore.data.ManagedSource) -> Unit = { pkg, preview ->
         TvSourceSelector(viewModel.sourceChoices(pkg), preview, state.managed.firstOrNull { it.packageName == pkg }?.source,
@@ -272,6 +292,25 @@ fun TvApp(
 
     val packages = remember(state.installed, state.managed, state.installQueue, state.pendingUpdates) {
         TvPackageContext(state.installed, state.managed, state.installQueue, state.pendingUpdates)
+    }
+    val updateSummary = remember(packages) { TvUpdateSummaryPolicy.summarize(packages) }
+    val githubInstall = remember(state.installQueue, githubPage, githubInstalledApp) {
+        val repoRow = githubPage?.repository?.let { repo ->
+            state.installQueue
+                .filter { it.githubRepository == repo }
+                .firstOrNull {
+                    it.status.isInFlight ||
+                        it.status == InstallQueueStatus.PAUSED ||
+                        it.status == InstallQueueStatus.FAILED
+                }
+        }
+        repoRow ?: githubInstalledApp?.packageName
+            ?.let { state.installQueue.rowFor(it) }
+            ?.takeIf {
+                it.status.isInFlight ||
+                    it.status == InstallQueueStatus.PAUSED ||
+                    it.status == InstallQueueStatus.FAILED
+            }
     }
     val selected = state.selected
     val actions = TvPackageActions(
@@ -366,12 +405,13 @@ fun TvApp(
             }
         }
 
-        // A TV Surface rather than a plain background: it is what gives every Text below the
-        // theme's content colour, which a bare Box leaves at black on a dark screen.
+        // Ambient Wy Hub gradient behind a transparent TV Surface so the multi-stop atmospheric
+        // backdrop shines through while every Text still inherits the theme's content colour.
+        WyStoreGradientBackground(modifier = Modifier.fillMaxSize()) {
         androidx.tv.material3.Surface(
             modifier = Modifier.fillMaxSize(),
             colors = androidx.tv.material3.SurfaceDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.background,
+                containerColor = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onBackground
             )
         ) {
@@ -406,7 +446,9 @@ fun TvApp(
                         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
                     ) {
                         TvBrand(accent = state.settings.accent)
-                        Box(
+                        val m3Colors = androidx.compose.material3.MaterialTheme.colorScheme
+                        val isDarkNav = m3Colors.surface.luminance() < 0.5f
+                        TvGlassNavCapsule(
                             Modifier
                                 // Coming up from a screen lands on that screen's own tab; landing
                                 // on whichever tab is nearest would switch to another screen.
@@ -416,11 +458,35 @@ fun TvApp(
                         ) {
                             TabRow(
                                 selectedTabIndex = destination.ordinal,
-                                containerColor = Color.Transparent
+                                containerColor = Color.Transparent,
+                                indicator = { tabPositions, doesTabRowHaveFocus ->
+                                    tabPositions.getOrNull(destination.ordinal)?.let { currentTabPosition ->
+                                        TabRowDefaults.PillIndicator(
+                                            currentTabPosition = currentTabPosition,
+                                            doesTabRowHaveFocus = doesTabRowHaveFocus,
+                                            activeColor = m3Colors.primary,
+                                            inactiveColor = m3Colors.primary.copy(
+                                                alpha = if (isDarkNav) 0.26f else 0.18f
+                                            )
+                                        )
+                                    }
+                                }
                             ) {
                                 TvDestination.entries.forEach { item ->
+                                    val badgeText = if (item == TvDestination.MY_APPS) {
+                                        TvUpdateSummaryPolicy.formatBadgeCount(updateSummary.totalBadgeCount)
+                                    } else {
+                                        null
+                                    }
+                                    val focusedOnAccent = tabsFocused && destination == item
                                     Tab(
                                         selected = destination == item,
+                                        colors = TabDefaults.pillIndicatorTabColors(
+                                            contentColor = m3Colors.onSurfaceVariant,
+                                            selectedContentColor = m3Colors.onSurface,
+                                            focusedContentColor = m3Colors.onPrimary,
+                                            focusedSelectedContentColor = m3Colors.onPrimary
+                                        ),
                                         onFocus = {
                                             // Moving onto another tab leaves an open page for that
                                             // tab's screen; coming up onto this one keeps it.
@@ -449,6 +515,26 @@ fun TvApp(
                                             Icon(item.icon, contentDescription = null, modifier = Modifier.size(22.dp))
                                             Spacer(Modifier.width(10.dp))
                                             Text(stringResource(item.labelRes), style = MaterialTheme.typography.titleSmall)
+                                            if (badgeText != null) {
+                                                Spacer(Modifier.width(8.dp))
+                                                Box(
+                                                    modifier = Modifier
+                                                        .clip(CircleShape)
+                                                        .background(
+                                                            if (focusedOnAccent) m3Colors.onPrimary.copy(alpha = 0.24f)
+                                                            else m3Colors.primary
+                                                        )
+                                                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        text = badgeText,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = m3Colors.onPrimary,
+                                                        maxLines = 1
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -468,6 +554,10 @@ fun TvApp(
                                 // installed, or by the package a curated entry states.
                                 installedApp = githubInstalledApp,
                                 managedApp = state.managed.firstOrNull { it.packageName == githubInstalledApp?.packageName },
+                                install = githubInstall,
+                                onPauseDownload = viewModel::pauseDownload,
+                                onResumeDownload = viewModel::resumeDownload,
+                                onCancelInstall = viewModel::queueCancel,
                                 continueChecksAfterGooglePlayUpdate = state.settings.continueChecksAfterGooglePlayUpdate,
                                 onOpenUpdateSettings = viewModel::openGooglePlayUpdateSettings,
                                 onAdoptInstalled = {
@@ -488,6 +578,7 @@ fun TvApp(
                                 onRetry = viewModel::retryGitHubApp
                             )
                         } else if (selected != null) {
+                            val selectedQueueItem = state.installQueue.rowFor(selected.packageName)
                             TvDetailsScreen(
                                 app = selected,
                                 sourceSelector = { sourceSelector(selected.packageName, selected.source) },
@@ -496,10 +587,12 @@ fun TvApp(
                                     app = selected,
                                     installed = state.installed.firstOrNull { it.packageName == selected.packageName },
                                     managed = state.managed.firstOrNull { it.packageName == selected.packageName },
-                                    queueItem = state.installQueue.rowFor(selected.packageName),
+                                    queueItem = selectedQueueItem,
                                     pendingUpdate = state.pendingUpdates.firstOrNull { it.packageName == selected.packageName },
                                     resources = context.resources
                                 ),
+                                queueItem = selectedQueueItem,
+                                onCancelInstall = viewModel::queueCancel,
                                 installed = state.installed.firstOrNull { it.packageName == selected.packageName },
                                 managedApp = state.managed.firstOrNull { it.packageName == selected.packageName },
                                 continueChecksAfterGooglePlayUpdate = state.settings.continueChecksAfterGooglePlayUpdate,
@@ -537,10 +630,17 @@ fun TvApp(
                                 catalogApps = decoratedCatalog.apps,
                                 rustoreQuery = state.query,
                                 rustoreResults = decoratedSearch,
+                                libraryEnabled = state.settings.libraryEnabled,
                                 libraryResults = libraryApps.filter { it.name.contains(searchQuery, true) || it.packageName.contains(searchQuery, true) },
                                 libraryError = if (state.settings.libraryEnabled) state.libraryError else null,
                                 onRetryLibrary = viewModel::retryLibraryCatalog,
                                 onOpenLibrary = openLibrary,
+                                fdroidEnabled = state.settings.fdroidEnabled,
+                                fdroidResults = decoratedFDroid,
+                                fdroidLoading = state.fdroidLoading,
+                                fdroidError = state.fdroidError,
+                                onSearchFDroid = { viewModel.searchFDroid(it) },
+                                onOpenFDroid = openFDroid,
                                 rustoreSearching = state.searching,
                                 rustoreError = state.searchError,
                                 packages = packages,
@@ -548,6 +648,7 @@ fun TvApp(
                                 takeFocus = takeFocus,
                                 onSearchRustore = viewModel::search,
                                 onOpenApp = openApp,
+                                githubEnabled = githubEnabled,
                                 githubResults = githubResults,
                                 onOpenGitHub = openGitHub,
                                 startVoice = voiceRequested,
@@ -688,6 +789,7 @@ fun TvApp(
                     }
                 )
             }
+        }
         }
         }
     }

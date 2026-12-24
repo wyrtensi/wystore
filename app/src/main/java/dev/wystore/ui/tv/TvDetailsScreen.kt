@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,6 +41,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
@@ -51,23 +53,29 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import dev.wystore.ui.components.ReviewCard
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
+import dev.wystore.InstallQueueItem
+import dev.wystore.InstallQueueStatus
 import dev.wystore.R
 import dev.wystore.data.InstalledApp
 import dev.wystore.data.StoreApp
 import dev.wystore.data.ManagedSource
+import dev.wystore.isInFlight
 import dev.wystore.ui.components.AppIcon
 import dev.wystore.ui.components.formatDownloads
 import dev.wystore.ui.components.formatCountInFull
+import dev.wystore.ui.components.formatStoreDate
 import dev.wystore.ui.components.PackageUiState
 import dev.wystore.ui.components.PrimaryAction
+import dev.wystore.ui.components.StatusCode
 import dev.wystore.ui.components.formatSize
+import dev.wystore.ui.components.sourceDisplayName
 
 /**
  * An app's page on a TV.
  *
  * The one thing people open it for - install, update, open - holds the focus when it appears, so
  * the common path from Home is two presses of OK. Everything below it is reachable by pressing down:
- * the description, the screenshots, which open full screen.
+ * collapsible release notes above screenshots, description, collapsible technical info, and reviews.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -87,12 +95,21 @@ fun TvDetailsScreen(
     continueChecksAfterGooglePlayUpdate: Boolean = false,
     onOpenUpdateSettings: () -> Unit = {},
     sourceSelector: @Composable () -> Unit = {},
-    onVerifySource: () -> Unit = {}
+    onVerifySource: () -> Unit = {},
+    queueItem: InstallQueueItem? = null,
+    onCancelInstall: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val primaryFocus = remember { FocusRequester() }
     var viewerIndex by rememberSaveable(app.packageName) { mutableStateOf<Int?>(null) }
+    var changelogExpanded by rememberSaveable(app.packageName) { mutableStateOf(false) }
+    var extraInfoExpanded by rememberSaveable(app.packageName) { mutableStateOf(false) }
     val primaryLabel = tvPrimaryLabel(state.primaryAction)
+    val activeTransfer = queueItem?.takeIf {
+        it.status.isInFlight || it.status == InstallQueueStatus.PAUSED
+    }
+    val canCancelQueue = activeTransfer != null &&
+        (activeTransfer.status != InstallQueueStatus.INSTALLING || activeTransfer.awaitingConfirmation)
 
     LaunchedEffect(app.packageName, primaryLabel != null) {
         runCatching { primaryFocus.requestFocus() }
@@ -126,7 +143,7 @@ fun TvDetailsScreen(
                 top = TvTopFade,
                 bottom = TvOverscanVertical + 48.dp
             ),
-            verticalArrangement = Arrangement.spacedBy(28.dp)
+            verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             item(key = "header") {
                 // The phone page's parts, side by side for a wide screen: who and what on the left with
@@ -158,7 +175,7 @@ fun TvDetailsScreen(
                                     }
                                     app.primaryCategory()?.let { dev.wystore.ui.components.CategoryPill(it) }
                                     dev.wystore.ui.components.HubTag(
-                                        dev.wystore.ui.components.sourceDisplayName(app.source.name),
+                                        sourceDisplayName(app.source.name),
                                         tint = dev.wystore.ui.components.sourceTint(app.source.name)
                                     )
                                     if (forPhone) {
@@ -171,14 +188,29 @@ fun TvDetailsScreen(
                                 }
                             }
                         }
-                        Text(
-                            tvStatusText(context, state.status),
-                            style = MaterialTheme.typography.titleSmall,
-                            // Every state was in the accent, so "Not installed" looked like the
-                            // thing to act on; it is told in the tone the phone uses for it.
-                            color = dev.wystore.ui.components.StatusTones.of(state.status.code).color()
-                                ?: MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        if (activeTransfer != null ||
+                            state.status.code == StatusCode.DOWNLOADING ||
+                            state.status.code == StatusCode.PAUSED ||
+                            state.status.code == StatusCode.VERIFYING ||
+                            state.status.code == StatusCode.INSTALLING
+                        ) {
+                            TvTransferStatusBlock(
+                                status = state.status,
+                                progress = state.progress,
+                                downloadProgress = activeTransfer?.progress,
+                                fallbackTransferInfo = state.transferInfo,
+                                pauseReason = state.pauseReason ?: activeTransfer?.pauseReason
+                            )
+                        } else {
+                            Text(
+                                tvStatusText(context, state.status),
+                                style = MaterialTheme.typography.titleSmall,
+                                // Every state was in the accent, so "Not installed" looked like the
+                                // thing to act on; it is told in the tone the phone uses for it.
+                                color = dev.wystore.ui.components.StatusTones.of(state.status.code).color()
+                                    ?: MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (primaryLabel != null) {
                                 TvPrimaryButton(
@@ -188,13 +220,28 @@ fun TvDetailsScreen(
                                     modifier = Modifier.focusRequester(primaryFocus)
                                 )
                             }
+                            if (canCancelQueue) {
+                                val transferId = activeTransfer.id
+                                TvSecondaryButton(
+                                    text = stringResource(R.string.common_cancel),
+                                    onClick = { onCancelInstall(transferId) },
+                                    modifier = if (primaryLabel == null) Modifier.focusRequester(primaryFocus) else Modifier
+                                )
+                            }
                             if (installed != null) {
                                 TvSecondaryButton(
                                     text = stringResource(R.string.details_uninstall),
                                     onClick = { onUninstall(app.packageName) },
-                                    modifier = if (primaryLabel == null) Modifier.focusRequester(primaryFocus) else Modifier
+                                    modifier = if (primaryLabel == null && !canCancelQueue) Modifier.focusRequester(primaryFocus) else Modifier
                                 )
                             }
+                        }
+                        app.downloadsText?.takeIf { it.isNotBlank() }?.let { downloads ->
+                            Text(
+                                text = stringResource(R.string.details_downloads_caption, formatDownloads(downloads)),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                         dev.wystore.ui.components.GooglePlayUpdateNotice(
                             managedApp, installed, continueChecksAfterGooglePlayUpdate, onOpenUpdateSettings,
@@ -230,7 +277,7 @@ fun TvDetailsScreen(
                                         (app.ratingCount?.let { " (" + formatCountInFull(it) + ")" } ?: "")
                                 )
                             }
-                            app.downloadsText?.let { TvFact(stringResource(R.string.details_label_downloads), formatDownloads(it)) }
+                            formatStoreDate(app.updatedAt)?.let { TvFact(stringResource(R.string.details_label_updated), it) }
                             if (app.minSdkVersion != null) {
                                 TvFact(stringResource(R.string.details_label_min_android), dev.wystore.data.AndroidSdkCompatibility.label(app.minSdkVersion))
                             } else app.minAndroidVersion?.let {
@@ -245,31 +292,54 @@ fun TvDetailsScreen(
             if (!app.installationAvailable) item(key = "incompatible") {
                 Text(app.installationUnavailableReason ?: stringResource(R.string.library_incompatible), color = MaterialTheme.colorScheme.error)
             }
-            // The phone page has always shown what changed in the version on offer; the TV page
-            // had no way to it at all.
+
+            // What's new sits ABOVE screenshots and starts collapsed with version + release date
+            // always visible, matching the phone Wy Hub detail layout.
             app.changelog?.takeIf { it.notes.isNotBlank() }?.let { changelog ->
                 item(key = "changelog") {
-                    TvSectionTitle(stringResource(R.string.details_changelog))
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().focusable(),
-                        shape = androidx.compose.material3.MaterialTheme.shapes.large,
-                        colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = tvPanelBorder()
+                    val formattedVersion = changelog.versionName
+                        ?.trim()
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.let { stringResource(R.string.whats_new_version, it) }
+                    val changelogDate = formatStoreDate(changelog.publishedAt) ?: formatStoreDate(app.updatedAt)
+                    val subtitle = TvChangelogSubtitlePolicy.format(
+                        versionName = changelog.versionName,
+                        publishedAt = changelogDate,
+                        formatVersion = { formattedVersion.orEmpty() }
+                    )
+                    TvCollapsiblePanel(
+                        title = stringResource(R.string.details_changelog),
+                        subtitle = subtitle,
+                        expanded = changelogExpanded,
+                        onToggle = { changelogExpanded = !changelogExpanded }
                     ) {
-                        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            val meta = listOfNotNull(
-                                changelog.versionName?.takeIf { it.isNotBlank() }
-                                    ?.let { stringResource(R.string.whats_new_version, it) },
-                                changelog.publishedAt?.takeIf { it.isNotBlank() }
-                            ).joinToString(" · ")
-                            if (meta.isNotEmpty()) {
-                                Text(
-                                    meta,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Text(changelog.notes, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+
+            if (app.screenshots.isNotEmpty()) {
+                item(key = "screenshots") {
+                    TvSectionTitle(stringResource(R.string.details_screenshots))
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(20.dp),
+                        contentPadding = TvRowContentPadding,
+                        modifier = Modifier.height(300.dp).tvBleed().tvRowEdges()
+                    ) {
+                        itemsIndexed(app.screenshots, key = { index, url -> "$index-$url" }) { index, url ->
+                            Card(
+                                onClick = { viewerIndex = index },
+                                modifier = Modifier.height(260.dp).tvPointerClick { viewerIndex = index },
+                                scale = CardDefaults.scale(focusedScale = 1.05f),
+                                border = tvCardSurfaceBorder()
+                            ) {
+                                AsyncImage(
+                                    model = url,
+                                    contentDescription = stringResource(R.string.common_screenshot, app.name),
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.height(260.dp)
                                 )
                             }
-                            Text(changelog.notes, style = MaterialTheme.typography.bodyLarge, maxLines = 12)
                         }
                     }
                 }
@@ -297,29 +367,49 @@ fun TvDetailsScreen(
                 }
             }
 
-            if (app.screenshots.isNotEmpty()) {
-                item(key = "screenshots") {
-                    TvSectionTitle(stringResource(R.string.details_screenshots))
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(20.dp),
-                        contentPadding = TvRowContentPadding,
-                        modifier = Modifier.height(300.dp).tvBleed().tvRowEdges()
-                    ) {
-                        itemsIndexed(app.screenshots, key = { index, url -> "$index-$url" }) { index, url ->
-                            Card(
-                                onClick = { viewerIndex = index },
-                                modifier = Modifier.height(260.dp).tvPointerClick { viewerIndex = index },
-                                scale = CardDefaults.scale(focusedScale = 1.05f),
-                                border = CardDefaults.border(focusedBorder = tvFocusBorder())
-                            ) {
-                                AsyncImage(
-                                    model = url,
-                                    contentDescription = stringResource(R.string.common_screenshot, app.name),
-                                    contentScale = ContentScale.Fit,
-                                    modifier = Modifier.height(260.dp)
-                                )
-                            }
+            item(key = "additional-info") {
+                val notSpecified = stringResource(R.string.common_not_specified)
+                val fingerprint = app.signatureHint?.takeIf { it.isNotBlank() }
+                    ?: installed?.signingDigests?.firstOrNull()?.takeIf { it.isNotBlank() }
+                val minAndroid = app.minSdkVersion?.let(dev.wystore.data.AndroidSdkCompatibility::label)
+                    ?: app.minAndroidVersion?.let { stringResource(R.string.details_min_android_value, it) }
+                    ?: notSpecified
+                TvCollapsiblePanel(
+                    title = stringResource(R.string.details_extra_info_title),
+                    expanded = extraInfoExpanded,
+                    onToggle = { extraInfoExpanded = !extraInfoExpanded }
+                ) {
+                    TvTechnicalFact(
+                        label = stringResource(R.string.details_label_package_id),
+                        value = app.packageName,
+                        monospace = true
+                    )
+                    if (fingerprint != null) {
+                        TvTechnicalFact(
+                            label = stringResource(R.string.details_label_fingerprint),
+                            value = fingerprint,
+                            monospace = true
+                        )
+                        if (!app.signatureHint.isNullOrBlank()) {
+                            Text(
+                                text = stringResource(R.string.details_fingerprint_note, sourceDisplayName(app.source.name)),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
+                    }
+                    TvTechnicalFact(
+                        label = stringResource(R.string.details_label_min_android),
+                        value = minAndroid
+                    )
+                    installed?.let { inst ->
+                        TvTechnicalFact(
+                            label = stringResource(
+                                if (inst.updateOwnerPackageName.isNullOrBlank()) R.string.github_fact_owner
+                                else R.string.github_fact_update_owner
+                            ),
+                            value = dev.wystore.ui.components.installerLabel(inst)
+                        )
                     }
                 }
             }
@@ -355,6 +445,33 @@ fun TvDetailsScreen(
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+internal fun TvTechnicalFact(
+    label: String,
+    value: String,
+    monospace: Boolean = false
+) {
+    if (value.isBlank()) return
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = if (monospace) {
+                MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
+            } else {
+                MaterialTheme.typography.bodyMedium
+            },
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(Modifier.height(2.dp))
     }
 }
 

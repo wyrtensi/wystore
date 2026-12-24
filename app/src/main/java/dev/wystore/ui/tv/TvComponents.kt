@@ -21,16 +21,20 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -54,15 +58,29 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
+import dev.wystore.InstallQueueItem
+import dev.wystore.InstallQueueStatus
 import dev.wystore.R
+import dev.wystore.data.DownloadProgress
 import dev.wystore.data.StoreApp
 import dev.wystore.localization.StatusTextResolver
 import dev.wystore.ui.components.AppIcon
+import dev.wystore.ui.components.HubTag
 import dev.wystore.ui.components.PackageUiState
 import dev.wystore.ui.components.PrimaryAction
 import dev.wystore.ui.components.RowAction
 import dev.wystore.ui.components.RowActionPolicy
 import dev.wystore.ui.components.StatusCode
+import dev.wystore.ui.components.StatusMessage
+import dev.wystore.ui.components.StatusTone
+import dev.wystore.ui.components.StatusTones
+import dev.wystore.ui.components.TransferProgress
+import dev.wystore.ui.components.TransferVisualPolicy
+import dev.wystore.ui.components.formatDuration
+import dev.wystore.ui.components.formatSize
+import dev.wystore.ui.components.formatSpeed
+import dev.wystore.updates.QueuePauseReason
+import dev.wystore.updates.QueuePauseReasonPolicy
 import androidx.compose.material3.MaterialTheme as M3Theme
 
 /**
@@ -183,6 +201,22 @@ fun tvCardBorder(shape: androidx.compose.ui.graphics.Shape = M3Theme.shapes.larg
     )
 
 /**
+ * Card border for TV [Card] tiles: subtle resting Wy Hub hairline (`outlineVariant`) paired with
+ * the primary focus ring so cards stay crisply separated over the ambient gradient at rest.
+ */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+fun tvCardSurfaceBorder(shape: androidx.compose.ui.graphics.Shape = M3Theme.shapes.large) =
+    CardDefaults.border(
+        border = Border(
+            border = BorderStroke(1.dp, M3Theme.colorScheme.outlineVariant),
+            inset = 0.dp,
+            shape = shape
+        ),
+        focusedBorder = tvFocusBorder(shape)
+    )
+
+/**
  * The hairline of a panel that takes no focus - facts, what's new, an empty list - as the phone's
  * panels have. Without it they were flat grey slabs beside cards that had one.
  */
@@ -193,9 +227,9 @@ fun tvPanelBorder(shape: androidx.compose.ui.graphics.Shape = M3Theme.shapes.lar
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun tvFocusGlow(): Glow = Glow(
-    elevationColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-    elevation = 12.dp
+internal fun tvFocusGlow(): Glow = Glow(
+    elevationColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.40f),
+    elevation = 14.dp
 )
 
 @OptIn(ExperimentalTvMaterial3Api::class)
@@ -274,7 +308,7 @@ fun TvAppCard(
             .semantics { contentDescription = listOfNotNull(app.name, status).joinToString(", ") },
         shape = CardDefaults.shape(shape),
         scale = CardDefaults.scale(focusedScale = 1.08f),
-        border = CardDefaults.border(focusedBorder = tvFocusBorder(shape)),
+        border = tvCardSurfaceBorder(shape),
         glow = CardDefaults.glow(focusedGlow = tvFocusGlow()),
         colors = CardDefaults.colors(
             containerColor = MaterialTheme.colorScheme.surface,
@@ -284,12 +318,24 @@ fun TvAppCard(
         )
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AppIcon(
-                model = app.iconUrl,
-                contentDescription = null,
-                size = 52.dp,
-                fallbackPackageName = app.packageName
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                AppIcon(
+                    model = app.iconUrl,
+                    contentDescription = null,
+                    size = 52.dp,
+                    fallbackPackageName = app.packageName
+                )
+                app.rating?.takeIf { it > 0.0 }?.let { rating ->
+                    HubTag(
+                        text = "★ " + String.format(java.util.Locale.getDefault(), "%.1f", rating),
+                        tint = StatusTone.PAUSED.color()
+                    )
+                }
+            }
             // Three lines, as the phone's rows have: at two, "Фильмы бесплатно без ..." lost the
             // words that told one app from the next. Every card keeps room for three so a row's
             // bottoms line up.
@@ -365,20 +411,48 @@ private val CARD_STATES = setOf(
 )
 
 /**
- * Home's first card, as on the phone: is anything waiting. Primary-toned when there is, quiet when
- * there is not, and the same shape either way so the screen does not jump. It opens My apps.
+ * Home's first card, as on the phone: is anything waiting. Primary-toned when active, green when
+ * ready, yellow when paused, and quiet when everything is current. It opens Apps.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun TvUpdateHero(
     readyCount: Int,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    activeTransferCount: Int = 0,
+    pausedCount: Int = 0,
+    failedCount: Int = 0
 ) {
-    val hasUpdates = readyCount > 0
-    // The phone's glass panel, washed with the accent when something is waiting. It used to be
-    // filled with the accent's container colour, a brown slab on the graphite page.
-    val accent = M3Theme.colorScheme.primary
+    val activeColor = StatusTone.ACTIVE.color() ?: M3Theme.colorScheme.primary
+    val readyColor = StatusTone.READY.color() ?: M3Theme.colorScheme.primary
+    val pausedColor = StatusTone.PAUSED.color() ?: M3Theme.colorScheme.tertiary
+    val failedColor = StatusTone.FAILED.color() ?: M3Theme.colorScheme.error
+    val totalAttention = activeTransferCount + readyCount + pausedCount + failedCount
+    val hasAttention = totalAttention > 0
+
+    val heroTint = when {
+        activeTransferCount > 0 -> activeColor
+        readyCount > 0 -> readyColor
+        pausedCount > 0 -> pausedColor
+        failedCount > 0 -> failedColor
+        else -> M3Theme.colorScheme.outline
+    }
+    val iconColor = when {
+        activeTransferCount > 0 -> activeColor
+        readyCount > 0 -> readyColor
+        pausedCount > 0 -> pausedColor
+        failedCount > 0 -> failedColor
+        else -> readyColor
+    }
+    val headline = when {
+        activeTransferCount > 0 -> stringResource(R.string.home_status_downloads_active, activeTransferCount)
+        readyCount > 0 -> stringResource(R.string.updates_hero_ready, readyCount)
+        pausedCount > 0 -> stringResource(R.string.home_status_downloads_paused, pausedCount)
+        failedCount > 0 -> stringResource(R.string.updates_hero_waiting, failedCount)
+        else -> stringResource(R.string.home_all_up_to_date)
+    }
+
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(dev.wystore.ui.components.PanelRadius)
     Surface(
         onClick = onClick,
@@ -387,31 +461,37 @@ fun TvUpdateHero(
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
         border = ClickableSurfaceDefaults.border(focusedBorder = tvFocusBorder(shape)),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = androidx.compose.ui.graphics.Color.Transparent,
-            focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent
+            containerColor = Color.Transparent,
+            focusedContainerColor = Color.Transparent
         )
     ) {
-        TvGlassPanel(tint = if (hasUpdates) accent else M3Theme.colorScheme.outline) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        TvGlassPanel(tint = heroTint) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
                 Box(
                     Modifier
                         .size(52.dp)
                         .clip(M3Theme.shapes.medium)
-                        .background(accent.copy(alpha = 0.16f)),
+                        .background(iconColor.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = if (hasUpdates) Icons.Outlined.Refresh else Icons.Outlined.CheckCircle,
+                        imageVector = when {
+                            failedCount > 0 && activeTransferCount == 0 && readyCount == 0 -> Icons.Outlined.Warning
+                            hasAttention -> Icons.Outlined.Refresh
+                            else -> Icons.Outlined.CheckCircle
+                        },
                         contentDescription = null,
                         modifier = Modifier.size(26.dp),
-                        tint = accent
+                        tint = iconColor
                     )
                 }
-                Spacer(Modifier.width(20.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        if (hasUpdates) stringResource(R.string.updates_hero_ready, readyCount)
-                        else stringResource(R.string.home_all_up_to_date),
+                        headline,
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -421,9 +501,224 @@ fun TvUpdateHero(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                if (hasAttention) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (activeTransferCount > 0) {
+                            HubTag(
+                                text = stringResource(R.string.home_status_downloads_active, activeTransferCount),
+                                tint = activeColor,
+                                leadingDot = true,
+                                pulsing = true
+                            )
+                        }
+                        if (readyCount > 0) {
+                            HubTag(
+                                text = stringResource(R.string.home_ready_to_install_count, readyCount),
+                                tint = readyColor,
+                                leadingDot = true
+                            )
+                        }
+                        if (pausedCount > 0) {
+                            HubTag(
+                                text = stringResource(R.string.home_status_downloads_paused, pausedCount),
+                                tint = pausedColor,
+                                leadingDot = true
+                            )
+                        }
+                        if (failedCount > 0 && activeTransferCount == 0 && readyCount == 0 && pausedCount == 0) {
+                            HubTag(
+                                text = stringResource(R.string.updates_hero_waiting, failedCount),
+                                tint = failedColor,
+                                leadingDot = true
+                            )
+                        }
+                    }
+                }
             }
         }
     }
+}
+
+/**
+ * D-pad-focusable pill chip matching Wy Hub's segmented pills for TV search source filters and
+ * Apps installer filters.
+ */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+fun TvFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val shape = CircleShape
+    val selectedFocusBorder = Border(
+        border = BorderStroke(3.dp, MaterialTheme.colorScheme.onBackground),
+        inset = 0.dp,
+        shape = shape
+    )
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .heightIn(min = 40.dp)
+            .tvPointerClick(onClick = onClick),
+        shape = ClickableSurfaceDefaults.shape(shape),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
+        border = if (selected) {
+            ClickableSurfaceDefaults.border(focusedBorder = selectedFocusBorder)
+        } else {
+            tvCardBorder(shape)
+        },
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
+            focusedContainerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+            focusedContentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+        )
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+/**
+ * Shared TV live transfer progress block showing the resolved status/pause reason, smooth capsule
+ * progress bar, speed + ETA metadata, and explicit pause guidance when paused.
+ */
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+fun TvTransferStatusBlock(
+    status: StatusMessage,
+    progress: Float?,
+    downloadProgress: DownloadProgress?,
+    fallbackTransferInfo: String?,
+    pauseReason: QueuePauseReason?,
+    modifier: Modifier = Modifier,
+    showStatusLine: Boolean = true
+) {
+    val context = LocalContext.current
+    val resolvedPauseReason = if (status.code == StatusCode.PAUSED) {
+        pauseReason ?: status.args[StatusMessage.ARG_PAUSE_REASON]
+            ?.let { raw -> QueuePauseReason.entries.firstOrNull { it.name == raw } }
+            ?: QueuePauseReason.USER
+    } else {
+        null
+    }
+    val transferLine = downloadProgress?.takeIf { it.totalBytes > 0 }?.let { dp ->
+        val speed = dp.bytesPerSecond.takeIf { it > 0 }?.let { formatSpeed(it) }
+        val eta = dp.etaSeconds?.let { stringResource(R.string.progress_eta, formatDuration(it)) }
+        TvTransferMetaPolicy.format(
+            downloaded = formatSize(dp.downloadedBytes),
+            total = formatSize(dp.totalBytes),
+            speed = speed,
+            eta = eta
+        )
+    } ?: fallbackTransferInfo
+    val showBar = TransferVisualPolicy.showsBar(status.code, progress, transferLine) ||
+        status.code == StatusCode.PAUSED ||
+        status.code == StatusCode.QUEUED ||
+        status.code == StatusCode.INSTALLING
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        if (showStatusLine) {
+            val statusText = StatusTextResolver.resolve(context, status)
+            val statusColor = StatusTones.of(status.code).color()
+                ?: MaterialTheme.colorScheme.onSurfaceVariant
+            Text(
+                text = statusText,
+                style = MaterialTheme.typography.bodyMedium,
+                color = statusColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (showBar) {
+            val effectiveProgress = progress ?: downloadProgress?.takeIf { it.totalBytes > 0 }?.fraction
+            TransferProgress(
+                progress = effectiveProgress,
+                transferInfo = if (status.code == StatusCode.PAUSED) {
+                    downloadProgress?.takeIf { it.totalBytes > 0 }?.let { dp ->
+                        TvTransferMetaPolicy.format(
+                            downloaded = formatSize(dp.downloadedBytes),
+                            total = formatSize(dp.totalBytes)
+                        )
+                    }
+                } else {
+                    transferLine
+                },
+                paused = status.code == StatusCode.PAUSED,
+                pauseReason = resolvedPauseReason,
+                visualMode = TransferVisualPolicy.modeFor(status.code, resolvedPauseReason)
+            )
+        }
+        if (resolvedPauseReason != null) {
+            Text(
+                text = stringResource(tvPauseHintRes(resolvedPauseReason)),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+internal fun tvPauseHintRes(reason: QueuePauseReason): Int = when (reason) {
+    QueuePauseReason.USER -> R.string.updates_v2_pause_hint_user
+    QueuePauseReason.WAITING_WIFI -> R.string.updates_v2_pause_hint_wifi
+    QueuePauseReason.WAITING_NETWORK -> R.string.updates_v2_pause_hint_network
+    QueuePauseReason.METERED_NETWORK -> R.string.updates_v2_pause_hint_metered
+}
+
+/** Resolves the status message for an [InstallQueueItem] when no [PackageUiState] reducer output is present. */
+internal fun queueItemStatusMessage(item: InstallQueueItem, resources: android.content.res.Resources): StatusMessage = when (item.status) {
+    InstallQueueStatus.DOWNLOADING -> StatusMessage(
+        StatusCode.DOWNLOADING,
+        item.progress?.let { progress ->
+            mapOf(
+                "percent" to "${(progress.fraction * 100).toInt()}",
+                "downloaded" to formatSize(resources, progress.downloadedBytes),
+                "total" to formatSize(resources, progress.totalBytes)
+            )
+        } ?: emptyMap()
+    )
+    InstallQueueStatus.PAUSED -> {
+        val reason = item.pauseReason ?: QueuePauseReasonPolicy.decode(item.detail)
+        StatusMessage(StatusCode.PAUSED, mapOf(StatusMessage.ARG_PAUSE_REASON to reason.name))
+    }
+    InstallQueueStatus.VERIFYING -> StatusMessage(StatusCode.VERIFYING)
+    InstallQueueStatus.INSTALLING -> StatusMessage(
+        if (item.awaitingConfirmation) StatusCode.AWAITING_USER_CONFIRMATION else StatusCode.INSTALLING
+    )
+    InstallQueueStatus.READY -> StatusMessage(StatusCode.READY_TO_INSTALL)
+    InstallQueueStatus.RESOLVING, InstallQueueStatus.QUEUED -> StatusMessage(StatusCode.QUEUED)
+    InstallQueueStatus.FAILED -> StatusMessage(
+        dev.wystore.ui.components.FailureStatusPolicy.statusFor(item.errorCode, item.detail),
+        buildMap {
+            item.errorCode?.let { put(StatusMessage.ARG_ERROR_CODE, it.name) }
+            item.detail
+                ?.takeIf { name -> dev.wystore.data.VerificationError.entries.any { it.name == name } }
+                ?.let { put(StatusMessage.ARG_VERIFICATION_ERROR, it) }
+        }
+    )
+    InstallQueueStatus.CANCELED -> StatusMessage(StatusCode.CANCELLED)
+    InstallQueueStatus.COMPLETE -> StatusMessage(StatusCode.INSTALLED)
 }
 
 /** The label of the one button that moves a package forward, or null when there is none. */

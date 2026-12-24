@@ -1,31 +1,36 @@
 package dev.wystore.ui.tv
 
+import dev.wystore.data.DownloadProgress
 import dev.wystore.data.ManagedSource
 import dev.wystore.ui.components.sourceTint
 import dev.wystore.ui.components.groupPosition
 import dev.wystore.ui.components.HubTag
 import dev.wystore.ui.components.HubGroupRow
+import dev.wystore.ui.components.installerShortLabel
+import dev.wystore.ui.library.LibraryInstallerFilter
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import dev.wystore.ui.components.color
 import dev.wystore.ui.components.fadingTopEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -37,16 +42,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import dev.wystore.InstallQueueStatus
 import dev.wystore.R
 import dev.wystore.data.GitHubRepository
 import dev.wystore.data.ManagedApp
-import dev.wystore.localization.StatusTextResolver
+import dev.wystore.selfupdate.SelfUpdateChecker
 import dev.wystore.ui.components.AppIcon
 import dev.wystore.ui.components.PackageUiState
 import dev.wystore.ui.components.PackageUiStateReducer
@@ -57,9 +60,9 @@ import dev.wystore.ui.components.PrimaryAction
  *
  * The phone splits them across two tabs; on a remote every tab is more presses, and on a TV this
  * screen is also where anything waiting is found, since notifications are not shown. What needs
- * doing is at the top, the list of apps below.
+ * doing is at the top, the list of apps below with dynamic installer filter pills.
  */
-@OptIn(ExperimentalTvMaterial3Api::class)
+@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TvMyAppsScreen(
     packages: TvPackageContext,
@@ -83,6 +86,60 @@ fun TvMyAppsScreen(
     onOpenUpdateSettings: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val installedByPackage = remember(packages.installed) {
+        packages.installed.associateBy { it.packageName }
+    }
+    val installerLabelResolver = remember(context) {
+        val cache = HashMap<String, String?>()
+        val ownPackage = context.packageName
+        { pkg: String ->
+            cache.getOrPut(pkg) {
+                if (pkg == ownPackage) {
+                    SelfUpdateChecker.APP_LABEL
+                } else {
+                    runCatching {
+                        val info = context.packageManager.getApplicationInfo(pkg, 0)
+                        context.packageManager.getApplicationLabel(info).toString()
+                    }.getOrNull()?.takeIf { it.isNotBlank() }
+                }
+            }
+        }
+    }
+    var installerFilter by rememberSaveable(
+        stateSaver = Saver(
+            save = { it.key },
+            restore = { LibraryInstallerFilter.fromKey(it) }
+        )
+    ) { mutableStateOf<LibraryInstallerFilter>(LibraryInstallerFilter.All) }
+
+    val availableInstallers = remember(packages.managed, installedByPackage, installerLabelResolver) {
+        TvInstallerFilterPolicy.availableFilters(
+            managed = packages.managed,
+            installedByPackage = installedByPackage,
+            installerLabelResolver = installerLabelResolver
+        )
+    }
+    val activeInstallerFilter = remember(installerFilter, availableInstallers) {
+        TvInstallerFilterPolicy.resolveActive(installerFilter, availableInstallers)
+    }
+    LaunchedEffect(activeInstallerFilter, installerFilter) {
+        if (installerFilter != activeInstallerFilter) {
+            installerFilter = activeInstallerFilter
+        }
+    }
+
+    val filteredManaged = remember(packages.managed, installedByPackage, activeInstallerFilter, installerLabelResolver) {
+        packages.managed
+            .filter { app ->
+                TvInstallerFilterPolicy.matches(
+                    installed = installedByPackage[app.packageName],
+                    filter = activeInstallerFilter,
+                    installerLabelResolver = installerLabelResolver
+                )
+            }
+            .sortedBy { it.label.lowercase() }
+    }
+
     val active = remember(packages) { packages.activeQueue }
     val pendingOnly = remember(packages, active) {
         packages.pendingUpdates.filter { pending -> active.none { it.packageName == pending.packageName } }
@@ -123,7 +180,7 @@ fun TvMyAppsScreen(
     LazyColumn(
         state = listState,
         // Rows scrolled up under the menu dissolve instead of ending on a hard line across a card.
-            modifier = modifier.fillMaxSize().fadingTopEdge(TvTopFade),
+        modifier = modifier.fillMaxSize().fadingTopEdge(TvTopFade),
         contentPadding = PaddingValues(
             start = TvOverscanHorizontal,
             end = TvOverscanHorizontal,
@@ -179,63 +236,87 @@ fun TvMyAppsScreen(
             itemsIndexed(active, key = { _, it -> "q-${it.id}" }) { index, item ->
                 val state = PackageUiStateReducer.reduce(
                     queueItem = item,
-                    installed = packages.installed.firstOrNull { it.packageName == item.packageName },
+                    installed = installedByPackage[item.packageName],
                     managed = packages.managed.firstOrNull { it.packageName == item.packageName },
                     pendingUpdate = packages.pendingUpdates.firstOrNull { it.packageName == item.packageName },
                     resources = context.resources
                 )
                 HubGroupRow(position = groupPosition(index, readyCount)) {
-                TvPackageRow(
-                    state = state,
-                    iconUrl = packageIcons[item.packageName],
-                    actions = actions,
-                    onCancel = { onCancel(item.id) }.takeIf { item.status != InstallQueueStatus.INSTALLING },
-                    onWhatsNew = { onWhatsNew(item.packageName, item.label, item.githubRepository) },
-                    focusRequester = candidateFocus.getOrPut("q-${item.id}") { FocusRequester() },
-                    onFocusChanged = { focused ->
-                        val key = "q-${item.id}"
-                        // Removing a focused row can move focus to another row before the effect
-                        // runs; retain the removed key until the intended successor is chosen.
-                        if (focused && focusedCandidate?.let { it in currentKeys } != false) focusedCandidate = key
-                        else if (key in currentKeys && focusedCandidate == key) focusedCandidate = null
-                    }
-                )
+                    TvPackageRow(
+                        state = state,
+                        iconUrl = packageIcons[item.packageName],
+                        downloadProgress = item.progress,
+                        actions = actions,
+                        onCancel = { onCancel(item.id) }.takeIf { item.status != InstallQueueStatus.INSTALLING },
+                        onWhatsNew = { onWhatsNew(item.packageName, item.label, item.githubRepository) },
+                        focusRequester = candidateFocus.getOrPut("q-${item.id}") { FocusRequester() },
+                        onFocusChanged = { focused ->
+                            val key = "q-${item.id}"
+                            // Removing a focused row can move focus to another row before the effect
+                            // runs; retain the removed key until the intended successor is chosen.
+                            if (focused && focusedCandidate?.let { it in currentKeys } != false) focusedCandidate = key
+                            else if (key in currentKeys && focusedCandidate == key) focusedCandidate = null
+                        }
+                    )
                 }
             }
             itemsIndexed(pendingOnly, key = { _, it -> "p-${it.listKey}" }) { index, pending ->
                 val state = PackageUiStateReducer.reduce(
                     pendingUpdate = pending,
-                    installed = packages.installed.firstOrNull { it.packageName == pending.packageName },
+                    installed = installedByPackage[pending.packageName],
                     managed = packages.managed.firstOrNull { it.packageName == pending.packageName },
                     resources = context.resources
                 )
                 HubGroupRow(position = groupPosition(active.size + index, readyCount)) {
-                TvPackageRow(
-                    state = state,
-                    iconUrl = packageIcons[pending.packageName],
-                    actions = actions,
-                    onCancel = null,
-                    onWhatsNew = { onWhatsNew(pending.packageName, pending.label, pending.githubRepository) },
-                    focusRequester = candidateFocus.getOrPut("p-${pending.listKey}") { FocusRequester() },
-                    onFocusChanged = { focused ->
-                        val key = "p-${pending.listKey}"
-                        if (focused && focusedCandidate?.let { it in currentKeys } != false) focusedCandidate = key
-                        else if (key in currentKeys && focusedCandidate == key) focusedCandidate = null
-                    }
-                )
+                    TvPackageRow(
+                        state = state,
+                        iconUrl = packageIcons[pending.packageName],
+                        downloadProgress = null,
+                        actions = actions,
+                        onCancel = null,
+                        onWhatsNew = { onWhatsNew(pending.packageName, pending.label, pending.githubRepository) },
+                        focusRequester = candidateFocus.getOrPut("p-${pending.listKey}") { FocusRequester() },
+                        onFocusChanged = { focused ->
+                            val key = "p-${pending.listKey}"
+                            if (focused && focusedCandidate?.let { it in currentKeys } != false) focusedCandidate = key
+                            else if (key in currentKeys && focusedCandidate == key) focusedCandidate = null
+                        }
+                    )
                 }
             }
         }
 
         item(key = "managed-title") { TvSectionTitle(stringResource(R.string.tv_my_apps_managed), Modifier.padding(top = 28.dp)) }
+        if (packages.managed.isNotEmpty() && availableInstallers.size > 1) {
+            item(key = "installer-filters") {
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 14.dp)
+                        .tvBleed()
+                        .tvRowEdges(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp + TvOverscanHorizontal, vertical = 6.dp)
+                ) {
+                    items(availableInstallers, key = { it.key }) { filter ->
+                        TvFilterChip(
+                            label = tvInstallerFilterLabel(filter),
+                            selected = activeInstallerFilter == filter,
+                            onClick = { installerFilter = filter }
+                        )
+                    }
+                }
+            }
+        }
         if (packages.managed.isEmpty()) {
             item(key = "managed-empty") { TvEmptyState(stringResource(R.string.tv_my_apps_empty)) }
+        } else if (filteredManaged.isEmpty()) {
+            item(key = "managed-filter-empty") { TvEmptyState(stringResource(R.string.library_filter_empty)) }
         } else {
-            val sorted = packages.managed.sortedBy { it.label.lowercase() }
             // One panel of rows, as the phone lists them; a card per app made a column of slabs.
-            itemsIndexed(sorted, key = { _, app -> "m-${app.packageName}" }) { index, app ->
-                val installed = packages.installed.firstOrNull { it.packageName == app.packageName }
-                TvGroupRow(position = groupPosition(index, sorted.size), onClick = { onOpenManaged(app) }) {
+            itemsIndexed(filteredManaged, key = { _, app -> "m-${app.packageName}" }) { index, app ->
+                val installed = installedByPackage[app.packageName]
+                TvGroupRow(position = groupPosition(index, filteredManaged.size), onClick = { onOpenManaged(app) }) {
                     AppIcon(
                         model = packageIcons[app.packageName],
                         contentDescription = null,
@@ -249,7 +330,10 @@ fun TvMyAppsScreen(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
                             HubTag(installed?.versionName ?: stringResource(R.string.details_not_installed))
                             val source = when (app.source) {
                                 ManagedSource.GITHUB -> "GitHub"
@@ -258,6 +342,12 @@ fun TvMyAppsScreen(
                                 else -> "RuStore"
                             }
                             HubTag(source, tint = sourceTint(source))
+                            installed?.let { inst ->
+                                val installer = installerShortLabel(inst)
+                                if (!installer.equals(source, ignoreCase = true)) {
+                                    HubTag(installer, tint = sourceTint(installer))
+                                }
+                            }
                         }
                         dev.wystore.ui.components.GooglePlayUpdateNotice(
                             app, installed, continueChecksAfterGooglePlayUpdate, onOpenUpdateSettings,
@@ -270,19 +360,32 @@ fun TvMyAppsScreen(
     }
 }
 
-/** One package with work in progress: the step it needs as its one main button, and a way out. */
+@Composable
+private fun tvInstallerFilterLabel(filter: LibraryInstallerFilter): String = when (filter) {
+    LibraryInstallerFilter.All -> stringResource(R.string.library_filter_all)
+    LibraryInstallerFilter.WyStore -> stringResource(R.string.library_sort_wystore)
+    LibraryInstallerFilter.RuStore -> stringResource(R.string.library_sort_rustore)
+    LibraryInstallerFilter.GooglePlay -> "Google Play"
+    LibraryInstallerFilter.GitHub -> stringResource(R.string.library_sort_github)
+    LibraryInstallerFilter.FDroid -> stringResource(R.string.library_v2_filter_fdroid)
+    is LibraryInstallerFilter.Store -> filter.label
+    LibraryInstallerFilter.Manual -> stringResource(R.string.installer_manual_short)
+    LibraryInstallerFilter.Preinstalled -> stringResource(R.string.installer_preinstalled_short)
+}
+
+/** One package with work in progress: the step it needs as its one main button, live progress, and a way out. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 private fun TvPackageRow(
     state: PackageUiState,
     iconUrl: String?,
+    downloadProgress: DownloadProgress?,
     actions: TvPackageActions,
     onCancel: (() -> Unit)?,
     onWhatsNew: (() -> Unit)? = null,
     focusRequester: FocusRequester,
     onFocusChanged: (Boolean) -> Unit
 ) {
-    val context = LocalContext.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -291,21 +394,22 @@ private fun TvPackageRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         AppIcon(model = iconUrl, contentDescription = null, size = 56.dp, fallbackPackageName = state.packageName)
-        Column(Modifier.weight(1f).padding(horizontal = 20.dp)) {
+        Column(
+            Modifier.weight(1f).padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
             Text(
                 state.label,
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Text(
-                listOfNotNull(StatusTextResolver.resolve(context, state.status), state.transferInfo).joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                // In the phone's tones: ready green, paused yellow, failed red, the rest grey.
-                color = dev.wystore.ui.components.StatusTones.of(state.status.code).color()
-                    ?: MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+            TvTransferStatusBlock(
+                status = state.status,
+                progress = state.progress,
+                downloadProgress = downloadProgress,
+                fallbackTransferInfo = state.transferInfo,
+                pauseReason = state.pauseReason
             )
         }
         tvPrimaryLabel(state.primaryAction)?.let { label ->

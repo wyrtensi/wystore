@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -60,9 +61,9 @@ import dev.wystore.data.GitHubCatalogEntry
  * Search on a TV shows results as the user types or speaks.
  *
  * Every letter costs several presses on a remote, so the TV catalogue, held whole, is filtered on
- * the spot. The source's own search - the only way into the phone catalogue, and blind to TV-only
- * apps - runs by itself once typing pauses, when the catalogue setting includes phone apps; there
- * is no separate button to find and press for it.
+ * the spot. Remote sources (RuStore phone catalogue, F-Droid) run once typing pauses, and source
+ * filter pills sit directly below the search bar so users can narrow results with predictable
+ * D-pad movement.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -96,15 +97,45 @@ fun TvSearchScreen(
     restoreFocusTo: String? = null,
     /** Why the RuStore search failed, so it is not told as "nothing found". */
     rustoreError: String? = null,
+    libraryEnabled: Boolean = true,
     libraryResults: List<StoreApp> = emptyList(),
     libraryError: String? = null,
     onRetryLibrary: () -> Unit = {},
-    onOpenLibrary: (String) -> Unit = onOpenApp
+    onOpenLibrary: (String) -> Unit = onOpenApp,
+    githubEnabled: Boolean = true,
+    fdroidEnabled: Boolean = false,
+    fdroidResults: List<StoreApp> = emptyList(),
+    fdroidLoading: Boolean = false,
+    fdroidError: String? = null,
+    onSearchFDroid: (String) -> Unit = {},
+    onOpenFDroid: (String) -> Unit = onOpenApp
 ) {
     val focusManager = LocalFocusManager.current
     val trimmed = query.trim()
-    val showsTv = catalogMode != TvCatalog.PHONE
-    val showsRustore = catalogMode != TvCatalog.TV
+
+    val availableFilters = remember(libraryEnabled, githubEnabled, fdroidEnabled) {
+        TvSearchFilterPolicy.availableFilters(
+            libraryEnabled = libraryEnabled,
+            githubEnabled = githubEnabled,
+            fdroidEnabled = fdroidEnabled
+        )
+    }
+    var selectedFilter by rememberSaveable { mutableStateOf(TvSearchSourceFilter.ALL) }
+    val activeFilter = remember(selectedFilter, availableFilters) {
+        TvSearchFilterPolicy.resolveActive(selectedFilter, availableFilters)
+    }
+    LaunchedEffect(activeFilter, selectedFilter) {
+        if (selectedFilter != activeFilter) selectedFilter = activeFilter
+    }
+    val showFilterRow = availableFilters.size > 2
+
+    val allowRuStoreGroup = TvSearchFilterPolicy.includesRuStore(activeFilter)
+    val allowLibrary = TvSearchFilterPolicy.includesLibrary(activeFilter, libraryEnabled)
+    val allowGitHub = TvSearchFilterPolicy.includesGitHub(activeFilter, githubEnabled)
+    val allowFDroid = TvSearchFilterPolicy.includesFDroid(activeFilter, fdroidEnabled)
+
+    val showsTv = catalogMode != TvCatalog.PHONE && allowRuStoreGroup
+    val showsRustore = catalogMode != TvCatalog.TV && allowRuStoreGroup
     val tvPackages = remember(catalogApps) { catalogApps.map { it.packageName }.toSet() }
     val tvMatches = remember(trimmed, catalogApps, showsTv) {
         if (trimmed.isEmpty() || !showsTv) emptyList()
@@ -116,6 +147,12 @@ fun TvSearchScreen(
         if (!showsRustore || trimmed.isEmpty() || !rustoreQuery.equals(trimmed, ignoreCase = true)) emptyList()
         else rustoreResults.filter { result -> tvMatches.none { it.packageName == result.packageName } }
     }
+    var fdroidSearchedQuery by rememberSaveable { mutableStateOf("") }
+    val fdroidMatches = remember(trimmed, fdroidSearchedQuery, fdroidResults, allowFDroid) {
+        if (!allowFDroid || trimmed.isEmpty() || !fdroidSearchedQuery.equals(trimmed, ignoreCase = true)) emptyList()
+        else fdroidResults
+    }
+
     var editing by remember { mutableStateOf(false) }
     val editFocus = remember { FocusRequester() }
     val startEditing = { editing = true }
@@ -134,22 +171,52 @@ fun TvSearchScreen(
     }
     val shouldTakeFocus by rememberUpdatedState(takeFocus || startVoice)
     val scope = rememberCoroutineScope()
+    val filterRow = rememberLazyListState()
     val tvRow = rememberLazyListState()
     val rustoreRow = rememberLazyListState()
-    val githubRow = rememberLazyListState()
     val libraryRow = rememberLazyListState()
+    val githubRow = rememberLazyListState()
+    val fdroidRow = rememberLazyListState()
+    val filterFocusMap = remember(availableFilters) { availableFilters.associateWith { FocusRequester() } }
     val tvFirst = remember { FocusRequester() }
     val rustoreFirst = remember { FocusRequester() }
-    val githubFirst = remember { FocusRequester() }
     val libraryFirst = remember { FocusRequester() }
-    // Down from the field goes to the first result of the first row. The field is as wide as the
-    // screen, and Android's own search picked the result under its middle.
+    val githubFirst = remember { FocusRequester() }
+    val fdroidFirst = remember { FocusRequester() }
+
+    val focusFilterRow: () -> Boolean = {
+        if (!showFilterRow) {
+            false
+        } else {
+            val targetFilter = activeFilter
+            val requester = filterFocusMap[targetFilter] ?: filterFocusMap[availableFilters.first()]
+            val index = availableFilters.indexOf(targetFilter).coerceAtLeast(0)
+            if (requester != null) {
+                scope.launch {
+                    if (!runCatching { requester.requestFocus() }.getOrDefault(false)) {
+                        runCatching { filterRow.scrollToItem(index) }
+                        repeat(5) {
+                            androidx.compose.runtime.withFrameNanos { }
+                            if (runCatching { requester.requestFocus() }.getOrDefault(false)) return@launch
+                        }
+                    }
+                }
+                true
+            } else {
+                false
+            }
+        }
+    }
+
+    // Down from the filter row (or search bar when filters are hidden) goes to the first result
+    // of the first visible result row, avoiding Android's default jump to the middle card.
     val focusFirstResult: () -> Boolean = {
         val target = when {
             tvMatches.isNotEmpty() -> tvRow to tvFirst
             rustoreMatches.isNotEmpty() -> rustoreRow to rustoreFirst
-            trimmed.isNotEmpty() && libraryResults.isNotEmpty() -> libraryRow to libraryFirst
-            trimmed.isNotEmpty() && githubResults.isNotEmpty() -> githubRow to githubFirst
+            trimmed.isNotEmpty() && allowLibrary && libraryResults.isNotEmpty() -> libraryRow to libraryFirst
+            trimmed.isNotEmpty() && allowGitHub && githubResults.isNotEmpty() -> githubRow to githubFirst
+            trimmed.isNotEmpty() && allowFDroid && fdroidMatches.isNotEmpty() -> fdroidRow to fdroidFirst
             else -> null
         }
         target?.let { (state, first) -> scope.launch { focusRowStart(state, first) } }
@@ -164,13 +231,22 @@ fun TvSearchScreen(
         if (!restored) runCatching { fieldFocus.requestFocus() }
     }
 
-    // The source is asked once typing pauses, not on every letter.
-    LaunchedEffect(trimmed, showsRustore) {
-        if (!showsRustore || trimmed.length < MIN_SOURCE_QUERY || rustoreQuery.equals(trimmed, ignoreCase = true)) {
+    // Remote sources are asked once typing pauses, not on every letter.
+    LaunchedEffect(trimmed, showsRustore, allowFDroid) {
+        if (trimmed.isEmpty()) {
+            fdroidSearchedQuery = ""
             return@LaunchedEffect
         }
+        if (trimmed.length < MIN_SOURCE_QUERY) return@LaunchedEffect
+        val needsRustore = showsRustore && !rustoreQuery.equals(trimmed, ignoreCase = true)
+        val needsFDroid = allowFDroid && !fdroidSearchedQuery.equals(trimmed, ignoreCase = true)
+        if (!needsRustore && !needsFDroid) return@LaunchedEffect
         delay(SOURCE_SEARCH_DELAY_MILLIS)
-        onSearchRustore(trimmed)
+        if (needsRustore) onSearchRustore(trimmed)
+        if (needsFDroid) {
+            fdroidSearchedQuery = trimmed
+            onSearchFDroid(trimmed)
+        }
     }
 
     LaunchedEffect(startVoice) {
@@ -188,7 +264,7 @@ fun TvSearchScreen(
     LazyColumn(
         state = listState,
         // Rows scrolled up under the menu dissolve instead of ending on a hard line across a card.
-            modifier = modifier.fillMaxSize().fadingTopEdge(TvTopFade),
+        modifier = modifier.fillMaxSize().fadingTopEdge(TvTopFade),
         contentPadding = PaddingValues(
             start = TvOverscanHorizontal,
             end = TvOverscanHorizontal,
@@ -209,7 +285,12 @@ fun TvSearchScreen(
                     TvIconButton(
                         icon = painterResource(R.drawable.ic_mic),
                         label = stringResource(R.string.tv_search_voice),
-                        onClick = onVoiceSearch
+                        onClick = onVoiceSearch,
+                        modifier = Modifier.onPreviewKeyEvent { event ->
+                            if (event.key != Key.DirectionDown) return@onPreviewKeyEvent false
+                            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent true
+                            focusFilterRow() || focusFirstResult()
+                        }
                     )
                 }
                 // On a TV a text field that takes the focus also takes the remote: the keyboard
@@ -220,74 +301,88 @@ fun TvSearchScreen(
                         .weight(1f)
                         .height(56.dp)
                 ) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    singleLine = true,
-                    // A placeholder, not a floating label: the label adds a strip on top of the
-                    // field that pushed it out of line with the microphone beside it.
-                    placeholder = { androidx.compose.material3.Text(stringResource(R.string.search_field_placeholder)) },
-                    leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Search, contentDescription = null) },
-                    shape = androidx.compose.material3.MaterialTheme.shapes.extraLarge,
-                    // Filled like the phone's search bar, with no outline until it has the focus.
-                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
-                        focusedContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
-                        unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
-                        focusedBorderColor = MaterialTheme.colorScheme.border
-                    ),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    // The keyboard's own "search" moves on to the results instead of leaving the
-                    // focus in a field the user has finished with.
-                    keyboardActions = KeyboardActions(onSearch = {
-                        if (showsRustore && trimmed.isNotEmpty()) onSearchRustore(trimmed)
-                        if (!focusFirstResult()) focusManager.moveFocus(FocusDirection.Down)
-                    }),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .focusRequester(editFocus)
-                        .focusProperties { canFocus = editing }
-                        .onFocusChanged { if (!it.hasFocus) editing = false }
-                        // On a remote the arrows are the only way out of the field: inside it they
-                        // would move the cursor and trap the focus. Text comes from the on-screen
-                        // keyboard or the voice button, neither of which needs the cursor keys.
-                        .onPreviewKeyEvent { event ->
-                            val direction = when (event.key) {
-                                Key.DirectionRight -> FocusDirection.Right
-                                Key.DirectionLeft -> FocusDirection.Left
-                                Key.DirectionDown -> FocusDirection.Down
-                                Key.DirectionUp -> FocusDirection.Up
-                                else -> null
-                            } ?: return@onPreviewKeyEvent false
-                            if (event.type == KeyEventType.KeyDown) {
-                                if (direction != FocusDirection.Down || !focusFirstResult()) focusManager.moveFocus(direction)
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = onQueryChange,
+                        singleLine = true,
+                        // A placeholder, not a floating label: the label adds a strip on top of the
+                        // field that pushed it out of line with the microphone beside it.
+                        placeholder = { androidx.compose.material3.Text(stringResource(R.string.search_field_placeholder)) },
+                        leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Search, contentDescription = null) },
+                        shape = androidx.compose.material3.MaterialTheme.shapes.extraLarge,
+                        // Filled like the phone's search bar, with no outline until it has the focus.
+                        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                            unfocusedContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
+                            focusedContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
+                            unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                            focusedBorderColor = MaterialTheme.colorScheme.border
+                        ),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        // The keyboard's own "search" moves on to the results instead of leaving the
+                        // focus in a field the user has finished with.
+                        keyboardActions = KeyboardActions(onSearch = {
+                            if (trimmed.isNotEmpty()) {
+                                if (showsRustore) onSearchRustore(trimmed)
+                                if (allowFDroid) {
+                                    fdroidSearchedQuery = trimmed
+                                    onSearchFDroid(trimmed)
+                                }
                             }
-                            true
-                        }
-                )
-                if (!editing) {
-                    val fieldShape = androidx.compose.material3.MaterialTheme.shapes.extraLarge
-                    Surface(
-                        onClick = startEditing,
+                            if (!focusFirstResult() && !focusFilterRow()) {
+                                focusManager.moveFocus(FocusDirection.Down)
+                            }
+                        }),
                         modifier = Modifier
-                            .matchParentSize()
-                            .focusRequester(fieldFocus)
+                            .fillMaxSize()
+                            .focusRequester(editFocus)
+                            .focusProperties { canFocus = editing }
+                            .onFocusChanged { if (!it.hasFocus) editing = false }
+                            // On a remote the arrows are the only way out of the field: inside it they
+                            // would move the cursor and trap the focus. Text comes from the on-screen
+                            // keyboard or the voice button, neither of which needs the cursor keys.
                             .onPreviewKeyEvent { event ->
-                                if (event.key != Key.DirectionDown) return@onPreviewKeyEvent false
-                                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent true
-                                focusFirstResult()
+                                val direction = when (event.key) {
+                                    Key.DirectionRight -> FocusDirection.Right
+                                    Key.DirectionLeft -> FocusDirection.Left
+                                    Key.DirectionDown -> FocusDirection.Down
+                                    Key.DirectionUp -> FocusDirection.Up
+                                    else -> null
+                                } ?: return@onPreviewKeyEvent false
+                                if (event.type == KeyEventType.KeyDown) {
+                                    if (direction == FocusDirection.Down) {
+                                        if (!focusFilterRow() && !focusFirstResult()) {
+                                            focusManager.moveFocus(direction)
+                                        }
+                                    } else {
+                                        focusManager.moveFocus(direction)
+                                    }
+                                }
+                                true
                             }
-                            .tvPointerClick(onClick = startEditing),
-                        shape = ClickableSurfaceDefaults.shape(fieldShape),
-                        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-                        border = tvCardBorder(fieldShape),
-                        colors = ClickableSurfaceDefaults.colors(
-                            containerColor = androidx.compose.ui.graphics.Color.Transparent,
-                            focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
-                            pressedContainerColor = androidx.compose.ui.graphics.Color.Transparent
-                        )
-                    ) {}
-                }
+                    )
+                    if (!editing) {
+                        val fieldShape = androidx.compose.material3.MaterialTheme.shapes.extraLarge
+                        Surface(
+                            onClick = startEditing,
+                            modifier = Modifier
+                                .matchParentSize()
+                                .focusRequester(fieldFocus)
+                                .onPreviewKeyEvent { event ->
+                                    if (event.key != Key.DirectionDown) return@onPreviewKeyEvent false
+                                    if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent true
+                                    focusFilterRow() || focusFirstResult()
+                                }
+                                .tvPointerClick(onClick = startEditing),
+                            shape = ClickableSurfaceDefaults.shape(fieldShape),
+                            scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+                            border = tvCardBorder(fieldShape),
+                            colors = ClickableSurfaceDefaults.colors(
+                                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                                focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                                pressedContainerColor = androidx.compose.ui.graphics.Color.Transparent
+                            )
+                        ) {}
+                    }
                 }
             }
             Text(
@@ -296,6 +391,41 @@ fun TvSearchScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        if (showFilterRow) {
+            item(key = "source-filters") {
+                LazyRow(
+                    state = filterRow,
+                    modifier = Modifier.fillMaxWidth().tvBleed().tvRowEdges(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp + TvOverscanHorizontal, vertical = 6.dp)
+                ) {
+                    itemsIndexed(availableFilters, key = { _, filter -> filter.name }) { _, filter ->
+                        val chipRequester = filterFocusMap.getValue(filter)
+                        TvFilterChip(
+                            label = tvSearchFilterLabel(filter, catalogMode),
+                            selected = activeFilter == filter,
+                            onClick = { selectedFilter = filter },
+                            modifier = Modifier
+                                .focusRequester(chipRequester)
+                                .onPreviewKeyEvent { event ->
+                                    if (event.type != KeyEventType.KeyDown) {
+                                        return@onPreviewKeyEvent event.key == Key.DirectionDown || event.key == Key.DirectionUp
+                                    }
+                                    when (event.key) {
+                                        Key.DirectionUp -> {
+                                            runCatching { fieldFocus.requestFocus() }
+                                            true
+                                        }
+                                        Key.DirectionDown -> focusFirstResult()
+                                        else -> false
+                                    }
+                                }
+                        )
+                    }
+                }
+            }
         }
 
         if (trimmed.isNotEmpty() && showsTv) {
@@ -334,19 +464,94 @@ fun TvSearchScreen(
                 }
             }
         }
-        if (trimmed.isNotEmpty() && (libraryResults.isNotEmpty() || libraryError != null)) item(key = "library") {
-            TvSectionTitle("Wy Store")
-            if (libraryError != null) TvSecondaryButton(stringResource(R.string.common_retry), onRetryLibrary)
-            if (libraryResults.isNotEmpty()) TvResultRow(libraryResults, packages, onOpenLibrary,
-                markPhone = { true }, restore = restoreFocusTo to restoreFocus, state = libraryRow, firstFocus = libraryFirst)
+        if (trimmed.isNotEmpty() && allowLibrary &&
+            (libraryResults.isNotEmpty() || libraryError != null || activeFilter == TvSearchSourceFilter.WY_STORE)
+        ) {
+            item(key = "library") {
+                TvSectionTitle("Wy Store")
+                when {
+                    libraryError != null -> TvSecondaryButton(stringResource(R.string.common_retry), onRetryLibrary)
+                    libraryResults.isNotEmpty() -> TvResultRow(
+                        libraryResults,
+                        packages,
+                        onOpenLibrary,
+                        markPhone = { true },
+                        restore = restoreFocusTo to restoreFocus,
+                        state = libraryRow,
+                        firstFocus = libraryFirst
+                    )
+                    else -> Text(stringResource(R.string.search_empty_title), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
         }
-        if (trimmed.isNotEmpty() && githubResults.isNotEmpty()) {
+        if (trimmed.isNotEmpty() && allowGitHub &&
+            (githubResults.isNotEmpty() || activeFilter == TvSearchSourceFilter.GITHUB)
+        ) {
             item(key = "github") {
                 TvSectionTitle(stringResource(R.string.search_sources_github))
-                TvGitHubResultRow(githubResults, onOpenGitHub, restore = restoreFocusTo to restoreFocus, state = githubRow, firstFocus = githubFirst)
+                if (githubResults.isNotEmpty()) {
+                    TvGitHubResultRow(githubResults, onOpenGitHub, restore = restoreFocusTo to restoreFocus, state = githubRow, firstFocus = githubFirst)
+                } else {
+                    Text(stringResource(R.string.search_empty_title), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+        if (trimmed.isNotEmpty() && allowFDroid &&
+            (fdroidMatches.isNotEmpty() || fdroidLoading || fdroidError != null ||
+                activeFilter == TvSearchSourceFilter.FDROID)
+        ) {
+            item(key = "fdroid") {
+                TvSectionTitle(stringResource(R.string.search_sources_fdroid))
+                when {
+                    fdroidMatches.isNotEmpty() -> TvResultRow(
+                        fdroidMatches,
+                        packages,
+                        onOpenFDroid,
+                        markPhone = { false },
+                        restore = restoreFocusTo to restoreFocus,
+                        state = fdroidRow,
+                        firstFocus = fdroidFirst
+                    )
+                    fdroidLoading || (trimmed.length >= MIN_SOURCE_QUERY && !fdroidSearchedQuery.equals(trimmed, ignoreCase = true)) ->
+                        Text(stringResource(R.string.vm_searching), style = MaterialTheme.typography.bodyLarge)
+                    fdroidError != null -> {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Text(
+                                fdroidError,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            TvSecondaryButton(
+                                text = stringResource(R.string.common_retry),
+                                onClick = {
+                                    fdroidSearchedQuery = trimmed
+                                    onSearchFDroid(trimmed)
+                                }
+                            )
+                        }
+                    }
+                    else -> Text(stringResource(R.string.search_empty_title), style = MaterialTheme.typography.bodyLarge)
+                }
             }
         }
     }
+}
+
+@Composable
+private fun tvSearchFilterLabel(filter: TvSearchSourceFilter, catalogMode: TvCatalog): String = when (filter) {
+    TvSearchSourceFilter.ALL -> stringResource(R.string.search_sources_all)
+    TvSearchSourceFilter.RUSTORE -> if (catalogMode == TvCatalog.TV) {
+        stringResource(R.string.tv_brand_badge)
+    } else {
+        stringResource(R.string.search_sources_rustore)
+    }
+    TvSearchSourceFilter.WY_STORE -> "Wy Store"
+    TvSearchSourceFilter.GITHUB -> stringResource(R.string.search_sources_github)
+    TvSearchSourceFilter.FDROID -> stringResource(R.string.search_sources_fdroid)
 }
 
 @Composable
