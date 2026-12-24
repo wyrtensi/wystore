@@ -1018,4 +1018,8 @@
     <string name="settings_v2_method_confirm_root_body">Bu rejim allaqachon sozlangan superfoydalanuvchi huquqlarini (Magisk, KernelSU yoki APatch) va Wy Store’ga aniq ruxsat berishni talab qiladi. Agar root nima ekanini bilmasangiz, uni tanlash shart emas.\n\nQoʻshimcha sozlashsiz faqat standart rejim ishlaydi — unda avtoyangilanish proshivka va Google Play Protect’ga bogʻliq: yangilanishlar oʻzi oʻrnatilishi yoki har bir oʻrnatishda tasdiqlashni soʻrashi mumkin.</string>
     <string name="settings_v2_method_confirm_enable">Tushundim, yoqish</string>
     <string name="settings_v2_method_confirm_keep_standard">Standartni qoldirish</string>
+    <string name="settings_donate_title">Ponchik olib berish</string>
+    <string name="settings_donate_subtitle">Wy Store rivojini qoʻllab-quvvatlash</string>
+    <string name="appearance_seasonal_theme_title">Mavsumiy mavzu</string>
+    <string name="appearance_seasonal_theme_subtitle">Sozlamalar tugmasida bayramona girlyanda va Qorbobo qalpogʻi</string>
 </resources>

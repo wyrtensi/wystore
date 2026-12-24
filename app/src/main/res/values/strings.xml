@@ -1018,4 +1018,8 @@
     <string name="settings_v2_method_confirm_root_body">This mode requires already configured superuser rights (Magisk, KernelSU, or APatch) and explicitly granting access to Wy Store. If you do not know what root is, you do not need to select it.\n\nOnly Standard mode works without extra setup — automatic updates there depend on firmware and Google Play Protect: updates may install on their own, or prompt for confirmation on each install.</string>
     <string name="settings_v2_method_confirm_enable">I understand, enable</string>
     <string name="settings_v2_method_confirm_keep_standard">Keep Standard</string>
+    <string name="settings_donate_title">Buy a donut</string>
+    <string name="settings_donate_subtitle">Support Wy Store development</string>
+    <string name="appearance_seasonal_theme_title">Seasonal theme</string>
+    <string name="appearance_seasonal_theme_subtitle">Festive garland and a Santa hat on the Settings button</string>
 </resources>

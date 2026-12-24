@@ -173,6 +173,24 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun seasonalThemeDefaultsToEnabledAndPersistsOnlyWhenChanged() {
+        val prefs = mutablePreferencesOf()
+        val initial = SettingsCodec.read(prefs)
+        assertTrue(initial.seasonalThemeEnabled)
+        assertFalse(prefs.contains(SettingsCodec.KEY_SEASONAL_THEME_ENABLED))
+
+        SettingsCodec.write(prefs, initial, initial.copy(seasonalThemeEnabled = false))
+        assertEquals(setOf(SettingsCodec.KEY_SEASONAL_THEME_ENABLED), prefs.asMap().keys)
+        val disabled = SettingsCodec.read(prefs)
+        assertFalse(disabled.seasonalThemeEnabled)
+        assertFalse(disabled.toStoreSettings().toAppSettings().seasonalThemeEnabled)
+
+        SettingsCodec.write(prefs, disabled, disabled.copy(seasonalThemeEnabled = true))
+        assertEquals(true, prefs[SettingsCodec.KEY_SEASONAL_THEME_ENABLED])
+        assertTrue(SettingsCodec.read(prefs).seasonalThemeEnabled)
+    }
+
+    @Test
     fun preferredInstallMethodMigratesLegacyRootFlagAndRoundTrips() {
         val legacyPrefs = mutablePreferencesOf(SettingsCodec.KEY_ROOT_SILENT_INSTALL to true)
         val migrated = SettingsCodec.read(legacyPrefs)

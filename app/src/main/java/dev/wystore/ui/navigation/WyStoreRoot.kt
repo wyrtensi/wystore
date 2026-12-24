@@ -76,6 +76,7 @@ import dev.wystore.ui.onboarding.OnboardingScreen
 import dev.wystore.ui.search.SearchScreen
 import dev.wystore.ui.search.SearchUiPolicy
 import dev.wystore.ui.settings.SettingsScreen
+import dev.wystore.ui.theme.SeasonalGarlandOverlay
 import dev.wystore.ui.theme.WyStoreGradientBackground
 import dev.wystore.updates.UserConfirmedInstaller
 import dev.wystore.ui.updates.UpdatesScreen
@@ -344,6 +345,10 @@ fun WyStoreRoot(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
+        SeasonalGarlandOverlay(
+            enabled = state.settings.seasonalThemeEnabled,
+            modifier = Modifier.fillMaxSize()
+        )
         Scaffold(
             modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
             containerColor = Color.Transparent,
@@ -368,6 +373,7 @@ fun WyStoreRoot(
                 if (destination != WyStoreDestination.Onboarding) {
                     FloatingNavigationBar(
                         currentDestination = destination,
+                        seasonalThemeEnabled = state.settings.seasonalThemeEnabled,
                         onNavigate = {
                             // A tab leaves whatever page is open on top of the current one.
                             viewModel.closeGitHubRelease()

@@ -1018,4 +1018,8 @@
     <string name="settings_v2_method_confirm_root_body">Овај режим захтева већ подешена суперкорисничка права (Magisk, KernelSU или APatch) и изричито давање приступа апликацији Wy Store. Ако не знате шта је root, не морате га бирати.\n\nБез додатног подешавања ради само стандардни режим — у њему аутоматско ажурирање зависи од фирмвера и Google Play заштите: ажурирања могу да се инсталирају сама или да траже потврду за сваку инсталацију.</string>
     <string name="settings_v2_method_confirm_enable">Разумем, укључи</string>
     <string name="settings_v2_method_confirm_keep_standard">Задржи стандардни</string>
+    <string name="settings_donate_title">Почасти крофном</string>
+    <string name="settings_donate_subtitle">Подржи развој Wy Store-а</string>
+    <string name="appearance_seasonal_theme_title">Сезонска тема</string>
+    <string name="appearance_seasonal_theme_subtitle">Новогодишња гирланда и капа Деда Мраза на дугмету подешавања</string>
 </resources>

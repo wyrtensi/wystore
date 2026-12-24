@@ -139,4 +139,21 @@ class StoreBackupTest {
 
         assertEquals(dev.wystore.settings.AccentPreset.TEAL, restored.accent)
     }
+
+    @Test
+    fun seasonalThemeDefaultsToTrueOnOldBackupsAndRoundTripsFalse() {
+        val legacyJson = """{"version":3,"settings":{"themeMode":"DARK"}}"""
+        val legacyRestored = Gson().fromJson(legacyJson, WyStoreBackup::class.java).settings.withKnownChoices()
+        assertEquals(true, legacyRestored.seasonalThemeEnabled)
+
+        val disabledBackup = WyStoreBackup(
+            version = 3,
+            settings = StoreSettings(seasonalThemeEnabled = false)
+        )
+        val roundTripped = Gson().fromJson(
+            Gson().toJson(disabledBackup),
+            WyStoreBackup::class.java
+        ).settings.withKnownChoices()
+        assertEquals(false, roundTripped.seasonalThemeEnabled)
+    }
 }

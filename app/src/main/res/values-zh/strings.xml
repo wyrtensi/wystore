@@ -1018,4 +1018,8 @@
     <string name="settings_v2_method_confirm_root_body">此模式需要已配置好的超级用户权限（Magisk、KernelSU 或 APatch），并明确授予 Wy Store 访问权限。如果您不了解什么是 root，无需选择此项。\n\n无需额外设置即可使用的只有标准模式——其中的自动更新取决于系统固件和 Google Play 保护机制：更新可能自动安装，也可能每次都需要确认。</string>
     <string name="settings_v2_method_confirm_enable">我了解，启用</string>
     <string name="settings_v2_method_confirm_keep_standard">保留标准模式</string>
+    <string name="settings_donate_title">请吃个甜甜圈</string>
+    <string name="settings_donate_subtitle">支持 Wy Store 的开发</string>
+    <string name="appearance_seasonal_theme_title">节日主题</string>
+    <string name="appearance_seasonal_theme_subtitle">节日彩灯与设置按钮上的圣诞帽</string>
 </resources>

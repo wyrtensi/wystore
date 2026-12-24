@@ -18,6 +18,7 @@ enum class FeedbackTab(val queryValue: String) {
 object FeedbackLinks {
 
     const val FEEDBACK_BASE_URL = "https://wystore.ru/feedback/"
+    const val DONATE_BASE_URL = "https://wystore.ru/donate/"
     const val TELEGRAM_COMMUNITY_CHAT_URL = "https://t.me/+_YytpJdDHgQ4OTYy"
     const val TELEGRAM_FEEDBACK_BOT_URL = "https://t.me/wystore_feedback_bot"
 
@@ -41,10 +42,27 @@ object FeedbackLinks {
             appVersion?.trim()?.takeIf { it.isNotEmpty() }?.let { add("ver" to it) }
             formatDevice(androidVersion, deviceModel)?.let { add("device" to it) }
         }
+        return buildUrl(FEEDBACK_BASE_URL, params)
+    }
+
+    fun buildDonateUrl(
+        isDark: Boolean,
+        accentColorArgb: Int,
+        languageTag: String
+    ): String {
+        val params = listOf(
+            "theme" to if (isDark) "dark" else "light",
+            "accent" to formatAccentHex(accentColorArgb),
+            "lang" to normalizeLanguageTag(languageTag)
+        )
+        return buildUrl(DONATE_BASE_URL, params)
+    }
+
+    private fun buildUrl(baseUrl: String, params: List<Pair<String, String>>): String {
         val query = params.joinToString("&") { (key, value) ->
             "${encodeQueryComponent(key)}=${encodeQueryComponent(value)}"
         }
-        return "$FEEDBACK_BASE_URL?$query"
+        return "$baseUrl?$query"
     }
 
     internal fun formatAccentHex(accentColorArgb: Int): String =

@@ -37,6 +37,7 @@ object DiagnosticsSettingsDump {
         "language" to settings.language.name,
         "dynamicColorEnabled" to settings.dynamicColorEnabled.toString(),
         "accent" to settings.accent.name,
+        "seasonalThemeEnabled" to settings.seasonalThemeEnabled.toString(),
         "githubEnabled" to settings.githubEnabled.toString(),
         "libraryEnabled" to settings.libraryEnabled.toString(),
         "fdroidEnabled" to settings.fdroidEnabled.toString(),

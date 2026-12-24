@@ -1,5 +1,6 @@
 package dev.wystore.ui.settings
 
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Face
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Notifications
@@ -54,20 +56,26 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import dev.wystore.BuildConfig
 import dev.wystore.InstallQueueItem
 import dev.wystore.R
+import dev.wystore.data.FeedbackLinks
 import dev.wystore.data.GitHubRepository
 import dev.wystore.data.PendingUpdate
 import dev.wystore.data.StoreSettings
+import dev.wystore.localization.AppLocaleController
 import dev.wystore.selfupdate.SelfUpdateStatus
 import dev.wystore.ui.components.CompactSettingSwitch
 import dev.wystore.ui.components.DialogButton
@@ -478,32 +486,6 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_v2_cat_device_title),
                     onBack = navigateBack
                 ) {
-                    WyCard(modifier = Modifier.fillMaxWidth()) {
-                        Column {
-                            SettingsHubRow(
-                                title = stringResource(R.string.settings_hub_permissions_title),
-                                icon = Icons.Outlined.Lock,
-                                tint = Color(0xFF6FCF97),
-                                subtitle = stringResource(R.string.settings_hub_permissions_subtitle),
-                                onClick = {
-                                    returnTarget = SettingsSubScreen.DEVICE_AND_DATA
-                                    subScreen = SettingsSubScreen.PERMISSIONS
-                                }
-                            )
-                            SettingsHubDivider()
-                            SettingsHubRow(
-                                title = stringResource(R.string.settings_hub_about_title),
-                                icon = Icons.Outlined.Info,
-                                tint = Color(0xFFA9ABB1),
-                                subtitle = "${BuildConfig.VERSION_NAME} · ${stringResource(R.string.settings_hub_about_subtitle)}",
-                                onClick = {
-                                    returnTarget = SettingsSubScreen.DEVICE_AND_DATA
-                                    subScreen = SettingsSubScreen.ABOUT
-                                }
-                            )
-                        }
-                    }
-
                     SettingsGroup(
                         title = stringResource(R.string.settings_v2_run_onboarding_title),
                         subtitle = stringResource(R.string.settings_v2_run_onboarding_subtitle)
@@ -696,10 +678,67 @@ fun SettingsScreen(
                 }
             }
 
-            FeedbackCommunitySection(
-                settings = editedSettings,
-                appVersion = BuildConfig.VERSION_NAME
-            )
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                FeedbackCommunitySection(
+                    settings = editedSettings,
+                    appVersion = BuildConfig.VERSION_NAME
+                )
+
+                // Diagnostics report lives directly beneath Feedback so a user reporting a bug
+                // can generate and attach the report without hunting through another sub-screen.
+                WyCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            stringResource(R.string.about_diagnostics_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        DiagnosticsButton()
+                    }
+                }
+            }
+
+            val hubContext = LocalContext.current
+            val hubColorScheme = MaterialTheme.colorScheme
+            val hubIsDark = hubColorScheme.background.luminance() < 0.5f
+            val hubAccentArgb = hubColorScheme.primary.toArgb()
+            val hubLocales = LocalConfiguration.current.locales
+            val hubSystemLang = if (!hubLocales.isEmpty) hubLocales[0]?.toLanguageTag().orEmpty() else ""
+            val hubLanguageTag = AppLocaleController.inForce(editedSettings.language).tag.ifEmpty { hubSystemLang }
+
+            WyCard(modifier = Modifier.fillMaxWidth()) {
+                SettingsHubRow(
+                    title = stringResource(R.string.settings_donate_title),
+                    icon = Icons.Outlined.FavoriteBorder,
+                    tint = Color(0xFFF28A4B),
+                    subtitle = stringResource(R.string.settings_donate_subtitle),
+                    onClick = {
+                        val url = FeedbackLinks.buildDonateUrl(
+                            isDark = hubIsDark,
+                            accentColorArgb = hubAccentArgb,
+                            languageTag = hubLanguageTag
+                        )
+                        runCatching { hubContext.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
+                    }
+                )
+            }
+
+            WyCard(modifier = Modifier.fillMaxWidth()) {
+                SettingsHubRow(
+                    title = stringResource(R.string.settings_hub_about_title),
+                    icon = Icons.Outlined.Info,
+                    tint = Color(0xFFA9ABB1),
+                    subtitle = "${BuildConfig.VERSION_NAME} · ${stringResource(R.string.settings_hub_about_subtitle)}",
+                    onClick = {
+                        returnTarget = null
+                        subScreen = SettingsSubScreen.ABOUT
+                    },
+                    modifier = Modifier.focusRequester(hubFocus.getValue(SettingsSubScreen.ABOUT))
+                )
+            }
 
             SourceDisclaimer(sourceLine = stringResource(R.string.settings_v2_disclaimer_all_sources))
 

@@ -15,6 +15,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -75,6 +76,7 @@ import androidx.compose.ui.unit.sp
 import dev.wystore.R
 import dev.wystore.ui.theme.LocalHubStyle
 import dev.wystore.ui.theme.Manrope
+import dev.wystore.ui.theme.SantaHatBadge
 import dev.wystore.ui.theme.ThemePolicy
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -187,7 +189,8 @@ object FloatingNavigationBarLayout {
 fun FloatingNavigationBar(
     currentDestination: WyStoreDestination,
     onNavigate: (WyStoreDestination) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    seasonalThemeEnabled: Boolean = false
 ) {
     val items = listOf(
         NavigationItem(
@@ -406,6 +409,8 @@ fun FloatingNavigationBar(
                                     .clip(CircleShape)
                                     .selectable(
                                         selected = selected,
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
                                         role = Role.Tab,
                                         onClick = { onNavigate(item.destination) }
                                     )
@@ -486,40 +491,51 @@ fun FloatingNavigationBar(
                 label = "navSettingsScale"
             )
 
-            Surface(
-                modifier = Modifier.size(spec.settingsButtonSizeDp.dp),
-                shape = CircleShape,
-                color = barSurfaceColor,
-                shadowElevation = barShadowElevation,
-                border = barBorder
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(spec.pillInnerPaddingDp.dp)
-                        .clip(CircleShape)
-                        .selectable(
-                            selected = spec.settingsSelected,
-                            role = Role.Tab,
-                            onClick = { onNavigate(WyStoreDestination.Settings) }
-                        )
-                        .semantics { contentDescription = settingsTitle },
-                    contentAlignment = Alignment.Center
+            Box(contentAlignment = Alignment.Center) {
+                Surface(
+                    modifier = Modifier.size(spec.settingsButtonSizeDp.dp),
+                    shape = CircleShape,
+                    color = barSurfaceColor,
+                    shadowElevation = barShadowElevation,
+                    border = barBorder
                 ) {
                     Box(
                         modifier = Modifier
-                            .matchParentSize()
-                            .graphicsLayer {
-                                scaleX = settingsFillScale
-                                scaleY = settingsFillScale
-                            }
-                            .background(settingsFill, CircleShape)
-                    )
-                    Icon(
-                        imageVector = Icons.Outlined.Settings,
-                        contentDescription = null,
-                        modifier = Modifier.size(22.dp),
-                        tint = settingsIconTint
+                            .fillMaxSize()
+                            .padding(spec.pillInnerPaddingDp.dp)
+                            .clip(CircleShape)
+                            .selectable(
+                                selected = spec.settingsSelected,
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Tab,
+                                onClick = { onNavigate(WyStoreDestination.Settings) }
+                            )
+                            .semantics { contentDescription = settingsTitle },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .graphicsLayer {
+                                    scaleX = settingsFillScale
+                                    scaleY = settingsFillScale
+                                }
+                                .background(settingsFill, CircleShape)
+                        )
+                        Icon(
+                            imageVector = Icons.Outlined.Settings,
+                            contentDescription = null,
+                            modifier = Modifier.size(22.dp),
+                            tint = settingsIconTint
+                        )
+                    }
+                }
+                if (seasonalThemeEnabled) {
+                    SantaHatBadge(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 5.dp, y = (-7).dp)
                     )
                 }
             }

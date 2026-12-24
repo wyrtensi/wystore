@@ -1018,4 +1018,8 @@
     <string name="settings_v2_method_confirm_root_body">Бұл режим алдын ала бапталған суперпайдаланушы құқықтарын (Magisk, KernelSU немесе APatch) және Wy Store-ға нақты рұқсат беруді талап етеді. Егер root деген не екенін білмесеңіз, оны таңдаудың қажеті жоқ.\n\nҚосымша баптаусыз тек стандартты режим жұмыс істейді — онда автожаңарту прошивка мен Google Play Protect жүйесіне байланысты: жаңартулар өздігінен орнатылуы немесе әр орнатуға растау сұрауы мүмкін.</string>
     <string name="settings_v2_method_confirm_enable">Түсіндім, қосу</string>
     <string name="settings_v2_method_confirm_keep_standard">Стандарттыны қалдыру</string>
+    <string name="settings_donate_title">Пончик алып беру</string>
+    <string name="settings_donate_subtitle">Wy Store әзірлеуін қолдау</string>
+    <string name="appearance_seasonal_theme_title">Маусымдық тақырып</string>
+    <string name="appearance_seasonal_theme_subtitle">Баптаулар батырмасындағы жаңа жылдық гирлянда мен Аяз ата қалпағы</string>
 </resources>

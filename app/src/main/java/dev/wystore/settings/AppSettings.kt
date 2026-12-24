@@ -66,6 +66,7 @@ data class AppSettings(
     // Off: the app's own look is Wy Hub's. The wallpaper's colours are still one switch away.
     val dynamicColorEnabled: Boolean = false,
     val accent: AccentPreset = AccentPreset.ORANGE,
+    val seasonalThemeEnabled: Boolean = true,
     val githubEnabled: Boolean = true,
     val libraryEnabled: Boolean = true,
     val fdroidEnabled: Boolean = true,
@@ -130,6 +131,7 @@ fun AppSettings.toStoreSettings(): StoreSettings = StoreSettings(
     language = language,
     dynamicColorEnabled = dynamicColorEnabled,
     accent = accent,
+    seasonalThemeEnabled = seasonalThemeEnabled,
     githubEnabled = githubEnabled,
     libraryEnabled = libraryEnabled,
     fdroidEnabled = fdroidEnabled,
@@ -175,6 +177,7 @@ fun StoreSettings.toAppSettings(): AppSettings = AppSettings(
     language = language,
     dynamicColorEnabled = dynamicColorEnabled,
     accent = accent,
+    seasonalThemeEnabled = seasonalThemeEnabled,
     githubEnabled = githubEnabled,
     libraryEnabled = libraryEnabled,
     fdroidEnabled = fdroidEnabled,
