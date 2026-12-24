@@ -69,11 +69,37 @@ test('validatePayload validates bug, app_request, and idea payloads strictly', (
   });
   assert.equal(validBug.ok, true);
   assert.equal(validBug.data.packageName, 'ru.sberbankmobile');
+  assert.equal(validBug.data.playUrl, 'https://play.google.com/store/apps/details?id=ru.sberbankmobile');
+
+  const validBugPlayUrl = validatePayload({
+    kind: 'bug',
+    title: 'Cannot install app',
+    details: 'Detailed repro steps here',
+    packageName: 'https://play.google.com/store/apps/details?id=com.example.app&hl=ru',
+  });
+  assert.equal(validBugPlayUrl.ok, true);
+  assert.equal(validBugPlayUrl.data.packageName, 'com.example.app');
+  assert.equal(validBugPlayUrl.data.playUrl, 'https://play.google.com/store/apps/details?id=com.example.app');
+
+  const validBugPlainApp = validatePayload({
+    kind: 'bug',
+    title: 'Cannot install app',
+    details: 'Detailed repro steps here',
+    packageName: 'Почта России',
+  });
+  assert.equal(validBugPlainApp.ok, true);
+  assert.equal(validBugPlainApp.data.appRef, 'Почта России');
+  assert.equal(validBugPlainApp.data.packageName, undefined);
 
   assert.equal(validatePayload({ kind: 'bug', title: 'Bad', details: 'Too short title' }).ok, false);
   assert.equal(validatePayload({ kind: 'bug', title: 'Valid title', details: 'short' }).ok, false);
   assert.equal(
-    validatePayload({ kind: 'bug', title: 'Valid title', details: 'Detailed repro steps here', packageName: 'badpkg' }).ok,
+    validatePayload({
+      kind: 'bug',
+      title: 'Valid title',
+      details: 'Detailed repro steps here',
+      packageName: 'a'.repeat(161),
+    }).ok,
     false,
   );
 
@@ -128,6 +154,29 @@ test('formatTelegramHtml escapes HTML and caps output at 3900 chars', () => {
   assert.ok(html.length <= MAX_TELEGRAM_HTML_CHARS);
   assert.ok(html.includes('&lt;script&gt; &amp; &quot;quotes&quot;'));
   assert.ok(!html.includes('<script>'));
+
+  const htmlPlainApp = formatTelegramHtml({
+    id: 'W-20261224-1111',
+    kind: 'bug',
+    title: 'Update fails',
+    details: 'Could not download update.',
+    appRef: 'Почта России & <Test>',
+  });
+  assert.ok(htmlPlainApp.includes('<b>Приложение:</b> Почта России &amp; &lt;Test&gt;'));
+
+  const htmlPkgApp = formatTelegramHtml({
+    id: 'W-20261224-2222',
+    kind: 'bug',
+    title: 'Update fails',
+    details: 'Could not download update.',
+    packageName: 'ru.sberbankmobile',
+    playUrl: 'https://play.google.com/store/apps/details?id=ru.sberbankmobile',
+  });
+  assert.ok(
+    htmlPkgApp.includes(
+      '<b>Приложение:</b> <code>ru.sberbankmobile</code> (<a href="https://play.google.com/store/apps/details?id=ru.sberbankmobile">Google Play</a>)',
+    ),
+  );
 });
 
 test('createRateLimiter caps map size and prunes stale entries', () => {
@@ -175,13 +224,18 @@ test('HTTP routes: healthz, 404, 405, invalid JSON, and 413 payload limit', asyn
 
 test('honeypot drop, load-time guard, persistence without IP, and Telegram delivery', async () => {
   const sentMessages = [];
+  const logs = [];
+  const fakeLogger = {
+    log: (msg) => logs.push(String(msg)),
+    error: (msg) => logs.push(String(msg)),
+  };
   const fakeFetch = async (url, init) => {
     sentMessages.push({ url, body: JSON.parse(init.body) });
     return { ok: true, status: 200 };
   };
 
   await withServer(
-    { botToken: 'test-token-value', ownerChatId: '123456', fetchImpl: fakeFetch },
+    { botToken: 'test-token-value', ownerChatId: '123456', fetchImpl: fakeFetch, logger: fakeLogger },
     async ({ baseUrl, tmpDir }) => {
       const hp = await fetch(`${baseUrl}/api/feedback`, {
         method: 'POST',
@@ -239,6 +293,8 @@ test('honeypot drop, load-time guard, persistence without IP, and Telegram deliv
       assert.equal(sentMessages[0].body.chat_id, '123456');
       assert.equal(sentMessages[0].body.parse_mode, 'HTML');
       assert.ok(sentMessages[0].body.text.includes(body.id));
+      assert.ok(logs.includes(`[feedback-relay] delivered ${body.id} to telegram`));
+      assert.ok(logs.every((line) => !line.includes('test-token-value') && !line.includes('123456')));
     },
   );
 });
@@ -276,8 +332,8 @@ test('Telegram failure still returns 200 and never logs BOT_TOKEN', async () => 
 
       const persisted = await readFile(path.join(tmpDir, 'feedback.jsonl'), 'utf8');
       assert.ok(persisted.includes(json.id));
-      assert.ok(logs.some((line) => line.includes('HTTP 502')));
-      assert.ok(logs.every((line) => !line.includes('SECRET_TOKEN_SHOULD_NOT_APPEAR')));
+      assert.ok(logs.some((line) => line.includes('[feedback-relay] telegram error 502')));
+      assert.ok(logs.every((line) => !line.includes('SECRET_TOKEN_SHOULD_NOT_APPEAR') && !line.includes('999999')));
     },
   );
 });

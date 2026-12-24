@@ -318,37 +318,30 @@
             maxlength="100"
             enterkeyhint="next"
             aria-describedby="bug-device-hint"
-            placeholder="Android 15, Pixel 8"
+            placeholder="Например: Samsung S24, Android 15"
+            data-i18n-placeholder="bugDevicePlaceholder"
           >
         </div>
       </div>
 
       <div class="fb-field">
-        <label for="bug-package" data-i18n="bugPackageLabel">Package name приложения</label>
-        <span id="bug-package-hint" class="fb-hint" data-i18n="bugPackageHint">Необязательно. Например: ru.sberbankmobile или com.example.app.</span>
+        <label for="bug-package" data-i18n="bugPackageLabel">Приложение, с которым возникла проблема</label>
+        <span id="bug-package-hint" class="fb-hint" data-i18n="bugPackageHint">Необязательно. Можно написать обычное название (например, СберБанк), ссылку на Google Play или ID приложения.</span>
         <input
           type="text"
           id="bug-package"
           name="packageName"
           maxlength="160"
-          pattern="[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+"
-          autocorrect="off"
-          autocapitalize="none"
-          spellcheck="false"
           enterkeyhint="next"
           aria-describedby="bug-package-hint"
-          data-error="bug-package-error"
-          placeholder="com.example.app"
+          placeholder="Например: СберБанк, Telegram или ссылка"
+          data-i18n-placeholder="bugPackagePlaceholder"
         >
-        <div id="bug-package-error" class="fb-error">
-          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.8v3.6M8 11.1h.01"/></svg>
-          <span data-i18n="bugPackageError">Введите корректный package name латиницей с точкой, например com.example.app.</span>
-        </div>
       </div>
 
       <div class="fb-field">
-        <label for="bug-diagnostics" data-i18n="bugDiagnosticsLabel">Диагностика или фрагмент лога</label>
-        <span id="bug-diagnostics-hint" class="fb-hint" data-i18n="bugDiagnosticsHint">Необязательно. Текст ошибки или фрагмент лога — без паролей и токенов.</span>
+        <label for="bug-diagnostics" data-i18n="bugDiagnosticsLabel">Техническая информация (по желанию)</label>
+        <span id="bug-diagnostics-hint" class="fb-hint" data-i18n="bugDiagnosticsHint">Если в приложении появилась ошибка, можно скопировать отчёт: Настройки → О Wy Store → Диагностика. Пароли и личные данные не нужны.</span>
         <textarea
           id="bug-diagnostics"
           name="diagnostics"
@@ -356,12 +349,10 @@
           class="fb-mono"
           maxlength="8000"
           spellcheck="false"
-          aria-describedby="bug-diagnostics-hint bug-diagnostics-path"
-          placeholder="HTTP 403 / InstallStatus..."
+          aria-describedby="bug-diagnostics-hint"
+          placeholder="Текст ошибки или скопированный отчёт..."
+          data-i18n-placeholder="bugDiagnosticsPlaceholder"
         ></textarea>
-        <p id="bug-diagnostics-path" class="fb-hint fb-diag-hint" data-i18n="bugDiagnosticsPathHint">
-          При желании скопируйте готовый диагностический отчёт в приложении: Настройки → О Wy Store → Диагностика.
-        </p>
       </div>
 
       <div class="fb-actions">
@@ -391,11 +382,11 @@
         <input id="app-website" name="website" type="text" tabindex="-1" autocomplete="off">
       </div>
 
-      <p class="fb-required-note" data-i18n="appRequiredNote">Укажите название приложения, ссылку на Google Play или package name — достаточно любого одного поля.</p>
+      <p class="fb-required-note" data-i18n="appRequiredNote">Укажите название приложения или вставьте ссылку на него в Google Play — достаточно любого одного поля.</p>
 
       <div class="fb-field">
         <label for="app-name" data-i18n="appNameLabel">Название приложения</label>
-        <span id="app-name-hint" class="fb-hint" data-i18n="appNameHint">Можно указать только название, если ссылки на Google Play нет под рукой.</span>
+        <span id="app-name-hint" class="fb-hint" data-i18n="appNameHint">Достаточно указать только название, если ссылки под рукой нет.</span>
         <input
           type="text"
           id="app-name"
@@ -408,14 +399,14 @@
         >
         <div id="app-name-error" class="fb-error">
           <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.8v3.6M8 11.1h.01"/></svg>
-          <span data-i18n="appAtLeastOneError">Укажите название приложения или вставьте ссылку на Google Play / package name.</span>
+          <span data-i18n="appAtLeastOneError">Укажите название приложения или вставьте ссылку на него в Google Play.</span>
         </div>
       </div>
 
       <div class="fb-field">
-        <label for="app-input" data-i18n="appInputLabel">Ссылка на Google Play или package name</label>
+        <label for="app-input" data-i18n="appInputLabel">Ссылка на приложение в Google Play</label>
         <span id="app-input-hint" class="fb-hint" data-i18n="appInputHint">
-          Необязательно, если указано название. Можно вставить ссылку https://play.google.com/store/apps/details?id=com.example.app или package name com.example.app.
+          Необязательно, если указано название. Откройте страницу приложения в Google Play → «Поделиться» → вставьте ссылку сюда (или ID вида com.example.app).
         </span>
         <input
           type="text"
@@ -432,13 +423,13 @@
         >
         <div id="app-input-error" class="fb-error">
           <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.8v3.6M8 11.1h.01"/></svg>
-          <span data-i18n="appInputError">Вставьте ссылку на Google Play с параметром ?id=... или корректный package name (например, com.example.app).</span>
+          <span data-i18n="appInputError">Похоже, это не ссылка Google Play. Вставьте ссылку из кнопки «Поделиться» в Google Play или оставьте поле пустым и укажите название выше.</span>
         </div>
 
         <div id="app-preview" class="fb-pkg-preview" aria-live="polite" hidden>
           <div class="fb-pkg-badge">
             <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4 6.4 11.6 12.8 4.8"/></svg>
-            <span data-i18n="pkgDetectedLabel">Распознан package name</span>
+            <span data-i18n="pkgDetectedLabel">Приложение найдено по ссылке</span>
           </div>
           <div class="fb-pkg-row">
             <code id="app-preview-pkg" class="fb-pkg-code"></code>

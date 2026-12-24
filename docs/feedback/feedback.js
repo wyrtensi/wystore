@@ -4,6 +4,7 @@
   const THEME_STORAGE_KEY = 'wystore-color-scheme';
   const PAGE_LOADED_AT = Date.now();
   const MIN_HUMAN_MS = 1500;
+  const SUBMIT_COOLDOWN_MS = 3000;
   const PACKAGE_RE = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/;
   const GITHUB_BUG_NEW = 'https://github.com/wyrtensi/wystore/issues/new';
   const GITHUB_APP_NEW = 'https://github.com/wyrtensi/wystore-library/issues/new';
@@ -28,7 +29,7 @@
       tabApp: 'Запрос приложения',
       tabIdea: 'Идея',
       requiredNote: 'Поля со звёздочкой * обязательны.',
-      appRequiredNote: 'Укажите название приложения, ссылку на Google Play или package name — достаточно любого одного поля.',
+      appRequiredNote: 'Укажите название приложения или вставьте ссылку на него в Google Play — достаточно любого одного поля.',
       bugTitleLabel: 'Коротко о проблеме',
       bugTitleHint: 'Например: не скачивается обновление банка на Android 14.',
       bugTitlePlaceholder: 'Короткий заголовок ошибки',
@@ -39,22 +40,23 @@
       bugDetailsError: 'Опишите проблему подробнее (минимум 10 символов).',
       bugVersionLabel: 'Версия Wy Store',
       bugDeviceLabel: 'Android и модель телефона',
+      bugDevicePlaceholder: 'Например: Samsung S24, Android 15',
       optionalHint: 'Необязательно',
-      bugPackageLabel: 'Package name приложения',
-      bugPackageHint: 'Необязательно. Например: ru.sberbankmobile или com.example.app.',
-      bugPackageError: 'Введите корректный package name латиницей с точкой, например com.example.app.',
-      bugDiagnosticsLabel: 'Диагностика или фрагмент лога',
-      bugDiagnosticsHint: 'Необязательно. Текст ошибки или фрагмент лога — без паролей и токенов.',
-      bugDiagnosticsPathHint: 'При желании скопируйте готовый диагностический отчёт в приложении: Настройки → О Wy Store → Диагностика.',
+      bugPackageLabel: 'Приложение, с которым возникла проблема',
+      bugPackageHint: 'Необязательно. Можно написать обычное название (например, СберБанк), ссылку на Google Play или ID приложения.',
+      bugPackagePlaceholder: 'Например: СберБанк, Telegram или ссылка',
+      bugDiagnosticsLabel: 'Техническая информация (по желанию)',
+      bugDiagnosticsHint: 'Если в приложении появилась ошибка, можно скопировать отчёт: Настройки → О Wy Store → Диагностика. Пароли и личные данные не нужны.',
+      bugDiagnosticsPlaceholder: 'Текст ошибки или скопированный отчёт...',
       bugSubmit: 'Отправить отчёт',
-      appInputLabel: 'Ссылка на Google Play или package name',
-      appInputHint: 'Необязательно, если указано название. Можно вставить ссылку https://play.google.com/store/apps/details?id=com.example.app или package name com.example.app.',
-      appInputError: 'Вставьте ссылку на Google Play с параметром ?id=... или корректный package name (например, com.example.app).',
-      appAtLeastOneError: 'Укажите название приложения или вставьте ссылку на Google Play / package name.',
-      pkgDetectedLabel: 'Распознан package name',
+      appInputLabel: 'Ссылка на приложение в Google Play',
+      appInputHint: 'Необязательно, если указано название. Откройте страницу приложения в Google Play → «Поделиться» → вставьте ссылку сюда (или ID вида com.example.app).',
+      appInputError: 'Похоже, это не ссылка Google Play. Вставьте ссылку из кнопки «Поделиться» в Google Play или оставьте поле пустым и укажите название выше.',
+      appAtLeastOneError: 'Укажите название приложения или вставьте ссылку на него в Google Play.',
+      pkgDetectedLabel: 'Приложение найдено по ссылке',
       pkgOpenPlay: 'Открыть в Google Play',
       appNameLabel: 'Название приложения',
-      appNameHint: 'Можно указать только название, если ссылки на Google Play нет под рукой.',
+      appNameHint: 'Достаточно указать только название, если ссылки под рукой нет.',
       appNoteLabel: 'Комментарий или заметка об устройстве',
       appNoteHint: 'Необязательно. Например: нужна версия для Android TV или приложение недоступно в РФ.',
       appNotePlaceholder: 'Дополнительные детали...',
@@ -89,7 +91,7 @@
       sentIdeaText: 'Спасибо! Ваше предложение отправлено анонимно.',
       sentRefLabel: 'Номер обращения:',
       sentOpenLink: 'Открыть ссылку',
-      submitAnother: 'Отправить ещё',
+      submitAnother: 'Отправить ещё одно обращение',
       fallbackTitle: 'Отчёт готов — выберите, как его передать',
       fallbackText: 'Анонимный приёмник /api/feedback на этом сервере пока не подключён, поэтому данные не покидали ваш браузер. Скопируйте готовый Markdown-отчёт или откройте предзаполненный GitHub Issue.',
       copyBtn: 'Скопировать готовый отчёт',
@@ -119,7 +121,7 @@
       tabApp: 'Request an app',
       tabIdea: 'Idea',
       requiredNote: 'Fields marked with * are required.',
-      appRequiredNote: 'Enter the app name, a Google Play link, or a package name — any one field is enough.',
+      appRequiredNote: 'Enter the app name or paste its Google Play link — either one is enough.',
       bugTitleLabel: 'Short summary',
       bugTitleHint: 'For example: bank app update fails to download on Android 14.',
       bugTitlePlaceholder: 'Short bug title',
@@ -130,22 +132,23 @@
       bugDetailsError: 'Describe the issue in more detail (at least 10 characters).',
       bugVersionLabel: 'Wy Store version',
       bugDeviceLabel: 'Android version & phone model',
+      bugDevicePlaceholder: 'e.g. Pixel 8, Android 15',
       optionalHint: 'Optional',
-      bugPackageLabel: 'App package name',
-      bugPackageHint: 'Optional. For example: ru.sberbankmobile or com.example.app.',
-      bugPackageError: 'Enter a valid Android package name using Latin letters and dots, e.g. com.example.app.',
-      bugDiagnosticsLabel: 'Diagnostics or log snippet',
-      bugDiagnosticsHint: 'Optional. Error text or log snippet — please avoid passwords or tokens.',
-      bugDiagnosticsPathHint: 'You can optionally copy a diagnostics report in the app: Settings → About Wy Store → Diagnostics.',
+      bugPackageLabel: 'Affected app',
+      bugPackageHint: 'Optional. Enter the app name, a Google Play link, or the app ID if you know it.',
+      bugPackagePlaceholder: 'e.g. Telegram, Spotify, or link',
+      bugDiagnosticsLabel: 'Technical details (optional)',
+      bugDiagnosticsHint: 'Optional. You can copy a diagnostics report in the app: Settings → About Wy Store → Diagnostics. Please avoid passwords or tokens.',
+      bugDiagnosticsPlaceholder: 'Error message or copied report...',
       bugSubmit: 'Send bug report',
-      appInputLabel: 'Google Play link or package name',
-      appInputHint: 'Optional if you entered an app name. Paste a link like https://play.google.com/store/apps/details?id=com.example.app or a package name com.example.app.',
-      appInputError: 'Paste a Google Play link containing ?id=... or a valid Android package name (e.g. com.example.app).',
-      appAtLeastOneError: 'Enter an app name or paste a Google Play link / package name.',
-      pkgDetectedLabel: 'Detected package name',
+      appInputLabel: 'Google Play app link',
+      appInputHint: 'Optional if you entered an app name. Open the app page in Google Play → Share → paste the link here (or an ID like com.example.app).',
+      appInputError: 'This does not look like a Google Play link. Paste a link from Google Play\'s Share button, or leave this empty and enter the app name above.',
+      appAtLeastOneError: 'Enter an app name or paste its Google Play link.',
+      pkgDetectedLabel: 'App found from link',
       pkgOpenPlay: 'Open on Google Play',
       appNameLabel: 'App name',
-      appNameHint: 'You can enter just the app name if you do not have a Google Play link handy.',
+      appNameHint: 'Just the app name is enough if you do not have a link handy.',
       appNoteLabel: 'Comment or device note',
       appNoteHint: 'Optional. For example: Android TV build needed or region restriction note.',
       appNotePlaceholder: 'Additional notes...',
@@ -180,7 +183,7 @@
       sentIdeaText: 'Thank you. Your idea was sent anonymously.',
       sentRefLabel: 'Reference ID:',
       sentOpenLink: 'Open link',
-      submitAnother: 'Submit another',
+      submitAnother: 'Submit another request',
       fallbackTitle: 'Report ready — choose how to send it',
       fallbackText: 'The anonymous /api/feedback relay is not enabled on this server yet, so nothing left your browser. Copy the formatted Markdown report or open a prefilled GitHub Issue.',
       copyBtn: 'Copy formatted report',
@@ -196,6 +199,7 @@
 
   let currentLang = 'ru';
   const lastResults = { bug: null, app_request: null, idea: null };
+  const lastSubmittedAt = new WeakMap();
 
   const t = (key) => (I18N[currentLang] && I18N[currentLang][key]) || I18N.ru[key] || key;
 
@@ -736,8 +740,10 @@
   document.addEventListener('reset', (event) => {
     const form = event.target;
     if (!form || form.tagName !== 'FORM') return;
+    const preserveResult = form.dataset.preserveResult === '1';
+    delete form.dataset.preserveResult;
     const kind = form.dataset.kind;
-    if (kind) {
+    if (kind && !preserveResult) {
       lastResults[kind] = null;
       const resultId = kind === 'bug' ? 'bug-result' : kind === 'idea' ? 'idea-result' : 'app-result';
       const resultBox = document.getElementById(resultId);
@@ -773,7 +779,7 @@
     const envLines = [];
     if (payload.appVersion) envLines.push(`- **Wy Store version:** ${payload.appVersion}`);
     if (payload.device) envLines.push(`- **Device / Android:** ${payload.device}`);
-    if (payload.packageName) envLines.push(`- **Package name:** \`${payload.packageName}\``);
+    if (payload.packageName) envLines.push(`- **Affected app:** ${payload.packageName}`);
     if (envLines.length) {
       lines.push('', '### Environment', ...envLines);
     }
@@ -958,10 +964,13 @@
       anotherBtn.className = 'fb-btn-secondary';
       anotherBtn.textContent = t('submitAnother');
       anotherBtn.addEventListener('click', () => {
+        lastResults[state.kind] = null;
+        container.hidden = true;
+        container.innerHTML = '';
         const formId = state.kind === 'bug' ? 'bug-form' : state.kind === 'idea' ? 'idea-form' : 'app-form';
         const form = document.getElementById(formId);
         if (form) {
-          form.reset();
+          form.hidden = false;
           const firstField = form.querySelector('input:not([tabindex="-1"]), textarea');
           if (firstField) firstField.focus();
         }
@@ -1091,7 +1100,34 @@
     return { kind, honeypot, payload, markdown: buildAppMarkdown(payload) };
   }
 
+  function completeSubmissionOk(form, resultBox, state) {
+    lastSubmittedAt.set(form, Date.now());
+    form.dataset.preserveResult = '1';
+    form.reset();
+    if (state.kind === 'bug') {
+      applyBugPrefills();
+    }
+    form.hidden = true;
+    lastResults[state.kind] = state;
+    renderResult(resultBox, state);
+    if (resultBox) resultBox.focus();
+  }
+
   async function submitFeedbackForm(form) {
+    if (form.hidden || form.dataset.submitting === '1') return;
+
+    const kindForGuard = form.dataset.kind;
+    const resultIdForGuard = kindForGuard === 'bug' ? 'bug-result' : kindForGuard === 'idea' ? 'idea-result' : 'app-result';
+    const prevSubmit = lastSubmittedAt.get(form) || 0;
+    if (prevSubmit && Date.now() - prevSubmit < SUBMIT_COOLDOWN_MS) {
+      const resultBox = document.getElementById(resultIdForGuard);
+      const state = { mode: 'too-fast', kind: kindForGuard };
+      lastResults[kindForGuard] = state;
+      renderResult(resultBox, state);
+      if (resultBox) resultBox.focus();
+      return;
+    }
+
     if (form.id === 'app-form') {
       validatePlayInput(true, true);
     }
@@ -1113,9 +1149,7 @@
     // Silent honeypot drop: do not contact backend if hidden trap field was filled.
     if (honeypot) {
       const state = { mode: 'ok', kind, ref: null, issueUrl: null };
-      lastResults[kind] = state;
-      renderResult(resultBox, state);
-      resultBox.focus();
+      completeSubmissionOk(form, resultBox, state);
       return;
     }
 
@@ -1128,6 +1162,7 @@
       return;
     }
 
+    form.dataset.submitting = '1';
     const submitBtn = form.querySelector('[data-submit-btn]');
     const submitLabel = submitBtn ? submitBtn.querySelector('span') : null;
     const originalKey = kind === 'bug' ? 'bugSubmit' : kind === 'idea' ? 'ideaSubmit' : 'appSubmit';
@@ -1162,9 +1197,7 @@
         const ref = body.id || body.ticket || body.reference || body.number || null;
         const issueUrl = body.issueUrl || body.url || null;
         const state = { mode: 'ok', kind, ref: ref ? String(ref) : null, issueUrl };
-        lastResults[kind] = state;
-        renderResult(resultBox, state);
-        resultBox.focus();
+        completeSubmissionOk(form, resultBox, state);
       } else if (response.status === 404 || response.status === 405 || response.status === 501 || !isJson) {
         // Expected while backend relay is not yet deployed (including static 404/HTML rewrite).
         const state = { mode: 'fallback', kind, payload, markdown };
@@ -1186,6 +1219,7 @@
       resultBox.focus();
     } finally {
       clearTimeout(timeoutId);
+      delete form.dataset.submitting;
       if (submitBtn) submitBtn.disabled = false;
       if (submitLabel) submitLabel.textContent = t(originalKey);
     }
@@ -1220,12 +1254,17 @@
   const devicePrefill = (initialParams.get('device') || '').trim().slice(0, 100);
   const bugVersionInput = document.getElementById('bug-version');
   const bugDeviceInput = document.getElementById('bug-device');
-  if (verPrefill && bugVersionInput && !bugVersionInput.value) {
-    bugVersionInput.value = verPrefill;
+
+  function applyBugPrefills() {
+    if (verPrefill && bugVersionInput && !bugVersionInput.value) {
+      bugVersionInput.value = verPrefill;
+    }
+    if (devicePrefill && bugDeviceInput && !bugDeviceInput.value) {
+      bugDeviceInput.value = devicePrefill;
+    }
   }
-  if (devicePrefill && bugDeviceInput && !bugDeviceInput.value) {
-    bugDeviceInput.value = devicePrefill;
-  }
+
+  applyBugPrefills();
 
   applyLanguage(initialLang, false);
   activateTab(initialTab, { syncUrl: false });

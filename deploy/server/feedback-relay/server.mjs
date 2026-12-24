@@ -126,10 +126,19 @@ export function validatePayload(body) {
     if (device.length > 100) {
       return { ok: false, error: 'Device description must be at most 100 characters.' };
     }
-    const packageName = sanitizeSingleLine(body.packageName);
-    if (packageName) {
-      if (packageName.length > 160 || !PACKAGE_RE.test(packageName)) {
-        return { ok: false, error: 'Invalid Android package name.' };
+    const rawApp = sanitizeSingleLine(body.packageName || body.appRef);
+    let resolvedPkg = '';
+    let resolvedPlayUrl = '';
+    let resolvedAppRef = '';
+    if (rawApp) {
+      const parsedApp = rawApp.length <= 500 ? extractPackageName(rawApp) : { valid: false };
+      if (parsedApp.valid) {
+        resolvedPkg = parsedApp.packageName;
+        resolvedPlayUrl = parsedApp.playUrl;
+      } else if (rawApp.length > 160) {
+        return { ok: false, error: 'Affected app must be at most 160 characters.' };
+      } else {
+        resolvedAppRef = rawApp;
       }
     }
     const diagnostics = sanitizeMultiline(body.diagnostics);
@@ -145,7 +154,9 @@ export function validatePayload(body) {
         details,
         ...(appVersion ? { appVersion } : {}),
         ...(device ? { device } : {}),
-        ...(packageName ? { packageName } : {}),
+        ...(resolvedPkg ? { packageName: resolvedPkg } : {}),
+        ...(resolvedPlayUrl ? { playUrl: resolvedPlayUrl } : {}),
+        ...(resolvedAppRef ? { appRef: resolvedAppRef } : {}),
         ...(diagnostics ? { diagnostics } : {}),
       },
     };
@@ -267,7 +278,15 @@ function buildTelegramMessage(record, limits) {
     lines.push(`<b>Title:</b> ${escapeHtml(truncateText(record.title, limits.title))}`);
     if (record.appVersion) lines.push(`<b>Version:</b> ${escapeHtml(record.appVersion)}`);
     if (record.device) lines.push(`<b>Device:</b> ${escapeHtml(record.device)}`);
-    if (record.packageName) lines.push(`<b>Package:</b> <code>${escapeHtml(record.packageName)}</code>`);
+    if (record.packageName) {
+      const playUrl =
+        record.playUrl || `https://play.google.com/store/apps/details?id=${encodeURIComponent(record.packageName)}`;
+      lines.push(
+        `<b>Приложение:</b> <code>${escapeHtml(record.packageName)}</code> (<a href="${escapeHtml(playUrl)}">Google Play</a>)`,
+      );
+    } else if (record.appRef) {
+      lines.push(`<b>Приложение:</b> ${escapeHtml(record.appRef)}`);
+    }
     lines.push('');
     lines.push(`<b>Details:</b>\n${escapeHtml(truncateText(record.details, limits.details))}`);
     if (record.diagnostics && limits.diagnostics > 0) {
@@ -496,12 +515,30 @@ async function forwardToTelegram({ botToken, ownerChatId, record, fetchImpl, log
       }),
       signal: AbortSignal.timeout(6000),
     });
-    if (!response.ok) {
-      logger.error(`[feedback-relay] Telegram delivery failed for ${record.id}: HTTP ${response.status}`);
+    if (response.ok) {
+      logger.log(`[feedback-relay] delivered ${record.id} to telegram`);
+    } else {
+      let desc = '';
+      try {
+        if (typeof response.json === 'function') {
+          const body = await response.json();
+          if (body && typeof body.description === 'string') {
+            let cleanDesc = sanitizeSingleLine(body.description).slice(0, 120);
+            if (botToken && cleanDesc.includes(botToken)) cleanDesc = '';
+            if (ownerChatId && cleanDesc.includes(ownerChatId)) {
+              cleanDesc = cleanDesc.replaceAll(ownerChatId, '[redacted]');
+            }
+            if (cleanDesc) desc = ` (${cleanDesc})`;
+          }
+        }
+      } catch {
+        // Ignore non-JSON error responses.
+      }
+      logger.error(`[feedback-relay] telegram error ${response.status} for ${record.id}${desc}`);
     }
   } catch (err) {
     const name = err && err.name ? String(err.name) : 'Error';
-    logger.error(`[feedback-relay] Telegram delivery error for ${record.id}: ${name}`);
+    logger.error(`[feedback-relay] telegram error ${name} for ${record.id}`);
   }
 }
 

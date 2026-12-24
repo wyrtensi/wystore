@@ -618,6 +618,14 @@ body.fb-page {
   gap: 20px;
 }
 
+.fb-form[hidden] {
+  display: none;
+}
+
+.fb-form[hidden] + .fb-result {
+  margin-block-start: 0;
+}
+
 .fb-required-note {
   font-size: 13.5px;
   color: var(--fb-faint);
@@ -654,16 +662,6 @@ body.fb-page {
   font-size: 13.5px;
   line-height: 1.45;
   color: var(--fb-faint);
-}
-
-.fb-diag-hint {
-  margin: 2px 0 0;
-  padding: 9px 12px;
-  border: 1px solid var(--fb-rule);
-  border-radius: 11px;
-  background: var(--fb-surface-lo);
-  color: var(--fb-dim);
-  font-size: 13px;
 }
 
 /* Inputs & Textareas — font-size >= 1rem prevents iOS zoom, min-height 48px for tap target */
