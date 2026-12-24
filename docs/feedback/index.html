@@ -4,13 +4,76 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#15161a" id="theme-color-meta">
 <script>
 (function () {
   try {
-    var stored = localStorage.getItem("wystore-color-scheme");
-    if (stored === "light" || stored === "dark") {
-      document.querySelector('meta[name="color-scheme"]').content = stored;
-      document.documentElement.setAttribute("data-theme", stored);
+    var root = document.documentElement;
+    var params = new URLSearchParams(window.location.search);
+    var urlTheme = (params.get("theme") || "").toLowerCase();
+    var stored = null;
+    try {
+      var s = localStorage.getItem("wystore-color-scheme");
+      if (s === "light" || s === "dark") stored = s;
+    } catch (e) {}
+    var activeTheme = (urlTheme === "light" || urlTheme === "dark") ? urlTheme : stored;
+    if (activeTheme === "light" || activeTheme === "dark") {
+      var cs = document.querySelector('meta[name="color-scheme"]');
+      if (cs) cs.content = activeTheme;
+      root.setAttribute("data-theme", activeTheme);
+    }
+    var isDark = activeTheme
+      ? activeTheme === "dark"
+      : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    var tc = document.getElementById("theme-color-meta");
+    if (tc) tc.content = isDark ? "#15161a" : "#f4f3ef";
+
+    var rawAccent = (params.get("accent") || "").trim().replace(/^#/, "");
+    if (/^[0-9a-f]{6}$/i.test(rawAccent)) {
+      var hex = "#" + rawAccent.toLowerCase();
+      var r = parseInt(rawAccent.slice(0, 2), 16);
+      var g = parseInt(rawAccent.slice(2, 4), 16);
+      var b = parseInt(rawAccent.slice(4, 6), 16);
+      var mix = function (a, c, t) { return Math.round(a + (c - a) * t); };
+      var toHex = function (x, y, z) {
+        return "#" + [x, y, z].map(function (n) {
+          return Math.max(0, Math.min(255, n)).toString(16).padStart(2, "0");
+        }).join("");
+      };
+      var srgb = function (c) { var v = c / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      var lum = function (x, y, z) { return 0.2126 * srgb(x) + 0.7152 * srgb(y) + 0.0722 * srgb(z); };
+      var ratio = function (l1, l2) { return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); };
+      var aLum = lum(r, g, b);
+      var ink = ratio(aLum, 1) >= ratio(aLum, lum(20, 21, 24)) ? "#ffffff" : "#141518";
+      var hTarget = isDark ? (aLum > 0.72 ? 0 : 255) : (aLum < 0.06 ? 255 : 0);
+      var hover = toHex(mix(r, hTarget, 0.14), mix(g, hTarget, 0.14), mix(b, hTarget, 0.14));
+      var surfLum = isDark ? lum(29, 30, 36) : 1;
+      var tTarget = isDark ? 255 : 20;
+      var tr = r, tg = g, tb = b;
+      for (var i = 0; i < 12 && ratio(lum(tr, tg, tb), surfLum) < 4.5; i++) {
+        tr = mix(tr, tTarget, 0.18); tg = mix(tg, tTarget, 0.18); tb = mix(tb, tTarget, 0.18);
+      }
+      var textCol = toHex(tr, tg, tb);
+      var soft = "rgba(" + r + ", " + g + ", " + b + ", " + (isDark ? "0.15" : "0.11") + ")";
+      var border = "rgba(" + r + ", " + g + ", " + b + ", 0.44)";
+      var glow = "rgba(" + r + ", " + g + ", " + b + ", " + (isDark ? "0.16" : "0.14") + ")";
+      var glowB = "rgba(" + r + ", " + g + ", " + b + ", 0.08)";
+      var st = root.style;
+      st.setProperty("--accent", hex);
+      st.setProperty("--accent-hover", hover);
+      st.setProperty("--accent-soft", soft);
+      st.setProperty("--accent-border", border);
+      st.setProperty("--accent-glow", glow);
+      st.setProperty("--accent-ink", ink);
+      st.setProperty("--fb-accent", hex);
+      st.setProperty("--fb-accent-btn", hex);
+      st.setProperty("--fb-accent-btn-hover", hover);
+      st.setProperty("--fb-accent-btn-ink", ink);
+      st.setProperty("--fb-accent-text", textCol);
+      st.setProperty("--fb-accent-wash", soft);
+      st.setProperty("--fb-accent-border", border);
+      st.setProperty("--fb-glow-a", glow);
+      st.setProperty("--fb-glow-b", glowB);
     }
   } catch (e) {}
 })();
@@ -18,7 +81,6 @@
 <title>Обратная связь — Wy Store</title>
 <meta name="description" content="Анонимная форма обратной связи Wy Store: сообщить об ошибке, предложить идею или запросить добавление приложения из Google Play без входа в аккаунт.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#15161a" id="theme-color-meta">
 <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
 <link rel="icon" href="../assets/img/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="../assets/img/icon-180.png">
@@ -84,15 +146,23 @@
           <path d="M17.5 3.5 2.5 9.6l5.3 2 2 5.3 2.7-3.4 4.1 3L17.5 3.5Z"/>
           <path d="M7.8 11.6 14.5 6.4"/>
         </svg>
-        <h2 id="tg-cta-title" data-i18n="tgCtaTitle">Быстрая отправка через Telegram</h2>
+        <h2 id="tg-cta-title" data-i18n="tgCtaTitle">Быстрая отправка и сообщество в Telegram</h2>
       </div>
       <p class="fb-tg-cta-text" data-i18n="tgCtaText">
-        Встроенная форма Mini App и чат-бот доставляют обращение напрямую разработчику за секунду.
+        Встроенная форма Mini App и чат-бот доставляют обращение напрямую разработчику, а в чате сообщества можно обсудить Wy Store с другими пользователями.
+      </p>
+      <p class="fb-tg-cta-note" data-i18n="tgCtaAccessNote">
+        Страница wystore.ru/feedback/ открывается в России напрямую без VPN. Для Telegram-бота, Mini App и чата нужен доступ к Telegram.
       </p>
     </div>
-    <a class="fb-btn-primary fb-tg-cta-btn" href="https://t.me/wystore_feedback_bot" target="_blank" rel="noopener" data-i18n="tgCtaBtn">
-      Открыть @wystore_feedback_bot в Telegram
-    </a>
+    <div class="fb-tg-cta-actions">
+      <a class="fb-btn-primary fb-tg-cta-btn" href="https://t.me/wystore_feedback_bot" target="_blank" rel="noopener" data-i18n="tgCtaBtn">
+        Открыть @wystore_feedback_bot
+      </a>
+      <a class="fb-btn-secondary fb-tg-cta-btn" href="https://t.me/+_YytpJdDHgQ4OTYy" target="_blank" rel="noopener" data-i18n="tgChatBtn">
+        Чат сообщества в Telegram
+      </a>
+    </div>
   </section>
 
   <noscript>
@@ -226,33 +296,6 @@
         </div>
       </div>
 
-      <fieldset class="fb-fieldset">
-        <legend data-i18n="bugSourceLegend">Источник</legend>
-        <span class="fb-hint" data-i18n="bugSourceHint">Где проявилась ошибка или откуда приложение.</span>
-        <div class="fb-pills">
-          <div class="fb-pill">
-            <input type="radio" id="src-wystore" name="source" value="Wy Store" checked>
-            <label for="src-wystore">Wy Store</label>
-          </div>
-          <div class="fb-pill">
-            <input type="radio" id="src-rustore" name="source" value="RuStore">
-            <label for="src-rustore">RuStore</label>
-          </div>
-          <div class="fb-pill">
-            <input type="radio" id="src-github" name="source" value="GitHub">
-            <label for="src-github">GitHub</label>
-          </div>
-          <div class="fb-pill">
-            <input type="radio" id="src-fdroid" name="source" value="F-Droid">
-            <label for="src-fdroid">F-Droid</label>
-          </div>
-          <div class="fb-pill">
-            <input type="radio" id="src-other" name="source" value="Other">
-            <label for="src-other" data-i18n="sourceOther">Другое</label>
-          </div>
-        </div>
-      </fieldset>
-
       <div class="fb-grid-2">
         <div class="fb-field">
           <label for="bug-version" data-i18n="bugVersionLabel">Версия Wy Store</label>
@@ -311,7 +354,7 @@
 
       <div class="fb-field">
         <label for="bug-diagnostics" data-i18n="bugDiagnosticsLabel">Диагностика или фрагмент лога</label>
-        <span id="bug-diagnostics-hint" class="fb-hint" data-i18n="bugDiagnosticsHint">Необязательно. Из экрана «О приложении» или текст ошибки — без паролей и токенов.</span>
+        <span id="bug-diagnostics-hint" class="fb-hint" data-i18n="bugDiagnosticsHint">Необязательно. Текст ошибки или фрагмент лога — без паролей и токенов.</span>
         <textarea
           id="bug-diagnostics"
           name="diagnostics"
@@ -319,9 +362,12 @@
           class="fb-mono"
           maxlength="8000"
           spellcheck="false"
-          aria-describedby="bug-diagnostics-hint"
+          aria-describedby="bug-diagnostics-hint bug-diagnostics-path"
           placeholder="HTTP 403 / InstallStatus..."
         ></textarea>
+        <p id="bug-diagnostics-path" class="fb-hint fb-diag-hint" data-i18n="bugDiagnosticsPathHint">
+          При желании скопируйте готовый диагностический отчёт в приложении: Настройки → О Wy Store → Диагностика.
+        </p>
       </div>
 
       <div class="fb-actions">
@@ -351,21 +397,36 @@
         <input id="app-website" name="website" type="text" tabindex="-1" autocomplete="off">
       </div>
 
-      <p class="fb-required-note" data-i18n="requiredNote">Поля со звёздочкой * обязательны.</p>
+      <p class="fb-required-note" data-i18n="appRequiredNote">Укажите название приложения, ссылку на Google Play или package name — достаточно любого одного поля.</p>
 
       <div class="fb-field">
-        <label for="app-input">
-          <span data-i18n="appInputLabel">Ссылка на Google Play или package name</span>
-          <span class="fb-req" aria-hidden="true">*</span>
-        </label>
+        <label for="app-name" data-i18n="appNameLabel">Название приложения</label>
+        <span id="app-name-hint" class="fb-hint" data-i18n="appNameHint">Можно указать только название, если ссылки на Google Play нет под рукой.</span>
+        <input
+          type="text"
+          id="app-name"
+          name="appName"
+          maxlength="120"
+          enterkeyhint="next"
+          aria-describedby="app-name-hint"
+          data-error="app-name-error"
+          placeholder="Spotify, ChatGPT, Notion..."
+        >
+        <div id="app-name-error" class="fb-error">
+          <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.8v3.6M8 11.1h.01"/></svg>
+          <span data-i18n="appAtLeastOneError">Укажите название приложения или вставьте ссылку на Google Play / package name.</span>
+        </div>
+      </div>
+
+      <div class="fb-field">
+        <label for="app-input" data-i18n="appInputLabel">Ссылка на Google Play или package name</label>
         <span id="app-input-hint" class="fb-hint" data-i18n="appInputHint">
-          Вставьте полную ссылку вида https://play.google.com/store/apps/details?id=com.example.app или просто package name com.example.app.
+          Необязательно, если указано название. Можно вставить ссылку https://play.google.com/store/apps/details?id=com.example.app или package name com.example.app.
         </span>
         <input
           type="text"
           id="app-input"
           name="appInput"
-          required
           maxlength="500"
           autocorrect="off"
           autocapitalize="none"
@@ -390,20 +451,6 @@
             <a id="app-preview-link" class="fb-pkg-link" href="https://play.google.com/store/apps" target="_blank" rel="noopener" data-i18n="pkgOpenPlay">Открыть в Google Play</a>
           </div>
         </div>
-      </div>
-
-      <div class="fb-field">
-        <label for="app-name" data-i18n="appNameLabel">Название приложения</label>
-        <span id="app-name-hint" class="fb-hint" data-i18n="appNameHint">Необязательно — помогает быстрее проверить заявку.</span>
-        <input
-          type="text"
-          id="app-name"
-          name="appName"
-          maxlength="120"
-          enterkeyhint="next"
-          aria-describedby="app-name-hint"
-          placeholder="Spotify, ChatGPT, Notion..."
-        >
       </div>
 
       <div class="fb-field">
@@ -542,6 +589,8 @@
     </p>
     <p class="fb-footer-links">
       <a href="../" id="footer-home-link" data-i18n="backHome">На главную Wy Store</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://t.me/+_YytpJdDHgQ4OTYy" target="_blank" rel="noopener" data-i18n="footerChat">Чат в Telegram</a>
       <span aria-hidden="true">·</span>
       <a href="https://github.com/wyrtensi/wystore/issues" target="_blank" rel="noopener" data-i18n="footerIssues">GitHub Issues</a>
       <span aria-hidden="true">·</span>

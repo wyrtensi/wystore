@@ -20,12 +20,17 @@
   --input-border: rgba(255, 255, 255, 0.16);
   --input-border-hover: rgba(255, 255, 255, 0.30);
   --accent: #f66c3f;
-  --accent-btn: #f66c3f;
-  --accent-btn-hover: #ff8056;
-  --accent-btn-ink: #141210;
+  --accent-hover: #ff8056;
+  --accent-soft: rgba(246, 108, 63, 0.15);
+  --accent-border: rgba(246, 108, 63, 0.44);
+  --accent-glow: rgba(246, 108, 63, 0.16);
+  --accent-ink: #141518;
+  --accent-btn: var(--accent);
+  --accent-btn-hover: var(--accent-hover);
+  --accent-btn-ink: var(--accent-ink);
   --accent-text: #ff8e68;
-  --accent-wash: rgba(246, 108, 63, 0.15);
-  --glow-a: rgba(246, 108, 63, 0.16);
+  --accent-wash: var(--accent-soft);
+  --glow-a: var(--accent-glow);
   --glow-b: rgba(246, 108, 63, 0.08);
   --shadow: 0 22px 54px -26px rgba(0, 0, 0, 0.72);
   --err: #ff8a80;
@@ -51,12 +56,17 @@
   --input-border: rgba(21, 22, 26, 0.22);
   --input-border-hover: rgba(21, 22, 26, 0.40);
   --accent: #f66c3f;
+  --accent-hover: #b84018;
+  --accent-soft: rgba(246, 108, 63, 0.10);
+  --accent-border: rgba(246, 108, 63, 0.42);
+  --accent-glow: rgba(246, 108, 63, 0.14);
+  --accent-ink: #ffffff;
   --accent-btn: #cf4c20;
-  --accent-btn-hover: #b84018;
-  --accent-btn-ink: #ffffff;
+  --accent-btn-hover: var(--accent-hover);
+  --accent-btn-ink: var(--accent-ink);
   --accent-text: #b93f18;
-  --accent-wash: rgba(246, 108, 63, 0.10);
-  --glow-a: rgba(246, 108, 63, 0.14);
+  --accent-wash: var(--accent-soft);
+  --glow-a: var(--accent-glow);
   --glow-b: rgba(246, 108, 63, 0.07);
   --shadow: 0 18px 44px -24px rgba(21, 22, 26, 0.18);
   --err: #b42318;
@@ -133,16 +143,12 @@ body {
   gap: 10px;
 }
 
-.brand-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.brand-icon {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: linear-gradient(145deg, #ff8559, #f66c3f 56%, #d24d22);
-  color: #141210;
-  box-shadow: 0 6px 16px -8px rgba(246, 108, 63, 0.72);
+  border: 1px solid var(--rule);
+  object-fit: cover;
   flex: none;
 }
 
@@ -243,9 +249,9 @@ body {
 
 .tab[aria-selected="true"] {
   background: linear-gradient(180deg, var(--surface-hi), var(--surface-lo));
-  border-color: color-mix(in srgb, var(--accent) 44%, var(--rule));
+  border-color: var(--accent-border);
   color: var(--ink);
-  box-shadow: 0 6px 18px -12px rgba(246, 108, 63, 0.42);
+  box-shadow: 0 6px 18px -12px color-mix(in srgb, var(--accent) 42%, transparent);
 }
 
 .tab[aria-selected="true"] svg {
@@ -304,6 +310,15 @@ body {
   font-size: 12.5px;
   line-height: 1.4;
   color: var(--faint);
+}
+
+.diag-hint {
+  margin: 2px 0 0;
+  padding: 8px 11px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface-lo);
+  color: var(--dim);
 }
 
 .field input[type="text"],

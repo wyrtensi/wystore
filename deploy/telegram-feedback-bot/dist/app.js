@@ -15,28 +15,29 @@
       tabApp: 'Приложение',
       tabIdea: 'Идея',
       requiredNote: 'Поля со звёздочкой * обязательны.',
+      appRequiredNote: 'Укажите название приложения, ссылку на Google Play или package name — достаточно любого одного поля.',
       bugTitleLabel: 'Коротко о проблеме',
       bugTitlePlaceholder: 'Например: не скачивается обновление банка',
       bugTitleError: 'Укажите короткий заголовок проблемы (минимум 4 символа).',
       bugDetailsLabel: 'Описание и шаги воспроизведения',
       bugDetailsPlaceholder: 'Что вы сделали, что ожидали и что произошло...',
       bugDetailsError: 'Опишите проблему подробнее (минимум 10 символов).',
-      bugSourceLegend: 'Источник',
-      sourceOther: 'Другое',
       bugVersionLabel: 'Версия Wy Store',
       bugDeviceLabel: 'Android и модель',
       bugPackageLabel: 'Package name приложения',
       bugPackageHint: 'Необязательно. Например: ru.sberbankmobile или com.example.app.',
       bugPackageError: 'Введите корректный package name латиницей с точкой, например com.example.app.',
       bugDiagnosticsLabel: 'Диагностика или текст ошибки',
+      bugDiagnosticsPathHint: 'При желании скопируйте отчёт в приложении: Настройки → О Wy Store → Диагностика.',
       bugSubmit: 'Отправить отчёт',
       appInputLabel: 'Ссылка на Google Play или package name',
-      appInputHint: 'Вставьте ссылку play.google.com/store/apps/details?id=... или package name com.example.app.',
+      appInputHint: 'Необязательно, если указано название. Можно вставить play.google.com/store/apps/details?id=... или package name com.example.app.',
       appInputError: 'Вставьте ссылку на Google Play с параметром ?id=... или корректный package name (например, com.example.app).',
+      appAtLeastOneError: 'Укажите название приложения или вставьте ссылку на Google Play / package name.',
       pkgDetectedLabel: 'Распознан package name',
       pkgOpenPlay: 'Google Play',
       appNameLabel: 'Название приложения',
-      appNameHint: 'Необязательно — помогает быстрее проверить заявку.',
+      appNameHint: 'Можно указать только название, если ссылки на Google Play нет под рукой.',
       appNoteLabel: 'Комментарий или устройство',
       appNotePlaceholder: 'Например: нужна версия для Android TV...',
       appSubmit: 'Отправить запрос',
@@ -75,28 +76,29 @@
       tabApp: 'App',
       tabIdea: 'Idea',
       requiredNote: 'Fields marked with * are required.',
+      appRequiredNote: 'Enter the app name, a Google Play link, or a package name — any one field is enough.',
       bugTitleLabel: 'Short summary',
       bugTitlePlaceholder: 'e.g. bank app update fails to download',
       bugTitleError: 'Enter a short summary of the problem (at least 4 characters).',
       bugDetailsLabel: 'Details and steps to reproduce',
       bugDetailsPlaceholder: 'What you did, what you expected, and what happened...',
       bugDetailsError: 'Describe the issue in more detail (at least 10 characters).',
-      bugSourceLegend: 'Source',
-      sourceOther: 'Other',
       bugVersionLabel: 'Wy Store version',
       bugDeviceLabel: 'Android & model',
       bugPackageLabel: 'App package name',
       bugPackageHint: 'Optional. For example: ru.sberbankmobile or com.example.app.',
       bugPackageError: 'Enter a valid Android package name using Latin letters and dots, e.g. com.example.app.',
       bugDiagnosticsLabel: 'Diagnostics or error text',
+      bugDiagnosticsPathHint: 'You can optionally copy a diagnostics report in the app: Settings → About Wy Store → Diagnostics.',
       bugSubmit: 'Send bug report',
       appInputLabel: 'Google Play link or package name',
-      appInputHint: 'Paste a play.google.com/store/apps/details?id=... link or a package name like com.example.app.',
+      appInputHint: 'Optional if you entered an app name. Paste a play.google.com/store/apps/details?id=... link or a package name like com.example.app.',
       appInputError: 'Paste a Google Play link with ?id=... or a valid Android package name (e.g. com.example.app).',
+      appAtLeastOneError: 'Enter an app name or paste a Google Play link / package name.',
       pkgDetectedLabel: 'Detected package name',
       pkgOpenPlay: 'Google Play',
       appNameLabel: 'App name',
-      appNameHint: 'Optional — helps verify the request faster.',
+      appNameHint: 'You can enter just the app name if you do not have a Google Play link handy.',
       appNoteLabel: 'Comment or device note',
       appNotePlaceholder: 'e.g. Android TV build needed...',
       appSubmit: 'Send request',
@@ -134,16 +136,96 @@
   const t = (key) => (I18N[currentLang] && I18N[currentLang][key]) || I18N.ru[key] || key;
 
   /* -------------------------------------------------------------------------
-   * Telegram WebApp initialization & colorScheme sync
+   * Telegram WebApp initialization, ?theme= / ?accent= & colorScheme sync
    * ---------------------------------------------------------------------- */
+  const urlParams = new URLSearchParams(window.location.search);
+  const rawUrlTheme = (urlParams.get('theme') || '').toLowerCase();
+  const urlThemeOverride = rawUrlTheme === 'light' || rawUrlTheme === 'dark' ? rawUrlTheme : null;
+  const rawUrlAccent = (urlParams.get('accent') || '').trim().replace(/^#/, '');
+  const customAccentHex = /^[0-9a-f]{6}$/i.test(rawUrlAccent) ? rawUrlAccent.toLowerCase() : null;
+
+  function mixChannel(a, b, ratio) {
+    return Math.round(a + (b - a) * ratio);
+  }
+
+  function rgbToHex(r, g, b) {
+    return `#${[r, g, b].map((n) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0')).join('')}`;
+  }
+
+  function srgbChannel(c) {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  }
+
+  function relativeLuminance(r, g, b) {
+    return 0.2126 * srgbChannel(r) + 0.7152 * srgbChannel(g) + 0.0722 * srgbChannel(b);
+  }
+
+  function contrastRatio(l1, l2) {
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+
+  function applyCustomAccent(hexNoHash, isDark) {
+    if (!hexNoHash) return;
+    const hex = `#${hexNoHash}`;
+    const r = parseInt(hexNoHash.slice(0, 2), 16);
+    const g = parseInt(hexNoHash.slice(2, 4), 16);
+    const b = parseInt(hexNoHash.slice(4, 6), 16);
+    const accentLum = relativeLuminance(r, g, b);
+    const darkInkLum = relativeLuminance(20, 21, 24);
+    const accentInk = contrastRatio(accentLum, 1) >= contrastRatio(accentLum, darkInkLum) ? '#ffffff' : '#141518';
+    const hoverTarget = isDark ? (accentLum > 0.72 ? 0 : 255) : (accentLum < 0.06 ? 255 : 0);
+    const accentHover = rgbToHex(
+      mixChannel(r, hoverTarget, 0.14),
+      mixChannel(g, hoverTarget, 0.14),
+      mixChannel(b, hoverTarget, 0.14)
+    );
+    const surfaceLum = isDark ? relativeLuminance(29, 30, 36) : 1;
+    const textTarget = isDark ? 255 : 20;
+    let tr = r;
+    let tg = g;
+    let tb = b;
+    for (let i = 0; i < 12 && contrastRatio(relativeLuminance(tr, tg, tb), surfaceLum) < 4.5; i++) {
+      tr = mixChannel(tr, textTarget, 0.18);
+      tg = mixChannel(tg, textTarget, 0.18);
+      tb = mixChannel(tb, textTarget, 0.18);
+    }
+    const accentText = rgbToHex(tr, tg, tb);
+    const accentSoft = `rgba(${r}, ${g}, ${b}, ${isDark ? 0.15 : 0.10})`;
+    const accentBorder = `rgba(${r}, ${g}, ${b}, 0.44)`;
+    const accentGlow = `rgba(${r}, ${g}, ${b}, ${isDark ? 0.16 : 0.14})`;
+    const accentGlowB = `rgba(${r}, ${g}, ${b}, 0.08)`;
+    const st = document.documentElement.style;
+    st.setProperty('--accent', hex);
+    st.setProperty('--accent-hover', accentHover);
+    st.setProperty('--accent-soft', accentSoft);
+    st.setProperty('--accent-border', accentBorder);
+    st.setProperty('--accent-glow', accentGlow);
+    st.setProperty('--accent-ink', accentInk);
+    st.setProperty('--accent-btn', hex);
+    st.setProperty('--accent-btn-hover', accentHover);
+    st.setProperty('--accent-btn-ink', accentInk);
+    st.setProperty('--accent-text', accentText);
+    st.setProperty('--accent-wash', accentSoft);
+    st.setProperty('--glow-a', accentGlow);
+    st.setProperty('--glow-b', accentGlowB);
+  }
+
   function syncTheme() {
     let scheme = 'dark';
-    if (tg && (tg.colorScheme === 'light' || tg.colorScheme === 'dark')) {
+    if (urlThemeOverride) {
+      scheme = urlThemeOverride;
+    } else if (tg && (tg.colorScheme === 'light' || tg.colorScheme === 'dark')) {
       scheme = tg.colorScheme;
     } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
       scheme = 'light';
     }
     document.documentElement.setAttribute('data-theme', scheme);
+    const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
+    if (metaColorScheme) metaColorScheme.content = scheme;
+    if (customAccentHex) {
+      applyCustomAccent(customAccentHex, scheme === 'dark');
+    }
 
     if (tg) {
       const bgHex = scheme === 'light' ? '#f4f3ef' : '#15161a';
@@ -180,14 +262,21 @@
    * ---------------------------------------------------------------------- */
   const langButtons = [...document.querySelectorAll('.lang-btn')];
 
-  function detectInitialLang() {
-    const params = new URLSearchParams(window.location.search);
-    const explicit = (params.get('lang') || '').toLowerCase();
-    if (explicit === 'en' || explicit === 'ru') return explicit;
-    const tgLang = String(tg?.initDataUnsafe?.user?.language_code || '').toLowerCase();
-    if (tgLang && !tgLang.startsWith('ru') && !tgLang.startsWith('uk') && !tgLang.startsWith('be') && !tgLang.startsWith('kk')) {
-      return 'en';
+  function normalizeLangCode(raw) {
+    const clean = String(raw || '').trim().toLowerCase();
+    if (!clean) return null;
+    const primary = clean.split(/[-_]/)[0];
+    if (primary === 'ru' || primary === 'uk' || primary === 'be' || primary === 'kk' || primary === 'uz') {
+      return 'ru';
     }
+    return 'en';
+  }
+
+  function detectInitialLang() {
+    const fromParam = normalizeLangCode(urlParams.get('lang'));
+    if (fromParam) return fromParam;
+    const fromTg = normalizeLangCode(tg?.initDataUnsafe?.user?.language_code);
+    if (fromTg) return fromTg;
     return 'ru';
   }
 
@@ -304,6 +393,7 @@
     return null;
   }
 
+  const appNameInput = document.getElementById('app-name');
   const appInput = document.getElementById('app-input');
   const appPreview = document.getElementById('app-preview');
   const appPreviewPkg = document.getElementById('app-preview-pkg');
@@ -316,13 +406,22 @@
       appPreviewLink.href = `https://play.google.com/store/apps/details?id=${encodeURIComponent(pkg)}`;
       appPreview.hidden = false;
       clearFieldError(appInput, 'app-input-error');
+      clearFieldError(appNameInput, 'app-name-error');
     } else {
       appPreview.hidden = true;
+      if (!appInput.value.trim()) {
+        clearFieldError(appInput, 'app-input-error');
+      }
     }
     return pkg;
   }
 
   appInput.addEventListener('input', updateAppPreview);
+  appNameInput.addEventListener('input', () => {
+    if (appNameInput.value.trim()) {
+      clearFieldError(appNameInput, 'app-name-error');
+    }
+  });
 
   /* -------------------------------------------------------------------------
    * Inline validation helpers
@@ -488,7 +587,6 @@
       lang: currentLang,
       title,
       body,
-      source: String(data.get('source') || 'Wy Store').trim(),
       appVersion: String(data.get('appVersion') || '').trim(),
       deviceInfo: String(data.get('deviceInfo') || '').trim(),
       packageName: pkg,
@@ -525,20 +623,31 @@
     const form = event.currentTarget;
     showFormError('app-form-error', '');
 
-    const pkg = updateAppPreview();
-    if (!pkg) {
+    const rawAppInput = appInput.value.trim();
+    const pkg = rawAppInput ? updateAppPreview() : '';
+    const appName = appNameInput.value.trim();
+
+    if (rawAppInput && !pkg) {
       setFieldError(appInput, 'app-input-error', t('appInputError'));
+      clearFieldError(appNameInput, 'app-name-error');
       appInput.focus();
       return;
     }
     clearFieldError(appInput, 'app-input-error');
 
+    if (!pkg && !appName) {
+      setFieldError(appNameInput, 'app-name-error', t('appAtLeastOneError'));
+      appNameInput.focus();
+      return;
+    }
+    clearFieldError(appNameInput, 'app-name-error');
+
     const data = new FormData(form);
     const payload = {
       kind: 'app_request',
       lang: currentLang,
-      packageName: pkg,
-      appName: String(data.get('appName') || '').trim(),
+      packageName: pkg || '',
+      appName,
       note: String(data.get('note') || '').trim()
     };
 
@@ -632,16 +741,26 @@
   document.getElementById('idea-form').addEventListener('submit', handleIdeaSubmit);
 
   /* -------------------------------------------------------------------------
-   * Initial language & tab from query or Telegram start_param
+   * Initial language, tab & prefill from query or Telegram start_param
    * ---------------------------------------------------------------------- */
-  const params = new URLSearchParams(window.location.search);
-  const queryTab = (params.get('tab') || '').toLowerCase();
+  const queryTab = (urlParams.get('tab') || '').toLowerCase();
   const startParam = String(tg?.initDataUnsafe?.start_param || '').toLowerCase();
   const initialTab = queryTab === 'app' || startParam === 'app'
     ? 'app'
     : queryTab === 'idea' || startParam === 'idea'
       ? 'idea'
       : 'bug';
+
+  const verPrefill = (urlParams.get('ver') || '').trim().slice(0, 40);
+  const devicePrefill = (urlParams.get('device') || '').trim().slice(0, 120);
+  const bugVersionInput = document.getElementById('bug-version');
+  const bugDeviceInput = document.getElementById('bug-device');
+  if (verPrefill && bugVersionInput && !bugVersionInput.value) {
+    bugVersionInput.value = verPrefill;
+  }
+  if (devicePrefill && bugDeviceInput && !bugDeviceInput.value) {
+    bugDeviceInput.value = devicePrefill;
+  }
 
   applyLanguage(detectInitialLang());
   activateTab(initialTab);

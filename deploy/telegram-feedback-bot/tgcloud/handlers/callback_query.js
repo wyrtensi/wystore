@@ -45,8 +45,8 @@ export default async function (query) {
     await api.sendMessage({
       chat_id: chatId,
       text: isEn
-        ? 'Send a Google Play link (https://play.google.com/store/apps/details?id=...) or package name (com.example.app) and an optional note. Send /cancel to abort.'
-        : 'Пришлите ссылку на Google Play (https://play.google.com/store/apps/details?id=...) или package name (например, com.example.app) и при желании комментарий. Для отмены отправьте /cancel.',
+        ? 'Send the app name, a Google Play link (https://play.google.com/store/apps/details?id=...), or package name (com.example.app), plus an optional note. Send /cancel to abort.'
+        : 'Пришлите название приложения, ссылку на Google Play (https://play.google.com/store/apps/details?id=...) или package name (например, com.example.app) и при желании комментарий. Для отмены отправьте /cancel.',
       disable_web_page_preview: true,
     });
     return;

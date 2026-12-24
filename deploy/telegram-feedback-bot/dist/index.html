@@ -4,6 +4,70 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
+<script>
+(function () {
+  try {
+    var root = document.documentElement;
+    var params = new URLSearchParams(window.location.search);
+    var urlTheme = (params.get("theme") || "").toLowerCase();
+    var activeTheme = (urlTheme === "light" || urlTheme === "dark") ? urlTheme : null;
+    if (activeTheme) {
+      var cs = document.querySelector('meta[name="color-scheme"]');
+      if (cs) cs.content = activeTheme;
+      root.setAttribute("data-theme", activeTheme);
+    }
+    var isDark = activeTheme
+      ? activeTheme === "dark"
+      : !(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
+
+    var rawAccent = (params.get("accent") || "").trim().replace(/^#/, "");
+    if (/^[0-9a-f]{6}$/i.test(rawAccent)) {
+      var hex = "#" + rawAccent.toLowerCase();
+      var r = parseInt(rawAccent.slice(0, 2), 16);
+      var g = parseInt(rawAccent.slice(2, 4), 16);
+      var b = parseInt(rawAccent.slice(4, 6), 16);
+      var mix = function (a, c, t) { return Math.round(a + (c - a) * t); };
+      var toHex = function (x, y, z) {
+        return "#" + [x, y, z].map(function (n) {
+          return Math.max(0, Math.min(255, n)).toString(16).padStart(2, "0");
+        }).join("");
+      };
+      var srgb = function (c) { var v = c / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      var lum = function (x, y, z) { return 0.2126 * srgb(x) + 0.7152 * srgb(y) + 0.0722 * srgb(z); };
+      var ratio = function (l1, l2) { return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); };
+      var aLum = lum(r, g, b);
+      var ink = ratio(aLum, 1) >= ratio(aLum, lum(20, 21, 24)) ? "#ffffff" : "#141518";
+      var hTarget = isDark ? (aLum > 0.72 ? 0 : 255) : (aLum < 0.06 ? 255 : 0);
+      var hover = toHex(mix(r, hTarget, 0.14), mix(g, hTarget, 0.14), mix(b, hTarget, 0.14));
+      var surfLum = isDark ? lum(29, 30, 36) : 1;
+      var tTarget = isDark ? 255 : 20;
+      var tr = r, tg = g, tb = b;
+      for (var i = 0; i < 12 && ratio(lum(tr, tg, tb), surfLum) < 4.5; i++) {
+        tr = mix(tr, tTarget, 0.18); tg = mix(tg, tTarget, 0.18); tb = mix(tb, tTarget, 0.18);
+      }
+      var textCol = toHex(tr, tg, tb);
+      var soft = "rgba(" + r + ", " + g + ", " + b + ", " + (isDark ? "0.15" : "0.10") + ")";
+      var border = "rgba(" + r + ", " + g + ", " + b + ", 0.44)";
+      var glow = "rgba(" + r + ", " + g + ", " + b + ", " + (isDark ? "0.16" : "0.14") + ")";
+      var glowB = "rgba(" + r + ", " + g + ", " + b + ", 0.08)";
+      var st = root.style;
+      st.setProperty("--accent", hex);
+      st.setProperty("--accent-hover", hover);
+      st.setProperty("--accent-soft", soft);
+      st.setProperty("--accent-border", border);
+      st.setProperty("--accent-glow", glow);
+      st.setProperty("--accent-ink", ink);
+      st.setProperty("--accent-btn", hex);
+      st.setProperty("--accent-btn-hover", hover);
+      st.setProperty("--accent-btn-ink", ink);
+      st.setProperty("--accent-text", textCol);
+      st.setProperty("--accent-wash", soft);
+      st.setProperty("--glow-a", glow);
+      st.setProperty("--glow-b", glowB);
+    }
+  } catch (e) {}
+})();
+</script>
 <title>Wy Store — Обратная связь</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="stylesheet" href="./app.css">
@@ -14,11 +78,7 @@
 <header class="topbar">
   <div class="topbar-inner">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M5 7l2.6 10L12 10.5 16.4 17 19 7"/>
-        </svg>
-      </span>
+      <img class="brand-icon" src="./icon.webp" width="34" height="34" alt="">
       <div class="brand-copy">
         <span class="brand-title">Wy&nbsp;Store</span>
         <span class="brand-sub" data-i18n="headerSub">Обратная связь</span>
@@ -132,32 +192,6 @@
         <p class="field-error" id="bug-body-error" hidden></p>
       </div>
 
-      <fieldset class="fieldset">
-        <legend data-i18n="bugSourceLegend">Источник</legend>
-        <div class="pills">
-          <div class="pill">
-            <input type="radio" id="src-wystore" name="source" value="Wy Store" checked>
-            <label for="src-wystore">Wy Store</label>
-          </div>
-          <div class="pill">
-            <input type="radio" id="src-rustore" name="source" value="RuStore">
-            <label for="src-rustore">RuStore</label>
-          </div>
-          <div class="pill">
-            <input type="radio" id="src-github" name="source" value="GitHub">
-            <label for="src-github">GitHub</label>
-          </div>
-          <div class="pill">
-            <input type="radio" id="src-fdroid" name="source" value="F-Droid">
-            <label for="src-fdroid">F-Droid</label>
-          </div>
-          <div class="pill">
-            <input type="radio" id="src-other" name="source" value="Other">
-            <label for="src-other" data-i18n="sourceOther">Другое</label>
-          </div>
-        </div>
-      </fieldset>
-
       <div class="grid-2">
         <div class="field">
           <label for="bug-version" data-i18n="bugVersionLabel">Версия Wy Store</label>
@@ -211,6 +245,9 @@
           spellcheck="false"
           placeholder="HTTP 403 / InstallStatus..."
         ></textarea>
+        <p class="hint diag-hint" data-i18n="bugDiagnosticsPathHint">
+          При желании скопируйте отчёт в приложении: Настройки → О Wy Store → Диагностика.
+        </p>
       </div>
 
       <div id="bug-form-error" class="banner banner--error" role="alert" hidden></div>
@@ -226,19 +263,28 @@
   <!-- Panel 2: Google Play App Request -->
   <section id="panel-app" class="card" role="tabpanel" aria-labelledby="tab-app" hidden>
     <form id="app-form" class="form" novalidate>
-      <p class="req-note" data-i18n="requiredNote">Поля со звёздочкой * обязательны.</p>
+      <p class="req-note" data-i18n="appRequiredNote">Укажите название приложения, ссылку на Google Play или package name — достаточно любого одного поля.</p>
 
       <div class="field">
-        <label for="app-input">
-          <span data-i18n="appInputLabel">Ссылка на Google Play или package name</span>
-          <span class="req" aria-hidden="true">*</span>
-        </label>
-        <span class="hint" data-i18n="appInputHint">Вставьте ссылку play.google.com/store/apps/details?id=... или package name com.example.app.</span>
+        <label for="app-name" data-i18n="appNameLabel">Название приложения</label>
+        <span class="hint" data-i18n="appNameHint">Можно указать только название, если ссылки на Google Play нет под рукой.</span>
+        <input
+          type="text"
+          id="app-name"
+          name="appName"
+          maxlength="120"
+          placeholder="Spotify, ChatGPT, Notion..."
+        >
+        <p class="field-error" id="app-name-error" hidden></p>
+      </div>
+
+      <div class="field">
+        <label for="app-input" data-i18n="appInputLabel">Ссылка на Google Play или package name</label>
+        <span class="hint" data-i18n="appInputHint">Необязательно, если указано название. Можно вставить play.google.com/store/apps/details?id=... или package name com.example.app.</span>
         <input
           type="text"
           id="app-input"
           name="appInput"
-          required
           maxlength="500"
           autocorrect="off"
           autocapitalize="none"
@@ -259,18 +305,6 @@
             <a id="app-preview-link" class="pkg-link" href="https://play.google.com/store/apps" target="_blank" rel="noopener" data-i18n="pkgOpenPlay">Google Play</a>
           </div>
         </div>
-      </div>
-
-      <div class="field">
-        <label for="app-name" data-i18n="appNameLabel">Название приложения</label>
-        <span class="hint" data-i18n="appNameHint">Необязательно — помогает быстрее проверить заявку.</span>
-        <input
-          type="text"
-          id="app-name"
-          name="appName"
-          maxlength="120"
-          placeholder="Spotify, ChatGPT, Notion..."
-        >
       </div>
 
       <div class="field">

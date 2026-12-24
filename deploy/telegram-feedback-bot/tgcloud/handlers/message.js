@@ -252,12 +252,16 @@ async function handlePendingSubmission(message, pending, lang) {
 
   // pending.kind === 'app_request'
   const packageName = extractPackageFromText(rawText);
-  if (!packageName) {
+  const noteText = cleanText(rawText, LIMITS.noteMax, { multiline: true });
+  const firstLine = noteText.split('\n').find((line) => line.trim()) || '';
+  const appTitle = packageName ? null : (cleanText(firstLine, LIMITS.appNameMax) || null);
+
+  if (!packageName && (!appTitle || appTitle.length < 2)) {
     await api.sendMessage({
       chat_id: chatId,
       text: isEn
-        ? 'Could not find a Google Play link or package name. Send something like https://play.google.com/store/apps/details?id=com.example.app or com.example.app, or /cancel.'
-        : 'Не удалось распознать ссылку Google Play или package name. Пришлите ссылку вида https://play.google.com/store/apps/details?id=com.example.app или package name (например, com.example.app), либо отправьте /cancel.',
+        ? 'Please send the app name, a Google Play link (https://play.google.com/store/apps/details?id=com.example.app), or a package name, or /cancel.'
+        : 'Пришлите название приложения, ссылку Google Play (https://play.google.com/store/apps/details?id=com.example.app) или package name, либо отправьте /cancel.',
       disable_web_page_preview: true,
     });
     return;
@@ -275,14 +279,15 @@ async function handlePendingSubmission(message, pending, lang) {
     return;
   }
 
-  const noteText = cleanText(rawText, LIMITS.noteMax, { multiline: true });
-  const isOnlyPkgOrUrl = noteText === packageName || noteText === buildPlayUrl(packageName);
+  const isOnlyPkgOrUrl = packageName
+    ? (noteText === packageName || noteText === buildPlayUrl(packageName))
+    : (noteText === appTitle);
 
   const { id } = await createAndDeliverFeedback({
     user,
     data: {
       kind: 'app_request',
-      title: null,
+      title: appTitle,
       packageName,
       source: 'Google Play',
       appVersion: null,
@@ -292,11 +297,14 @@ async function handlePendingSubmission(message, pending, lang) {
   });
 
   await clearPendingMode(user.id);
+  const subjectHtml = packageName
+    ? `<code>${escapeHtml(packageName)}</code>`
+    : `<b>${escapeHtml(appTitle)}</b>`;
   await api.sendMessage({
     chat_id: chatId,
     text: isEn
-      ? `Thank you! App request <b>#${id}</b> for <code>${escapeHtml(packageName)}</code> has been saved.`
-      : `Спасибо! Запрос <b>#${id}</b> на добавление <code>${escapeHtml(packageName)}</code> сохранён и передан.`,
+      ? `Thank you! App request <b>#${id}</b> for ${subjectHtml} has been saved.`
+      : `Спасибо! Запрос <b>#${id}</b> на добавление ${subjectHtml} сохранён и передан.`,
     parse_mode: 'HTML',
     reply_markup: welcomeReplyMarkup(),
   });

@@ -160,9 +160,12 @@ export function buildPlayUrl(packageName) {
 }
 
 export function resolveLang(preferred, user) {
-  if (preferred === 'en' || preferred === 'ru') return preferred;
+  if (typeof preferred === 'string' && preferred.trim()) {
+    const p = preferred.trim().toLowerCase().split(/[-_]/)[0];
+    return p === 'ru' || p === 'uk' || p === 'be' || p === 'kk' || p === 'uz' ? 'ru' : 'en';
+  }
   const code = String(user?.language_code || '').toLowerCase();
-  if (!code || code.startsWith('ru') || code.startsWith('uk') || code.startsWith('be') || code.startsWith('kk')) {
+  if (!code || code.startsWith('ru') || code.startsWith('uk') || code.startsWith('be') || code.startsWith('kk') || code.startsWith('uz')) {
     return 'ru';
   }
   return 'en';
@@ -289,7 +292,7 @@ export function validateSubmissionInput(input, lang = 'ru') {
       }
     }
 
-    const source = cleanText(input.source, LIMITS.sourceMax) || 'Wy Store';
+    const source = cleanText(input.source, LIMITS.sourceMax) || null;
     const appVersion = cleanText(input.appVersion, LIMITS.appVersionMax) || null;
     const deviceInfo = cleanText(input.deviceInfo ?? input.device, LIMITS.deviceInfoMax) || null;
 
@@ -309,18 +312,31 @@ export function validateSubmissionInput(input, lang = 'ru') {
 
   // kind === 'app_request'
   const rawAppInput = cleanText(input.packageName || input.appInput || input.playUrl, 500);
-  const packageName = extractPackageName(rawAppInput);
-  if (!packageName) {
-    return {
-      ok: false,
-      field: 'appInput',
-      message: isEn
-        ? 'Paste a Google Play link with ?id=... or a valid Android package name (e.g. com.example.app).'
-        : 'Вставьте ссылку на Google Play с параметром ?id=... или корректный package name (например, com.example.app).',
-    };
+  let packageName = null;
+  if (rawAppInput) {
+    packageName = extractPackageName(rawAppInput);
+    if (!packageName) {
+      return {
+        ok: false,
+        field: 'appInput',
+        message: isEn
+          ? 'Paste a Google Play link with ?id=... or a valid Android package name (e.g. com.example.app).'
+          : 'Вставьте ссылку на Google Play с параметром ?id=... или корректный package name (например, com.example.app).',
+      };
+    }
   }
 
   const title = cleanText(input.appName ?? input.title, LIMITS.appNameMax) || null;
+  if (!packageName && !title) {
+    return {
+      ok: false,
+      field: 'appName',
+      message: isEn
+        ? 'Enter an app name or paste a Google Play link / package name.'
+        : 'Укажите название приложения или вставьте ссылку на Google Play / package name.',
+    };
+  }
+
   const body = cleanText(input.note ?? input.body, LIMITS.noteMax, { multiline: true }) || null;
   const appVersion = cleanText(input.appVersion, LIMITS.appVersionMax) || null;
   const deviceInfo = cleanText(input.deviceInfo ?? input.device, LIMITS.deviceInfoMax) || null;

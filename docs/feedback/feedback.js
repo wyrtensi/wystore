@@ -20,14 +20,17 @@
       themeSwitchToDark: 'Включить тёмную тему',
       pageTitle: 'Обратная связь',
       pageLead: 'Анонимно, без аккаунта и входа. Сообщите об ошибке в Wy Store, предложите идею или запросите добавление приложения из Google Play в каталог.',
-      tgCtaTitle: 'Быстрая отправка через Telegram',
-      tgCtaText: 'Встроенная форма Mini App и чат-бот доставляют обращение напрямую разработчику за секунду.',
-      tgCtaBtn: 'Открыть @wystore_feedback_bot в Telegram',
+      tgCtaTitle: 'Быстрая отправка и сообщество в Telegram',
+      tgCtaText: 'Встроенная форма Mini App и чат-бот доставляют обращение напрямую разработчику, а в чате сообщества можно обсудить Wy Store с другими пользователями.',
+      tgCtaAccessNote: 'Страница wystore.ru/feedback/ открывается в России напрямую без VPN. Для Telegram-бота, Mini App и чата нужен доступ к Telegram.',
+      tgCtaBtn: 'Открыть @wystore_feedback_bot',
+      tgChatBtn: 'Чат сообщества в Telegram',
       tablistAria: 'Тип обращения',
       tabBug: 'Сообщить об ошибке',
       tabApp: 'Запрос приложения',
       tabIdea: 'Идея',
       requiredNote: 'Поля со звёздочкой * обязательны.',
+      appRequiredNote: 'Укажите название приложения, ссылку на Google Play или package name — достаточно любого одного поля.',
       bugTitleLabel: 'Коротко о проблеме',
       bugTitleHint: 'Например: не скачивается обновление банка на Android 14.',
       bugTitlePlaceholder: 'Короткий заголовок ошибки',
@@ -36,9 +39,6 @@
       bugDetailsHint: 'Что вы сделали, что ожидали увидеть и что произошло на самом деле.',
       bugDetailsPlaceholder: '1. Открыл вкладку Обновления\n2. Нажал Обновить...\n3. Появилась ошибка...',
       bugDetailsError: 'Опишите проблему подробнее (минимум 10 символов).',
-      bugSourceLegend: 'Источник',
-      bugSourceHint: 'Где проявилась ошибка или откуда приложение.',
-      sourceOther: 'Другое',
       bugVersionLabel: 'Версия Wy Store',
       bugDeviceLabel: 'Android и модель телефона',
       optionalHint: 'Необязательно',
@@ -46,15 +46,17 @@
       bugPackageHint: 'Необязательно. Например: ru.sberbankmobile или com.example.app.',
       bugPackageError: 'Введите корректный package name латиницей с точкой, например com.example.app.',
       bugDiagnosticsLabel: 'Диагностика или фрагмент лога',
-      bugDiagnosticsHint: 'Необязательно. Из экрана «О приложении» или текст ошибки — без паролей и токенов.',
+      bugDiagnosticsHint: 'Необязательно. Текст ошибки или фрагмент лога — без паролей и токенов.',
+      bugDiagnosticsPathHint: 'При желании скопируйте готовый диагностический отчёт в приложении: Настройки → О Wy Store → Диагностика.',
       bugSubmit: 'Отправить отчёт',
       appInputLabel: 'Ссылка на Google Play или package name',
-      appInputHint: 'Вставьте полную ссылку вида https://play.google.com/store/apps/details?id=com.example.app или просто package name com.example.app.',
+      appInputHint: 'Необязательно, если указано название. Можно вставить ссылку https://play.google.com/store/apps/details?id=com.example.app или package name com.example.app.',
       appInputError: 'Вставьте ссылку на Google Play с параметром ?id=... или корректный package name (например, com.example.app).',
+      appAtLeastOneError: 'Укажите название приложения или вставьте ссылку на Google Play / package name.',
       pkgDetectedLabel: 'Распознан package name',
       pkgOpenPlay: 'Открыть в Google Play',
       appNameLabel: 'Название приложения',
-      appNameHint: 'Необязательно — помогает быстрее проверить заявку.',
+      appNameHint: 'Можно указать только название, если ссылки на Google Play нет под рукой.',
       appNoteLabel: 'Комментарий или заметка об устройстве',
       appNoteHint: 'Необязательно. Например: нужна версия для Android TV или приложение недоступно в РФ.',
       appNotePlaceholder: 'Дополнительные детали...',
@@ -79,6 +81,7 @@
       sending: 'Отправка...',
       privacyNoteHtml: 'Анонимно: без аккаунта, cookie и трекеров. Пока серверный приёмник <code>/api/feedback</code> не подключён, всё введённое остаётся только в вашем браузере и никуда не отправляется, пока вы сами не скопируете отчёт или не откроете GitHub.',
       backHome: 'На главную Wy Store',
+      footerChat: 'Чат в Telegram',
       footerIssues: 'GitHub Issues',
       tooFastTitle: 'Слишком быстрая отправка',
       tooFastText: 'Подождите пару секунд и нажмите кнопку отправки ещё раз.',
@@ -110,14 +113,17 @@
       themeSwitchToDark: 'Switch to dark theme',
       pageTitle: 'Feedback',
       pageLead: 'Anonymous, with no account or sign-in required. Report a Wy Store bug, suggest an idea, or request a Google Play app for the catalogue.',
-      tgCtaTitle: 'Fast submission via Telegram',
-      tgCtaText: 'The built-in Mini App form and chat bot deliver your report straight to the maintainer in a second.',
-      tgCtaBtn: 'Open @wystore_feedback_bot in Telegram',
+      tgCtaTitle: 'Fast submission & community on Telegram',
+      tgCtaText: 'The built-in Mini App form and chat bot deliver your report straight to the maintainer, and you can discuss Wy Store with other users in the community chat.',
+      tgCtaAccessNote: 'wystore.ru/feedback/ opens directly in Russia without a VPN. The Telegram bot, Mini App, and community chat require access to Telegram.',
+      tgCtaBtn: 'Open @wystore_feedback_bot',
+      tgChatBtn: 'Telegram community chat',
       tablistAria: 'Feedback type',
       tabBug: 'Report a bug',
       tabApp: 'Request an app',
       tabIdea: 'Idea',
       requiredNote: 'Fields marked with * are required.',
+      appRequiredNote: 'Enter the app name, a Google Play link, or a package name — any one field is enough.',
       bugTitleLabel: 'Short summary',
       bugTitleHint: 'For example: bank app update fails to download on Android 14.',
       bugTitlePlaceholder: 'Short bug title',
@@ -126,9 +132,6 @@
       bugDetailsHint: 'What you did, what you expected to happen, and what happened instead.',
       bugDetailsPlaceholder: '1. Opened the Updates tab\n2. Tapped Update...\n3. Saw an error...',
       bugDetailsError: 'Describe the issue in more detail (at least 10 characters).',
-      bugSourceLegend: 'Source',
-      bugSourceHint: 'Where the issue occurred or which source the app comes from.',
-      sourceOther: 'Other',
       bugVersionLabel: 'Wy Store version',
       bugDeviceLabel: 'Android version & phone model',
       optionalHint: 'Optional',
@@ -136,15 +139,17 @@
       bugPackageHint: 'Optional. For example: ru.sberbankmobile or com.example.app.',
       bugPackageError: 'Enter a valid Android package name using Latin letters and dots, e.g. com.example.app.',
       bugDiagnosticsLabel: 'Diagnostics or log snippet',
-      bugDiagnosticsHint: 'Optional. From the About screen or error text — please avoid passwords or tokens.',
+      bugDiagnosticsHint: 'Optional. Error text or log snippet — please avoid passwords or tokens.',
+      bugDiagnosticsPathHint: 'You can optionally copy a diagnostics report in the app: Settings → About Wy Store → Diagnostics.',
       bugSubmit: 'Send bug report',
       appInputLabel: 'Google Play link or package name',
-      appInputHint: 'Paste a full link like https://play.google.com/store/apps/details?id=com.example.app or just the package name com.example.app.',
+      appInputHint: 'Optional if you entered an app name. Paste a link like https://play.google.com/store/apps/details?id=com.example.app or a package name com.example.app.',
       appInputError: 'Paste a Google Play link containing ?id=... or a valid Android package name (e.g. com.example.app).',
+      appAtLeastOneError: 'Enter an app name or paste a Google Play link / package name.',
       pkgDetectedLabel: 'Detected package name',
       pkgOpenPlay: 'Open on Google Play',
       appNameLabel: 'App name',
-      appNameHint: 'Optional — helps verify the request faster.',
+      appNameHint: 'You can enter just the app name if you do not have a Google Play link handy.',
       appNoteLabel: 'Comment or device note',
       appNoteHint: 'Optional. For example: Android TV build needed or region restriction note.',
       appNotePlaceholder: 'Additional notes...',
@@ -169,6 +174,7 @@
       sending: 'Sending...',
       privacyNoteHtml: 'Anonymous: no account, cookies, or tracking. Until the <code>/api/feedback</code> relay is deployed, everything you type stays strictly in your browser and is not sent anywhere unless you copy the report or open GitHub.',
       backHome: 'Back to Wy Store home',
+      footerChat: 'Telegram chat',
       footerIssues: 'GitHub Issues',
       tooFastTitle: 'Submitted too quickly',
       tooFastText: 'Please wait a couple of seconds and submit again.',
@@ -198,11 +204,85 @@
   const t = (key) => (I18N[currentLang] && I18N[currentLang][key]) || I18N.ru[key] || key;
 
   /* -------------------------------------------------------------------------
-   * Theme management (follows modern-web-guidance dark-mode-toggle)
+   * Theme & dynamic accent management (?theme=dark|light, ?accent=RRGGBB)
    * ---------------------------------------------------------------------- */
   const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
   const metaThemeColor = document.getElementById('theme-color-meta');
   const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  const initialParams = new URLSearchParams(window.location.search);
+  const rawUrlTheme = (initialParams.get('theme') || '').toLowerCase();
+  let urlThemeOverride = rawUrlTheme === 'light' || rawUrlTheme === 'dark' ? rawUrlTheme : null;
+  const rawUrlAccent = (initialParams.get('accent') || '').trim().replace(/^#/, '');
+  const customAccentHex = /^[0-9a-f]{6}$/i.test(rawUrlAccent) ? rawUrlAccent.toLowerCase() : null;
+
+  function mixChannel(a, b, ratio) {
+    return Math.round(a + (b - a) * ratio);
+  }
+
+  function rgbToHex(r, g, b) {
+    return `#${[r, g, b].map((n) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0')).join('')}`;
+  }
+
+  function srgbChannel(c) {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  }
+
+  function relativeLuminance(r, g, b) {
+    return 0.2126 * srgbChannel(r) + 0.7152 * srgbChannel(g) + 0.0722 * srgbChannel(b);
+  }
+
+  function contrastRatio(l1, l2) {
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+
+  function applyCustomAccent(hexNoHash, isDark) {
+    if (!hexNoHash) return;
+    const hex = `#${hexNoHash}`;
+    const r = parseInt(hexNoHash.slice(0, 2), 16);
+    const g = parseInt(hexNoHash.slice(2, 4), 16);
+    const b = parseInt(hexNoHash.slice(4, 6), 16);
+    const accentLum = relativeLuminance(r, g, b);
+    const darkInkLum = relativeLuminance(20, 21, 24);
+    const accentInk = contrastRatio(accentLum, 1) >= contrastRatio(accentLum, darkInkLum) ? '#ffffff' : '#141518';
+    const hoverTarget = isDark ? (accentLum > 0.72 ? 0 : 255) : (accentLum < 0.06 ? 255 : 0);
+    const accentHover = rgbToHex(
+      mixChannel(r, hoverTarget, 0.14),
+      mixChannel(g, hoverTarget, 0.14),
+      mixChannel(b, hoverTarget, 0.14)
+    );
+    const surfaceLum = isDark ? relativeLuminance(29, 30, 36) : 1;
+    const textTarget = isDark ? 255 : 20;
+    let tr = r;
+    let tg = g;
+    let tb = b;
+    for (let i = 0; i < 12 && contrastRatio(relativeLuminance(tr, tg, tb), surfaceLum) < 4.5; i++) {
+      tr = mixChannel(tr, textTarget, 0.18);
+      tg = mixChannel(tg, textTarget, 0.18);
+      tb = mixChannel(tb, textTarget, 0.18);
+    }
+    const accentText = rgbToHex(tr, tg, tb);
+    const accentSoft = `rgba(${r}, ${g}, ${b}, ${isDark ? 0.15 : 0.11})`;
+    const accentBorder = `rgba(${r}, ${g}, ${b}, 0.44)`;
+    const accentGlow = `rgba(${r}, ${g}, ${b}, ${isDark ? 0.16 : 0.14})`;
+    const accentGlowB = `rgba(${r}, ${g}, ${b}, 0.08)`;
+    const st = document.documentElement.style;
+    st.setProperty('--accent', hex);
+    st.setProperty('--accent-hover', accentHover);
+    st.setProperty('--accent-soft', accentSoft);
+    st.setProperty('--accent-border', accentBorder);
+    st.setProperty('--accent-glow', accentGlow);
+    st.setProperty('--accent-ink', accentInk);
+    st.setProperty('--fb-accent', hex);
+    st.setProperty('--fb-accent-btn', hex);
+    st.setProperty('--fb-accent-btn-hover', accentHover);
+    st.setProperty('--fb-accent-btn-ink', accentInk);
+    st.setProperty('--fb-accent-text', accentText);
+    st.setProperty('--fb-accent-wash', accentSoft);
+    st.setProperty('--fb-accent-border', accentBorder);
+    st.setProperty('--fb-glow-a', accentGlow);
+    st.setProperty('--fb-glow-b', accentGlowB);
+  }
 
   function readStoredTheme() {
     try {
@@ -229,25 +309,32 @@
     return darkQuery.matches ? 'dark' : 'light';
   }
 
-  function getResolvedTheme(stored = readStoredTheme()) {
-    return stored || getSystemTheme();
+  function getActiveThemeSetting() {
+    return urlThemeOverride || readStoredTheme();
   }
 
-  function applyTheme(stored) {
-    if (stored === 'light' || stored === 'dark') {
-      if (metaColorScheme) metaColorScheme.content = stored;
-      document.documentElement.setAttribute('data-theme', stored);
+  function getResolvedTheme(active = getActiveThemeSetting()) {
+    return active || getSystemTheme();
+  }
+
+  function applyTheme(active) {
+    if (active === 'light' || active === 'dark') {
+      if (metaColorScheme) metaColorScheme.content = active;
+      document.documentElement.setAttribute('data-theme', active);
     } else {
       if (metaColorScheme) metaColorScheme.content = 'light dark';
       document.documentElement.removeAttribute('data-theme');
     }
-    const resolved = getResolvedTheme(stored);
+    const resolved = getResolvedTheme(active);
     if (metaThemeColor) {
       metaThemeColor.content = resolved === 'dark' ? '#15161a' : '#f4f3ef';
     }
+    if (customAccentHex) {
+      applyCustomAccent(customAccentHex, resolved === 'dark');
+    }
   }
 
-  applyTheme(readStoredTheme());
+  applyTheme(getActiveThemeSetting());
 
   const themeToggle = document.getElementById('theme-toggle');
   if (themeToggle) {
@@ -256,18 +343,20 @@
       const target = currentResolved === 'dark' ? 'light' : 'dark';
       const system = getSystemTheme();
       const nextStored = target === system ? null : target;
+      urlThemeOverride = null;
       writeStoredTheme(nextStored);
       applyTheme(nextStored);
+      updateUrlParam('theme', null);
     });
   }
 
   // Keep meta theme-color in sync when OS scheme changes; never clear user's stored override.
   darkQuery.addEventListener('change', () => {
-    applyTheme(readStoredTheme());
+    applyTheme(getActiveThemeSetting());
   });
 
   window.addEventListener('storage', (event) => {
-    if (event.key === THEME_STORAGE_KEY) {
+    if (event.key === THEME_STORAGE_KEY && !urlThemeOverride) {
       applyTheme(readStoredTheme());
     }
   });
@@ -400,6 +489,7 @@
   /* -------------------------------------------------------------------------
    * Smart Google Play URL / package name parser & live preview
    * ---------------------------------------------------------------------- */
+  const appNameInput = document.getElementById('app-name');
   const appInput = document.getElementById('app-input');
   const appPreview = document.getElementById('app-preview');
   const appPreviewPkg = document.getElementById('app-preview-pkg');
@@ -447,9 +537,11 @@
     return { valid: false, empty: false, packageName: null, sourceUrl: null };
   }
 
-  function validatePlayInput(updateVisual = true) {
+  function validatePlayInput(updateVisual = true, requireEither = false) {
     if (!appInput) return null;
     const parsed = extractPackageName(appInput.value);
+    const hasName = Boolean(appNameInput && appNameInput.value.trim());
+
     if (parsed.empty) {
       appInput.setCustomValidity('');
       if (appPreview) appPreview.hidden = true;
@@ -464,15 +556,32 @@
       appInput.setCustomValidity(t('appInputError'));
       if (appPreview) appPreview.hidden = true;
     }
+
+    if (appNameInput) {
+      if (hasName || !parsed.empty) {
+        appNameInput.setCustomValidity('');
+        appNameInput.classList.remove('user-invalid-fallback');
+      } else if (requireEither) {
+        appNameInput.setCustomValidity(t('appAtLeastOneError'));
+      } else if (appNameInput.validity.customError) {
+        appNameInput.setCustomValidity(t('appAtLeastOneError'));
+      }
+    }
+
     if (updateVisual) {
       syncAria(appInput, false);
+      if (appNameInput) syncAria(appNameInput, false);
     }
     return parsed;
   }
 
   if (appInput) {
-    appInput.addEventListener('input', () => validatePlayInput(true));
-    appInput.addEventListener('blur', () => validatePlayInput(true));
+    appInput.addEventListener('input', () => validatePlayInput(true, false));
+    appInput.addEventListener('blur', () => validatePlayInput(true, false));
+  }
+  if (appNameInput) {
+    appNameInput.addEventListener('input', () => validatePlayInput(true, false));
+    appNameInput.addEventListener('blur', () => validatePlayInput(true, false));
   }
 
   /* -------------------------------------------------------------------------
@@ -641,8 +750,9 @@
         resultBox.innerHTML = '';
       }
     }
-    if (form.id === 'app-form' && appInput) {
-      appInput.setCustomValidity('');
+    if (form.id === 'app-form') {
+      if (appInput) appInput.setCustomValidity('');
+      if (appNameInput) appNameInput.setCustomValidity('');
       if (appPreview) appPreview.hidden = true;
     }
     setTimeout(() => {
@@ -662,14 +772,15 @@
       `## ${payload.title}`,
       '',
       '### Details',
-      payload.details,
-      '',
-      '### Environment',
-      `- **Source:** ${payload.source}`
+      payload.details
     ];
-    if (payload.appVersion) lines.push(`- **Wy Store version:** ${payload.appVersion}`);
-    if (payload.device) lines.push(`- **Device / Android:** ${payload.device}`);
-    if (payload.packageName) lines.push(`- **Package name:** \`${payload.packageName}\``);
+    const envLines = [];
+    if (payload.appVersion) envLines.push(`- **Wy Store version:** ${payload.appVersion}`);
+    if (payload.device) envLines.push(`- **Device / Android:** ${payload.device}`);
+    if (payload.packageName) envLines.push(`- **Package name:** \`${payload.packageName}\``);
+    if (envLines.length) {
+      lines.push('', '### Environment', ...envLines);
+    }
     if (payload.diagnostics) {
       lines.push('', '### Diagnostics', '```text', payload.diagnostics, '```');
     }
@@ -677,13 +788,16 @@
   }
 
   function buildAppMarkdown(payload) {
+    const heading = payload.appName && payload.packageName
+      ? `${payload.appName} (${payload.packageName})`
+      : (payload.appName || payload.packageName || 'App request');
     const lines = [
-      `## App request: ${payload.appName ? `${payload.appName} (${payload.packageName})` : payload.packageName}`,
-      '',
-      `- **Package name:** \`${payload.packageName}\``,
-      `- **Google Play:** ${payload.playUrl}`
+      `## App request: ${heading}`,
+      ''
     ];
     if (payload.appName) lines.push(`- **App name:** ${payload.appName}`);
+    if (payload.packageName) lines.push(`- **Package name:** \`${payload.packageName}\``);
+    if (payload.playUrl) lines.push(`- **Google Play:** ${payload.playUrl}`);
     if (payload.note) {
       lines.push('', '### Notes', payload.note);
     }
@@ -726,9 +840,9 @@
     }
 
     const url = new URL(GITHUB_APP_NEW);
-    const issueTitle = payload.appName
+    const issueTitle = payload.appName && payload.packageName
       ? `Add ${payload.appName} (${payload.packageName})`
-      : `Add ${payload.packageName}`;
+      : `Add ${payload.appName || payload.packageName}`;
     url.searchParams.set('title', issueTitle);
     url.searchParams.set('labels', 'app-request');
     url.searchParams.set('body', body);
@@ -949,7 +1063,6 @@
         lang: currentLang,
         title: String(data.get('title') || '').trim(),
         details: String(data.get('details') || '').trim(),
-        source: String(data.get('source') || 'Wy Store').trim(),
         appVersion: String(data.get('appVersion') || '').trim(),
         device: String(data.get('device') || '').trim(),
         packageName: String(data.get('packageName') || '').trim(),
@@ -984,7 +1097,7 @@
 
   async function submitFeedbackForm(form) {
     if (form.id === 'app-form') {
-      validatePlayInput(true);
+      validatePlayInput(true, true);
     }
 
     // Native constraint validation; focus first invalid control on failure.
@@ -1091,12 +1204,32 @@
   }
 
   /* -------------------------------------------------------------------------
-   * Initial URL params (?lang=en, ?tab=app, ?tab=idea)
+   * Initial URL params (?lang=ru|en|uk|be|kk|uz, ?tab=bug|app|idea, ?ver=, ?device=)
    * ---------------------------------------------------------------------- */
-  const params = new URLSearchParams(window.location.search);
-  const initialLang = (params.get('lang') || '').toLowerCase() === 'en' ? 'en' : 'ru';
-  const rawTab = (params.get('tab') || '').toLowerCase();
+  function normalizeLangParam(raw) {
+    const clean = (raw || '').trim().toLowerCase();
+    if (!clean) return 'ru';
+    const primary = clean.split(/[-_]/)[0];
+    if (primary === 'ru' || primary === 'uk' || primary === 'be' || primary === 'kk' || primary === 'uz') {
+      return 'ru';
+    }
+    return 'en';
+  }
+
+  const initialLang = normalizeLangParam(initialParams.get('lang'));
+  const rawTab = (initialParams.get('tab') || '').toLowerCase();
   const initialTab = rawTab === 'app' ? 'app' : rawTab === 'idea' ? 'idea' : 'bug';
+
+  const verPrefill = (initialParams.get('ver') || '').trim().slice(0, 40);
+  const devicePrefill = (initialParams.get('device') || '').trim().slice(0, 100);
+  const bugVersionInput = document.getElementById('bug-version');
+  const bugDeviceInput = document.getElementById('bug-device');
+  if (verPrefill && bugVersionInput && !bugVersionInput.value) {
+    bugVersionInput.value = verPrefill;
+  }
+  if (devicePrefill && bugDeviceInput && !bugDeviceInput.value) {
+    bugDeviceInput.value = devicePrefill;
+  }
 
   applyLanguage(initialLang, false);
   activateTab(initialTab, { syncUrl: false });

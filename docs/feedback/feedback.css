@@ -23,6 +23,7 @@
   --fb-accent-btn-ink-light: #ffffff;
   --fb-accent-text-light: #b93f18;
   --fb-accent-wash-light: rgba(246, 108, 63, 0.11);
+  --fb-accent-border-light: rgba(246, 108, 63, 0.42);
   --fb-glow-a-light: rgba(246, 108, 63, 0.14);
   --fb-glow-b-light: rgba(246, 108, 63, 0.08);
   --fb-shadow-light: 0 18px 46px -24px rgba(21, 22, 26, 0.18);
@@ -54,6 +55,7 @@
   --fb-accent-btn-ink-dark: #141210;
   --fb-accent-text-dark: #ff8e68;
   --fb-accent-wash-dark: rgba(246, 108, 63, 0.15);
+  --fb-accent-border-dark: rgba(246, 108, 63, 0.44);
   --fb-glow-a-dark: rgba(246, 108, 63, 0.16);
   --fb-glow-b-dark: rgba(246, 108, 63, 0.08);
   --fb-shadow-dark: 0 24px 60px -28px rgba(0, 0, 0, 0.72);
@@ -85,8 +87,15 @@
   --fb-accent-btn-ink: var(--fb-accent-btn-ink-light);
   --fb-accent-text: var(--fb-accent-text-light);
   --fb-accent-wash: var(--fb-accent-wash-light);
+  --fb-accent-border: var(--fb-accent-border-light);
   --fb-glow-a: var(--fb-glow-a-light);
   --fb-glow-b: var(--fb-glow-b-light);
+  --accent: var(--fb-accent);
+  --accent-hover: var(--fb-accent-btn-hover);
+  --accent-soft: var(--fb-accent-wash);
+  --accent-border: var(--fb-accent-border);
+  --accent-glow: var(--fb-glow-a);
+  --accent-ink: var(--fb-accent-btn-ink);
   --fb-shadow: var(--fb-shadow-light);
   --fb-err: var(--fb-err-light);
   --fb-err-bg: var(--fb-err-bg-light);
@@ -128,6 +137,7 @@
     --fb-accent-btn-ink: var(--fb-accent-btn-ink-dark);
     --fb-accent-text: var(--fb-accent-text-dark);
     --fb-accent-wash: var(--fb-accent-wash-dark);
+    --fb-accent-border: var(--fb-accent-border-dark);
     --fb-glow-a: var(--fb-glow-a-dark);
     --fb-glow-b: var(--fb-glow-b-dark);
     --fb-shadow: var(--fb-shadow-dark);
@@ -162,6 +172,7 @@
   --fb-accent-btn-ink: var(--fb-accent-btn-ink-dark);
   --fb-accent-text: var(--fb-accent-text-dark);
   --fb-accent-wash: var(--fb-accent-wash-dark);
+  --fb-accent-border: var(--fb-accent-border-dark);
   --fb-glow-a: var(--fb-glow-a-dark);
   --fb-glow-b: var(--fb-glow-b-dark);
   --fb-shadow: var(--fb-shadow-dark);
@@ -200,6 +211,7 @@
     --fb-accent-btn-ink: light-dark(var(--fb-accent-btn-ink-light), var(--fb-accent-btn-ink-dark));
     --fb-accent-text: light-dark(var(--fb-accent-text-light), var(--fb-accent-text-dark));
     --fb-accent-wash: light-dark(var(--fb-accent-wash-light), var(--fb-accent-wash-dark));
+    --fb-accent-border: light-dark(var(--fb-accent-border-light), var(--fb-accent-border-dark));
     --fb-glow-a: light-dark(var(--fb-glow-a-light), var(--fb-glow-a-dark));
     --fb-glow-b: light-dark(var(--fb-glow-b-light), var(--fb-glow-b-dark));
     --fb-err: light-dark(var(--fb-err-light), var(--fb-err-dark));
@@ -299,7 +311,9 @@ body.fb-page {
 .fb-brand img {
   width: 32px;
   height: 32px;
-  border-radius: 23.6%;
+  border-radius: 10px;
+  border: 1px solid var(--fb-rule);
+  object-fit: cover;
   flex: none;
 }
 
@@ -466,14 +480,11 @@ body.fb-page {
 
 /* Telegram Mini App / Bot CTA card */
 .fb-tg-cta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px 18px;
+  display: grid;
+  gap: 14px;
   margin-block-end: 20px;
   padding: 16px 20px;
-  border: 1px solid color-mix(in srgb, var(--fb-accent) 42%, var(--fb-rule));
+  border: 1px solid var(--fb-accent-border);
   border-radius: 20px;
   background:
     radial-gradient(120% 100% at 100% 0%, var(--fb-accent-wash), transparent 70%),
@@ -483,8 +494,7 @@ body.fb-page {
 
 .fb-tg-cta-copy {
   display: grid;
-  gap: 4px;
-  flex: 1 1 260px;
+  gap: 5px;
 }
 
 .fb-tg-cta-head {
@@ -507,6 +517,20 @@ body.fb-page {
   font-size: 13.5px;
   line-height: 1.45;
   color: var(--fb-dim);
+}
+
+.fb-tg-cta-note {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--fb-faint);
+}
+
+.fb-tg-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 
 .fb-tg-cta-btn {
@@ -560,9 +584,9 @@ body.fb-page {
 
 .fb-tab[aria-selected="true"] {
   background: linear-gradient(180deg, var(--fb-surface-hi), var(--fb-surface-lo));
-  border-color: color-mix(in srgb, var(--fb-accent) 44%, var(--fb-rule));
+  border-color: var(--fb-accent-border);
   color: var(--fb-ink);
-  box-shadow: 0 6px 20px -12px rgba(246, 108, 63, 0.35);
+  box-shadow: 0 6px 20px -12px color-mix(in srgb, var(--fb-accent) 35%, transparent);
 }
 
 .fb-tab[aria-selected="true"] svg {
@@ -636,6 +660,16 @@ body.fb-page {
   font-size: 13.5px;
   line-height: 1.45;
   color: var(--fb-faint);
+}
+
+.fb-diag-hint {
+  margin: 2px 0 0;
+  padding: 9px 12px;
+  border: 1px solid var(--fb-rule);
+  border-radius: 11px;
+  background: var(--fb-surface-lo);
+  color: var(--fb-dim);
+  font-size: 13px;
 }
 
 /* Inputs & Textareas — font-size >= 1rem prevents iOS zoom, min-height 48px for tap target */
@@ -933,7 +967,7 @@ body.fb-page {
 }
 
 .fb-result--fallback {
-  border-color: color-mix(in srgb, var(--fb-accent) 44%, var(--fb-rule));
+  border-color: var(--fb-accent-border);
 }
 
 .fb-result--warn {
