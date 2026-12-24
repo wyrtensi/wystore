@@ -152,7 +152,7 @@ class UpdateDownloadWorker(
     ) {
         private val ruStoreSource = RuStoreSource.getInstance(context)
         private val gitHubSource = GitHubReleaseSource(context)
-        private val fdroidSource = dev.wystore.data.fdroid.FDroidSource(context)
+        private val fdroidSource = dev.wystore.data.fdroid.FDroidSource.getInstance(context)
         private val downloader = SecureArtifactDownloader(context)
         private val coordinator = NotificationCoordinator(context)
         private val storeRepository = StoreRepository(context)

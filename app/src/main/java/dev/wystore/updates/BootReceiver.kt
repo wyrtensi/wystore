@@ -14,32 +14,36 @@ import kotlinx.coroutines.launch
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-            UpdateScheduler.schedule(context, StoreRepository(context).settings())
+        if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
 
-            val pendingResult = goAsync()
-            CoroutineScope(Dispatchers.IO).launch {
-                try {
-                    val repository = QueueRepository.getInstance(context)
-                    val database = WyStoreDatabase.getInstance(context)
-                    val installingItems = database.updateQueueDao.getAll()
-                        .filter { it.state == QueueState.INSTALLING.name }
+        val appContext = context.applicationContext
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                // Runs off the main thread; UpdateWorkScheduler fingerprints the active schedule
+                // and uses KEEP when unchanged so a reboot does not reset the periodic timer.
+                runCatching { UpdateScheduler.schedule(appContext, StoreRepository(appContext).settings()) }
 
-                    val pm = context.packageManager
-                    for (entity in installingItems) {
-                        val pkgInfo = dev.wystore.data.InstalledPackageLookup.packageInfo(pm, entity.packageName)
+                val database = WyStoreDatabase.getInstance(appContext)
+                val installingItems = database.updateQueueDao.getAll()
+                    .filter { it.state == QueueState.INSTALLING.name }
+                if (installingItems.isEmpty()) return@launch
 
-                        val installedVersion = pkgInfo?.longVersionCode
+                val repository = QueueRepository.getInstance(appContext)
+                val pm = appContext.packageManager
+                for (entity in installingItems) {
+                    val pkgInfo = dev.wystore.data.InstalledPackageLookup.packageInfo(pm, entity.packageName)
 
-                        val action = InstallReconciliationPolicy.reconcileStaleInstalling(
-                            item = entity.toSnapshot(),
-                            installedVersionCode = installedVersion
-                        )
-                        repository.transition(entity.id, action)
-                    }
-                } finally {
-                    pendingResult.finish()
+                    val installedVersion = pkgInfo?.longVersionCode
+
+                    val action = InstallReconciliationPolicy.reconcileStaleInstalling(
+                        item = entity.toSnapshot(),
+                        installedVersionCode = installedVersion
+                    )
+                    repository.transition(entity.id, action)
                 }
+            } finally {
+                pendingResult.finish()
             }
         }
     }

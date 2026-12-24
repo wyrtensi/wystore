@@ -49,7 +49,7 @@ class UpdateCheckWorker(
     private val repository = StoreRepository(appContext)
     private val ruStoreSource = RuStoreSource.getInstance(appContext)
     private val gitHubSource = GitHubReleaseSource(appContext)
-    private val fdroidSource = dev.wystore.data.fdroid.FDroidSource(appContext)
+    private val fdroidSource = dev.wystore.data.fdroid.FDroidSource.getInstance(appContext)
     private val queueRepository = QueueRepository.getInstance(appContext)
     private val libraryRepository = dev.wystore.data.library.LibraryRepository.getInstance(appContext)
 
@@ -150,7 +150,7 @@ class UpdateCheckWorker(
         } else null
         val fdroidBatch = if (settings.fdroidEnabled && candidates.any { it.source == ManagedSource.FDROID }) {
             val repos = repository.activeFDroidRepositories(settings)
-            runCatching { fdroidSource.loadPackages(repos, forceRefresh = false) }.also {
+            runCatching { fdroidSource.loadPackages(repos, forceRefresh = isManualCheck) }.also {
                 val error = it.exceptionOrNull()
                 if (error is CancellationException) throw error
             }
@@ -325,7 +325,7 @@ class UpdateCheckWorker(
             )
         }
 
-        return if (UpdateCheckPolicy.shouldRetryCheck(attempted, retryableFailures)) {
+        return if (UpdateCheckPolicy.shouldRetryCheck(attempted, retryableFailures, runAttemptCount)) {
             Result.retry()
         } else {
             // Progress is dropped the moment a worker finishes, so the closing line has to travel

@@ -1,5 +1,6 @@
 package dev.wystore.background
 
+import androidx.work.ExistingPeriodicWorkPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -259,6 +260,110 @@ class UpdateCheckPolicyTest {
         assertFalse(UpdateCheckPolicy.shouldRetryCheck(attempted = 0, retryableFailures = 0))
         assertFalse(UpdateCheckPolicy.shouldRetryCheck(attempted = 5, retryableFailures = 0))
         assertTrue(UpdateCheckPolicy.shouldRetryCheck(attempted = 5, retryableFailures = 5))
+    }
+
+    @Test
+    fun aCheckStopsRetryingOnceTheAttemptCapIsReached() {
+        for (attempt in 0 until UpdateCheckPolicy.MAX_CHECK_RETRY_ATTEMPTS) {
+            assertTrue(
+                "attempt $attempt should retry",
+                UpdateCheckPolicy.shouldRetryCheck(attempted = 4, retryableFailures = 4, runAttemptCount = attempt)
+            )
+        }
+        assertFalse(
+            UpdateCheckPolicy.shouldRetryCheck(
+                attempted = 4,
+                retryableFailures = 4,
+                runAttemptCount = UpdateCheckPolicy.MAX_CHECK_RETRY_ATTEMPTS
+            )
+        )
+        assertFalse(
+            UpdateCheckPolicy.shouldRetryCheck(
+                attempted = 4,
+                retryableFailures = 4,
+                runAttemptCount = UpdateCheckPolicy.MAX_CHECK_RETRY_ATTEMPTS + 2
+            )
+        )
+    }
+
+    @Test
+    fun periodicWorkPolicyKeepsUnchangedScheduleAndUpdatesOnChange() {
+        val baseline = UpdateCheckPolicy.periodicScheduleFingerprint(
+            enabled = true,
+            intervalHours = 6,
+            flexMinutes = BackgroundPolicy.flexMinutesFor(6),
+            unmeteredOnly = true,
+            requiresCharging = false
+        )
+        val same = UpdateCheckPolicy.periodicScheduleFingerprint(
+            enabled = true,
+            intervalHours = 6,
+            flexMinutes = BackgroundPolicy.flexMinutesFor(6),
+            unmeteredOnly = true,
+            requiresCharging = false
+        )
+        val changedInterval = UpdateCheckPolicy.periodicScheduleFingerprint(
+            enabled = true,
+            intervalHours = 12,
+            flexMinutes = BackgroundPolicy.flexMinutesFor(12),
+            unmeteredOnly = true,
+            requiresCharging = false
+        )
+        val changedNetwork = UpdateCheckPolicy.periodicScheduleFingerprint(
+            enabled = true,
+            intervalHours = 6,
+            flexMinutes = BackgroundPolicy.flexMinutesFor(6),
+            unmeteredOnly = false,
+            requiresCharging = false
+        )
+        val changedCharging = UpdateCheckPolicy.periodicScheduleFingerprint(
+            enabled = true,
+            intervalHours = 6,
+            flexMinutes = BackgroundPolicy.flexMinutesFor(6),
+            unmeteredOnly = true,
+            requiresCharging = true
+        )
+        val disabled = UpdateCheckPolicy.periodicScheduleFingerprint(
+            enabled = false,
+            intervalHours = 6,
+            flexMinutes = BackgroundPolicy.flexMinutesFor(6),
+            unmeteredOnly = true,
+            requiresCharging = false
+        )
+
+        assertEquals(baseline, same)
+        assertNotEquals(baseline, changedInterval)
+        assertNotEquals(baseline, changedNetwork)
+        assertNotEquals(baseline, changedCharging)
+        assertEquals(UpdateCheckPolicy.PERIODIC_DISABLED_FINGERPRINT, disabled)
+
+        // First schedule (no fingerprint stored yet) must UPDATE.
+        assertEquals(
+            ExistingPeriodicWorkPolicy.UPDATE,
+            UpdateCheckPolicy.periodicWorkPolicy(previousFingerprint = null, currentFingerprint = baseline)
+        )
+        // Cold start, boot, or unrelated preference save keeps the active timer intact.
+        assertEquals(
+            ExistingPeriodicWorkPolicy.KEEP,
+            UpdateCheckPolicy.periodicWorkPolicy(previousFingerprint = baseline, currentFingerprint = same)
+        )
+        // Changing schedule/network/charging rules or re-enabling triggers UPDATE.
+        assertEquals(
+            ExistingPeriodicWorkPolicy.UPDATE,
+            UpdateCheckPolicy.periodicWorkPolicy(previousFingerprint = baseline, currentFingerprint = changedInterval)
+        )
+        assertEquals(
+            ExistingPeriodicWorkPolicy.UPDATE,
+            UpdateCheckPolicy.periodicWorkPolicy(previousFingerprint = baseline, currentFingerprint = changedNetwork)
+        )
+        assertEquals(
+            ExistingPeriodicWorkPolicy.UPDATE,
+            UpdateCheckPolicy.periodicWorkPolicy(previousFingerprint = baseline, currentFingerprint = changedCharging)
+        )
+        assertEquals(
+            ExistingPeriodicWorkPolicy.UPDATE,
+            UpdateCheckPolicy.periodicWorkPolicy(previousFingerprint = disabled, currentFingerprint = baseline)
+        )
     }
 
     /**

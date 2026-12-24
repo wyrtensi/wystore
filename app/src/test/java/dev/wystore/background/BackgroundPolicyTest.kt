@@ -77,11 +77,17 @@ class BackgroundPolicyTest {
     @Test
     fun aNonsensicalPeriodStillProducesAValidFlex() {
         // Android rejects a flex below five minutes, which would make the whole request invalid,
-        // and a zero or negative interval must not turn into a zero flex.
+        // and a zero or negative interval must not turn into a zero flex or exceed the period.
         listOf(-5L, 0L, 1L, 6L, 24L).forEach { hours ->
+            val flex = BackgroundPolicy.flexMinutesFor(hours)
+            val periodMinutes = hours.coerceAtLeast(1L) * 60L
             assertTrue(
                 "flex for $hours h must clear Android's minimum",
-                BackgroundPolicy.flexMinutesFor(hours) >= BackgroundPolicy.MIN_FLEX_MINUTES
+                flex >= BackgroundPolicy.MIN_FLEX_MINUTES
+            )
+            assertTrue(
+                "flex for $hours h must not exceed the period",
+                flex <= periodMinutes
             )
         }
         // The interval itself is floored at one hour, so the shortest real window is half of that.

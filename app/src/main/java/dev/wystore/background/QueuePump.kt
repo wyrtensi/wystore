@@ -24,15 +24,23 @@ import dev.wystore.updates.QueueRepository
 object QueuePump {
 
     suspend fun startNext(context: Context) {
-        val repository = QueueRepository.getInstance(context.applicationContext)
+        val appContext = context.applicationContext
+        val repository = QueueRepository.getInstance(appContext)
+        // Check the cheap DB preconditions first: when the transfer slot is busy or the queue has
+        // no AVAILABLE items, skip the expensive full PackageManager + certificate scan below.
+        val hasWaitingWork = runCatching {
+            repository.activeTransferIds().isEmpty() && repository.nextEligible() != null
+        }.getOrDefault(false)
+        if (!hasWaitingWork) return
+
         // Nobody is being asked here, so the library's auto-update switch applies: an excluded app
         // waits for a button instead. Withholding it from the check's own downloader was not
         // enough - its row still sat at AVAILABLE, and one other update in the same round handed
         // it the turn as soon as that download finished.
-        val store = StoreRepository(context.applicationContext)
+        val store = StoreRepository(appContext)
         val settings = store.settings()
         val installed = store.installedApps()
-        val managed = GooglePlayUpdateMonitor(context.applicationContext).refresh(installed)
+        val managed = GooglePlayUpdateMonitor(appContext).refresh(installed)
             .associateBy { it.packageName }
         val installedByPackage = installed.associateBy { it.packageName }
         val next = runCatching {

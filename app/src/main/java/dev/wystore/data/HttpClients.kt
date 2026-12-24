@@ -24,6 +24,13 @@ object HttpClients {
     private const val CACHE_DIRECTORY = "http_cache"
     private const val CACHE_BYTES = 24L * 1024 * 1024
 
+    /**
+     * Bounded pool sized for interactive browsing and paced background checks without holding
+     * idle sockets open for OkHttp's 5-minute default after a short background burst ends.
+     */
+    internal const val MAX_IDLE_CONNECTIONS = 6
+    internal const val KEEP_ALIVE_SECONDS = 90L
+
     @Volatile
     private var ruStoreClient: OkHttpClient? = null
 
@@ -62,7 +69,7 @@ object HttpClients {
 
     private fun build(context: Context): OkHttpClient {
         val builder = RussianTrustStore.createClient(context, 20, 60).newBuilder()
-            .connectionPool(ConnectionPool(8, 5, TimeUnit.MINUTES))
+            .connectionPool(ConnectionPool(MAX_IDLE_CONNECTIONS, KEEP_ALIVE_SECONDS, TimeUnit.SECONDS))
             .dispatcher(
                 Dispatcher().apply {
                     maxRequests = 24

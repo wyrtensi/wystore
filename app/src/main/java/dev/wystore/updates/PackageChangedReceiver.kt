@@ -20,14 +20,19 @@ class PackageChangedReceiver : BroadcastReceiver() {
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                val dao = dev.wystore.data.local.WyStoreDatabase.getInstance(context).updateQueueDao
+                val queueEntities = dao.getByPackage(packageName)
+                // Always drop the in-process package cache so any live UI sees the change, then
+                // stop early when Wy Store has no queue rows for this package: unrelated installs
+                // from other stores must not wake NotificationCoordinator or QueuePump.
+                runCatching { dev.wystore.data.invalidateInstalledApps() }
+                if (queueEntities.isEmpty()) return@launch
+
                 val repository = QueueRepository.getInstance(context)
                 val packageManager = context.packageManager
                 val packageInfo = dev.wystore.data.InstalledPackageLookup.packageInfo(packageManager, packageName) ?: return@launch
 
                 val installedVersionCode = packageInfo.longVersionCode
-
-                val dao = dev.wystore.data.local.WyStoreDatabase.getInstance(context).updateQueueDao
-                val queueEntities = dao.getByPackage(packageName)
                 // An agent installed this over adb from a row it was handed. The row waits at
                 // READY_TO_INSTALL, which nothing below reconciles, so it is confirmed here - only
                 // if what landed is the file that row verified.
@@ -63,7 +68,6 @@ class PackageChangedReceiver : BroadcastReceiver() {
                 // stays stuck showing an outdated update or pending install after returning.
                 runCatching { repository.removeSettled(packageName, installedVersionCode) }
                 runCatching { repository.discardOutdated(packageName) { installedVersionCode } }
-                runCatching { dev.wystore.data.invalidateInstalledApps() }
                 val notifier = dev.wystore.background.NotificationCoordinator(context)
                 runCatching { notifier.publishReady(repository.readyToInstallSnapshots()) }
                 runCatching { notifier.publishErrors(repository.failedSnapshots()) }

@@ -37,6 +37,7 @@ class FDroidSource(
     private val client: OkHttpClient,
     private val cacheDirectory: File,
     private val freshnessMillis: Long = DEFAULT_FRESHNESS_MILLIS,
+    private val failureBackoffMillis: Long = DEFAULT_FAILURE_BACKOFF_MILLIS,
     private val now: () -> Long = System::currentTimeMillis
 ) {
     constructor(context: Context) : this(
@@ -52,7 +53,8 @@ class FDroidSource(
         val baseUrl: String,
         val etag: String?,
         val lastModified: String?,
-        val checkedAt: Long
+        val checkedAt: Long,
+        val lastFailureAt: Long? = null
     )
 
     private data class CacheMeta(
@@ -76,15 +78,19 @@ class FDroidSource(
         mutexFor(config.id).withLock {
             cacheDirectory.mkdirs()
             val normalizedBase = config.baseUrl.trimEnd('/')
+            val nowMillis = now()
             val inMemory = memory[config.id]?.takeIf { it.baseUrl == normalizedBase }
-            if (!forceRefresh && inMemory != null && now() - inMemory.checkedAt < freshnessMillis) {
+            if (!forceRefresh && inMemory != null &&
+                (isFresh(inMemory.checkedAt, nowMillis, freshnessMillis) ||
+                    isInFailureBackoff(inMemory.lastFailureAt, nowMillis, failureBackoffMillis))
+            ) {
                 return@withLock inMemory.index
             }
 
             val diskMeta = readMeta(config.id)?.takeIf { it.baseUrl == normalizedBase }
             val diskFile = indexFile(config.id)
             if (!forceRefresh && inMemory == null && diskMeta != null && diskFile.isFile &&
-                now() - diskMeta.checkedAt < freshnessMillis
+                isFresh(diskMeta.checkedAt, nowMillis, freshnessMillis)
             ) {
                 val parsed = runCatching { parseFile(diskFile, config) }.getOrNull()
                 if (parsed != null) {
@@ -150,7 +156,18 @@ class FDroidSource(
                 val fallback = inMemory?.index
                     ?: diskFile.takeIf { it.isFile && diskMeta != null }?.let { runCatching { parseFile(it, config) }.getOrNull() }
                 if (fallback != null) {
-                    memory[config.id] = CachedIndex(fallback, normalizedBase, etag, lastModified, diskMeta?.checkedAt ?: 0L)
+                    // Record the failure timestamp so subsequent non-forced browse/search calls
+                    // serve the stale cache instead of waking the radio on every keystroke while
+                    // the device is offline or the repository is returning 5xx.
+                    val preservedCheckedAt = inMemory?.checkedAt ?: diskMeta?.checkedAt ?: 0L
+                    memory[config.id] = CachedIndex(
+                        index = fallback,
+                        baseUrl = normalizedBase,
+                        etag = etag,
+                        lastModified = lastModified,
+                        checkedAt = preservedCheckedAt,
+                        lastFailureAt = now()
+                    )
                     fallback
                 } else {
                     throw error
@@ -229,9 +246,9 @@ class FDroidSource(
             .toList()
     }
 
-    suspend fun categories(repositories: List<FDroidRepositoryConfig>): List<FDroidCategorySummary> {
+    fun categoriesFrom(packages: Map<String, FDroidPackage>): List<FDroidCategorySummary> {
         val counts = LinkedHashMap<String, Int>()
-        for (pkg in loadPackages(repositories).values) {
+        for (pkg in packages.values) {
             for (cat in pkg.categories.distinct()) {
                 counts[cat] = (counts[cat] ?: 0) + 1
             }
@@ -240,6 +257,9 @@ class FDroidSource(
             .map { FDroidCategorySummary(id = it.key, count = it.value) }
             .sortedWith(compareByDescending<FDroidCategorySummary> { it.count }.thenBy { it.id.lowercase() })
     }
+
+    suspend fun categories(repositories: List<FDroidRepositoryConfig>): List<FDroidCategorySummary> =
+        categoriesFrom(loadPackages(repositories))
 
     suspend fun details(
         packageName: String,
@@ -467,7 +487,35 @@ class FDroidSource(
     companion object {
         const val CACHE_SUBDIR = "fdroid"
         val DEFAULT_FRESHNESS_MILLIS = TimeUnit.HOURS.toMillis(6)
+        val DEFAULT_FAILURE_BACKOFF_MILLIS = TimeUnit.MINUTES.toMillis(15)
         private const val MAX_APK_BYTES = 1_073_741_824L
         private const val PROGRESS_INTERVAL_NANOS = 250_000_000L
+
+        @Volatile
+        private var instance: FDroidSource? = null
+
+        /**
+         * Process-wide instance so ViewModel, update checks, and download workers share the
+         * parsed multi-MB in-memory index cache and per-repository sync mutexes.
+         */
+        fun getInstance(context: Context): FDroidSource =
+            instance ?: synchronized(this) {
+                instance ?: FDroidSource(context.applicationContext).also { instance = it }
+            }
+
+        /**
+         * True when [checkedAtMillis] is within [freshnessMillis] of [nowMillis]. Rejects negative
+         * deltas so a clock moving backwards cannot pin a stale cache indefinitely.
+         */
+        fun isFresh(checkedAtMillis: Long, nowMillis: Long, freshnessMillis: Long): Boolean =
+            freshnessMillis > 0L && nowMillis >= checkedAtMillis && (nowMillis - checkedAtMillis) < freshnessMillis
+
+        /**
+         * True while a recent network failure is still within its cooldown window so non-forced
+         * browse/search calls reuse the stale cache instead of repeatedly waking the radio.
+         */
+        fun isInFailureBackoff(failedAtMillis: Long?, nowMillis: Long, backoffMillis: Long): Boolean =
+            failedAtMillis != null && backoffMillis > 0L && nowMillis >= failedAtMillis &&
+                (nowMillis - failedAtMillis) < backoffMillis
     }
 }

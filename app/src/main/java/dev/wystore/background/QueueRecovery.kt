@@ -86,6 +86,11 @@ object QueueRecovery {
      * connection satisfies their constraint. User-paused rows are never auto-resumed.
      */
     private suspend fun autoResumeNetworkPaused(context: Context, repository: QueueRepository) {
+        val pausedRows = runCatching { repository.snapshotAll() }
+            .getOrDefault(emptyList())
+            .filter { it.state == QueueState.PAUSED }
+        if (pausedRows.isEmpty()) return
+
         val settings = runCatching { StoreRepository(context).settings() }.getOrNull() ?: return
         val cm = context.getSystemService(ConnectivityManager::class.java)
         val capabilities = cm?.activeNetwork?.let { cm.getNetworkCapabilities(it) }
@@ -95,9 +100,6 @@ object QueueRecovery {
             allowMobileData = settings.allowMobileData || !settings.wifiOnly,
             allowedThisSession = MeteredDownloadConsent.isAllowedThisSession()
         )
-        val pausedRows = runCatching { repository.snapshotAll() }
-            .getOrDefault(emptyList())
-            .filter { it.state == QueueState.PAUSED }
         for (row in pausedRows) {
             val reason = QueuePauseReasonPolicy.decode(row.errorDetail)
             if (QueuePauseReasonPolicy.canAutoResume(reason, networkAvailable, networkMetered, allowMobileData)) {
