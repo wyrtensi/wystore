@@ -1010,4 +1010,11 @@
     <string name="library_filter_auto_on">Укл</string>
     <string name="library_filter_auto_off">Выкл</string>
     <string name="github_asset_recommended">Рэкамендуецца</string>
+    <string name="feedback_section_title">Зваротная сувязь і супольнасць</string>
+    <string name="feedback_report_title">Паведаміць пра памылку або прапанаваць ідэю</string>
+    <string name="feedback_report_subtitle">Адкрыць форму зваротнай сувязі на wystore.ru</string>
+    <string name="feedback_request_app_title">Запытаць праграму з Google Play</string>
+    <string name="feedback_request_app_subtitle">Прапанаваць даданне ў Wy Store Library</string>
+    <string name="feedback_telegram_chat_title">Telegram-чат супольнасці</string>
+    <string name="feedback_telegram_chat_subtitle">Абмеркаванне, дапамога і навіны ў Telegram</string>
 </resources>

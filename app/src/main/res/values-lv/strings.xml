@@ -1010,4 +1010,11 @@
     <string name="library_filter_auto_on">Ieslēgts</string>
     <string name="library_filter_auto_off">Izslēgts</string>
     <string name="github_asset_recommended">Ieteicams</string>
+    <string name="feedback_section_title">Atsauksmes un kopiena</string>
+    <string name="feedback_report_title">Ziņot par kļūdu vai ieteikt ideju</string>
+    <string name="feedback_report_subtitle">Atvērt atsauksmju veidlapu vietnē wystore.ru</string>
+    <string name="feedback_request_app_title">Pieprasīt lietotni no Google Play</string>
+    <string name="feedback_request_app_subtitle">Ieteikt pievienošanu Wy Store Library</string>
+    <string name="feedback_telegram_chat_title">Telegram kopienas čats</string>
+    <string name="feedback_telegram_chat_subtitle">Diskusijas, palīdzība un jaunumi Telegram</string>
 </resources>

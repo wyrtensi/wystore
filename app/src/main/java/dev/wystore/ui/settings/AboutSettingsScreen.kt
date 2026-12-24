@@ -3,6 +3,9 @@ package dev.wystore.ui.settings
 import dev.wystore.ui.components.fadingTopEdge
 import dev.wystore.ui.components.color
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
@@ -12,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import dev.wystore.ui.components.HubPageHeader
 import android.content.Intent
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,7 +35,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -45,6 +48,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -55,11 +61,14 @@ import dev.wystore.InstallQueueItem
 import androidx.compose.runtime.rememberCoroutineScope
 import dev.wystore.data.DiagnosticsCollector
 import dev.wystore.data.DiagnosticsReport
+import dev.wystore.data.FeedbackLinks
+import dev.wystore.data.FeedbackTab
 import kotlinx.coroutines.launch
 import dev.wystore.R
 import dev.wystore.ui.components.LocalBottomBarInset
 import dev.wystore.data.PendingUpdate
 import dev.wystore.data.StoreSettings
+import dev.wystore.localization.AppLocaleController
 import dev.wystore.localization.StatusTextResolver
 import dev.wystore.selfupdate.SelfUpdateChecker
 import dev.wystore.selfupdate.SelfUpdateStatus
@@ -267,6 +276,11 @@ fun AboutSettingsScreen(
                 icon = Icons.Outlined.Info
             )
 
+            FeedbackCommunitySection(
+                settings = settings,
+                appVersion = versionName
+            )
+
             // The links as one menu of rows, as the settings menu is, instead of three wide grey
             // buttons stacked one on another.
             WyCard(modifier = Modifier.fillMaxWidth()) {
@@ -314,6 +328,84 @@ fun AboutSettingsScreen(
     }
 }
 
+/**
+ * Feedback & community links shared by the Settings hub and the About screen so users can report
+ * bugs, request Google Play apps, or join the Telegram chat in one tap with their active theme,
+ * accent colour, language, version, and device pre-filled.
+ */
+@Composable
+internal fun FeedbackCommunitySection(
+    settings: StoreSettings,
+    appVersion: String,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val colorScheme = MaterialTheme.colorScheme
+    val isDark = colorScheme.background.luminance() < 0.5f
+    val accentColorArgb = colorScheme.primary.toArgb()
+    val locales = LocalConfiguration.current.locales
+    val systemLanguageTag = if (!locales.isEmpty) locales[0]?.toLanguageTag().orEmpty() else ""
+    val languageTag = AppLocaleController.inForce(settings.language).tag.ifEmpty { systemLanguageTag }
+    val androidVersion = "Android ${Build.VERSION.RELEASE}"
+    val deviceModel = Build.MODEL
+    val openUrl: (String) -> Unit = { url ->
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
+    }
+
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionHeader(title = stringResource(R.string.feedback_section_title))
+        WyCard(modifier = Modifier.fillMaxWidth()) {
+            Column {
+                AboutLinkRow(
+                    title = stringResource(R.string.feedback_report_title),
+                    subtitle = stringResource(R.string.feedback_report_subtitle),
+                    icon = Icons.Outlined.Email,
+                    tint = colorScheme.primary
+                ) {
+                    openUrl(
+                        FeedbackLinks.buildFeedbackUrl(
+                            isDark = isDark,
+                            accentColorArgb = accentColorArgb,
+                            languageTag = languageTag,
+                            appVersion = appVersion,
+                            androidVersion = androidVersion,
+                            deviceModel = deviceModel
+                        )
+                    )
+                }
+                WyDivider(modifier = Modifier.padding(start = 66.dp, end = 16.dp))
+                AboutLinkRow(
+                    title = stringResource(R.string.feedback_request_app_title),
+                    subtitle = stringResource(R.string.feedback_request_app_subtitle),
+                    icon = Icons.Outlined.Add,
+                    tint = Color(0xFF6FCF97)
+                ) {
+                    openUrl(
+                        FeedbackLinks.buildFeedbackUrl(
+                            isDark = isDark,
+                            accentColorArgb = accentColorArgb,
+                            languageTag = languageTag,
+                            appVersion = appVersion,
+                            androidVersion = androidVersion,
+                            deviceModel = deviceModel,
+                            tab = FeedbackTab.APP
+                        )
+                    )
+                }
+                WyDivider(modifier = Modifier.padding(start = 66.dp, end = 16.dp))
+                AboutLinkRow(
+                    title = stringResource(R.string.feedback_telegram_chat_title),
+                    subtitle = stringResource(R.string.feedback_telegram_chat_subtitle),
+                    icon = Icons.AutoMirrored.Outlined.Send,
+                    tint = Color(0xFF6CC7F0)
+                ) {
+                    openUrl(FeedbackLinks.TELEGRAM_COMMUNITY_CHAT_URL)
+                }
+            }
+        }
+    }
+}
+
 /** One link of the About menu: a coloured glyph in a tile, its name, and a chevron. */
 @Composable
 private fun AboutLinkRow(
@@ -348,7 +440,7 @@ private fun AboutLinkRow(
                     it,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
             }
