@@ -24,6 +24,9 @@ jobs:
       - name: Unit tests
         run: ./gradlew :app:testDebugUnitTest
 
+      - name: Install ffmpeg for screenshot tooling tests
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
       - name: Release tooling tests
         run: python3 -m unittest discover -s tools/tests -v
 

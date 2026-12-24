@@ -28,9 +28,18 @@ Wy Store — Android uchun ochiq kodli (MIT) yagona ilovalar doʻkoni. U RuStore
 
 Wy Store RuStore katalogi va serverlaridan foydalanadi, ammo uning jamoasidan mustaqil ravishda ishlab chiqiladi va RuStore’ning rasmiy mijozi emas. Tafsilotlar — [DISCLAIMER.md](DISCLAIMER.md) faylida.
 
-| Asosiy | Ilova sahifasi | Ilovalar |
-|---|---|---|
-| ![Asosiy](docs/screenshots/home.png) | ![Ilova sahifasi](docs/screenshots/app-page.png) | ![Ilovalar](docs/screenshots/library.png) |
+<table>
+  <tr>
+    <th width="33%" align="center">Asosiy</th>
+    <th width="33%" align="center">Ilova sahifasi</th>
+    <th width="33%" align="center">Ilovalar</th>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/home.png" alt="Asosiy" width="260"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/app-page.png" alt="Ilova sahifasi" width="260"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/library.png" alt="Ilovalar" width="260"></td>
+  </tr>
+</table>
 
 [Ekranlar boʻyicha tahlil](https://telegra.ph/Wy-Store-magazin-prilozhenij-kotoryj-ne-prosit-vojti-v-akkaunt-09-09) — ilova ishda qanday koʻrinishi va unda nima har doim ham ishlamasligi haqida (rus tilida).
 
@@ -55,9 +64,18 @@ Wy Store RuStore katalogi va serverlaridan foydalanadi, ammo uning jamoasidan mu
 
 ## Android TV
 
-| Asosiy | Ilova sahifasi | Ilovalar |
-|---|---|---|
-| ![Televizordagi Asosiy sahifa](docs/screenshots/tv/home.png) | ![Televizordagi ilova sahifasi](docs/screenshots/tv/app-page.png) | ![Televizordagi «Ilovalar»](docs/screenshots/tv/my-apps.png) |
+<table>
+  <tr>
+    <th width="33%" align="center">Asosiy</th>
+    <th width="33%" align="center">Ilova sahifasi</th>
+    <th width="33%" align="center">Ilovalar</th>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/home.png" alt="Televizordagi Asosiy sahifa" width="280"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/app-page.png" alt="Televizordagi ilova sahifasi" width="280"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/my-apps.png" alt="Televizordagi «Ilovalar»" width="280"></td>
+  </tr>
+</table>
 
 Alohida yigʻma yoʻq: aynan shu APK Android 9 va undan yangi Android TV va Google TV’ga oʻrnatiladi
 va televizor lancherida paydo boʻladi. Qurilma turi oʻzi aniqlanadi; agar pristavka telefon deb

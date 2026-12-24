@@ -28,9 +28,18 @@ Wy Store — ашық бастапқы коды (MIT) бар Android-қа арн
 
 Wy Store RuStore каталогы мен серверлерін пайдаланады, бірақ оның командасынан тәуелсіз әзірленеді және RuStore-дың ресми клиенті емес. Толығырақ — [DISCLAIMER.md](DISCLAIMER.md) файлында.
 
-| Басты бет | Қолданба беті | Қолданбалар |
-|---|---|---|
-| ![Басты бет](docs/screenshots/home.png) | ![Қолданба беті](docs/screenshots/app-page.png) | ![Қолданбалар](docs/screenshots/library.png) |
+<table>
+  <tr>
+    <th width="33%" align="center">Басты бет</th>
+    <th width="33%" align="center">Қолданба беті</th>
+    <th width="33%" align="center">Қолданбалар</th>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/home.png" alt="Басты бет" width="260"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/app-page.png" alt="Қолданба беті" width="260"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/library.png" alt="Қолданбалар" width="260"></td>
+  </tr>
+</table>
 
 [Экрандар бойынша шолу](https://telegra.ph/Wy-Store-magazin-prilozhenij-kotoryj-ne-prosit-vojti-v-akkaunt-09-09) — қолданба жұмыс үстінде қалай көрінеді және онда не әрдайым жұмыс істей бермейді (орыс тілінде).
 
@@ -55,9 +64,18 @@ Wy Store RuStore каталогы мен серверлерін пайдалан
 
 ## Android TV
 
-| Басты бет | Қолданба беті | Қолданбалар |
-|---|---|---|
-| ![Теледидардағы басты бет](docs/screenshots/tv/home.png) | ![Теледидардағы қолданба беті](docs/screenshots/tv/app-page.png) | ![Теледидардағы «Қолданбалар»](docs/screenshots/tv/my-apps.png) |
+<table>
+  <tr>
+    <th width="33%" align="center">Басты бет</th>
+    <th width="33%" align="center">Қолданба беті</th>
+    <th width="33%" align="center">Қолданбалар</th>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/home.png" alt="Теледидардағы басты бет" width="280"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/app-page.png" alt="Теледидардағы қолданба беті" width="280"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/my-apps.png" alt="Теледидардағы «Қолданбалар»" width="280"></td>
+  </tr>
+</table>
 
 Бөлек құрастырылым жоқ: сол APK Android 9 және одан жаңа Android TV мен Google TV-ге орнатылады
 және теледидар лаунчерінде пайда болады. Құрылғы түрі өзі анықталады; приставка телефон ретінде

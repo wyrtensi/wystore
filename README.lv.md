@@ -30,9 +30,18 @@ Galvenais katalogs ir paredzēts lietotājiem Krievijā, tāpēc liela daļa sat
 
 Wy Store izmanto RuStore katalogu un serverus, taču tiek izstrādāts neatkarīgi no RuStore komandas un nav oficiāls RuStore klients. Sk. [DISCLAIMER.md](DISCLAIMER.md).
 
-| Sākums | Lietotnes lapa | Lietotnes |
-|---|---|---|
-| ![Sākums](docs/screenshots/en/home.png) | ![Lietotnes lapa](docs/screenshots/en/app-page.png) | ![Lietotnes](docs/screenshots/en/library.png) |
+<table>
+  <tr>
+    <th width="33%" align="center">Sākums</th>
+    <th width="33%" align="center">Lietotnes lapa</th>
+    <th width="33%" align="center">Lietotnes</th>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/en/home.png" alt="Sākums" width="260"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/en/app-page.png" alt="Lietotnes lapa" width="260"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/en/library.png" alt="Lietotnes" width="260"></td>
+  </tr>
+</table>
 
 [Apskats pa ekrāniem](https://telegra.ph/Wy-Store-magazin-prilozhenij-kotoryj-ne-prosit-vojti-v-akkaunt-09-09) — lietotne ekrānu pēc ekrāna un tas, kas tajā ne vienmēr strādā (krievu valodā).
 
@@ -57,9 +66,18 @@ Wy Store izmanto RuStore katalogu un serverus, taču tiek izstrādāts neatkarī
 
 ## Android TV
 
-| Sākums | Lietotnes lapa | Lietotnes |
-|---|---|---|
-| ![Sākums televizorā](docs/screenshots/tv/en/home.png) | ![Lietotnes lapa televizorā](docs/screenshots/tv/en/app-page.png) | ![Lietotnes televizorā](docs/screenshots/tv/en/my-apps.png) |
+<table>
+  <tr>
+    <th width="33%" align="center">Sākums</th>
+    <th width="33%" align="center">Lietotnes lapa</th>
+    <th width="33%" align="center">Lietotnes</th>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/en/home.png" alt="Sākums televizorā" width="280"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/en/app-page.png" alt="Lietotnes lapa televizorā" width="280"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/en/my-apps.png" alt="Lietotnes televizorā" width="280"></td>
+  </tr>
+</table>
 
 Atsevišķa būvējuma nav: tas pats APK instalējas Android TV un Google TV ar Android 9 un jaunāku
 versiju un parādās televizora palaidējā. Ierīces veids tiek noteikts automātiski; ja televizora

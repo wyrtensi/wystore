@@ -30,9 +30,18 @@ The primary catalogue is aimed at users in Russia, so much of the catalogue cont
 
 Wy Store uses RuStore's catalogue and servers, but is developed independently of the RuStore team and is not an official RuStore client. See [DISCLAIMER.md](DISCLAIMER.md).
 
-| Home | App page | Apps |
-|---|---|---|
-| ![Home](docs/screenshots/en/home.png) | ![App page](docs/screenshots/en/app-page.png) | ![Apps](docs/screenshots/en/library.png) |
+<table>
+  <tr>
+    <th width="33%" align="center">Home</th>
+    <th width="33%" align="center">App page</th>
+    <th width="33%" align="center">Apps</th>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/en/home.png" alt="Home" width="260"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/en/app-page.png" alt="App page" width="260"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/en/library.png" alt="Apps" width="260"></td>
+  </tr>
+</table>
 
 [A walkthrough](https://telegra.ph/Wy-Store-magazin-prilozhenij-kotoryj-ne-prosit-vojti-v-akkaunt-09-09) — the app screen by screen, and what does not always work (in Russian).
 
@@ -57,9 +66,18 @@ Wy Store uses RuStore's catalogue and servers, but is developed independently of
 
 ## Android TV
 
-| Home | App page | Apps |
-|---|---|---|
-| ![Home on a TV](docs/screenshots/tv/en/home.png) | ![App page on a TV](docs/screenshots/tv/en/app-page.png) | ![Apps on a TV](docs/screenshots/tv/en/my-apps.png) |
+<table>
+  <tr>
+    <th width="33%" align="center">Home</th>
+    <th width="33%" align="center">App page</th>
+    <th width="33%" align="center">Apps</th>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/en/home.png" alt="Home on a TV" width="280"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/en/app-page.png" alt="App page on a TV" width="280"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/en/my-apps.png" alt="Apps on a TV" width="280"></td>
+  </tr>
+</table>
 
 There is no separate build: the same APK installs on Android TV and Google TV running Android 9 or
 newer and shows up in the TV launcher. The device type is detected automatically; if a set-top box

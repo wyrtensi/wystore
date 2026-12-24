@@ -6,6 +6,8 @@ import dev.wystore.data.InstalledAppOwnership
 import dev.wystore.data.InstallerNames
 import dev.wystore.data.ManagedApp
 import dev.wystore.data.ManagedSource
+import java.text.Collator
+import java.util.Locale
 
 /**
  * Dynamic installer / origin filter for the Apps tab.
@@ -104,6 +106,23 @@ object LibraryGrouping {
     const val ADOPTED = "adopted"
     const val NOT_ADOPTED = "not_adopted"
     private const val PLAIN = "plain"
+
+    /**
+     * Sorts installed apps alphabetically using locale-aware primary collation on the visible
+     * label (falling back to the package name when blank), ignoring update timestamps and case.
+     */
+    fun sortAlphabetically(
+        apps: List<InstalledApp>,
+        locale: Locale = Locale.getDefault()
+    ): List<InstalledApp> {
+        val collator = Collator.getInstance(locale).apply { strength = Collator.PRIMARY }
+        return apps.sortedWith { a, b ->
+            val nameA = a.label.ifBlank { a.packageName }
+            val nameB = b.label.ifBlank { b.packageName }
+            val byName = collator.compare(nameA, nameB)
+            if (byName != 0) byName else a.packageName.compareTo(b.packageName, ignoreCase = true)
+        }
+    }
 
     data class Group(val key: String, val titled: Boolean, val apps: List<InstalledApp>)
 

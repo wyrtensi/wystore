@@ -129,6 +129,9 @@ fun TvMyAppsScreen(
     }
 
     val filteredManaged = remember(packages.managed, installedByPackage, activeInstallerFilter, installerLabelResolver) {
+        val collator = java.text.Collator.getInstance().apply {
+            strength = java.text.Collator.PRIMARY
+        }
         packages.managed
             .filter { app ->
                 TvInstallerFilterPolicy.matches(
@@ -137,7 +140,10 @@ fun TvMyAppsScreen(
                     installerLabelResolver = installerLabelResolver
                 )
             }
-            .sortedBy { it.label.lowercase() }
+            .sortedWith { a, b ->
+                val byName = collator.compare(a.label.ifBlank { a.packageName }, b.label.ifBlank { b.packageName })
+                if (byName != 0) byName else a.packageName.compareTo(b.packageName, ignoreCase = true)
+            }
     }
 
     val active = remember(packages) { packages.activeQueue }

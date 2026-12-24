@@ -225,11 +225,7 @@ fun LibraryScreen(
                     installerLabelResolver = installerLabelResolver
                 )
             }
-            .sortedWith(
-                compareByDescending<InstalledApp> { managedByPackage[it.packageName]?.lastUpdatedAt ?: 0L }
-                    .thenByDescending { managedByPackage.containsKey(it.packageName) }
-                    .thenBy { it.label.lowercase() }
-            )
+            .let(LibraryGrouping::sortAlphabetically)
     }
     val filteredInstalled = remember(orderedInstalled, query) {
         val normalizedQuery = query.trim().lowercase()

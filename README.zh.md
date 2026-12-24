@@ -30,9 +30,18 @@ Wy Store 是一款开源（MIT）的一站式 Android 应用商店。它将来�
 
 Wy Store 使用 RuStore 的目录和服务器，但其开发独立于 RuStore 团队，并非 RuStore 官方客户端。详见 [DISCLAIMER.md](DISCLAIMER.md)。
 
-| 首页 | 应用页面 | 应用 |
-|---|---|---|
-| ![首页](docs/screenshots/en/home.png) | ![应用页面](docs/screenshots/en/app-page.png) | ![应用](docs/screenshots/en/library.png) |
+<table>
+  <tr>
+    <th width="33%" align="center">首页</th>
+    <th width="33%" align="center">应用页面</th>
+    <th width="33%" align="center">应用</th>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/en/home.png" alt="首页" width="260"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/en/app-page.png" alt="应用页面" width="260"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/en/library.png" alt="应用" width="260"></td>
+  </tr>
+</table>
 
 [逐屏介绍](https://telegra.ph/Wy-Store-magazin-prilozhenij-kotoryj-ne-prosit-vojti-v-akkaunt-09-09) —— 一个屏幕一个屏幕地看这个应用，以及其中哪些地方并不总是能正常工作（俄语）。
 
@@ -57,9 +66,18 @@ Wy Store 使用 RuStore 的目录和服务器，但其开发独立于 RuStore �
 
 ## Android TV
 
-| 首页 | 应用页面 | 应用 |
-|---|---|---|
-| ![电视上的首页](docs/screenshots/tv/en/home.png) | ![电视上的应用页面](docs/screenshots/tv/en/app-page.png) | ![电视上的应用](docs/screenshots/tv/en/my-apps.png) |
+<table>
+  <tr>
+    <th width="33%" align="center">首页</th>
+    <th width="33%" align="center">应用页面</th>
+    <th width="33%" align="center">应用</th>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/en/home.png" alt="电视上的首页" width="280"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/en/app-page.png" alt="电视上的应用页面" width="280"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/en/my-apps.png" alt="电视上的应用" width="280"></td>
+  </tr>
+</table>
 
 没有单独的构建：同一个 APK 可以装在 Android 9 及更高版本的 Android TV 和 Google TV 上，并出现在电视的启动器里。设备类型会自动识别；如果电视盒子被识别成了手机，可以在 **设置 → 外观 → 设备类型**（自动、手机、电视）里手动选择。
 

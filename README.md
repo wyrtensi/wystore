@@ -28,9 +28,18 @@ Wy Store — единый магазин приложений для Android с 
 
 Wy Store использует каталог и серверы RuStore, но разрабатывается независимо от его команды и не является официальным клиентом RuStore. Подробности — в [DISCLAIMER.md](DISCLAIMER.md).
 
-| Главная | Страница приложения | Приложения |
-|---|---|---|
-| ![Главная](docs/screenshots/home.png) | ![Страница приложения](docs/screenshots/app-page.png) | ![Приложения](docs/screenshots/library.png) |
+<table>
+  <tr>
+    <th width="33%" align="center">Главная</th>
+    <th width="33%" align="center">Страница приложения</th>
+    <th width="33%" align="center">Приложения</th>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/home.png" alt="Главная" width="260"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/app-page.png" alt="Страница приложения" width="260"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/library.png" alt="Приложения" width="260"></td>
+  </tr>
+</table>
 
 [Разбор по экранам](https://telegra.ph/Wy-Store-magazin-prilozhenij-kotoryj-ne-prosit-vojti-v-akkaunt-09-09) — как приложение выглядит в работе и что в нём работает не всегда.
 
@@ -55,9 +64,18 @@ Wy Store использует каталог и серверы RuStore, но р�
 
 ## Android TV
 
-| Главная | Страница приложения | Приложения |
-|---|---|---|
-| ![Главная на телевизоре](docs/screenshots/tv/home.png) | ![Страница приложения на телевизоре](docs/screenshots/tv/app-page.png) | ![Приложения на телевизоре](docs/screenshots/tv/my-apps.png) |
+<table>
+  <tr>
+    <th width="33%" align="center">Главная</th>
+    <th width="33%" align="center">Страница приложения</th>
+    <th width="33%" align="center">Приложения</th>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/home.png" alt="Главная на телевизоре" width="280"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/app-page.png" alt="Страница приложения на телевизоре" width="280"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/my-apps.png" alt="Приложения на телевизоре" width="280"></td>
+  </tr>
+</table>
 
 Отдельной сборки нет: тот же APK ставится на Android TV и Google TV с Android 9 и новее и
 появляется в лаунчере телевизора. Тип устройства определяется сам; если приставка определилась

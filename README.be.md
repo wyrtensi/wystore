@@ -28,9 +28,18 @@ Wy Store — адзіная крама праграм для Android з адкр
 
 Wy Store выкарыстоўвае каталог і серверы RuStore, але распрацоўваецца незалежна ад яго каманды і не з'яўляецца афіцыйным кліентам RuStore. Падрабязнасці — у [DISCLAIMER.md](DISCLAIMER.md).
 
-| Галоўная | Старонка дадатка | Праграмы |
-|---|---|---|
-| ![Галоўная](docs/screenshots/home.png) | ![Старонка дадатка](docs/screenshots/app-page.png) | ![Праграмы](docs/screenshots/library.png) |
+<table>
+  <tr>
+    <th width="33%" align="center">Галоўная</th>
+    <th width="33%" align="center">Старонка дадатка</th>
+    <th width="33%" align="center">Праграмы</th>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/home.png" alt="Галоўная" width="260"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/app-page.png" alt="Старонка дадатка" width="260"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/library.png" alt="Праграмы" width="260"></td>
+  </tr>
+</table>
 
 [Разбор па экранах](https://telegra.ph/Wy-Store-magazin-prilozhenij-kotoryj-ne-prosit-vojti-v-akkaunt-09-09) — як дадатак выглядае ў працы і што ў ім працуе не заўсёды (па-руску).
 
@@ -55,9 +64,18 @@ Wy Store выкарыстоўвае каталог і серверы RuStore, а
 
 ## Android TV
 
-| Галоўная | Старонка дадатка | Праграмы |
-|---|---|---|
-| ![Галоўная на тэлевізары](docs/screenshots/tv/home.png) | ![Старонка дадатка на тэлевізары](docs/screenshots/tv/app-page.png) | ![Праграмы на тэлевізары](docs/screenshots/tv/my-apps.png) |
+<table>
+  <tr>
+    <th width="33%" align="center">Галоўная</th>
+    <th width="33%" align="center">Старонка дадатка</th>
+    <th width="33%" align="center">Праграмы</th>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/home.png" alt="Галоўная на тэлевізары" width="280"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/app-page.png" alt="Старонка дадатка на тэлевізары" width="280"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/my-apps.png" alt="Праграмы на тэлевізары" width="280"></td>
+  </tr>
+</table>
 
 Асобнай зборкі няма: той жа APK ставіцца на Android TV і Google TV з Android 9 і навейшымі і
 з'яўляецца ў лаўнчары тэлевізара. Тып прылады вызначаецца сам; калі прыстаўка вызначылася як

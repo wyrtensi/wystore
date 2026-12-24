@@ -11,7 +11,7 @@ to either is one edit and a rerun.
 
 Each picture is an HTML page rendered by headless Edge (or Chrome) - the same Manrope the site
 serves, real gradients - and then cut to size with Pillow. The banners carry no sentence: the
-name, the three sources, and badges for Android, Android TV and open source. Only the last badge
+name, the four sources, and badges for Android, Android TV and open source. Only the last badge
 has words, so there is a Russian and an English file of each and nothing more.
 """
 import argparse
@@ -23,7 +23,10 @@ import sys
 import tempfile
 from pathlib import Path
 
-from PIL import Image
+try:
+    from PIL import Image
+except ModuleNotFoundError:
+    Image = None
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
@@ -31,9 +34,9 @@ RES = ROOT / "app" / "src" / "main" / "res"
 FONT = (DOCS / "assets" / "fonts" / "manrope-500.woff").as_uri()
 
 BROWSERS = [
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
-    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     "/usr/bin/google-chrome",
     "/usr/bin/chromium",
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
@@ -159,6 +162,7 @@ def banner_html(w, h, light=False, lang=None, rounded=False):
     # The monogram again, huge and only outlined, leaving off the right edge.
     ghost_h = h * 1.5
     ghost_scale = ghost_h / 35
+    eyebrow_size = h * (0.046 if w <= 640 else 0.056)
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face {{ font-family: Manrope; font-weight: 500; src: url("{FONT}") format("woff"); }}
 html, body {{ margin: 0; width: {w}px; height: {h}px; overflow: hidden; background: transparent; }}
@@ -168,12 +172,12 @@ html, body {{ margin: 0; width: {w}px; height: {h}px; overflow: hidden; backgrou
 .glow {{ background:
   radial-gradient({h * 1.1}px {h * 0.9}px at {left + icon / 2}px 50%, rgba(207,74,26,{glow}), transparent 70%),
   radial-gradient({w * 0.7}px {h * 0.8}px at 0 100%, rgba(207,74,26,{glow * 0.45}), transparent 70%); }}
-.row {{ position: absolute; left: {left}px; top: 0; bottom: 0; display: flex; align-items: center;
+.row {{ position: absolute; left: {left}px; right: {round(left * 0.5)}px; top: 0; bottom: 0; display: flex; align-items: center;
   gap: {round(h * 0.075)}px; }}
-.icon {{ width: {icon}px; height: {icon}px; border-radius: {icon * 17 / 72}px;
+.icon {{ flex: none; width: {icon}px; height: {icon}px; border-radius: {icon * 17 / 72}px;
   box-shadow: 0 {h * 0.06}px {h * 0.14}px rgba(0,0,0,{0.18 if light else 0.55}); }}
-.text {{ font-family: Manrope; font-weight: 500; color: {fg}; }}
-.eyebrow {{ font-size: {h * 0.062}px; color: {eyebrow}; letter-spacing: 0.01em; margin-bottom: {h * 0.012}px; }}
+.text {{ min-width: 0; font-family: Manrope; font-weight: 500; color: {fg}; }}
+.eyebrow {{ font-size: {eyebrow_size:.2f}px; color: {eyebrow}; letter-spacing: 0.005em; margin-bottom: {h * 0.012}px; white-space: nowrap; }}
 .name {{ font-size: {h * 0.205}px; line-height: 1; letter-spacing: -0.025em; white-space: nowrap; }}
 .badges {{ display: flex; gap: {h * 0.022}px; margin-top: {h * 0.06}px; }}
 .badge {{ display: flex; align-items: center; gap: {h * 0.016}px; height: {h * 0.09}px;
@@ -189,7 +193,7 @@ html, body {{ margin: 0; width: {w}px; height: {h}px; overflow: hidden; backgrou
 <svg class="ghost" viewBox="0 0 {w} {h}"><g transform="translate({w - ghost_h * 1.05:.1f} {h * 0.5 - ghost_h * 0.5:.1f}) scale({ghost_scale:.3f}) translate(-27 -36.7)">
   <path d="{MARK}" fill="none" stroke="{ghost}" stroke-width="{1.4 / ghost_scale:.3f}"/></g></svg>
 <div class="row"><div class="icon">{icon_svg("b")}</div>
-  <div class="text"><div class="eyebrow">RuStore · GitHub · Wy Store</div><div class="name">Wy Store</div>{badges}</div></div>
+  <div class="text"><div class="eyebrow">RuStore · Wy Store · GitHub · F-Droid</div><div class="name">Wy Store</div>{badges}</div></div>
 {frame}
 </div></body></html>"""
 
@@ -236,7 +240,7 @@ html, body {{ margin: 0; width: {w}px; height: {h}px; overflow: hidden; backgrou
 .icon {{ width: {icon}px; height: {icon}px; border-radius: {icon * 17 / 72}px;
   box-shadow: {shadow}; }}
 .text {{ font-family: Manrope, Inter, "Segoe UI", sans-serif; font-weight: 500; color: {fg}; }}
-.eyebrow {{ font-size: {h * 0.062}px; color: {eyebrow}; letter-spacing: 0.01em; margin-bottom: {h * 0.012}px; }}
+.eyebrow {{ font-size: {h * 0.056:.2f}px; color: {eyebrow}; letter-spacing: 0.005em; margin-bottom: {h * 0.012}px; white-space: nowrap; }}
 .name {{ font-size: {h * 0.205}px; line-height: 1; letter-spacing: -0.025em; white-space: nowrap; }}
 .badges {{ display: flex; gap: {h * 0.022}px; margin-top: {h * 0.06}px; }}
 .badge {{ display: flex; align-items: center; gap: {h * 0.016}px; height: {h * 0.09}px;
@@ -255,7 +259,7 @@ html, body {{ margin: 0; width: {w}px; height: {h}px; overflow: hidden; backgrou
   </g>
 </svg>
 <div class="row"><div class="icon">{icon_svg("b")}</div>
-  <div class="text"><div class="eyebrow">RuStore · GitHub · Wy Store</div><div class="name">Wy Store</div>{badges}</div></div>
+  <div class="text"><div class="eyebrow">RuStore · Wy Store · GitHub · F-Droid</div><div class="name">Wy Store</div>{badges}</div></div>
 </body></html>"""
 
 
@@ -355,6 +359,22 @@ def browser():
     return found
 
 
+def find_ffmpeg():
+    env_path = os.environ.get("FFMPEG")
+    if env_path and Path(env_path).is_file():
+        return env_path
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    if os.name == "nt":
+        winget_root = Path.home() / "AppData" / "Local" / "Microsoft" / "WinGet" / "Packages"
+        if winget_root.is_dir():
+            for candidate in sorted(winget_root.glob("Gyan.FFmpeg*/ffmpeg-*/bin/ffmpeg.exe"), reverse=True):
+                if candidate.is_file():
+                    return str(candidate)
+    raise RuntimeError("Neither Pillow nor ffmpeg is available to process rendered PNGs.")
+
+
 def render(html, w, h, out, tmp):
     page = tmp / f"{out.stem}-{w}x{h}.html"
     page.write_text(html, encoding="utf-8")
@@ -366,6 +386,8 @@ def render(html, w, h, out, tmp):
          f"--window-size={w},{h}", f"--screenshot={shot}", page.as_uri()],
         check=True, capture_output=True, timeout=120,
     )
+    if Image is None:
+        return (shot, w, h)
     im = Image.open(shot)
     if im.size != (w, h):
         im = im.crop((0, 0, w, h))
@@ -373,11 +395,35 @@ def render(html, w, h, out, tmp):
 
 
 def save(im, path, opaque=False, size=None):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if Image is None:
+        shot, w, h = im
+        filters = [f"crop={w}:{h}:0:0"]
+        out_w, out_h = (size, size) if size else (w, h)
+        if size:
+            filters.append(f"scale={size}:{size}:flags=lanczos")
+        cmd = [
+            find_ffmpeg(), "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+            "-i", str(shot), "-vf", ",".join(filters),
+        ]
+        if path.suffix == ".webp":
+            cmd.extend(["-c:v", "libwebp", "-quality", "92"])
+        elif opaque:
+            cmd.extend(["-pix_fmt", "rgb24", "-c:v", "png"])
+        else:
+            cmd.extend(["-pix_fmt", "rgba", "-c:v", "png"])
+        cmd.extend(["-frames:v", "1", "-update", "1", str(path)])
+        subprocess.run(cmd, check=True)
+        try:
+            label = path.relative_to(ROOT)
+        except ValueError:
+            label = path
+        print(f"{label}  {out_w}x{out_h}")
+        return
     if size:
         im = im.resize((size, size), Image.LANCZOS)
     if opaque:
         im = im.convert("RGB")
-    path.parent.mkdir(parents=True, exist_ok=True)
     if path.suffix == ".webp":
         im.save(path, "WEBP", quality=92, method=6)
     else:

@@ -418,4 +418,21 @@ class LibraryGroupingTest {
             LibraryGrouping.emptyReason("", LibraryInstallerFilter.All, LibraryAdoptionFilter.NOT_ACCEPTED, LibraryAutoFilter.ON)
         )
     }
+
+    @Test
+    fun `sortAlphabetically orders Latin and Cyrillic labels by name ignoring case and blank labels`() {
+        val mixed = listOf(
+            InstalledApp("com.zebra", "zebra", "1", 1, 999L, InstallSource.OTHER, emptySet()),
+            InstalledApp("ru.yandex", "Яндекс", "1", 1, 500L, InstallSource.OTHER, emptySet()),
+            InstalledApp("com.alpha", "Alpha", "1", 1, 100L, InstallSource.OTHER, emptySet()),
+            InstalledApp("ru.avito", "авито", "1", 1, 900L, InstallSource.OTHER, emptySet()),
+            InstalledApp("com.beta", "", "1", 1, 800L, InstallSource.OTHER, emptySet()),
+            InstalledApp("com.alpha.dup", "alpha", "1", 1, 50L, InstallSource.OTHER, emptySet())
+        )
+        val sortedRu = LibraryGrouping.sortAlphabetically(mixed, java.util.Locale.forLanguageTag("ru-RU"))
+        assertEquals(
+            listOf("com.alpha", "com.alpha.dup", "com.beta", "com.zebra", "ru.avito", "ru.yandex"),
+            sortedRu.map { it.packageName }
+        )
+    }
 }

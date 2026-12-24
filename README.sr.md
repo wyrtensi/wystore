@@ -30,9 +30,18 @@ Wy Store је јединствена продавница апликација �
 
 Wy Store користи каталог и сервере RuStore-а, али се развија независно од његовог тима и није званични RuStore клијент. Погледајте [DISCLAIMER.md](DISCLAIMER.md).
 
-| Почетна | Страница апликације | Апликације |
-|---|---|---|
-| ![Почетна](docs/screenshots/en/home.png) | ![Страница апликације](docs/screenshots/en/app-page.png) | ![Апликације](docs/screenshots/en/library.png) |
+<table>
+  <tr>
+    <th width="33%" align="center">Почетна</th>
+    <th width="33%" align="center">Страница апликације</th>
+    <th width="33%" align="center">Апликације</th>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/en/home.png" alt="Почетна" width="260"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/en/app-page.png" alt="Страница апликације" width="260"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/en/library.png" alt="Апликације" width="260"></td>
+  </tr>
+</table>
 
 ## Могућности
 
@@ -54,9 +63,18 @@ Wy Store користи каталог и сервере RuStore-а, али се
 
 ## Android TV
 
-| Почетна | Страница апликације | Апликације |
-|---|---|---|
-| ![Почетна на ТВ-у](docs/screenshots/tv/en/home.png) | ![Страница апликације на ТВ-у](docs/screenshots/tv/en/app-page.png) | ![Апликације на ТВ-у](docs/screenshots/tv/en/my-apps.png) |
+<table>
+  <tr>
+    <th width="33%" align="center">Почетна</th>
+    <th width="33%" align="center">Страница апликације</th>
+    <th width="33%" align="center">Апликације</th>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/en/home.png" alt="Почетна на ТВ-у" width="280"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/en/app-page.png" alt="Страница апликације на ТВ-у" width="280"></td>
+    <td width="33%" align="center"><img src="docs/screenshots/tv/en/my-apps.png" alt="Апликације на ТВ-у" width="280"></td>
+  </tr>
+</table>
 
 Не постоји засебна верзија: исти APK се инсталира на Android TV и Google TV са верзијом Android 9 или новијом и појављује се у покретачу телевизора. Тип уређаја се препознаје аутоматски и може се ручно променити у **Подешавања → Изглед → Тип уређаја** (Аутоматски, Телефон, ТВ).
 
