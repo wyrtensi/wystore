@@ -52,6 +52,7 @@ Destructive or clean-device scenarios run on the emulators. See `wystore-device`
 | `tools/rustore_probe.py` | Asks the RuStore API about packages with the app's headers |
 | `tools/wystore_adb_install.py` | Installs apps through Wy Store over adb (agent install path) |
 | `tools/brand_images.py` | Draws the site icons, logo, banners and the TV banner from the launcher icon's mark |
+| `tools/build_screenshots.py` | Builds and verifies all 62 site, README, store, review and TV screenshots from emulator captures |
 
 ## Skills
 
@@ -66,3 +67,4 @@ matches the task before starting it.
 | `wystore-strings` | Adding or rewording any text the user sees |
 | `wystore-feedback-to-issues` | Turning a chat export or a batch of feedback into GitHub issues |
 | `wystore-release` | Cutting a release, only when asked |
+| `wystore-screenshots` | Retaking, building and verifying all 62 phone and TV screenshots from emulators |
