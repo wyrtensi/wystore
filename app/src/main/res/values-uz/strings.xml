@@ -920,7 +920,7 @@
     <string name="settings_v2_install_method_title">Oʻrnatish usuli</string>
     <string name="settings_v2_install_method_subtitle">Wy Store yangilanishlar va yangi ilovalarni qanday oʻrnatishini tanlang</string>
     <string name="settings_v2_method_standard">Standart</string>
-    <string name="settings_v2_method_standard_desc">Android tizim tasdiqlash oynasi. Qoʻshimcha huquqlarsiz istalgan qurilmada ishlaydi.</string>
+    <string name="settings_v2_method_standard_desc">Qoʻshimcha sozlashsiz darhol ishlaydi. Android 12+ tizimida yangilanishlar ba’zan avtomatik oʻrnatiladi, biroq proshivka yoki Play Protect har bir oʻrnatishda tasdiqlashni soʻrashi mumkin.</string>
     <string name="settings_v2_method_shizuku">Shizuku</string>
     <string name="settings_v2_method_shizuku_desc">Shizuku yoki Sui xizmati orqali Root’siz jim oʻrnatish.</string>
     <string name="settings_v2_method_root">Root</string>
@@ -1012,4 +1012,10 @@
     <string name="onboarding_rustore_uninstall_title">Koʻchirishdan keyin RuStore’ni oʻchirish mumkin</string>
     <string name="onboarding_rustore_uninstall_body">RuStore’ni oʻchirish ortiqcha bildirishnomalarni olib tashlaydi va Wy Store’ga koʻchirilgan ilovalarni qayta oʻrnatmasdan yangilash imkonini beradi.</string>
     <string name="onboarding_rustore_uninstall_button">RuStore’ni oʻchirish</string>
+    <string name="settings_v2_method_confirm_shizuku_title">Shizuku orqali oʻrnatishni yoqasizmi?</string>
+    <string name="settings_v2_method_confirm_shizuku_body">Bu rejim Shizuku, Shizuku Next yoki Sui xizmatini (simsiz sozlash, adb yoki root orqali) oʻrnatib ishga tushirishni va Wy Store’ga ruxsat berishni biladiganlar uchun moʻljallangan.\n\nQoʻshimcha sozlashsiz faqat standart rejim ishlaydi — unda avtoyangilanish proshivka va Google Play Protect’ga bogʻliq: yangilanishlar oʻzi oʻrnatilishi yoki har bir oʻrnatishda tasdiqlashni soʻrashi mumkin.</string>
+    <string name="settings_v2_method_confirm_root_title">Root orqali oʻrnatishni yoqasizmi?</string>
+    <string name="settings_v2_method_confirm_root_body">Bu rejim allaqachon sozlangan superfoydalanuvchi huquqlarini (Magisk, KernelSU yoki APatch) va Wy Store’ga aniq ruxsat berishni talab qiladi. Agar root nima ekanini bilmasangiz, uni tanlash shart emas.\n\nQoʻshimcha sozlashsiz faqat standart rejim ishlaydi — unda avtoyangilanish proshivka va Google Play Protect’ga bogʻliq: yangilanishlar oʻzi oʻrnatilishi yoki har bir oʻrnatishda tasdiqlashni soʻrashi mumkin.</string>
+    <string name="settings_v2_method_confirm_enable">Tushundim, yoqish</string>
+    <string name="settings_v2_method_confirm_keep_standard">Standartni qoldirish</string>
 </resources>

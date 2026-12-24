@@ -56,4 +56,62 @@ class SettingsPolicyTest {
         assertTrue(SettingsPolicy.showsRootAdvancedSwitches(PreferredInstallMethod.ROOT, false, false, false))
         assertTrue(SettingsPolicy.showsRootAdvancedSwitches(PreferredInstallMethod.STANDARD, true, false, false))
     }
+
+    @Test
+    fun installMethodConfirmationRequiredOnlyWhenSwitchingIntoShizukuOrRoot() {
+        assertTrue(
+            SettingsPolicy.requiresInstallMethodConfirmation(
+                current = PreferredInstallMethod.STANDARD,
+                target = PreferredInstallMethod.SHIZUKU
+            )
+        )
+        assertTrue(
+            SettingsPolicy.requiresInstallMethodConfirmation(
+                current = PreferredInstallMethod.STANDARD,
+                target = PreferredInstallMethod.ROOT
+            )
+        )
+        assertTrue(
+            SettingsPolicy.requiresInstallMethodConfirmation(
+                current = PreferredInstallMethod.SHIZUKU,
+                target = PreferredInstallMethod.ROOT
+            )
+        )
+        assertTrue(
+            SettingsPolicy.requiresInstallMethodConfirmation(
+                current = PreferredInstallMethod.ROOT,
+                target = PreferredInstallMethod.SHIZUKU
+            )
+        )
+        assertFalse(
+            SettingsPolicy.requiresInstallMethodConfirmation(
+                current = PreferredInstallMethod.SHIZUKU,
+                target = PreferredInstallMethod.SHIZUKU
+            )
+        )
+        assertFalse(
+            SettingsPolicy.requiresInstallMethodConfirmation(
+                current = PreferredInstallMethod.ROOT,
+                target = PreferredInstallMethod.ROOT
+            )
+        )
+        assertFalse(
+            SettingsPolicy.requiresInstallMethodConfirmation(
+                current = PreferredInstallMethod.SHIZUKU,
+                target = PreferredInstallMethod.STANDARD
+            )
+        )
+        assertFalse(
+            SettingsPolicy.requiresInstallMethodConfirmation(
+                current = PreferredInstallMethod.ROOT,
+                target = PreferredInstallMethod.STANDARD
+            )
+        )
+        assertFalse(
+            SettingsPolicy.requiresInstallMethodConfirmation(
+                current = PreferredInstallMethod.STANDARD,
+                target = PreferredInstallMethod.STANDARD
+            )
+        )
+    }
 }

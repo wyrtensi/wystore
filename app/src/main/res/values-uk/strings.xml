@@ -920,7 +920,7 @@
     <string name="settings_v2_install_method_title">Спосіб встановлення</string>
     <string name="settings_v2_install_method_subtitle">Виберіть, як Wy Store встановлює оновлення та нові застосунки</string>
     <string name="settings_v2_method_standard">Стандартний</string>
-    <string name="settings_v2_method_standard_desc">Системне вікно підтвердження Android. Працює на будь-якому пристрої без додаткових прав.</string>
+    <string name="settings_v2_method_standard_desc">Працює одразу без додаткового налаштування. На Android 12+ оновлення іноді встановлюються автоматично, але прошивка або Play Захист можуть запитувати підтвердження на кожне встановлення.</string>
     <string name="settings_v2_method_shizuku">Shizuku</string>
     <string name="settings_v2_method_shizuku_desc">Тихе встановлення без Root через службу Shizuku або Sui.</string>
     <string name="settings_v2_method_root">Root</string>
@@ -1012,4 +1012,10 @@
     <string name="onboarding_rustore_uninstall_title">Після перенесення RuStore можна видалити</string>
     <string name="onboarding_rustore_uninstall_body">Видалення RuStore прибере зайві сповіщення й дозволить Wy Store оновлювати перенесені застосунки поверх без перевстановлення.</string>
     <string name="onboarding_rustore_uninstall_button">Видалити RuStore</string>
+    <string name="settings_v2_method_confirm_shizuku_title">Увімкнути встановлення через Shizuku?</string>
+    <string name="settings_v2_method_confirm_shizuku_body">Цей режим потрібен тим, хто розуміє, як встановити й запустити Shizuku, Shizuku Next або Sui (через бездротове налагодження, adb або root) і надати доступ Wy Store.\n\nБез додаткового налаштування працює лише стандартний режим — у ньому автооновлення залежить від прошивки та Google Play Захисту: оновлення можуть встановлюватися самі або вимагати підтвердження на кожне встановлення.</string>
+    <string name="settings_v2_method_confirm_root_title">Увімкнути встановлення через Root?</string>
+    <string name="settings_v2_method_confirm_root_body">Цей режим потребує вже налаштованих прав суперкористувача (Magisk, KernelSU або APatch) та явного надання доступу для Wy Store. Якщо ви не знаєте, що таке root, обирати його не потрібно.\n\nБез додаткового налаштування працює лише стандартний режим — у ньому автооновлення залежить від прошивки та Google Play Захисту: оновлення можуть встановлюватися самі або вимагати підтвердження на кожне встановлення.</string>
+    <string name="settings_v2_method_confirm_enable">Розумію, увімкнути</string>
+    <string name="settings_v2_method_confirm_keep_standard">Залишити стандартний</string>
 </resources>

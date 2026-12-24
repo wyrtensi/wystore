@@ -738,6 +738,8 @@ internal fun InstallMethodGroup(
     onCheckRoot: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var pendingMethodConfirm by remember { mutableStateOf<PreferredInstallMethod?>(null) }
+
     SettingsGroup(
         title = stringResource(R.string.settings_v2_install_method_title),
         subtitle = stringResource(R.string.settings_v2_install_method_subtitle),
@@ -764,7 +766,14 @@ internal fun InstallMethodGroup(
             selected = selectedMethod == PreferredInstallMethod.SHIZUKU,
             badgeText = shizukuBadgeText,
             badgeTint = shizukuBadgeTint,
-            onClick = { onSelectMethod(PreferredInstallMethod.SHIZUKU) }
+            onClick = {
+                val target = PreferredInstallMethod.SHIZUKU
+                if (SettingsPolicy.requiresInstallMethodConfirmation(selectedMethod, target)) {
+                    pendingMethodConfirm = target
+                } else {
+                    onSelectMethod(target)
+                }
+            }
         ) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -800,12 +809,57 @@ internal fun InstallMethodGroup(
             selected = selectedMethod == PreferredInstallMethod.ROOT,
             badgeText = rootBadgeText,
             badgeTint = rootBadgeTint,
-            onClick = { onSelectMethod(PreferredInstallMethod.ROOT) }
+            onClick = {
+                val target = PreferredInstallMethod.ROOT
+                if (SettingsPolicy.requiresInstallMethodConfirmation(selectedMethod, target)) {
+                    pendingMethodConfirm = target
+                } else {
+                    onSelectMethod(target)
+                }
+            }
         ) {
             FilledTonalButton(onClick = onCheckRoot) {
                 Text(stringResource(R.string.settings_v2_root_check))
             }
         }
+    }
+
+    pendingMethodConfirm?.let { method ->
+        val (titleRes, bodyRes) = when (method) {
+            PreferredInstallMethod.SHIZUKU ->
+                R.string.settings_v2_method_confirm_shizuku_title to
+                    R.string.settings_v2_method_confirm_shizuku_body
+            PreferredInstallMethod.ROOT ->
+                R.string.settings_v2_method_confirm_root_title to
+                    R.string.settings_v2_method_confirm_root_body
+            PreferredInstallMethod.STANDARD -> return@let
+        }
+        val dismissRes = if (selectedMethod == PreferredInstallMethod.STANDARD) {
+            R.string.settings_v2_method_confirm_keep_standard
+        } else {
+            R.string.common_cancel
+        }
+        HubAlertDialog(
+            onDismissRequest = { pendingMethodConfirm = null },
+            title = { Text(stringResource(titleRes)) },
+            text = { Text(stringResource(bodyRes)) },
+            confirmButton = {
+                DialogButton(
+                    onClick = {
+                        pendingMethodConfirm = null
+                        onSelectMethod(method)
+                    },
+                    primary = true
+                ) {
+                    Text(stringResource(R.string.settings_v2_method_confirm_enable))
+                }
+            },
+            dismissButton = {
+                DialogButton(onClick = { pendingMethodConfirm = null }) {
+                    Text(stringResource(dismissRes))
+                }
+            }
+        )
     }
 }
 

@@ -920,7 +920,7 @@
     <string name="settings_v2_install_method_title">Install method</string>
     <string name="settings_v2_install_method_subtitle">Choose how Wy Store installs updates and new apps</string>
     <string name="settings_v2_method_standard">Standard</string>
-    <string name="settings_v2_method_standard_desc">Android system confirmation dialog. Works on every device with no extra privileges.</string>
+    <string name="settings_v2_method_standard_desc">Works out of the box with no extra setup. On Android 12+ updates may install automatically, though firmware or Play Protect can still prompt for confirmation.</string>
     <string name="settings_v2_method_shizuku">Shizuku</string>
     <string name="settings_v2_method_shizuku_desc">Silent installs without Root through Shizuku or Sui.</string>
     <string name="settings_v2_method_root">Root</string>
@@ -1012,4 +1012,10 @@
     <string name="onboarding_rustore_uninstall_title">You can uninstall RuStore after migrating</string>
     <string name="onboarding_rustore_uninstall_body">Removing RuStore stops duplicate notifications and lets Wy Store update migrated apps in place without reinstalling.</string>
     <string name="onboarding_rustore_uninstall_button">Uninstall RuStore</string>
+    <string name="settings_v2_method_confirm_shizuku_title">Enable installation via Shizuku?</string>
+    <string name="settings_v2_method_confirm_shizuku_body">This mode is for users who know how to install and start Shizuku, Shizuku Next, or Sui (via wireless debugging, adb, or root) and grant access to Wy Store.\n\nOnly Standard mode works without extra setup — automatic updates there depend on firmware and Google Play Protect: updates may install on their own, or prompt for confirmation on each install.</string>
+    <string name="settings_v2_method_confirm_root_title">Enable installation via Root?</string>
+    <string name="settings_v2_method_confirm_root_body">This mode requires already configured superuser rights (Magisk, KernelSU, or APatch) and explicitly granting access to Wy Store. If you do not know what root is, you do not need to select it.\n\nOnly Standard mode works without extra setup — automatic updates there depend on firmware and Google Play Protect: updates may install on their own, or prompt for confirmation on each install.</string>
+    <string name="settings_v2_method_confirm_enable">I understand, enable</string>
+    <string name="settings_v2_method_confirm_keep_standard">Keep Standard</string>
 </resources>

@@ -920,7 +920,7 @@
     <string name="settings_v2_install_method_title">安装方式</string>
     <string name="settings_v2_install_method_subtitle">选择 Wy Store 安装更新和新应用的方式</string>
     <string name="settings_v2_method_standard">标准</string>
-    <string name="settings_v2_method_standard_desc">使用 Android 系统确认弹窗，无需额外权限，适用于所有设备。</string>
+    <string name="settings_v2_method_standard_desc">开箱即用，无需额外设置。在 Android 12+ 上更新有时会自动安装，但系统固件或 Play 保护机制仍可能要求每次确认。</string>
     <string name="settings_v2_method_shizuku">Shizuku</string>
     <string name="settings_v2_method_shizuku_desc">通过 Shizuku 或 Sui 服务免 Root 静默安装。</string>
     <string name="settings_v2_method_root">Root</string>
@@ -1012,4 +1012,10 @@
     <string name="onboarding_rustore_uninstall_title">迁移后可卸载 RuStore</string>
     <string name="onboarding_rustore_uninstall_body">卸载 RuStore 可避免多余通知，并让 Wy Store 直接覆盖更新已迁移的应用，无需重新安装。</string>
     <string name="onboarding_rustore_uninstall_button">卸载 RuStore</string>
+    <string name="settings_v2_method_confirm_shizuku_title">启用通过 Shizuku 安装？</string>
+    <string name="settings_v2_method_confirm_shizuku_body">此模式适合了解如何安装并启动 Shizuku、Shizuku Next 或 Sui（通过无线调试、adb 或 root）并向 Wy Store 授权的用户。\n\n无需额外设置即可使用的只有标准模式——其中的自动更新取决于系统固件和 Google Play 保护机制：更新可能自动安装，也可能每次都需要确认。</string>
+    <string name="settings_v2_method_confirm_root_title">启用通过 Root 安装？</string>
+    <string name="settings_v2_method_confirm_root_body">此模式需要已配置好的超级用户权限（Magisk、KernelSU 或 APatch），并明确授予 Wy Store 访问权限。如果您不了解什么是 root，无需选择此项。\n\n无需额外设置即可使用的只有标准模式——其中的自动更新取决于系统固件和 Google Play 保护机制：更新可能自动安装，也可能每次都需要确认。</string>
+    <string name="settings_v2_method_confirm_enable">我了解，启用</string>
+    <string name="settings_v2_method_confirm_keep_standard">保留标准模式</string>
 </resources>

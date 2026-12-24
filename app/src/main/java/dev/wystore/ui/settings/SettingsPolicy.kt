@@ -40,4 +40,15 @@ object SettingsPolicy {
         rootSilentUninstallEnabled ||
         rootBackgroundDownloadsEnabled ||
         backgroundRootUpdates
+
+    /**
+     * Whether switching from [current] to [target] install method should require explicit user
+     * confirmation. Shizuku and Root require external setup and privileges, so switching into
+     * either of them warns the user first.
+     */
+    fun requiresInstallMethodConfirmation(
+        current: PreferredInstallMethod,
+        target: PreferredInstallMethod
+    ): Boolean = target != current &&
+        (target == PreferredInstallMethod.SHIZUKU || target == PreferredInstallMethod.ROOT)
 }
