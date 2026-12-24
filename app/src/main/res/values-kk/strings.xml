@@ -916,7 +916,7 @@
     <string name="settings_v2_cat_appearance_title">Сыртқы түрі және тіл</string>
     <string name="settings_v2_cat_appearance_subtitle">Тақырып, акцент түсі, масштаб және қолданба тілі</string>
     <string name="settings_v2_cat_device_title">Құрылғы және деректер</string>
-    <string name="settings_v2_cat_device_subtitle">Рұқсаттар, баптау шебері, көшірмелер, кэш және қолданба туралы</string>
+    <string name="settings_v2_cat_device_subtitle">Баптау шебері, APK қоймасы және резервтік көшірмелер</string>
     <string name="settings_v2_install_method_title">Орнату әдісі</string>
     <string name="settings_v2_install_method_subtitle">Wy Store жаңартулар мен жаңа қолданбаларды қалай орнататынын таңдаңыз</string>
     <string name="settings_v2_method_standard">Стандартты</string>

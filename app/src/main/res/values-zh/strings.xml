@@ -916,7 +916,7 @@
     <string name="settings_v2_cat_appearance_title">外观与语言</string>
     <string name="settings_v2_cat_appearance_subtitle">主题、强调色、缩放与界面语言</string>
     <string name="settings_v2_cat_device_title">设备与数据</string>
-    <string name="settings_v2_cat_device_subtitle">权限中心、设置向导、备份、缓存与关于</string>
+    <string name="settings_v2_cat_device_subtitle">设置向导、APK 存储与备份</string>
     <string name="settings_v2_install_method_title">安装方式</string>
     <string name="settings_v2_install_method_subtitle">选择 Wy Store 安装更新和新应用的方式</string>
     <string name="settings_v2_method_standard">标准</string>

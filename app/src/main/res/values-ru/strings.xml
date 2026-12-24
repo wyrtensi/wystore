@@ -916,7 +916,7 @@
     <string name="settings_v2_cat_appearance_title">Внешний вид и язык</string>
     <string name="settings_v2_cat_appearance_subtitle">Тема, цвет акцента, масштаб и язык приложения</string>
     <string name="settings_v2_cat_device_title">Устройство и данные</string>
-    <string name="settings_v2_cat_device_subtitle">Разрешения, мастер настройки, копии, кэш и о приложении</string>
+    <string name="settings_v2_cat_device_subtitle">Мастер настройки, хранилище APK и резервные копии</string>
     <string name="settings_v2_install_method_title">Способ установки</string>
     <string name="settings_v2_install_method_subtitle">Выберите, как Wy Store устанавливает обновления и новые приложения</string>
     <string name="settings_v2_method_standard">Стандартный</string>

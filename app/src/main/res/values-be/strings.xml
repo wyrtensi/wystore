@@ -916,7 +916,7 @@
     <string name="settings_v2_cat_appearance_title">Знешні выгляд і мова</string>
     <string name="settings_v2_cat_appearance_subtitle">Тэма, колер акцэнту, маштаб і мова праграмы</string>
     <string name="settings_v2_cat_device_title">Прылада і даныя</string>
-    <string name="settings_v2_cat_device_subtitle">Дазволы, майстар наладкі, копіі, кэш і пра праграму</string>
+    <string name="settings_v2_cat_device_subtitle">Майстар наладкі, сховішча APK і рэзервовыя копіі</string>
     <string name="settings_v2_install_method_title">Спосаб устаноўкі</string>
     <string name="settings_v2_install_method_subtitle">Абярыце, як Wy Store усталёўвае абнаўленні і новыя праграмы</string>
     <string name="settings_v2_method_standard">Стандартны</string>

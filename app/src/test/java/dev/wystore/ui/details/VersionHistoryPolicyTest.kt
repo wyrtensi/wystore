@@ -46,6 +46,41 @@ class VersionHistoryPolicyTest {
     }
 
     @Test
+    fun previousVersionsFallsBackToAppVersionNameToSkipCurrentEntry() {
+        val current = AppChangelog(versionName = null, publishedAt = null, notes = "Current changelog")
+        val history = listOf(
+            AppChangelog("3.2.1", "2026-12-23 13:51:03.427", "Current changelog"),
+            AppChangelog("3.2.0", "2026-12-10 09:15:00.000", "Previous changelog")
+        )
+
+        val filtered = VersionHistoryPolicy.previousVersions(
+            history = history,
+            current = current,
+            currentVersionName = " 3.2.1 "
+        )
+
+        assertEquals(1, filtered.size)
+        assertEquals(
+            AppChangelog("3.2.0", "2026-12-10 09:15:00.000", "Previous changelog"),
+            filtered[0]
+        )
+    }
+
+    @Test
+    fun previousVersionsSkipsVersionlessDuplicateNotesWhileKeepingDistinctOlderVersions() {
+        val current = AppChangelog(versionName = "3.2.1", publishedAt = null, notes = "Bug fixes")
+        val history = listOf(
+            AppChangelog(null, "2026-12-23", "Bug fixes"),
+            AppChangelog("3.2.0", "2026-12-10", "Bug fixes")
+        )
+
+        val filtered = VersionHistoryPolicy.previousVersions(history, current)
+
+        assertEquals(1, filtered.size)
+        assertEquals(AppChangelog("3.2.0", "2026-12-10", "Bug fixes"), filtered[0])
+    }
+
+    @Test
     fun shouldShowHistorySectionReflectsLoadingOrNonEmptyHistory() {
         assertFalse(VersionHistoryPolicy.shouldShowHistorySection(emptyList(), loading = false))
         assertTrue(VersionHistoryPolicy.shouldShowHistorySection(emptyList(), loading = true))

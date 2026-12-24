@@ -559,8 +559,12 @@ fun AppDetailsScreen(
                             onLoadVersionHistory(app)
                         }
                     }
-                    val previousVersions = remember(versionHistory, changelog) {
-                        VersionHistoryPolicy.previousVersions(versionHistory, changelog)
+                    val previousVersions = remember(versionHistory, changelog, app.versionName) {
+                        VersionHistoryPolicy.previousVersions(
+                            history = versionHistory,
+                            current = changelog,
+                            currentVersionName = app.versionName
+                        )
                     }
                     val chevronRotation = rememberChevronRotation(changelogExpanded)
                     val interactionSource = remember { MutableInteractionSource() }
@@ -1026,10 +1030,12 @@ private fun VersionHistoryEntryRow(entry: AppChangelog) {
 internal object VersionHistoryPolicy {
     fun previousVersions(
         history: List<AppChangelog>,
-        current: AppChangelog?
+        current: AppChangelog?,
+        currentVersionName: String? = null
     ): List<AppChangelog> {
         if (history.isEmpty()) return emptyList()
-        val currentVersion = current?.versionName?.trim()?.takeIf { it.isNotEmpty() }
+        val effectiveCurrentVersion = current?.versionName?.trim()?.takeIf { it.isNotEmpty() }
+            ?: currentVersionName?.trim()?.takeIf { it.isNotEmpty() }
         val currentNotes = current?.notes?.trim()?.takeIf { it.isNotEmpty() }
         val seenVersions = HashSet<String>()
         val seenFallbacks = HashSet<String>()
@@ -1039,10 +1045,13 @@ internal object VersionHistoryPolicy {
             val publishedAt = raw.publishedAt?.trim()?.takeIf { it.isNotEmpty() }
             val notes = raw.notes.trim()
             if (version == null && notes.isEmpty()) continue
-            if (currentVersion != null && version != null && version.equals(currentVersion, ignoreCase = true)) {
+            if (effectiveCurrentVersion != null && version != null && version.equals(effectiveCurrentVersion, ignoreCase = true)) {
                 continue
             }
-            if (currentVersion == null && version == null && currentNotes != null && notes == currentNotes) {
+            val versionMatchesOrAbsent = effectiveCurrentVersion == null ||
+                version == null ||
+                version.equals(effectiveCurrentVersion, ignoreCase = true)
+            if (versionMatchesOrAbsent && currentNotes != null && notes.isNotEmpty() && notes == currentNotes) {
                 continue
             }
             val unique = if (version != null) {

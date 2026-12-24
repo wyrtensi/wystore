@@ -710,7 +710,7 @@ fun formatStoreDate(raw: String?): String? {
     val value = raw?.trim().orEmpty()
     if (value.isEmpty()) return null
     val date = runCatching { OffsetDateTime.parse(value).atZoneSameInstant(ZoneId.systemDefault()).toLocalDate() }
-        .recoverCatching { LocalDate.parse(value.substringBefore("T")) }
+        .recoverCatching { LocalDate.parse(value.substringBefore('T').substringBefore(' ')) }
         .getOrNull()
         ?: return value
     return date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))

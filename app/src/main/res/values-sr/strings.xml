@@ -916,7 +916,7 @@
     <string name="settings_v2_cat_appearance_title">Изглед и језик</string>
     <string name="settings_v2_cat_appearance_subtitle">Тема, боја акцента, размера и језик апликације</string>
     <string name="settings_v2_cat_device_title">Уређај и подаци</string>
-    <string name="settings_v2_cat_device_subtitle">Дозволе, чаробњак за подешавање, резервне копије, кеш и О апликацији</string>
+    <string name="settings_v2_cat_device_subtitle">Чаробњак за подешавање, складиште APK-ова и резервне копије</string>
     <string name="settings_v2_install_method_title">Начин инсталације</string>
     <string name="settings_v2_install_method_subtitle">Изаберите како Wy Store инсталира ажурирања и нове апликације</string>
     <string name="settings_v2_method_standard">Стандардни</string>

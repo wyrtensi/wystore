@@ -916,7 +916,7 @@
     <string name="settings_v2_cat_appearance_title">Appearance &amp; language</string>
     <string name="settings_v2_cat_appearance_subtitle">Theme, accent color, scale and app language</string>
     <string name="settings_v2_cat_device_title">Device &amp; data</string>
-    <string name="settings_v2_cat_device_subtitle">Permissions, setup wizard, backups, cache and About</string>
+    <string name="settings_v2_cat_device_subtitle">Setup wizard, APK storage and backups</string>
     <string name="settings_v2_install_method_title">Install method</string>
     <string name="settings_v2_install_method_subtitle">Choose how Wy Store installs updates and new apps</string>
     <string name="settings_v2_method_standard">Standard</string>

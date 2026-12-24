@@ -916,7 +916,7 @@
     <string name="settings_v2_cat_appearance_title">Izskats un valoda</string>
     <string name="settings_v2_cat_appearance_subtitle">Tēma, akcenta krāsa, mērogs un lietotnes valoda</string>
     <string name="settings_v2_cat_device_title">Ierīce un dati</string>
-    <string name="settings_v2_cat_device_subtitle">Atļaujas, iestatīšanas vednis, dublējumi, kešatmiņa un Par lietotni</string>
+    <string name="settings_v2_cat_device_subtitle">Iestatīšanas vednis, APK krātuve un dublējumi</string>
     <string name="settings_v2_install_method_title">Instalēšanas veids</string>
     <string name="settings_v2_install_method_subtitle">Izvēlieties, kā Wy Store instalē atjauninājumus un jaunas lietotnes</string>
     <string name="settings_v2_method_standard">Standarta</string>

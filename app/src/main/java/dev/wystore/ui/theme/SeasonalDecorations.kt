@@ -163,9 +163,12 @@ fun SeasonalGarlandOverlay(
         if (size.width <= 0f || size.height <= 0f) return@Canvas
         val phase = phaseState.floatValue
 
-        // Top garland: gently drapes just below the status bar icons without touching header text.
-        val topBaseY = statusBarTopPx + 1.dp.toPx()
-        val topSagPx = 8.dp.toPx()
+        // Top garland: hugs the top rim inside the status bar inset so bulbs stay clear of compact
+        // sub-screen breadcrumb headers while remaining visible across all screens.
+        val topBaseY = (statusBarTopPx * 0.25f).coerceAtLeast(1.dp.toPx())
+        val topSagPx = 5.dp.toPx()
+        val bulbRadiusPx = 2.6.dp.toPx()
+        val haloRadiusPx = 9.5.dp.toPx()
         drawGarlandStrand(
             baseY = topBaseY,
             sagPx = topSagPx,
@@ -178,13 +181,17 @@ fun SeasonalGarlandOverlay(
             wireColor = wireColor,
             socketColor = socketColor,
             palette = bulbPalette,
-            phaseIndexOffset = 0
+            phaseIndexOffset = 0,
+            bulbRadius = bulbRadiusPx,
+            haloRadius = haloRadiusPx,
+            haloAlphaScale = 1f
         )
 
-        // Bottom garland: softly frames the lower edge behind/around the floating navigation bar.
-        val bottomBaseY = (size.height - (navBarBottomPx * 0.45f) - 10.dp.toPx())
-            .coerceAtMost(size.height - 10.dp.toPx())
-        val bottomSagPx = 6.dp.toPx()
+        // Bottom garland: hugs the very bottom screen edge below the floating navigation bar so it
+        // stays visible over scrolled cards without competing with navigation bar labels.
+        val bottomBaseY = (size.height - (navBarBottomPx * 0.35f) - 4.dp.toPx())
+            .coerceAtMost(size.height - 4.dp.toPx())
+        val bottomSagPx = 4.dp.toPx()
         drawGarlandStrand(
             baseY = bottomBaseY,
             sagPx = bottomSagPx,
@@ -197,7 +204,10 @@ fun SeasonalGarlandOverlay(
             wireColor = wireColor,
             socketColor = socketColor,
             palette = bulbPalette,
-            phaseIndexOffset = 5
+            phaseIndexOffset = 5,
+            bulbRadius = bulbRadiusPx,
+            haloRadius = haloRadiusPx,
+            haloAlphaScale = 0.72f
         )
     }
 }
@@ -214,7 +224,10 @@ private fun DrawScope.drawGarlandStrand(
     wireColor: Color,
     socketColor: Color,
     palette: List<Color>,
-    phaseIndexOffset: Int
+    phaseIndexOffset: Int,
+    bulbRadius: Float = 2.6.dp.toPx(),
+    haloRadius: Float = 9.5.dp.toPx(),
+    haloAlphaScale: Float = 1f
 ) {
     val width = size.width
     val wirePath = Path()
@@ -229,13 +242,11 @@ private fun DrawScope.drawGarlandStrand(
     drawPath(
         path = wirePath,
         color = wireColor,
-        style = Stroke(width = 1.25.dp.toPx(), cap = StrokeCap.Round)
+        style = Stroke(width = 1.2.dp.toPx(), cap = StrokeCap.Round)
     )
 
-    val socketRadius = 1.6.dp.toPx()
-    val bulbRadius = 3.1.dp.toPx()
-    val haloRadius = 12.dp.toPx()
-    val stemLength = 3.2.dp.toPx() * bulbHangSign
+    val socketRadius = 1.4.dp.toPx()
+    val stemLength = 2.6.dp.toPx() * bulbHangSign
 
     for (i in 0 until bulbCount) {
         val t = (i + 0.5f) / bulbCount
@@ -245,11 +256,12 @@ private fun DrawScope.drawGarlandStrand(
         val bulbColor = palette[(i + phaseIndexOffset) % palette.size]
         val intensity = SeasonalGarlandPolicy.bulbIntensity(phase, i + phaseIndexOffset, animated)
 
-        val haloAlpha = if (isDark) {
+        val baseHaloAlpha = if (isDark) {
             0.14f + 0.30f * intensity
         } else {
             0.09f + 0.19f * intensity
         }
+        val haloAlpha = baseHaloAlpha * haloAlphaScale
         val coreAlpha = if (isDark) {
             0.76f + 0.24f * intensity
         } else {

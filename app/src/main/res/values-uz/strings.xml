@@ -916,7 +916,7 @@
     <string name="settings_v2_cat_appearance_title">Koʻrinish va til</string>
     <string name="settings_v2_cat_appearance_subtitle">Mavzu, urgʻu rangi, masshtab va ilova tili</string>
     <string name="settings_v2_cat_device_title">Qurilma va ma’lumotlar</string>
-    <string name="settings_v2_cat_device_subtitle">Ruxsatlar, sozlash ustasi, zaxira nusxalar, kesh va ilova haqida</string>
+    <string name="settings_v2_cat_device_subtitle">Sozlash ustasi, APK ombori va zaxira nusxalar</string>
     <string name="settings_v2_install_method_title">Oʻrnatish usuli</string>
     <string name="settings_v2_install_method_subtitle">Wy Store yangilanishlar va yangi ilovalarni qanday oʻrnatishini tanlang</string>
     <string name="settings_v2_method_standard">Standart</string>

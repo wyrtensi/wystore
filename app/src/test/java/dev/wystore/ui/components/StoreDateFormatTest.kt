@@ -29,6 +29,15 @@ class StoreDateFormatTest {
     }
 
     @Test
+    fun aSpaceSeparatedTimestampBecomesADateWithoutTheTimePart() {
+        val formatted = formatStoreDate("2026-12-23 13:51:03.427")
+
+        assertTrue("must not keep the clock time: $formatted", formatted?.contains(":") != true)
+        assertTrue("must not keep milliseconds: $formatted", formatted?.contains("427") != true)
+        assertTrue("must mention the year: $formatted", formatted?.contains("2026") == true)
+    }
+
+    @Test
     fun blankInputYieldsNothingToRender() {
         assertNull(formatStoreDate(null))
         assertNull(formatStoreDate(""))

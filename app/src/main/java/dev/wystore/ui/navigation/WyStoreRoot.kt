@@ -447,10 +447,6 @@ fun WyStoreRoot(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
-        SeasonalGarlandOverlay(
-            enabled = state.settings.seasonalThemeEnabled,
-            modifier = Modifier.fillMaxSize()
-        )
         Scaffold(
             modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
             containerColor = Color.Transparent,
@@ -924,6 +920,12 @@ fun WyStoreRoot(
                 }
             }
         }
+        // Drawn after Scaffold so opaque cards scrolling beneath the floating nav bar never hide
+        // the bottom garland; the Canvas is purely decorative and consumes no pointer events.
+        SeasonalGarlandOverlay(
+            enabled = state.settings.seasonalThemeEnabled,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 
     if (installDialog) {
