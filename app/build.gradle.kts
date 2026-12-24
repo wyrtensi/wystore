@@ -107,6 +107,11 @@ dependencies {
     implementation(libs.coil.svg)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
+    implementation(libs.zstd.jni) {
+        artifact {
+            type = "aar"
+        }
+    }
     implementation(libs.kotlinx.coroutines.android)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
@@ -116,6 +121,7 @@ dependencies {
     testImplementation(libs.androidx.work.testing)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockwebserver)
+    testImplementation(libs.zstd.jni)
     androidTestImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.core)

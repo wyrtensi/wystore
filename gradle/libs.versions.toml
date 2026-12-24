@@ -27,6 +27,7 @@ coil = "2.7.0"
 # Deliberately 1.0.x: 1.1.0 requires Compose 1.10 and would upgrade Compose under the phone UI too.
 tvMaterial = "1.0.1"
 shizuku = "13.1.5"
+zstdJni = "1.5.7-8"
 junit = "4.13.2"
 
 [libraries]
@@ -67,6 +68,7 @@ coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coi
 coil-svg = { group = "io.coil-kt", name = "coil-svg", version.ref = "coil" }
 shizuku-api = { group = "dev.rikka.shizuku", name = "api", version.ref = "shizuku" }
 shizuku-provider = { group = "dev.rikka.shizuku", name = "provider", version.ref = "shizuku" }
+zstd-jni = { group = "com.github.luben", name = "zstd-jni", version.ref = "zstdJni" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]
