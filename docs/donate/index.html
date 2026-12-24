@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#15161a" id="theme-color-meta">
+<script>
+(function () {
+  try {
+    var root = document.documentElement;
+    var params = new URLSearchParams(window.location.search);
+    var urlTheme = (params.get("theme") || "").toLowerCase();
+    var stored = null;
+    try {
+      var s = localStorage.getItem("wystore-color-scheme");
+      if (s === "light" || s === "dark") stored = s;
+    } catch (e) {}
+    var activeTheme = (urlTheme === "light" || urlTheme === "dark") ? urlTheme : stored;
+    if (activeTheme === "light" || activeTheme === "dark") {
+      var cs = document.querySelector('meta[name="color-scheme"]');
+      if (cs) cs.content = activeTheme;
+      root.setAttribute("data-theme", activeTheme);
+    }
+    var isDark = activeTheme
+      ? activeTheme === "dark"
+      : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    var tc = document.getElementById("theme-color-meta");
+    if (tc) tc.content = isDark ? "#15161a" : "#f4f3ef";
+
+    var rawAccent = (params.get("accent") || "").trim().replace(/^#/, "");
+    if (/^[0-9a-f]{6}$/i.test(rawAccent)) {
+      var hex = "#" + rawAccent.toLowerCase();
+      var r = parseInt(rawAccent.slice(0, 2), 16);
+      var g = parseInt(rawAccent.slice(2, 4), 16);
+      var b = parseInt(rawAccent.slice(4, 6), 16);
+      var mix = function (a, c, t) { return Math.round(a + (c - a) * t); };
+      var toHex = function (x, y, z) {
+        return "#" + [x, y, z].map(function (n) {
+          return Math.max(0, Math.min(255, n)).toString(16).padStart(2, "0");
+        }).join("");
+      };
+      var srgb = function (c) { var v = c / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+      var lum = function (x, y, z) { return 0.2126 * srgb(x) + 0.7152 * srgb(y) + 0.0722 * srgb(z); };
+      var ratio = function (l1, l2) { return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); };
+      var aLum = lum(r, g, b);
+      var ink = ratio(aLum, 1) >= ratio(aLum, lum(20, 21, 24)) ? "#ffffff" : "#141518";
+      var hTarget = isDark ? (aLum > 0.72 ? 0 : 255) : (aLum < 0.06 ? 255 : 0);
+      var hover = toHex(mix(r, hTarget, 0.14), mix(g, hTarget, 0.14), mix(b, hTarget, 0.14));
+      var surfLum = isDark ? lum(29, 30, 36) : 1;
+      var tTarget = isDark ? 255 : 20;
+      var tr = r, tg = g, tb = b;
+      for (var i = 0; i < 12 && ratio(lum(tr, tg, tb), surfLum) < 4.5; i++) {
+        tr = mix(tr, tTarget, 0.18); tg = mix(tg, tTarget, 0.18); tb = mix(tb, tTarget, 0.18);
+      }
+      var textCol = toHex(tr, tg, tb);
+      var soft = "rgba(" + r + ", " + g + ", " + b + ", " + (isDark ? "0.15" : "0.11") + ")";
+      var border = "rgba(" + r + ", " + g + ", " + b + ", 0.44)";
+      var glow = "rgba(" + r + ", " + g + ", " + b + ", " + (isDark ? "0.16" : "0.14") + ")";
+      var glowB = "rgba(" + r + ", " + g + ", " + b + ", 0.08)";
+      var st = root.style;
+      st.setProperty("--accent", hex);
+      st.setProperty("--accent-hover", hover);
+      st.setProperty("--accent-soft", soft);
+      st.setProperty("--accent-border", border);
+      st.setProperty("--accent-glow", glow);
+      st.setProperty("--accent-ink", ink);
+      st.setProperty("--dn-accent", hex);
+      st.setProperty("--dn-accent-btn", hex);
+      st.setProperty("--dn-accent-btn-hover", hover);
+      st.setProperty("--dn-accent-btn-ink", ink);
+      st.setProperty("--dn-accent-text", textCol);
+      st.setProperty("--dn-accent-wash", soft);
+      st.setProperty("--dn-accent-border", border);
+      st.setProperty("--dn-glow-a", glow);
+      st.setProperty("--dn-glow-b", glowB);
+    }
+  } catch (e) {}
+})();
+</script>
+<title>Дать на пончик — Wy Store</title>
+<meta name="description" content="Добровольно поддержать разработку Wy Store: перевод по СБП / Ozon Банку или в USDT / Gram в сети TON.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+<link rel="icon" href="../assets/img/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../assets/img/icon-180.png">
+<link rel="preload" href="../assets/fonts/manrope-500.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="../assets/fonts/manrope-400.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="./donate.css">
+</head>
+<body class="dn-page">
+
+<div class="dn-glow" aria-hidden="true"></div>
+
+<header class="dn-header">
+  <div class="dn-header-inner">
+    <a class="dn-brand" id="brand-link" href="../" aria-label="Wy Store — на главную" data-i18n-aria="brandAria">
+      <img src="../assets/img/icon-192.webp" width="32" height="32" alt="">
+      <span>Wy&nbsp;Store</span>
+    </a>
+
+    <nav class="dn-nav" aria-label="Навигация" data-i18n-aria="navAria">
+      <a class="dn-gh" href="https://github.com/wyrtensi/wystore" target="_blank" rel="noopener" aria-label="Исходный код на GitHub" title="Исходный код на GitHub" data-i18n-aria="ghAria" data-i18n-title="ghAria">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
+        <span class="dn-gh-text">GitHub</span>
+      </a>
+
+      <div class="dn-lang-toggle" role="group" aria-label="Язык интерфейса" data-i18n-aria="langGroupAria">
+        <button type="button" class="dn-lang-btn" data-lang="ru" aria-pressed="true">RU</button>
+        <button type="button" class="dn-lang-btn" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+
+      <button type="button" class="dn-theme-btn" id="theme-toggle">
+        <span class="dn-theme-icon dn-theme-to-light">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10" cy="10" r="3.6"/>
+            <path d="M10 2.2v1.8M10 16v1.8M2.2 10H4M16 10h1.8M4.5 4.5l1.3 1.3M14.2 14.2l1.3 1.3M15.5 4.5l-1.3 1.3M5.8 14.2l-1.3 1.3"/>
+          </svg>
+          <span class="vh" data-i18n="themeSwitchToLight">Включить светлую тему</span>
+        </span>
+        <span class="dn-theme-icon dn-theme-to-dark">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16.5 11.7A6.8 6.8 0 0 1 8.3 3.5a6.8 6.8 0 1 0 8.2 8.2Z"/>
+          </svg>
+          <span class="vh" data-i18n="themeSwitchToDark">Включить тёмную тему</span>
+        </span>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="dn-main">
+  <section class="dn-intro">
+    <p class="dn-eyebrow">Wy&nbsp;Store</p>
+    <h1 data-i18n="pageTitle">Дать на пончик</h1>
+    <p class="dn-lead" data-i18n="pageLead">
+      Wy&nbsp;Store бесплатен, без рекламы и с открытым кодом. Если приложение экономит вам время, можно добровольно поддержать его разработку любой суммой.
+    </p>
+  </section>
+
+  <div class="dn-cards">
+    <!-- Card 1: Russian cards / SBP via Ozon Bank Pay -->
+    <section class="dn-card dn-card--sbp" aria-labelledby="sbp-title">
+      <div class="dn-card-split">
+        <div class="dn-card-copy">
+          <div class="dn-card-head">
+            <span class="dn-badge" data-i18n="sbpBadge">СБП · Ozon Банк</span>
+            <h2 id="sbp-title" data-i18n="sbpTitle">Российские карты / СБП</h2>
+          </div>
+          <p class="dn-card-desc" data-i18n="sbpDesc">
+            Быстрый перевод на любую сумму через Систему быстрых платежей из любого российского банка или напрямую через Ozon&nbsp;Банк.
+          </p>
+          <div class="dn-card-actions">
+            <a
+              class="dn-btn-primary"
+              href="https://finance.ozon.ru/apps/sbp/ozonbankpay/01a042c3-8900-76b6-92ea-9db2523d91d2"
+              target="_blank"
+              rel="noopener"
+            >
+              <span data-i18n="sbpBtn">Перевести через Ozon Банк / СБП</span>
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 11 11 5M6.2 5H11v4.8"/>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <figure class="dn-qr-block">
+          <div class="dn-qr-frame">
+            <svg
+              id="sbp-qr-svg"
+              class="dn-qr-svg"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 45 45"
+              width="180"
+              height="180"
+              role="img"
+              aria-label="QR-код для оплаты через Ozon Банк / СБП"
+              data-i18n-aria="sbpQrAria"
+              shape-rendering="crispEdges"
+            >
+              <rect width="45" height="45" fill="#ffffff"/>
+              <path fill="#111216" d="M4 4h7v1h-7zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h2v1h-2zM19 4h4v1h-4zM27 4h1v1h-1zM30 4h2v1h-2zM34 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h4v1h-4zM18 5h1v1h-1zM21 5h1v1h-1zM23 5h1v1h-1zM34 5h1v1h-1zM40 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM13 6h5v1h-5zM19 6h5v1h-5zM25 6h1v1h-1zM27 6h2v1h-2zM31 6h2v1h-2zM34 6h1v1h-1zM36 6h3v1h-3zM40 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h2v1h-2zM16 7h2v1h-2zM20 7h1v1h-1zM22 7h1v1h-1zM27 7h1v1h-1zM29 7h4v1h-4zM34 7h1v1h-1zM36 7h3v1h-3zM40 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h2v1h-2zM15 8h2v1h-2zM18 8h1v1h-1zM20 8h1v1h-1zM26 8h2v1h-2zM30 8h2v1h-2zM34 8h1v1h-1zM36 8h3v1h-3zM40 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h2v1h-2zM19 9h2v1h-2zM23 9h1v1h-1zM29 9h1v1h-1zM32 9h1v1h-1zM34 9h1v1h-1zM40 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h1v1h-1zM32 10h1v1h-1zM34 10h7v1h-7zM12 11h1v1h-1zM14 11h1v1h-1zM18 11h2v1h-2zM21 11h1v1h-1zM23 11h3v1h-3zM28 11h1v1h-1zM30 11h2v1h-2zM4 12h1v1h-1zM8 12h1v1h-1zM10 12h3v1h-3zM14 12h3v1h-3zM19 12h4v1h-4zM25 12h1v1h-1zM27 12h2v1h-2zM30 12h1v1h-1zM32 12h6v1h-6zM40 12h1v1h-1zM7 13h3v1h-3zM11 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM17 13h1v1h-1zM21 13h1v1h-1zM24 13h1v1h-1zM27 13h1v1h-1zM31 13h1v1h-1zM36 13h4v1h-4zM4 14h3v1h-3zM8 14h4v1h-4zM14 14h2v1h-2zM17 14h1v1h-1zM19 14h1v1h-1zM25 14h3v1h-3zM29 14h4v1h-4zM36 14h1v1h-1zM6 15h3v1h-3zM12 15h2v1h-2zM15 15h1v1h-1zM17 15h5v1h-5zM23 15h1v1h-1zM25 15h2v1h-2zM30 15h5v1h-5zM37 15h3v1h-3zM4 16h1v1h-1zM10 16h2v1h-2zM13 16h1v1h-1zM18 16h1v1h-1zM20 16h2v1h-2zM23 16h4v1h-4zM28 16h1v1h-1zM33 16h3v1h-3zM37 16h4v1h-4zM6 17h2v1h-2zM9 17h1v1h-1zM11 17h1v1h-1zM14 17h2v1h-2zM17 17h1v1h-1zM19 17h4v1h-4zM24 17h6v1h-6zM31 17h2v1h-2zM36 17h2v1h-2zM4 18h1v1h-1zM6 18h2v1h-2zM10 18h1v1h-1zM13 18h1v1h-1zM15 18h2v1h-2zM19 18h1v1h-1zM21 18h1v1h-1zM25 18h1v1h-1zM27 18h5v1h-5zM33 18h1v1h-1zM35 18h5v1h-5zM4 19h2v1h-2zM8 19h1v1h-1zM11 19h1v1h-1zM13 19h2v1h-2zM16 19h1v1h-1zM20 19h3v1h-3zM25 19h1v1h-1zM27 19h2v1h-2zM30 19h1v1h-1zM32 19h1v1h-1zM34 19h3v1h-3zM38 19h1v1h-1zM4 20h1v1h-1zM8 20h4v1h-4zM15 20h1v1h-1zM17 20h1v1h-1zM19 20h1v1h-1zM21 20h3v1h-3zM25 20h1v1h-1zM30 20h1v1h-1zM32 20h1v1h-1zM34 20h1v1h-1zM37 20h2v1h-2zM6 21h1v1h-1zM8 21h2v1h-2zM12 21h2v1h-2zM16 21h2v1h-2zM20 21h2v1h-2zM24 21h1v1h-1zM26 21h3v1h-3zM31 21h1v1h-1zM33 21h1v1h-1zM35 21h2v1h-2zM39 21h1v1h-1zM5 22h1v1h-1zM7 22h1v1h-1zM10 22h2v1h-2zM13 22h1v1h-1zM17 22h2v1h-2zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h6v1h-6zM31 22h1v1h-1zM33 22h2v1h-2zM37 22h2v1h-2zM4 23h2v1h-2zM8 23h1v1h-1zM12 23h1v1h-1zM16 23h1v1h-1zM21 23h2v1h-2zM24 23h4v1h-4zM31 23h2v1h-2zM35 23h1v1h-1zM37 23h3v1h-3zM6 24h2v1h-2zM10 24h2v1h-2zM13 24h1v1h-1zM15 24h3v1h-3zM19 24h1v1h-1zM21 24h1v1h-1zM23 24h1v1h-1zM25 24h3v1h-3zM31 24h1v1h-1zM33 24h3v1h-3zM37 24h2v1h-2zM8 25h2v1h-2zM13 25h1v1h-1zM15 25h1v1h-1zM19 25h2v1h-2zM22 25h1v1h-1zM25 25h3v1h-3zM29 25h4v1h-4zM35 25h2v1h-2zM39 25h1v1h-1zM4 26h1v1h-1zM7 26h2v1h-2zM10 26h2v1h-2zM13 26h1v1h-1zM16 26h2v1h-2zM19 26h3v1h-3zM25 26h3v1h-3zM29 26h5v1h-5zM35 26h4v1h-4zM4 27h2v1h-2zM9 27h1v1h-1zM11 27h1v1h-1zM13 27h3v1h-3zM21 27h3v1h-3zM25 27h1v1h-1zM34 27h3v1h-3zM38 27h1v1h-1zM5 28h1v1h-1zM10 28h2v1h-2zM13 28h2v1h-2zM17 28h1v1h-1zM19 28h1v1h-1zM21 28h1v1h-1zM23 28h1v1h-1zM25 28h2v1h-2zM31 28h2v1h-2zM34 28h1v1h-1zM37 28h2v1h-2zM40 28h1v1h-1zM4 29h1v1h-1zM8 29h1v1h-1zM11 29h5v1h-5zM17 29h2v1h-2zM21 29h2v1h-2zM24 29h1v1h-1zM27 29h2v1h-2zM30 29h2v1h-2zM35 29h2v1h-2zM6 30h2v1h-2zM10 30h1v1h-1zM13 30h2v1h-2zM16 30h5v1h-5zM22 30h1v1h-1zM26 30h7v1h-7zM34 30h1v1h-1zM38 30h1v1h-1zM8 31h2v1h-2zM14 31h3v1h-3zM19 31h3v1h-3zM23 31h1v1h-1zM25 31h1v1h-1zM27 31h2v1h-2zM30 31h5v1h-5zM38 31h1v1h-1zM4 32h3v1h-3zM9 32h2v1h-2zM13 32h1v1h-1zM18 32h1v1h-1zM21 32h1v1h-1zM23 32h3v1h-3zM27 32h1v1h-1zM31 32h6v1h-6zM38 32h1v1h-1zM40 32h1v1h-1zM12 33h2v1h-2zM17 33h1v1h-1zM19 33h2v1h-2zM22 33h1v1h-1zM27 33h1v1h-1zM29 33h2v1h-2zM32 33h1v1h-1zM36 33h1v1h-1zM4 34h7v1h-7zM12 34h2v1h-2zM15 34h1v1h-1zM18 34h2v1h-2zM21 34h2v1h-2zM24 34h2v1h-2zM27 34h1v1h-1zM29 34h1v1h-1zM32 34h1v1h-1zM34 34h1v1h-1zM36 34h1v1h-1zM4 35h1v1h-1zM10 35h1v1h-1zM17 35h5v1h-5zM23 35h1v1h-1zM25 35h2v1h-2zM28 35h1v1h-1zM32 35h1v1h-1zM36 35h4v1h-4zM4 36h1v1h-1zM6 36h3v1h-3zM10 36h1v1h-1zM12 36h1v1h-1zM21 36h3v1h-3zM25 36h4v1h-4zM30 36h1v1h-1zM32 36h7v1h-7zM40 36h1v1h-1zM4 37h1v1h-1zM6 37h3v1h-3zM10 37h1v1h-1zM13 37h2v1h-2zM17 37h1v1h-1zM24 37h2v1h-2zM27 37h2v1h-2zM31 37h1v1h-1zM33 37h3v1h-3zM39 37h2v1h-2zM4 38h1v1h-1zM6 38h3v1h-3zM10 38h1v1h-1zM13 38h1v1h-1zM15 38h1v1h-1zM18 38h3v1h-3zM27 38h1v1h-1zM29 38h6v1h-6zM38 38h1v1h-1zM4 39h1v1h-1zM10 39h1v1h-1zM15 39h1v1h-1zM17 39h1v1h-1zM20 39h2v1h-2zM23 39h1v1h-1zM25 39h1v1h-1zM28 39h1v1h-1zM34 39h1v1h-1zM36 39h4v1h-4zM4 40h7v1h-7zM12 40h1v1h-1zM14 40h2v1h-2zM17 40h2v1h-2zM21 40h1v1h-1zM23 40h1v1h-1zM25 40h2v1h-2zM28 40h1v1h-1zM30 40h1v1h-1zM33 40h3v1h-3zM37 40h4v1h-4z"/>
+            </svg>
+          </div>
+          <figcaption class="dn-qr-caption" data-i18n="sbpQrCaption">
+            Отсканируйте камерой или в приложении банка
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Card 2: USDT (TON) / Gram (TON) -->
+    <section class="dn-card dn-card--ton" aria-labelledby="ton-title">
+      <div class="dn-card-head">
+        <span class="dn-badge dn-badge--ton" data-i18n="tonBadge">Сеть TON</span>
+        <h2 id="ton-title">USDT (TON) · Gram (TON)</h2>
+      </div>
+
+      <div class="dn-network-warn" role="note">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="10" cy="10" r="7.5"/>
+          <path d="M10 6.2v4.6M10 13.6h.01"/>
+        </svg>
+        <div class="dn-network-warn-copy">
+          <strong data-i18n="tonWarnTitle">Сеть TON — не TRC-20 и не ERC-20</strong>
+          <span data-i18n="tonWarnText">Переводите USDT или Gram только в сети TON (адрес кошелька начинается с UQ).</span>
+        </div>
+      </div>
+
+      <div class="dn-wallet-box">
+        <button type="button" id="ton-reveal-btn" class="dn-btn-secondary">
+          <svg viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2.8" y="4.8" width="14.4" height="10.4" rx="2.4"/>
+            <path d="M13 10h4.2M13.2 8.2a1.8 1.8 0 0 0 0 3.6h4"/>
+          </svg>
+          <span data-i18n="tonRevealBtn">Показать адрес кошелька</span>
+        </button>
+
+        <div id="ton-wallet-revealed" class="dn-wallet-revealed" hidden>
+          <button
+            type="button"
+            id="ton-copy-pill"
+            class="dn-wallet-pill"
+            aria-describedby="ton-copy-hint"
+          >
+            <code id="ton-address" class="dn-wallet-code"></code>
+            <span class="dn-wallet-icon" aria-hidden="true">
+              <svg class="dn-icon-copy" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="7" y="7" width="9.5" height="9.5" rx="2"/>
+                <path d="M13 7V5.2A1.7 1.7 0 0 0 11.3 3.5H5.2A1.7 1.7 0 0 0 3.5 5.2v6.1A1.7 1.7 0 0 0 5.2 13H7"/>
+              </svg>
+              <svg class="dn-icon-check" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4.5 10.4 8.2 14.1 15.8 6.5"/>
+              </svg>
+            </span>
+          </button>
+          <p id="ton-copy-hint" class="dn-copy-hint" aria-live="polite" data-i18n="tonCopyHint">
+            Нажмите, чтобы скопировать
+          </p>
+        </div>
+
+        <noscript>
+          <p class="dn-noscript" data-i18n="tonNoscript">
+            Для показа и копирования адреса кошелька включите JavaScript.
+          </p>
+        </noscript>
+      </div>
+    </section>
+  </div>
+
+  <footer class="dn-footer">
+    <p class="dn-privacy" data-i18n="privacyNote">
+      Поддержка полностью добровольна и не даёт привилегий — все функции Wy&nbsp;Store открыты для всех. Просмотры страниц считает наш собственный счётчик без сторонних сервисов и хранения IP-адресов: <a href="https://stats.wyrtensi.ru/" target="_blank" rel="noopener">stats.wyrtensi.ru</a>.
+    </p>
+    <p class="dn-footer-links">
+      <a href="../" id="footer-home-link" data-i18n="backHome">На главную Wy Store</a>
+      <span aria-hidden="true">·</span>
+      <a href="../feedback/" id="footer-feedback-link" data-i18n="footerFeedback">Обратная связь</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://t.me/+_YytpJdDHgQ4OTYy" target="_blank" rel="noopener" data-i18n="footerChat">Чат в Telegram</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/wyrtensi/wystore" target="_blank" rel="noopener">GitHub</a>
+    </p>
+  </footer>
+</main>
+
+<div id="sr-announcer" class="vh" aria-live="polite" aria-atomic="true"></div>
+
+<script src="./donate.js" defer></script>
+<!-- Visit counter: GoatCounter on our server, reached through this site. -->
+<script src="/assets/stats.js" defer></script>
+<script data-goatcounter="/stats/count" src="/stats/count.js" defer></script>
+
+</body>
+</html>
