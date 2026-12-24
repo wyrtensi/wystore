@@ -869,8 +869,6 @@
     <string name="search_expand_section">Yoyish</string>
     <string name="search_collapse_section">Yigʻish</string>
     <string name="home_search_hint_sources">Kataloglar va toifalar</string>
-    <string name="home_highlights_title">Tanlangan ilovalar</string>
-    <string name="home_highlights_subtitle">Yoqilgan kataloglardagi ilovalar</string>
     <string name="home_status_downloads_active">Yuklanmoqda: %1$d</string>
     <string name="home_status_downloads_paused">Toʻxtatilgan: %1$d</string>
     <string name="home_status_checking">Yangilanishlar tekshirilmoqda…</string>
@@ -961,7 +959,7 @@
     <string name="onboarding_back">Orqaga</string>
     <string name="onboarding_finish">Tayyor</string>
     <string name="onboarding_welcome_title">Wy Store’ga xush kelibsiz</string>
-    <string name="onboarding_welcome_subtitle">Ilova manbalari, oʻrnatish usuli va yangilanishlarni kuzatishni 4 qadamda sozlang.</string>
+    <string name="onboarding_welcome_subtitle">Ilova manbalari, oʻrnatish usuli va yangilanishlarni kuzatishni 3 qadamda sozlang.</string>
     <string name="onboarding_step1_title">Ilova manbalari</string>
     <string name="onboarding_rustore_included">Standart holatda yoqilgan</string>
     <string name="onboarding_step2_title">Oʻrnatish usuli va ruxsatlar</string>
@@ -971,12 +969,11 @@
     <string name="onboarding_perm_needed">Kerak</string>
     <string name="onboarding_perm_grant">Ruxsat berish</string>
     <string name="onboarding_step3_title">Ilovalarni aqlli qabul qilish</string>
-    <string name="onboarding_step3_subtitle">Xavfsiz mosliklar Google Play ilovalari va tasdiqlangan imzo ziddiyatlaridan ajratildi.</string>
-    <string name="onboarding_clean_group">Xavfsiz mosliklar (%1$d)</string>
-    <string name="onboarding_clean_hint">Qayta oʻrnatmasdan darhol kuzatish mumkin.</string>
+    <string name="onboarding_step3_subtitle">RuStore ilovalari oʻchirilmasdan va ma’lumotlarni yoʻqotmasdan qabul qilinadi. Qolgan manbalar yigʻilgan va tanlanmagan.</string>
+    <string name="onboarding_clean_group">RuStore ilovalari (%1$d)</string>
+    <string name="onboarding_clean_hint">Oʻchirilmasdan qabul qilinadi — ma’lumotlar saqlanadi.</string>
     <string name="onboarding_google_group">Google Play ilovalari (%1$d)</string>
-    <string name="onboarding_google_badge">Play ziddiyati</string>
-    <string name="onboarding_google_hint">Google Play avtomatik yangilanishi bilan ziddiyat chiqmasligi uchun yigʻilgan va tanlanmagan. Faqat kerak boʻlsa tanlang.</string>
+    <string name="onboarding_google_hint">Google Play’da qoladi. Koʻchirish ma’lumotlarni yoʻqotib qayta oʻrnatishni talab qiladi va «Ilovalar» yorligʻida alohida sozlanadi.</string>
     <string name="onboarding_signature_group">Mos kelmaydigan imzo (%1$d)</string>
     <string name="onboarding_signature_badge">Boshqa imzo</string>
     <string name="onboarding_signature_hint">Tasdiqlangan APK imzo mos kelmasligi. Oʻtkazib yuborish yoki mahalliy ma’lumotlarni oʻchirib qayta oʻrnatish mumkin.</string>
@@ -984,15 +981,7 @@
     <string name="onboarding_choice_reinstall">Qayta oʻrnatish</string>
     <string name="onboarding_no_source_group">Manbasi topilmagan (%1$d)</string>
     <string name="onboarding_no_source_hint">Faol kataloglarda topilmadi. Xohlasangiz, keyinroq «Ilovalar» boʻlimida GitHub’ga ulashingiz mumkin.</string>
-    <string name="onboarding_adopt_and_continue">Qabul (%1$d) · Keyingi</string>
-    <string name="onboarding_continue_without_adopt">Qabul qilmay oʻtish</string>
     <string name="onboarding_nothing_to_adopt">Hozircha qabul qilish uchun yangi ilovalar topilmadi. Ularni istalgan vaqtda «Ilovalar» boʻlimida sozlash mumkin.</string>
-    <string name="onboarding_step4_title">Tezkor start</string>
-    <string name="onboarding_step4_subtitle">Hammasi tayyor! Xohlasangiz, tanlangan manbalardan mashhur ilovalarni navbatga qoʻshing.</string>
-    <string name="onboarding_starter_queue">Oʻrnatish</string>
-    <string name="onboarding_starter_queued">Navbatda</string>
-    <string name="onboarding_starter_installed">Oʻrnatildi</string>
-    <string name="onboarding_starter_empty">Hammasi sozlandi — katalogni oching va Wy Store’dan foydalaning.</string>
     <string name="search_add_or_search_github">GitHub’da qoʻshish yoki qidirish</string>
     <string name="search_github_dialog_title">GitHub: qoʻshish yoki qidirish</string>
     <string name="search_github_dialog_placeholder">owner/repo, havola yoki nom</string>
@@ -1017,4 +1006,10 @@
     <string name="feedback_request_app_subtitle">Wy Store Library’ga qoʻshish</string>
     <string name="feedback_telegram_chat_title">Telegram hamjamiyat chati</string>
     <string name="feedback_telegram_chat_subtitle">Muhokama, yordam va yangiliklar</string>
+    <string name="onboarding_adopt_and_finish">%1$d tasini qabul qilib tugatish</string>
+    <string name="onboarding_other_catalog_group">Kataloglardagi boshqalar (%1$d)</string>
+    <string name="onboarding_other_catalog_hint">RuStore’dan oʻrnatilmagan, lekin yoqilgan kataloglarda bor. Qoʻlda tanlash mumkin — oʻchirilmasdan qabul qilinadi.</string>
+    <string name="onboarding_rustore_uninstall_title">Koʻchirishdan keyin RuStore’ni oʻchirish mumkin</string>
+    <string name="onboarding_rustore_uninstall_body">RuStore’ni oʻchirish ortiqcha bildirishnomalarni olib tashlaydi va Wy Store’ga koʻchirilgan ilovalarni qayta oʻrnatmasdan yangilash imkonini beradi.</string>
+    <string name="onboarding_rustore_uninstall_button">RuStore’ni oʻchirish</string>
 </resources>

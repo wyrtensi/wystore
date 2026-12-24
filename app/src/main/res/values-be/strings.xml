@@ -869,8 +869,6 @@
     <string name="search_expand_section">Разгарнуць</string>
     <string name="search_collapse_section">Згарнуць</string>
     <string name="home_search_hint_sources">Каталогі і катэгорыі</string>
-    <string name="home_highlights_title">Падборка дня</string>
-    <string name="home_highlights_subtitle">Праграмы з падключаных каталогаў</string>
     <string name="home_status_downloads_active">Спампоўка: %1$d</string>
     <string name="home_status_downloads_paused">На паўзе: %1$d</string>
     <string name="home_status_checking">Праверка абнаўленняў…</string>
@@ -961,7 +959,7 @@
     <string name="onboarding_back">Назад</string>
     <string name="onboarding_finish">Гатова</string>
     <string name="onboarding_welcome_title">Сардэчна запрашаем у Wy Store</string>
-    <string name="onboarding_welcome_subtitle">Наладзьце крыніцы праграм, спосаб устаноўкі і адсочванне абнаўленняў за 4 крокі.</string>
+    <string name="onboarding_welcome_subtitle">Наладзьце крыніцы праграм, спосаб усталявання і адсочванне абнаўленняў за 3 крокі.</string>
     <string name="onboarding_step1_title">Крыніцы праграм</string>
     <string name="onboarding_rustore_included">Уключаны па змаўчанні</string>
     <string name="onboarding_step2_title">Спосаб устаноўкі і правы</string>
@@ -971,12 +969,11 @@
     <string name="onboarding_perm_needed">Патрабуецца</string>
     <string name="onboarding_perm_grant">Дазволіць</string>
     <string name="onboarding_step3_title">Разумнае прыняцце праграм</string>
-    <string name="onboarding_step3_subtitle">Бяспечныя супадзенні аддзелены ад праграм Google Play і рэальных канфліктаў подпісу.</string>
-    <string name="onboarding_clean_group">Бяспечныя супадзенні (%1$d)</string>
-    <string name="onboarding_clean_hint">Можна адсочваць адразу без пераўстаноўкі.</string>
+    <string name="onboarding_step3_subtitle">Праграмы з RuStore прымуцца без выдалення і страты даных. Астатнія крыніцы згорнуты і не выбраны.</string>
+    <string name="onboarding_clean_group">Праграмы з RuStore (%1$d)</string>
+    <string name="onboarding_clean_hint">Прымуцца без выдалення — даныя захаваюцца.</string>
     <string name="onboarding_google_group">Праграмы з Google Play (%1$d)</string>
-    <string name="onboarding_google_badge">Канфлікт Play</string>
-    <string name="onboarding_google_hint">Згорнута і адключана па змаўчанні, каб не канфліктаваць з аўтаабнаўленнем Google Play. Выбірайце толькі свядома.</string>
+    <string name="onboarding_google_hint">Застаюцца ў Google Play. Перанос патрабуе пераўсталявання са стратай даных і наладжваецца асобна ва ўкладцы «Праграмы».</string>
     <string name="onboarding_signature_group">Несумяшчальны подпіс (%1$d)</string>
     <string name="onboarding_signature_badge">Іншы подпіс</string>
     <string name="onboarding_signature_hint">Пацверджаны канфлікт подпісу APK. Можна прапусціць або пераўсталяваць з выдаленнем лакальных даных праграмы.</string>
@@ -984,15 +981,7 @@
     <string name="onboarding_choice_reinstall">Пераўсталяваць</string>
     <string name="onboarding_no_source_group">Без знойдзенай крыніцы (%1$d)</string>
     <string name="onboarding_no_source_hint">Не знойдзены ў актыўных каталогах. Пры жаданні іх можна звязаць з GitHub пазней ва ўкладцы «Праграмы».</string>
-    <string name="onboarding_adopt_and_continue">Прыняць %1$d і далей</string>
-    <string name="onboarding_continue_without_adopt">Далей без прыняцця</string>
     <string name="onboarding_nothing_to_adopt">Новых праграм для прыняцця не знойдзена. Вы зможаце наладзіць іх у любы момант ва ўкладцы «Праграмы».</string>
-    <string name="onboarding_step4_title">Хуткі старт</string>
-    <string name="onboarding_step4_subtitle">Усё гатова! Пры жаданні дадайце ў чаргу папулярныя праграмы з выбраных крыніц.</string>
-    <string name="onboarding_starter_queue">Усталяваць</string>
-    <string name="onboarding_starter_queued">У чарзе</string>
-    <string name="onboarding_starter_installed">Усталявана</string>
-    <string name="onboarding_starter_empty">Усё наладжана — адкрывайце каталог і карыстайцеся Wy Store.</string>
     <string name="search_add_or_search_github">Дадаць або знайсці на GitHub</string>
     <string name="search_github_dialog_title">GitHub: дадаць або знайсці</string>
     <string name="search_github_dialog_placeholder">owner/repo, спасылка або назва</string>
@@ -1017,4 +1006,10 @@
     <string name="feedback_request_app_subtitle">Дадаць у Wy Store Library</string>
     <string name="feedback_telegram_chat_title">Telegram-чат супольнасці</string>
     <string name="feedback_telegram_chat_subtitle">Абмеркаванне, дапамога і навіны</string>
+    <string name="onboarding_adopt_and_finish">Прыняць %1$d і завяршыць</string>
+    <string name="onboarding_other_catalog_group">Іншыя з каталогаў (%1$d)</string>
+    <string name="onboarding_other_catalog_hint">Усталяваны не з RuStore, але ёсць у падлучаных каталогах. Можна выбраць уручную — прымуцца без выдалення.</string>
+    <string name="onboarding_rustore_uninstall_title">Пасля пераносу RuStore можна выдаліць</string>
+    <string name="onboarding_rustore_uninstall_body">Выдаленне RuStore прыбярэ лішнія апавяшчэнні і дазволіць Wy Store абнаўляць перанесеныя праграмы паверх без пераўсталявання.</string>
+    <string name="onboarding_rustore_uninstall_button">Выдаліць RuStore</string>
 </resources>

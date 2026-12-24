@@ -869,8 +869,6 @@
     <string name="search_expand_section">展开</string>
     <string name="search_collapse_section">收起</string>
     <string name="home_search_hint_sources">应用目录与分类</string>
-    <string name="home_highlights_title">精选推荐</string>
-    <string name="home_highlights_subtitle">来自已启用目录的应用</string>
     <string name="home_status_downloads_active">正在下载：%1$d</string>
     <string name="home_status_downloads_paused">已暂停：%1$d</string>
     <string name="home_status_checking">正在检查更新…</string>
@@ -961,7 +959,7 @@
     <string name="onboarding_back">上一步</string>
     <string name="onboarding_finish">完成</string>
     <string name="onboarding_welcome_title">欢迎使用 Wy Store</string>
-    <string name="onboarding_welcome_subtitle">只需 4 步即可完成应用来源、安装方式和更新跟踪配置。</string>
+    <string name="onboarding_welcome_subtitle">3 个步骤即可完成应用来源、安装方式和更新追踪设置。</string>
     <string name="onboarding_step1_title">选择应用来源</string>
     <string name="onboarding_rustore_included">默认启用</string>
     <string name="onboarding_step2_title">安装方式与权限</string>
@@ -971,12 +969,11 @@
     <string name="onboarding_perm_needed">需要授权</string>
     <string name="onboarding_perm_grant">允许</string>
     <string name="onboarding_step3_title">智能接管已装应用</string>
-    <string name="onboarding_step3_subtitle">已将安全匹配项与 Google Play 应用及已验证的签名冲突分开归类。</string>
-    <string name="onboarding_clean_group">安全匹配（%1$d）</string>
-    <string name="onboarding_clean_hint">无需重装即可立即开始跟踪更新。</string>
+    <string name="onboarding_step3_subtitle">来自 RuStore 的应用会直接接管，无需卸载也不会丢失数据。其他来源默认折叠且未勾选。</string>
+    <string name="onboarding_clean_group">来自 RuStore 的应用（%1$d）</string>
+    <string name="onboarding_clean_hint">无需卸载即可直接接管，数据会完整保留。</string>
     <string name="onboarding_google_group">Google Play 应用（%1$d）</string>
-    <string name="onboarding_google_badge">Play 冲突</string>
-    <string name="onboarding_google_hint">默认折叠且不勾选，以免与 Google Play 自动更新冲突。仅在明确需要时勾选。</string>
+    <string name="onboarding_google_hint">保留在 Google Play。迁移需要卸载重装并会丢失数据，请在“应用”标签页单独设置。</string>
     <string name="onboarding_signature_group">签名不兼容（%1$d）</string>
     <string name="onboarding_signature_badge">签名冲突</string>
     <string name="onboarding_signature_hint">已确认的 APK 签名不兼容。可跳过或选择重新安装（会清除该应用本地数据）。</string>
@@ -984,15 +981,7 @@
     <string name="onboarding_choice_reinstall">重新安装</string>
     <string name="onboarding_no_source_group">未匹配来源（%1$d）</string>
     <string name="onboarding_no_source_hint">在已启用目录中未找到。稍后可在「应用」标签页手动关联 GitHub 仓库。</string>
-    <string name="onboarding_adopt_and_continue">接管（%1$d）并继续</string>
-    <string name="onboarding_continue_without_adopt">暂不接管，继续</string>
     <string name="onboarding_nothing_to_adopt">目前没有需要接管的新应用。您可以随时在「应用」标签页中进行管理。</string>
-    <string name="onboarding_step4_title">快速开始</string>
-    <string name="onboarding_step4_subtitle">一切就绪！您可以按需将已启用来源中的热门应用加入安装队列。</string>
-    <string name="onboarding_starter_queue">安装</string>
-    <string name="onboarding_starter_queued">已加入队列</string>
-    <string name="onboarding_starter_installed">已安装</string>
-    <string name="onboarding_starter_empty">全部配置已完成，立即浏览目录并开始使用 Wy Store。</string>
     <string name="search_add_or_search_github">添加或搜索 GitHub</string>
     <string name="search_github_dialog_title">添加或搜索 GitHub</string>
     <string name="search_github_dialog_placeholder">owner/repo、链接或应用名称</string>
@@ -1017,4 +1006,10 @@
     <string name="feedback_request_app_subtitle">添加到 Wy Store Library</string>
     <string name="feedback_telegram_chat_title">Telegram 社区群组</string>
     <string name="feedback_telegram_chat_subtitle">交流、帮助与最新消息</string>
+    <string name="onboarding_adopt_and_finish">接管 %1$d 项并完成</string>
+    <string name="onboarding_other_catalog_group">其他目录匹配（%1$d）</string>
+    <string name="onboarding_other_catalog_hint">非 RuStore 安装，但存在于已启用的目录中。可手动勾选，无需卸载即可直接接管。</string>
+    <string name="onboarding_rustore_uninstall_title">迁移后可卸载 RuStore</string>
+    <string name="onboarding_rustore_uninstall_body">卸载 RuStore 可避免多余通知，并让 Wy Store 直接覆盖更新已迁移的应用，无需重新安装。</string>
+    <string name="onboarding_rustore_uninstall_button">卸载 RuStore</string>
 </resources>

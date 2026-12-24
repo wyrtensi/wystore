@@ -123,16 +123,6 @@ fun HomeScreen(
             updateCheckTotal = updateCheckTotal
         )
     }
-    val highlights = remember(featuredApps, wyStorePicks, fdroidPicks, libraryEnabled, fdroidEnabled) {
-        HomeHighlightsPolicy.buildHighlights(
-            featuredApps = featuredApps,
-            wyStorePicks = wyStorePicks,
-            fdroidPicks = fdroidPicks,
-            libraryEnabled = libraryEnabled,
-            fdroidEnabled = fdroidEnabled,
-            limit = HOME_HIGHLIGHTS_LIMIT
-        )
-    }
 
     // Transparent root so the ambient theme gradient shines through in both Light and Dark themes.
     Column(modifier = modifier.fillMaxSize().statusBarsPadding()) {
@@ -179,20 +169,6 @@ fun HomeScreen(
                         banner = liveBanner,
                         onUpdateAll = onUpdateAll,
                         onOpenUpdates = onUpdatesClick,
-                        modifier = Modifier.padding(bottom = SectionSpacing)
-                    )
-                }
-            }
-
-            // Curated highlights across enabled catalogues.
-            if (highlights.isNotEmpty()) {
-                item(key = "home-highlights") {
-                    HomeHighlightsCarousel(
-                        apps = highlights,
-                        installedPackages = installedPackages,
-                        onAppClick = { app ->
-                            onOpenApp?.invoke(app) ?: onAppClick(app.packageName)
-                        },
                         modifier = Modifier.padding(bottom = SectionSpacing)
                     )
                 }
@@ -390,6 +366,3 @@ private fun HomeFeaturedAppRow(
 
 /** How many GitHub entries the Home rail shows before "All". */
 private const val HOME_GITHUB_PICKS = 12
-
-/** Maximum number of multi-source picks in the Home Highlights carousel. */
-private const val HOME_HIGHLIGHTS_LIMIT = 10

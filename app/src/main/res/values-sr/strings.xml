@@ -869,8 +869,6 @@
     <string name="search_expand_section">Прошири</string>
     <string name="search_collapse_section">Скупи</string>
     <string name="home_search_hint_sources">Каталози и категорије</string>
-    <string name="home_highlights_title">Издвојено</string>
-    <string name="home_highlights_subtitle">Апликације из укључених каталога</string>
     <string name="home_status_downloads_active">Преузимање: %1$d</string>
     <string name="home_status_downloads_paused">Паузирано: %1$d</string>
     <string name="home_status_checking">Провера ажурирања…</string>
@@ -961,7 +959,7 @@
     <string name="onboarding_back">Назад</string>
     <string name="onboarding_finish">Готово</string>
     <string name="onboarding_welcome_title">Добродошли у Wy Store</string>
-    <string name="onboarding_welcome_subtitle">Подесите изворе апликација, начин инсталације и праћење ажурирања у 4 корака.</string>
+    <string name="onboarding_welcome_subtitle">Подесите изворе апликација, начин инсталације и праћење ажурирања у 3 корака.</string>
     <string name="onboarding_step1_title">Извори апликација</string>
     <string name="onboarding_rustore_included">Укључено подразумевано</string>
     <string name="onboarding_step2_title">Начин инсталације и дозволе</string>
@@ -971,12 +969,11 @@
     <string name="onboarding_perm_needed">Потребно</string>
     <string name="onboarding_perm_grant">Дозволи</string>
     <string name="onboarding_step3_title">Паметно преузимање апликација</string>
-    <string name="onboarding_step3_subtitle">Безбедна поклапања су одвојена од Google Play апликација и стварних сукоба потписа.</string>
-    <string name="onboarding_clean_group">Безбедна поклапања (%1$d)</string>
-    <string name="onboarding_clean_hint">Могу се пратити одмах без поновне инсталације.</string>
+    <string name="onboarding_step3_subtitle">Апликације из RuStore биће прихваћене без брисања и губитка података. Остали извори су сажети и нису изабрани.</string>
+    <string name="onboarding_clean_group">Апликације из RuStore (%1$d)</string>
+    <string name="onboarding_clean_hint">Прихватају се без брисања — подаци остају сачувани.</string>
     <string name="onboarding_google_group">Google Play апликације (%1$d)</string>
-    <string name="onboarding_google_badge">Play сукоб</string>
-    <string name="onboarding_google_hint">Подразумевано је сажето и искључено да не би дошло до сукоба са Google Play аутоматским ажурирањем.</string>
+    <string name="onboarding_google_hint">Остају на Google Play. Пренос захтева поновну инсталацију уз губитак података и подешава се посебно на картици «Апликације».</string>
     <string name="onboarding_signature_group">Некомпатибилан потпис (%1$d)</string>
     <string name="onboarding_signature_badge">Други потпис</string>
     <string name="onboarding_signature_hint">Потврђен сукоб APK потписа. Можете прескочити или поново инсталирати уз брисање локалних података апликације.</string>
@@ -984,15 +981,7 @@
     <string name="onboarding_choice_reinstall">Поново инсталирај</string>
     <string name="onboarding_no_source_group">Без пронађеног извора (%1$d)</string>
     <string name="onboarding_no_source_hint">Нису пронађене у активним каталозима. Касније их можете повезати са GitHub-ом на картици «Апликације».</string>
-    <string name="onboarding_adopt_and_continue">Преузми %1$d и даље</string>
-    <string name="onboarding_continue_without_adopt">Даље без преузимања</string>
     <string name="onboarding_nothing_to_adopt">Тренутно нема нових апликација за преузимање. Све можете подесити било када на картици «Апликације».</string>
-    <string name="onboarding_step4_title">Брзи почетак</string>
-    <string name="onboarding_step4_subtitle">Све је спремно! По жељи додајте у ред популарне апликације из изабраних извора.</string>
-    <string name="onboarding_starter_queue">Инсталирај</string>
-    <string name="onboarding_starter_queued">У реду</string>
-    <string name="onboarding_starter_installed">Инсталирано</string>
-    <string name="onboarding_starter_empty">Све је подешено — отворите каталог и користите Wy Store.</string>
     <string name="search_add_or_search_github">Додај или претражи на GitHub-у</string>
     <string name="search_github_dialog_title">GitHub: додај или претражи</string>
     <string name="search_github_dialog_placeholder">owner/repo, веза или назив</string>
@@ -1017,4 +1006,10 @@
     <string name="feedback_request_app_subtitle">Додај у Wy Store Library</string>
     <string name="feedback_telegram_chat_title">Telegram чет заједнице</string>
     <string name="feedback_telegram_chat_subtitle">Дискусија, помоћ и вести</string>
+    <string name="onboarding_adopt_and_finish">Прихвати %1$d и заврши</string>
+    <string name="onboarding_other_catalog_group">Остале из каталога (%1$d)</string>
+    <string name="onboarding_other_catalog_hint">Нису инсталиране из RuStore, али постоје у укљученим каталозима. Можете их ручно изабрати — прихватају се без брисања.</string>
+    <string name="onboarding_rustore_uninstall_title">После преноса можете обрисати RuStore</string>
+    <string name="onboarding_rustore_uninstall_body">Брисање RuStore уклања сувишна обавештења и омогућава Wy Store да ажурира пренете апликације без поновне инсталације.</string>
+    <string name="onboarding_rustore_uninstall_button">Обриши RuStore</string>
 </resources>

@@ -3,19 +3,16 @@ package dev.wystore.ui.onboarding
 import dev.wystore.BuildConfig
 import dev.wystore.InstallQueueItem
 import dev.wystore.InstallQueueStatus
-import dev.wystore.data.GitHubRepository
 import dev.wystore.data.InstallSource
 import dev.wystore.data.InstalledApp
-import dev.wystore.data.ManagedSource
 import dev.wystore.updates.ReplaceOfferPolicy
 import dev.wystore.updates.model.QueueErrorCode
 
-/** Ordered steps of the 4-step first-install setup wizard. */
+/** Ordered steps of the 3-step first-install setup wizard. */
 enum class OnboardingStep {
     SOURCES,
     INSTALL_METHOD_AND_PERMISSIONS,
-    SMART_ADOPTION,
-    QUICK_START
+    SMART_ADOPTION
 }
 
 /** Explicit user resolution for an app with a confirmed APK signature conflict. */
@@ -26,33 +23,29 @@ enum class SignatureConflictChoice {
 
 /** Categorized installed apps shown on step 3 of onboarding. */
 data class OnboardingAdoptionBuckets(
-    /** Non-Google-Play installed apps matched in active sources with no signature conflict. */
-    val cleanMatches: List<InstalledApp>,
-    /** Installed apps from Google Play, kept collapsed and opt-in to prevent auto-update conflicts. */
+    /** Unmanaged installed apps whose recorded installer is RuStore (`ru.vk.store`). */
+    val rustoreInstalled: List<InstalledApp>,
+    /** Unmanaged non-RuStore, non-Google-Play apps matched in enabled catalogues. */
+    val otherCatalogMatches: List<InstalledApp>,
+    /** Unmanaged installed apps from Google Play, shown collapsed and info-only in onboarding. */
     val googlePlayConflicts: List<InstalledApp>,
     /** Installed apps with a real verified APK/install signature incompatibility (never catalogue hints). */
     val signatureConflicts: List<InstalledApp>,
     /** Remaining unmanaged installed apps with no matched source in enabled catalogues. */
-    val noSourceApps: List<InstalledApp>
+    val noSourceApps: List<InstalledApp>,
+    /** Whether the RuStore client itself (`ru.vk.store`) is installed on the device. */
+    val rustoreAppInstalled: Boolean = false
 ) {
     val totalActionable: Int
-        get() = cleanMatches.size + googlePlayConflicts.size + signatureConflicts.size
+        get() = rustoreInstalled.size + otherCatalogMatches.size + signatureConflicts.size
 }
-
-/** One optional popular starter app offered on step 4 (Quick start). */
-data class OnboardingStarterApp(
-    val packageName: String,
-    val name: String,
-    val subtitle: String,
-    val source: ManagedSource,
-    val iconUrl: String? = null,
-    val githubRepository: GitHubRepository? = null
-)
 
 /**
  * Pure step navigation and smart app categorization logic for the first-install wizard.
  */
 object OnboardingPolicy {
+
+    const val RUSTORE_PACKAGE: String = "ru.vk.store"
 
     val STEPS: List<OnboardingStep> = OnboardingStep.entries
 
@@ -79,8 +72,8 @@ object OnboardingPolicy {
         }.mapTo(mutableSetOf()) { it.packageName }
 
     /**
-     * Categorizes unmanaged installed apps into clean matches, Google Play conflict warnings,
-     * real signature conflicts, and no-source apps.
+     * Categorizes unmanaged installed apps into RuStore-installed apps, other catalogue matches,
+     * Google Play info-only apps, real signature conflicts, and no-source apps.
      */
     fun categorizeInstalledApps(
         installed: List<InstalledApp>,
@@ -89,12 +82,18 @@ object OnboardingPolicy {
         signatureConflictPackages: Set<String> = emptySet(),
         selfPackageName: String = BuildConfig.APPLICATION_ID
     ): OnboardingAdoptionBuckets {
+        val rustoreAppInstalled = installed.any { it.packageName == RUSTORE_PACKAGE }
         val candidates = installed
-            .filterNot { it.packageName == selfPackageName || it.packageName in managedPackages }
+            .filterNot {
+                it.packageName == selfPackageName ||
+                    it.packageName == RUSTORE_PACKAGE ||
+                    it.packageName in managedPackages
+            }
             .distinctBy { it.packageName }
             .sortedBy { it.label.lowercase() }
 
-        val clean = mutableListOf<InstalledApp>()
+        val rustore = mutableListOf<InstalledApp>()
+        val otherCatalog = mutableListOf<InstalledApp>()
         val googlePlay = mutableListOf<InstalledApp>()
         val signature = mutableListOf<InstalledApp>()
         val noSource = mutableListOf<InstalledApp>()
@@ -102,46 +101,31 @@ object OnboardingPolicy {
         for (app in candidates) {
             when {
                 app.packageName in signatureConflictPackages -> signature += app
+                app.installerPackageName == RUSTORE_PACKAGE -> rustore += app
                 app.source == InstallSource.GOOGLE_PLAY -> googlePlay += app
-                app.packageName in knownSourcePackages -> clean += app
+                app.packageName in knownSourcePackages -> otherCatalog += app
                 else -> noSource += app
             }
         }
 
         return OnboardingAdoptionBuckets(
-            cleanMatches = clean,
+            rustoreInstalled = rustore,
+            otherCatalogMatches = otherCatalog,
             googlePlayConflicts = googlePlay,
             signatureConflicts = signature,
-            noSourceApps = noSource
+            noSourceApps = noSource,
+            rustoreAppInstalled = rustoreAppInstalled
         )
     }
 
     /**
-     * Pre-selects ONLY safe/clean matches. Google Play apps and signature conflicts are never
-     * pre-selected by default.
+     * Pre-selects ONLY apps installed by RuStore (`ru.vk.store`). Other catalogue matches,
+     * Google Play apps, and signature conflicts are never pre-selected by default.
      */
     fun defaultSelectedPackages(buckets: OnboardingAdoptionBuckets): Set<String> =
-        buckets.cleanMatches.mapTo(mutableSetOf()) { it.packageName }
+        buckets.rustoreInstalled.mapTo(mutableSetOf()) { it.packageName }
 
     /** Defaults every real signature conflict to [SignatureConflictChoice.SKIP] so no surprise uninstall happens. */
     fun defaultSignatureChoices(buckets: OnboardingAdoptionBuckets): Map<String, SignatureConflictChoice> =
         buckets.signatureConflicts.associate { it.packageName to SignatureConflictChoice.SKIP }
-
-    /** Filters starter picks to enabled sources and excludes already-installed apps if requested. */
-    fun filterStarterPicks(
-        picks: List<OnboardingStarterApp>,
-        rustoreEnabled: Boolean = true,
-        libraryEnabled: Boolean = true,
-        githubEnabled: Boolean = true,
-        fdroidEnabled: Boolean = true
-    ): List<OnboardingStarterApp> = picks
-        .filter { pick ->
-            when (pick.source) {
-                ManagedSource.RUSTORE -> rustoreEnabled
-                ManagedSource.WY_STORE -> libraryEnabled
-                ManagedSource.GITHUB -> githubEnabled
-                ManagedSource.FDROID -> fdroidEnabled
-            }
-        }
-        .distinctBy { "${it.source.name}:${it.packageName}" }
 }

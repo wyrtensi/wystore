@@ -42,7 +42,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material3.Button
@@ -96,7 +95,6 @@ import dev.wystore.ui.components.HubPanel
 import dev.wystore.ui.components.HubTag
 import dev.wystore.ui.components.HubTextAction
 import dev.wystore.ui.components.ScreenPadding
-import dev.wystore.ui.components.SourceLabel
 import dev.wystore.ui.components.StatusTone
 import dev.wystore.ui.components.WyCard
 import dev.wystore.ui.components.WyDivider
@@ -112,12 +110,12 @@ import dev.wystore.updates.ShizukuSnapshot
 import dev.wystore.updates.ShizukuStatus
 
 /**
- * 4-step first-install setup wizard for Wy Store.
+ * 3-step first-install setup wizard for Wy Store.
  *
  * Step 1: Welcome & app sources (RuStore, Wy Store, GitHub, F-Droid + optional IzzyOnDroid).
  * Step 2: Install method (Standard / Shizuku / Root) & core permissions.
- * Step 3: Smart app adoption (clean matches vs Google Play conflicts vs real signature conflicts).
- * Step 4: Quick start popular picks from enabled sources & Finish.
+ * Step 3: Smart app adoption (RuStore in-place apps, RuStore uninstall tip, collapsed other
+ *         catalogue matches, info-only Google Play list, and real signature conflicts).
  */
 @Composable
 fun OnboardingScreen(
@@ -144,13 +142,11 @@ fun OnboardingScreen(
     knownSourcePackages: Set<String> = emptySet(),
     queue: List<InstallQueueItem> = emptyList(),
     onAdoptSelected: (List<InstalledApp>) -> Unit = {},
-    onReinstallConflict: (InstalledApp) -> Unit = {},
-    starterApps: List<OnboardingStarterApp> = emptyList(),
-    onQueueStarterApp: (OnboardingStarterApp) -> Unit = {}
+    onUninstallRuStore: () -> Unit = {},
+    onReinstallConflict: (InstalledApp) -> Unit = {}
 ) {
     var step by rememberSaveable { mutableStateOf(OnboardingStep.SOURCES) }
     val managedPackages = remember(managed) { managed.mapTo(mutableSetOf()) { it.packageName } }
-    val installedPackages = remember(installed) { installed.mapTo(mutableSetOf()) { it.packageName } }
     val signatureConflictPackages = remember(queue) {
         OnboardingPolicy.resolveSignatureConflictPackages(queue)
     }
@@ -164,14 +160,20 @@ fun OnboardingScreen(
     }
 
     val packageSetSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() })
-    var selectedPackages by rememberSaveable(buckets.cleanMatches.size, stateSaver = packageSetSaver) {
+    var selectedPackages by rememberSaveable(
+        buckets.rustoreInstalled.map { it.packageName },
+        stateSaver = packageSetSaver
+    ) {
         mutableStateOf(OnboardingPolicy.defaultSelectedPackages(buckets))
     }
     var signatureChoices by remember(buckets.signatureConflicts) {
         mutableStateOf(OnboardingPolicy.defaultSignatureChoices(buckets))
     }
-    var queuedStarterPackages by rememberSaveable(stateSaver = packageSetSaver) {
-        mutableStateOf(emptySet<String>())
+    val adoptablePackages = remember(buckets.rustoreInstalled, buckets.otherCatalogMatches) {
+        (buckets.rustoreInstalled + buckets.otherCatalogMatches).mapTo(mutableSetOf()) { it.packageName }
+    }
+    val selectedAdoptCount = remember(selectedPackages, adoptablePackages) {
+        selectedPackages.count { it in adoptablePackages }
     }
 
     BackHandler(enabled = OnboardingPolicy.previous(step) != null) {
@@ -298,31 +300,16 @@ fun OnboardingScreen(
                             selectedPackages = if (pkg in selectedPackages) selectedPackages - pkg
                             else selectedPackages + pkg
                         },
-                        onSelectAllClean = {
-                            val cleanPkgs = buckets.cleanMatches.mapTo(mutableSetOf()) { it.packageName }
-                            val allCleanSelected = cleanPkgs.isNotEmpty() && cleanPkgs.all { it in selectedPackages }
-                            selectedPackages = if (allCleanSelected) selectedPackages - cleanPkgs
-                            else selectedPackages + cleanPkgs
+                        onSelectAllRuStore = {
+                            val rustorePkgs = buckets.rustoreInstalled.mapTo(mutableSetOf()) { it.packageName }
+                            val allSelected = rustorePkgs.isNotEmpty() && rustorePkgs.all { it in selectedPackages }
+                            selectedPackages = if (allSelected) selectedPackages - rustorePkgs
+                            else selectedPackages + rustorePkgs
                         },
+                        onUninstallRuStore = onUninstallRuStore,
                         signatureChoices = signatureChoices,
                         onSignatureChoice = { pkg, choice ->
                             signatureChoices = signatureChoices + (pkg to choice)
-                        },
-                        bottomContentPadding = listBottomPadding
-                    )
-                    OnboardingStep.QUICK_START -> StepQuickStart(
-                        starterApps = OnboardingPolicy.filterStarterPicks(
-                            picks = starterApps,
-                            rustoreEnabled = true,
-                            libraryEnabled = settings.libraryEnabled,
-                            githubEnabled = settings.githubEnabled,
-                            fdroidEnabled = settings.fdroidEnabled
-                        ),
-                        installedPackages = installedPackages,
-                        queuedPackages = queuedStarterPackages + queue.mapTo(mutableSetOf()) { it.packageName },
-                        onQueueStarter = { starter ->
-                            queuedStarterPackages = queuedStarterPackages + starter.packageName
-                            onQueueStarterApp(starter)
                         },
                         bottomContentPadding = listBottomPadding
                     )
@@ -330,23 +317,23 @@ fun OnboardingScreen(
             }
             OnboardingBottomBar(
                 step = step,
-                selectedAdoptCount = selectedPackages.size,
+                selectedAdoptCount = selectedAdoptCount,
                 reinstallCount = signatureChoices.values.count { it == SignatureConflictChoice.REINSTALL },
                 onBack = { OnboardingPolicy.previous(step)?.let { step = it } },
                 onNext = {
-                    if (step == OnboardingStep.SMART_ADOPTION) {
-                        val toAdopt = (buckets.cleanMatches + buckets.googlePlayConflicts)
-                            .filter { it.packageName in selectedPackages }
-                        if (toAdopt.isNotEmpty()) {
-                            onAdoptSelected(toAdopt)
-                        }
-                        buckets.signatureConflicts
-                            .filter { signatureChoices[it.packageName] == SignatureConflictChoice.REINSTALL }
-                            .forEach(onReinstallConflict)
-                    }
                     OnboardingPolicy.next(step)?.let { step = it } ?: onComplete()
                 },
-                onFinish = onComplete,
+                onFinish = {
+                    val toAdopt = (buckets.rustoreInstalled + buckets.otherCatalogMatches)
+                        .filter { it.packageName in selectedPackages }
+                    if (toAdopt.isNotEmpty()) {
+                        onAdoptSelected(toAdopt)
+                    }
+                    buckets.signatureConflicts
+                        .filter { signatureChoices[it.packageName] == SignatureConflictChoice.REINSTALL }
+                        .forEach(onReinstallConflict)
+                    onComplete()
+                },
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
@@ -710,17 +697,19 @@ private fun StepSmartAdoption(
     buckets: OnboardingAdoptionBuckets,
     selectedPackages: Set<String>,
     onTogglePackage: (String) -> Unit,
-    onSelectAllClean: () -> Unit,
+    onSelectAllRuStore: () -> Unit,
+    onUninstallRuStore: () -> Unit,
     signatureChoices: Map<String, SignatureConflictChoice>,
     onSignatureChoice: (String, SignatureConflictChoice) -> Unit,
     bottomContentPadding: Dp
 ) {
-    // Google Play and no-source groups stay collapsed by default so users focus on safe matches first.
+    // Non-RuStore groups stay collapsed by default so users focus on safe RuStore transfers first.
+    var otherCatalogExpanded by rememberSaveable { mutableStateOf(false) }
     var googleExpanded by rememberSaveable { mutableStateOf(false) }
     var noSourceExpanded by rememberSaveable { mutableStateOf(false) }
 
-    val allCleanSelected = buckets.cleanMatches.isNotEmpty() &&
-        buckets.cleanMatches.all { it.packageName in selectedPackages }
+    val allRuStoreSelected = buckets.rustoreInstalled.isNotEmpty() &&
+        buckets.rustoreInstalled.all { it.packageName in selectedPackages }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().fadingTopEdge(),
@@ -746,7 +735,7 @@ private fun StepSmartAdoption(
             }
         }
 
-        if (buckets.totalActionable == 0 && buckets.noSourceApps.isEmpty()) {
+        if (buckets.totalActionable == 0 && buckets.googlePlayConflicts.isEmpty() && buckets.noSourceApps.isEmpty()) {
             item(key = "step3_empty") {
                 HubPanel(tint = StatusTone.READY.color() ?: MaterialTheme.colorScheme.primary) {
                     Text(
@@ -757,16 +746,16 @@ private fun StepSmartAdoption(
             }
         }
 
-        // 1. Safe/clean matches (expanded & pre-selected)
-        if (buckets.cleanMatches.isNotEmpty()) {
-            item(key = "clean_header") {
+        // 1. RuStore-installed apps (expanded & pre-selected)
+        if (buckets.rustoreInstalled.isNotEmpty()) {
+            item(key = "rustore_header") {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            stringResource(R.string.onboarding_clean_group, buckets.cleanMatches.size),
+                            stringResource(R.string.onboarding_clean_group, buckets.rustoreInstalled.size),
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
@@ -775,16 +764,16 @@ private fun StepSmartAdoption(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    HubTextAction(onClick = onSelectAllClean) {
+                    HubTextAction(onClick = onSelectAllRuStore) {
                         Text(
                             stringResource(
-                                if (allCleanSelected) R.string.library_select_none else R.string.library_select_all
+                                if (allRuStoreSelected) R.string.library_select_none else R.string.library_select_all
                             )
                         )
                     }
                 }
             }
-            items(buckets.cleanMatches, key = { "clean:${it.packageName}" }) { app ->
+            items(buckets.rustoreInstalled, key = { "rustore:${it.packageName}" }) { app ->
                 SelectableAdoptionRow(
                     app = app,
                     checked = app.packageName in selectedPackages,
@@ -793,53 +782,74 @@ private fun StepSmartAdoption(
             }
         }
 
-        // 2. Google Play conflicts (collapsed & opt-in by default)
-        if (buckets.googlePlayConflicts.isNotEmpty()) {
-            item(key = "google_play_card") {
+        // RuStore client uninstall recommendation (shown whenever ru.vk.store is installed)
+        if (buckets.rustoreAppInstalled) {
+            item(key = "rustore_uninstall_card") {
+                HubPanel(tint = MaterialTheme.colorScheme.primary) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            stringResource(R.string.onboarding_rustore_uninstall_title),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                        )
+                        Text(
+                            stringResource(R.string.onboarding_rustore_uninstall_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        FilledTonalButton(
+                            onClick = onUninstallRuStore,
+                            modifier = Modifier.align(Alignment.End)
+                        ) {
+                            Text(
+                                stringResource(R.string.onboarding_rustore_uninstall_button),
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Other catalogue matches (collapsed & unchecked by default)
+        if (buckets.otherCatalogMatches.isNotEmpty()) {
+            item(key = "other_catalog_card") {
                 WyCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { googleExpanded = !googleExpanded },
+                                .clickable { otherCatalogExpanded = !otherCatalogExpanded },
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                                    itemVerticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        stringResource(R.string.onboarding_google_group, buckets.googlePlayConflicts.size),
-                                        style = MaterialTheme.typography.titleSmall
-                                    )
-                                    HubTag(
-                                        stringResource(R.string.onboarding_google_badge),
-                                        tint = StatusTone.PAUSED.color()
-                                    )
-                                }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
-                                    stringResource(R.string.onboarding_google_hint),
+                                    stringResource(
+                                        R.string.onboarding_other_catalog_group,
+                                        buckets.otherCatalogMatches.size
+                                    ),
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                                Text(
+                                    stringResource(R.string.onboarding_other_catalog_hint),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             Icon(
-                                imageVector = if (googleExpanded) Icons.Outlined.KeyboardArrowUp
+                                imageVector = if (otherCatalogExpanded) Icons.Outlined.KeyboardArrowUp
                                 else Icons.Outlined.KeyboardArrowDown,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         AnimatedVisibility(
-                            visible = googleExpanded,
+                            visible = otherCatalogExpanded,
                             enter = expandVertically(tween(200)) + fadeIn(tween(180)),
                             exit = shrinkVertically(tween(180)) + fadeOut(tween(140))
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 WyDivider()
-                                buckets.googlePlayConflicts.forEach { app ->
+                                buckets.otherCatalogMatches.forEach { app ->
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -876,7 +886,85 @@ private fun StepSmartAdoption(
             }
         }
 
-        // 3. Real signature conflicts (explicit Skip vs Reinstall, zero spam dialogs)
+        // 3. Google Play apps (collapsed, info-only, no checkboxes)
+        if (buckets.googlePlayConflicts.isNotEmpty()) {
+            item(key = "google_play_card") {
+                WyCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { googleExpanded = !googleExpanded },
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    itemVerticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        stringResource(R.string.onboarding_google_group, buckets.googlePlayConflicts.size),
+                                        style = MaterialTheme.typography.titleSmall
+                                    )
+                                    HubTag(
+                                        "Google Play",
+                                        tint = StatusTone.PAUSED.color()
+                                    )
+                                }
+                                Text(
+                                    stringResource(R.string.onboarding_google_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Icon(
+                                imageVector = if (googleExpanded) Icons.Outlined.KeyboardArrowUp
+                                else Icons.Outlined.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        AnimatedVisibility(
+                            visible = googleExpanded,
+                            enter = expandVertically(tween(200)) + fadeIn(tween(180)),
+                            exit = shrinkVertically(tween(180)) + fadeOut(tween(140))
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                WyDivider()
+                                buckets.googlePlayConflicts.forEach { app ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        InstalledAppIcon(app, Modifier.size(34.dp))
+                                        Spacer(Modifier.width(10.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(
+                                                app.label,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                app.versionName,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Real signature conflicts (explicit Skip vs Reinstall, zero spam dialogs)
         if (buckets.signatureConflicts.isNotEmpty()) {
             item(key = "signature_header") {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -941,7 +1029,7 @@ private fun StepSmartAdoption(
             }
         }
 
-        // 4. No-source apps (quiet collapsed summary)
+        // 5. No-source apps (quiet collapsed summary)
         if (buckets.noSourceApps.isNotEmpty()) {
             item(key = "no_source_card") {
                 WyCard(Modifier.fillMaxWidth()) {
@@ -1027,126 +1115,6 @@ private fun SelectableAdoptionRow(
 }
 
 @Composable
-private fun StepQuickStart(
-    starterApps: List<OnboardingStarterApp>,
-    installedPackages: Set<String>,
-    queuedPackages: Set<String>,
-    onQueueStarter: (OnboardingStarterApp) -> Unit,
-    bottomContentPadding: Dp
-) {
-    val readyTint = StatusTone.READY.color() ?: MaterialTheme.colorScheme.primary
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().fadingTopEdge(),
-        contentPadding = PaddingValues(
-            start = ScreenPadding,
-            end = ScreenPadding,
-            top = 12.dp,
-            bottom = bottomContentPadding
-        ),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item(key = "step4_hero") {
-            HubPanel(tint = readyTint) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(readyTint.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.CheckCircle,
-                            contentDescription = null,
-                            tint = readyTint,
-                            modifier = Modifier.size(26.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            stringResource(R.string.onboarding_step4_title),
-                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium)
-                        )
-                        Text(
-                            stringResource(R.string.onboarding_step4_subtitle),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-
-        if (starterApps.isEmpty()) {
-            item(key = "starter_empty") {
-                WyCard(Modifier.fillMaxWidth()) {
-                    Text(
-                        stringResource(R.string.onboarding_starter_empty),
-                        modifier = Modifier.padding(16.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        } else {
-            items(starterApps, key = { "${it.source.name}:${it.packageName}" }) { starter ->
-                val isInstalled = starter.packageName in installedPackages
-                val isQueued = starter.packageName in queuedPackages
-                WyCard(Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        AppIcon(
-                            model = starter.iconUrl,
-                            contentDescription = null,
-                            size = 44.dp,
-                            fallbackPackageName = starter.packageName
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(
-                                starter.name,
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (starter.subtitle.isNotBlank()) {
-                                Text(
-                                    starter.subtitle,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            SourceLabel(starter.source)
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        FilledTonalButton(
-                            onClick = { onQueueStarter(starter) },
-                            enabled = !isInstalled && !isQueued
-                        ) {
-                            Text(
-                                stringResource(
-                                    when {
-                                        isInstalled -> R.string.onboarding_starter_installed
-                                        isQueued -> R.string.onboarding_starter_queued
-                                        else -> R.string.onboarding_starter_queue
-                                    }
-                                ),
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun OnboardingBottomBar(
     step: OnboardingStep,
     selectedAdoptCount: Int,
@@ -1190,11 +1158,9 @@ private fun OnboardingBottomBar(
                 val totalAdoptActions = selectedAdoptCount + reinstallCount
                 Text(
                     when {
+                        isLast && totalAdoptActions > 0 ->
+                            stringResource(R.string.onboarding_adopt_and_finish, totalAdoptActions)
                         isLast -> stringResource(R.string.onboarding_finish)
-                        step == OnboardingStep.SMART_ADOPTION && totalAdoptActions > 0 ->
-                            stringResource(R.string.onboarding_adopt_and_continue, totalAdoptActions)
-                        step == OnboardingStep.SMART_ADOPTION ->
-                            stringResource(R.string.onboarding_continue_without_adopt)
                         else -> stringResource(R.string.onboarding_next)
                     },
                     maxLines = 1,

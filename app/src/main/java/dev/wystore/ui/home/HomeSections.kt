@@ -10,7 +10,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,8 +19,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -64,18 +61,14 @@ import androidx.core.graphics.ColorUtils
 import coil.compose.AsyncImage
 import dev.wystore.R
 import dev.wystore.data.PendingUpdate
-import dev.wystore.data.StoreApp
 import dev.wystore.data.StoreCategory
 import dev.wystore.ui.components.AppIcon
 import dev.wystore.ui.components.CategoryLabels
 import dev.wystore.ui.components.HubPanel
 import dev.wystore.ui.components.HubRing
 import dev.wystore.ui.components.HubWideButton
-import dev.wystore.ui.components.ScreenPadding
 import dev.wystore.ui.components.SectionHeader
-import dev.wystore.ui.components.SourceLabel
 import dev.wystore.ui.components.WySpinner
-import dev.wystore.ui.components.bleedToScreenEdges
 import dev.wystore.ui.components.fontScaledWidth
 import dev.wystore.ui.theme.LocalHubStyle
 
@@ -329,109 +322,6 @@ fun UpdateHeroSection(
         onOpenUpdates = onOpenUpdates,
         modifier = modifier
     )
-}
-
-/**
- * Multi-source curated highlights carousel across RuStore, Wy Store Library, and F-Droid.
- */
-@Composable
-internal fun HomeHighlightsCarousel(
-    apps: List<StoreApp>,
-    installedPackages: Set<String>,
-    onAppClick: (StoreApp) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        SectionHeader(
-            title = stringResource(R.string.home_highlights_title),
-            subtitle = stringResource(R.string.home_highlights_subtitle)
-        )
-        LazyRow(
-            modifier = Modifier.bleedToScreenEdges(),
-            contentPadding = PaddingValues(horizontal = ScreenPadding),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            items(apps, key = { "highlight:${it.source.name}:${it.packageName}" }) { app ->
-                HighlightPickCard(
-                    app = app,
-                    installed = app.packageName in installedPackages,
-                    onClick = { onAppClick(app) }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HighlightPickCard(
-    app: StoreApp,
-    installed: Boolean,
-    onClick: () -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.width(fontScaledWidth(172.dp)),
-        shape = MaterialTheme.shapes.large,
-        color = colors.surfaceContainerLow,
-        border = BorderStroke(
-            1.dp,
-            if (LocalHubStyle.current) colors.outlineVariant else colors.outlineVariant.copy(alpha = 0.45f)
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(13.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(
-                    model = app.iconUrl,
-                    contentDescription = stringResource(R.string.common_app_icon, app.name),
-                    size = 46.dp
-                )
-                Spacer(Modifier.weight(1f))
-                if (installed) {
-                    Icon(
-                        imageVector = Icons.Outlined.CheckCircle,
-                        contentDescription = stringResource(R.string.github_fact_installed),
-                        modifier = Modifier.size(18.dp),
-                        tint = colors.primary
-                    )
-                }
-            }
-            Text(
-                text = app.name,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = app.shortDescription.ifBlank { app.publisher },
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant,
-                minLines = 2,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                SourceLabel(app.source)
-                app.rating?.let { rating ->
-                    Text(
-                        text = "★ " + String.format(java.util.Locale.getDefault(), "%.1f", rating),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-    }
 }
 
 /**

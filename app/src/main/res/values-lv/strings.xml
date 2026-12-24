@@ -869,8 +869,6 @@
     <string name="search_expand_section">Izvērst</string>
     <string name="search_collapse_section">Sakļaut</string>
     <string name="home_search_hint_sources">Katalogi un kategorijas</string>
-    <string name="home_highlights_title">Dienas izlase</string>
-    <string name="home_highlights_subtitle">Lietotnes no ieslēgtajiem katalogiem</string>
     <string name="home_status_downloads_active">Lejupielādē: %1$d</string>
     <string name="home_status_downloads_paused">Pauzēts: %1$d</string>
     <string name="home_status_checking">Pārbauda atjauninājumus…</string>
@@ -961,7 +959,7 @@
     <string name="onboarding_back">Atpakaļ</string>
     <string name="onboarding_finish">Pabeigt</string>
     <string name="onboarding_welcome_title">Laipni lūdzam Wy Store</string>
-    <string name="onboarding_welcome_subtitle">Iestatiet lietotņu avotus, instalēšanas veidu un atjauninājumu uzraudzību 4 soļos.</string>
+    <string name="onboarding_welcome_subtitle">Iestatiet lietotņu avotus, instalēšanas veidu un atjauninājumu izsekošanu 3 soļos.</string>
     <string name="onboarding_step1_title">Lietotņu avoti</string>
     <string name="onboarding_rustore_included">Iespējots pēc noklusējuma</string>
     <string name="onboarding_step2_title">Instalēšanas veids un atļaujas</string>
@@ -971,12 +969,11 @@
     <string name="onboarding_perm_needed">Nepieciešama</string>
     <string name="onboarding_perm_grant">Atļaut</string>
     <string name="onboarding_step3_title">Viedā lietotņu pārņemšana</string>
-    <string name="onboarding_step3_subtitle">Drošās sakritības ir atdalītas no Google Play lietotnēm un apstiprinātiem paraksta konfliktiem.</string>
-    <string name="onboarding_clean_group">Drošās sakritības (%1$d)</string>
-    <string name="onboarding_clean_hint">Var uzraudzīt uzreiz bez pārinstalēšanas.</string>
+    <string name="onboarding_step3_subtitle">RuStore lietotnes tiks pieņemtas bez atinstalēšanas un datu zuduma. Pārējie avoti ir sakļauti un nav atzīmēti.</string>
+    <string name="onboarding_clean_group">RuStore lietotnes (%1$d)</string>
+    <string name="onboarding_clean_hint">Tiks pieņemtas bez atinstalēšanas — dati saglabāsies.</string>
     <string name="onboarding_google_group">Google Play lietotnes (%1$d)</string>
-    <string name="onboarding_google_badge">Play konflikts</string>
-    <string name="onboarding_google_hint">Pēc noklusējuma sakļauts un neatzīmēts, lai nerastos konflikts ar Google Play automātiskajiem atjauninājumiem.</string>
+    <string name="onboarding_google_hint">Paliek pakalpojumā Google Play. Pārvietošanai nepieciešama pārinstalēšana ar datu zudumu, un to var iestatīt atsevišķi cilnē «Lietotnes».</string>
     <string name="onboarding_signature_group">Nesaderīgs paraksts (%1$d)</string>
     <string name="onboarding_signature_badge">Cits paraksts</string>
     <string name="onboarding_signature_hint">Apstiprināta APK paraksta nesaderība. Varat izlaist vai pārinstalēt, dzēšot vietējos lietotnes datus.</string>
@@ -984,15 +981,7 @@
     <string name="onboarding_choice_reinstall">Pārinstalēt</string>
     <string name="onboarding_no_source_group">Bez atrasta avota (%1$d)</string>
     <string name="onboarding_no_source_hint">Nav atrastas aktīvajos katalogos. Vēlāk tās var piesaistīt GitHub cilnē «Lietotnes».</string>
-    <string name="onboarding_adopt_and_continue">Pārņemt %1$d un tālāk</string>
-    <string name="onboarding_continue_without_adopt">Tālāk bez pārņemšanas</string>
     <string name="onboarding_nothing_to_adopt">Pašlaik nav jaunu lietotņu pārņemšanai. Tās jebkurā laikā var pārvaldīt cilnē «Lietotnes».</string>
-    <string name="onboarding_step4_title">Ātrais sākums</string>
-    <string name="onboarding_step4_subtitle">Viss gatavs! Pēc izvēles pievienojiet rindai populāras lietotnes no iespējotajiem avotiem.</string>
-    <string name="onboarding_starter_queue">Instalēt</string>
-    <string name="onboarding_starter_queued">Rindā</string>
-    <string name="onboarding_starter_installed">Instalēts</string>
-    <string name="onboarding_starter_empty">Viss ir iestatīts — atveriet katalogu un izmantojiet Wy Store.</string>
     <string name="search_add_or_search_github">Pievienot vai meklēt GitHub</string>
     <string name="search_github_dialog_title">GitHub: pievienot vai meklēt</string>
     <string name="search_github_dialog_placeholder">owner/repo, saite vai nosaukums</string>
@@ -1017,4 +1006,10 @@
     <string name="feedback_request_app_subtitle">Pievienot Wy Store Library</string>
     <string name="feedback_telegram_chat_title">Telegram kopienas čats</string>
     <string name="feedback_telegram_chat_subtitle">Diskusijas, palīdzība un jaunumi</string>
+    <string name="onboarding_adopt_and_finish">Pieņemt %1$d un pabeigt</string>
+    <string name="onboarding_other_catalog_group">Citas no katalogiem (%1$d)</string>
+    <string name="onboarding_other_catalog_hint">Nav instalētas no RuStore, bet ir atrodamas ieslēgtajos katalogos. Varat atzīmēt manuāli — pieņems bez atinstalēšanas.</string>
+    <string name="onboarding_rustore_uninstall_title">Pēc pārvietošanas RuStore var atinstalēt</string>
+    <string name="onboarding_rustore_uninstall_body">RuStore noņemšana novērsīs liekus paziņojumus un ļaus Wy Store atjaunināt pārvietotās lietotnes bez pārinstalēšanas.</string>
+    <string name="onboarding_rustore_uninstall_button">Atinstalēt RuStore</string>
 </resources>

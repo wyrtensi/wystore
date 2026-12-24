@@ -869,8 +869,6 @@
     <string name="search_expand_section">Ашу</string>
     <string name="search_collapse_section">Жию</string>
     <string name="home_search_hint_sources">Каталогтар мен санаттар</string>
-    <string name="home_highlights_title">Күн таңдауы</string>
-    <string name="home_highlights_subtitle">Қосылған каталогтардағы қолданбалар</string>
     <string name="home_status_downloads_active">Жүктелуде: %1$d</string>
     <string name="home_status_downloads_paused">Кідіртілді: %1$d</string>
     <string name="home_status_checking">Жаңартулар тексерілуде…</string>
@@ -961,7 +959,7 @@
     <string name="onboarding_back">Артқа</string>
     <string name="onboarding_finish">Дайын</string>
     <string name="onboarding_welcome_title">Wy Store-ға қош келдіңіз</string>
-    <string name="onboarding_welcome_subtitle">Қолданба көздерін, орнату әдісін және жаңартуларды бақылауды 4 қадамда баптаңыз.</string>
+    <string name="onboarding_welcome_subtitle">Қолданба көздерін, орнату әдісін және жаңартуларды бақылауды 3 қадамда баптаңыз.</string>
     <string name="onboarding_step1_title">Қолданба көздері</string>
     <string name="onboarding_rustore_included">Әдепкі бойынша қосулы</string>
     <string name="onboarding_step2_title">Орнату әдісі және рұқсаттар</string>
@@ -971,12 +969,11 @@
     <string name="onboarding_perm_needed">Қажет</string>
     <string name="onboarding_perm_grant">Рұқсат ету</string>
     <string name="onboarding_step3_title">Қолданбаларды ақылды қабылдау</string>
-    <string name="onboarding_step3_subtitle">Қауіпсіз сәйкестіктер Google Play қолданбалары мен нақты қолтаңба қайшылықтарынан бөлінді.</string>
-    <string name="onboarding_clean_group">Қауіпсіз сәйкестіктер (%1$d)</string>
-    <string name="onboarding_clean_hint">Қайта орнатпай-ақ бірден бақылауға болады.</string>
+    <string name="onboarding_step3_subtitle">RuStore қолданбалары жоймай және деректерді жоғалтпай қабылданады. Басқа көздер жиырылған және таңдалмаған.</string>
+    <string name="onboarding_clean_group">RuStore қолданбалары (%1$d)</string>
+    <string name="onboarding_clean_hint">Жоймай қабылданады — деректер сақталады.</string>
     <string name="onboarding_google_group">Google Play қолданбалары (%1$d)</string>
-    <string name="onboarding_google_badge">Play қайшылығы</string>
-    <string name="onboarding_google_hint">Google Play автожаңартуымен қайшы келмеу үшін әдепкі бойынша жабық әрі таңдалмаған. Тек қажет болса ғана қосыңыз.</string>
+    <string name="onboarding_google_hint">Google Play-де қалады. Көшіру деректерді жоғалтып қайта орнатуды талап етеді және «Қолданбалар» қойындысында бөлек бапталады.</string>
     <string name="onboarding_signature_group">Сәйкес келмейтін қолтаңба (%1$d)</string>
     <string name="onboarding_signature_badge">Басқа қолтаңба</string>
     <string name="onboarding_signature_hint">Расталған APK қолтаңба қайшылығы. Өткізіп жіберуге немесе жергілікті деректерді өшіріп қайта орнатуға болады.</string>
@@ -984,15 +981,7 @@
     <string name="onboarding_choice_reinstall">Қайта орнату</string>
     <string name="onboarding_no_source_group">Көзі табылмағандар (%1$d)</string>
     <string name="onboarding_no_source_hint">Белсенді каталогтардан табылмады. Қаласаңыз, оларды кейін «Қолданбалар» бөлімінде GitHub-пен байланыстыруға болады.</string>
-    <string name="onboarding_adopt_and_continue">Қабылдау (%1$d) · Келесі</string>
-    <string name="onboarding_continue_without_adopt">Қабылдамай өту</string>
     <string name="onboarding_nothing_to_adopt">Қабылдауға жаңа қолданбалар табылмады. Оларды кез келген уақытта «Қолданбалар» бөлімінде баптауға болады.</string>
-    <string name="onboarding_step4_title">Жылдам бастау</string>
-    <string name="onboarding_step4_subtitle">Бәрі дайын! Қаласаңыз, таңдалған көздерден танымал қолданбаларды кезекке қосыңыз.</string>
-    <string name="onboarding_starter_queue">Орнату</string>
-    <string name="onboarding_starter_queued">Кезекте</string>
-    <string name="onboarding_starter_installed">Орнатылды</string>
-    <string name="onboarding_starter_empty">Бәрі бапталды — каталогты ашып, Wy Store қолданыңыз.</string>
     <string name="search_add_or_search_github">GitHub-тан қосу немесе іздеу</string>
     <string name="search_github_dialog_title">GitHub: қосу немесе іздеу</string>
     <string name="search_github_dialog_placeholder">owner/repo, сілтеме немесе атауы</string>
@@ -1017,4 +1006,10 @@
     <string name="feedback_request_app_subtitle">Wy Store Library-ге қосу</string>
     <string name="feedback_telegram_chat_title">Telegram қауымдастық чаты</string>
     <string name="feedback_telegram_chat_subtitle">Талқылау, көмек және жаңалықтар</string>
+    <string name="onboarding_adopt_and_finish">%1$d қабылдап аяқтау</string>
+    <string name="onboarding_other_catalog_group">Каталогтардағы басқалар (%1$d)</string>
+    <string name="onboarding_other_catalog_hint">RuStore-дан орнатылмаған, бірақ қосылған каталогтарда бар. Қолмен таңдауға болады — жоймай қабылданады.</string>
+    <string name="onboarding_rustore_uninstall_title">Көшіргеннен кейін RuStore-ды жоюға болады</string>
+    <string name="onboarding_rustore_uninstall_body">RuStore-ды жою артық хабарландыруларды алып тастайды және Wy Store-ға көшірілген қолданбаларды қайта орнатпай-ақ үстінен жаңартуға мүмкіндік береді.</string>
+    <string name="onboarding_rustore_uninstall_button">RuStore-ды жою</string>
 </resources>

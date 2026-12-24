@@ -869,8 +869,6 @@
     <string name="search_expand_section">Розгорнути</string>
     <string name="search_collapse_section">Згорнути</string>
     <string name="home_search_hint_sources">Каталоги та категорії</string>
-    <string name="home_highlights_title">Добірка дня</string>
-    <string name="home_highlights_subtitle">Застосунки з підключених каталогів</string>
     <string name="home_status_downloads_active">Завантаження: %1$d</string>
     <string name="home_status_downloads_paused">На паузі: %1$d</string>
     <string name="home_status_checking">Перевірка оновлень…</string>
@@ -961,7 +959,7 @@
     <string name="onboarding_back">Назад</string>
     <string name="onboarding_finish">Готово</string>
     <string name="onboarding_welcome_title">Ласкаво просимо до Wy Store</string>
-    <string name="onboarding_welcome_subtitle">Налаштуйте джерела застосунків, спосіб встановлення та відстеження оновлень за 4 кроки.</string>
+    <string name="onboarding_welcome_subtitle">Налаштуйте джерела застосунків, спосіб встановлення та відстеження оновлень за 3 кроки.</string>
     <string name="onboarding_step1_title">Джерела застосунків</string>
     <string name="onboarding_rustore_included">Увімкнено за замовчуванням</string>
     <string name="onboarding_step2_title">Спосіб встановлення та дозволи</string>
@@ -971,12 +969,11 @@
     <string name="onboarding_perm_needed">Потрібно</string>
     <string name="onboarding_perm_grant">Дозволити</string>
     <string name="onboarding_step3_title">Розумне прийняття застосунків</string>
-    <string name="onboarding_step3_subtitle">Безпечні збіги відокремлено від застосунків Google Play та реальних конфліктів підпису.</string>
-    <string name="onboarding_clean_group">Безпечні збіги (%1$d)</string>
-    <string name="onboarding_clean_hint">Можна відстежувати одразу без перевстановлення.</string>
+    <string name="onboarding_step3_subtitle">Застосунки з RuStore приймуться без видалення та втрати даних. Інші джерела згорнуті й не вибрані.</string>
+    <string name="onboarding_clean_group">Застосунки з RuStore (%1$d)</string>
+    <string name="onboarding_clean_hint">Приймуться без видалення — дані збережуться.</string>
     <string name="onboarding_google_group">Застосунки з Google Play (%1$d)</string>
-    <string name="onboarding_google_badge">Конфлікт Play</string>
-    <string name="onboarding_google_hint">Згорнуто та вимкнено за замовчуванням, щоб не конфліктувати з автооновленням Google Play. Вибирайте лише свідомо.</string>
+    <string name="onboarding_google_hint">Залишаються в Google Play. Перенесення потребує перевстановлення із втратою даних і налаштовується окремо на вкладці «Застосунки».</string>
     <string name="onboarding_signature_group">Несумісний підпис (%1$d)</string>
     <string name="onboarding_signature_badge">Інший підпис</string>
     <string name="onboarding_signature_hint">Підтверджений конфлікт підпису APK. Можна пропустити або перевстановити з видаленням локальних даних застосунку.</string>
@@ -984,15 +981,7 @@
     <string name="onboarding_choice_reinstall">Перевстановити</string>
     <string name="onboarding_no_source_group">Без знайденого джерела (%1$d)</string>
     <string name="onboarding_no_source_hint">Не знайдено в активних каталогах. За бажанням їх можна прив’язати до GitHub пізніше на вкладці «Застосунки».</string>
-    <string name="onboarding_adopt_and_continue">Прийняти %1$d і далі</string>
-    <string name="onboarding_continue_without_adopt">Далі без прийняття</string>
     <string name="onboarding_nothing_to_adopt">Нових застосунків для прийняття не знайдено. Ви зможете налаштувати їх будь-коли на вкладці «Застосунки».</string>
-    <string name="onboarding_step4_title">Швидкий старт</string>
-    <string name="onboarding_step4_subtitle">Усе готово! За бажанням додайте в чергу популярні застосунки з вибраних джерел.</string>
-    <string name="onboarding_starter_queue">Встановити</string>
-    <string name="onboarding_starter_queued">У черзі</string>
-    <string name="onboarding_starter_installed">Встановлено</string>
-    <string name="onboarding_starter_empty">Усе налаштовано — відкривайте каталог і користуйтеся Wy Store.</string>
     <string name="search_add_or_search_github">Додати або знайти на GitHub</string>
     <string name="search_github_dialog_title">GitHub: додати або знайти</string>
     <string name="search_github_dialog_placeholder">owner/repo, посилання або назва</string>
@@ -1017,4 +1006,10 @@
     <string name="feedback_request_app_subtitle">Додати до Wy Store Library</string>
     <string name="feedback_telegram_chat_title">Telegram-чат спільноти</string>
     <string name="feedback_telegram_chat_subtitle">Обговорення, допомога та новини</string>
+    <string name="onboarding_adopt_and_finish">Прийняти %1$d і завершити</string>
+    <string name="onboarding_other_catalog_group">Інші з каталогів (%1$d)</string>
+    <string name="onboarding_other_catalog_hint">Встановлені не з RuStore, але є в підключених каталогах. Можна вибрати вручну — приймуться без видалення.</string>
+    <string name="onboarding_rustore_uninstall_title">Після перенесення RuStore можна видалити</string>
+    <string name="onboarding_rustore_uninstall_body">Видалення RuStore прибере зайві сповіщення й дозволить Wy Store оновлювати перенесені застосунки поверх без перевстановлення.</string>
+    <string name="onboarding_rustore_uninstall_button">Видалити RuStore</string>
 </resources>

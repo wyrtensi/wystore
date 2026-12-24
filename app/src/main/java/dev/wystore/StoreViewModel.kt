@@ -745,37 +745,6 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun queueStarterApp(starter: dev.wystore.ui.onboarding.OnboardingStarterApp) {
-        if (starter.source != ManagedSource.GITHUB) {
-            quickInstallFromSource(starter.packageName, starter.source)
-            return
-        }
-        val repo = starter.githubRepository ?: return
-        viewModelScope.launch {
-            runCatching {
-                val releases = githubSource.releases(repo)
-                val release = GitHubReleasePolicy.selectRelease(releases)
-                    ?: throw IllegalStateException(string(R.string.vm_github_releases_failed))
-                val asset = GitHubReleasePolicy.preferredAsset(
-                    assets = GitHubReleasePolicy.apkAssets(release),
-                    supportedAbis = Build.SUPPORTED_ABIS.toList(),
-                    deviceSdk = Build.VERSION.SDK_INT
-                ) ?: throw IllegalStateException(string(R.string.vm_github_releases_failed))
-                release to asset
-            }.onSuccess { (release, asset) ->
-                askOnMeteredNetwork {
-                    GitHubInstallScheduler.enqueue(getApplication(), asset, repo, release.id)
-                    _state.update { it.copy(message = string(R.string.vm_github_queued, starter.name)) }
-                }
-            }.onFailure { error ->
-                if (error is kotlinx.coroutines.CancellationException) throw error
-                _state.update {
-                    it.copy(message = error.message ?: string(R.string.vm_github_releases_failed))
-                }
-            }
-        }
-    }
-
     fun searchFDroid(query: String, category: String? = null) {
         val trimmed = query.trim()
         val cat = category?.trim()?.takeIf { it.isNotEmpty() }
@@ -2869,6 +2838,85 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             }
             adoptionBacklog.addAll(undecided)
             if (_state.value.adoption == null) showNextAdoption(keepMessage = true)
+        }
+    }
+
+    /**
+     * Adopts apps selected during onboarding directly in place without uninstalling and without
+     * opening [AdoptionDialog]. Self, RuStore itself, and Google Play apps are never adopted here.
+     */
+    fun adoptOnboardingInPlace(apps: List<InstalledApp>) {
+        val selfPackage = getApplication<Application>().packageName
+        val rustorePkg = dev.wystore.ui.onboarding.OnboardingPolicy.RUSTORE_PACKAGE
+        val eligible = apps
+            .filterNot {
+                it.packageName == selfPackage ||
+                    it.packageName == rustorePkg ||
+                    it.source == InstallSource.GOOGLE_PLAY
+            }
+            .distinctBy { it.packageName }
+        if (eligible.isEmpty()) return
+
+        val currentState = _state.value
+        val settings = repository.settings()
+        val savedUserRepos = repository.githubRepositories().toMutableSet()
+        val githubEntries = if (settings.githubEnabled) {
+            GitHubCatalog.entries(savedUserRepos.toList())
+        } else {
+            emptyList()
+        }
+        val libraryPackages = if (settings.libraryEnabled) {
+            currentState.libraryCards.mapTo(mutableSetOf()) { it.packageName }
+        } else {
+            emptySet()
+        }
+        val fdroidPackages = if (settings.fdroidEnabled) {
+            currentState.fdroidKnownPackages
+        } else {
+            emptySet()
+        }
+
+        var accepted = 0
+        var savedAnyGithubRepo = false
+        for (app in eligible) {
+            val saved = when {
+                app.installerPackageName == rustorePkg -> {
+                    saveAdopted(app, ManagedSource.RUSTORE, null, refresh = false)
+                }
+                else -> {
+                    val githubRepo = githubEntries
+                        .firstOrNull { it.matchesPackage(app.packageName) }
+                        ?.repository
+                    when {
+                        githubRepo != null -> {
+                            val allowed = dev.wystore.data.ReservedGitHubRepository.error(githubRepo) == null
+                            if (allowed && savedUserRepos.add(githubRepo)) {
+                                repository.saveGithubRepository(githubRepo)
+                                savedAnyGithubRepo = true
+                            }
+                            saveAdopted(app, ManagedSource.GITHUB, githubRepo, refresh = false)
+                        }
+                        app.packageName in libraryPackages -> {
+                            saveAdopted(app, ManagedSource.WY_STORE, null, refresh = false)
+                        }
+                        app.packageName in fdroidPackages -> {
+                            saveAdopted(app, ManagedSource.FDROID, null, refresh = false)
+                        }
+                        else -> {
+                            saveAdopted(app, ManagedSource.RUSTORE, null, refresh = false)
+                        }
+                    }
+                }
+            }
+            if (saved) accepted++
+        }
+
+        if (savedAnyGithubRepo) {
+            _state.update { it.copy(githubRepositories = repository.githubRepositories()) }
+        }
+        refreshLibrary()
+        if (accepted > 0) {
+            _state.update { it.copy(message = string(R.string.adopt_batch_done, accepted)) }
         }
     }
 

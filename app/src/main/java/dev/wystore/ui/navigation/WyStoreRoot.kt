@@ -71,8 +71,8 @@ import dev.wystore.ui.github.GitHubAppScreen
 import dev.wystore.ui.github.GitHubReleaseDetailsScreen
 import dev.wystore.ui.github.GitHubScreen
 import dev.wystore.ui.library.LibraryScreen
+import dev.wystore.ui.onboarding.OnboardingPolicy
 import dev.wystore.ui.onboarding.OnboardingScreen
-import dev.wystore.ui.onboarding.OnboardingStarterApp
 import dev.wystore.ui.search.SearchScreen
 import dev.wystore.ui.search.SearchUiPolicy
 import dev.wystore.ui.settings.SettingsScreen
@@ -289,61 +289,6 @@ fun WyStoreRoot(
             }
             if (state.settings.fdroidEnabled) {
                 addAll(state.fdroidKnownPackages)
-            }
-        }
-    }
-    val onboardingStarterApps = remember(
-        homeState.featuredApps,
-        wyStorePicks,
-        githubCatalogEntries,
-        state.fdroidPicks,
-        libraryLanguage
-    ) {
-        buildList {
-            homeState.featuredApps.take(4).forEach { app ->
-                add(
-                    OnboardingStarterApp(
-                        packageName = app.packageName,
-                        name = app.name,
-                        subtitle = app.shortDescription.ifBlank { app.publisher },
-                        source = ManagedSource.RUSTORE,
-                        iconUrl = app.iconUrl
-                    )
-                )
-            }
-            wyStorePicks.take(3).forEach { app ->
-                add(
-                    OnboardingStarterApp(
-                        packageName = app.packageName,
-                        name = app.name,
-                        subtitle = app.shortDescription.ifBlank { app.publisher },
-                        source = ManagedSource.WY_STORE,
-                        iconUrl = app.iconUrl
-                    )
-                )
-            }
-            githubCatalogEntries.take(3).forEach { entry ->
-                add(
-                    OnboardingStarterApp(
-                        packageName = entry.packageName ?: entry.repository.displayName,
-                        name = entry.title,
-                        subtitle = entry.summaryIn(libraryLanguage).ifBlank { entry.repository.displayName },
-                        source = ManagedSource.GITHUB,
-                        iconUrl = entry.iconUrl,
-                        githubRepository = entry.repository
-                    )
-                )
-            }
-            state.fdroidPicks.take(3).forEach { app ->
-                add(
-                    OnboardingStarterApp(
-                        packageName = app.packageName,
-                        name = app.name,
-                        subtitle = app.shortDescription.ifBlank { app.publisher },
-                        source = ManagedSource.FDROID,
-                        iconUrl = app.iconUrl
-                    )
-                )
             }
         }
     }
@@ -860,7 +805,8 @@ fun WyStoreRoot(
                         onSetFDroidIzzyEnabled = viewModel::setFDroidIzzyEnabled,
                         knownSourcePackages = onboardingKnownSourcePackages,
                         queue = state.installQueue,
-                        onAdoptSelected = viewModel::adoptMany,
+                        onAdoptSelected = viewModel::adoptOnboardingInPlace,
+                        onUninstallRuStore = { viewModel.uninstall(OnboardingPolicy.RUSTORE_PACKAGE) },
                         onReinstallConflict = { installedApp ->
                             val conflictItem = state.installQueue.rowFor(installedApp.packageName)
                             if (conflictItem != null) {
@@ -872,9 +818,7 @@ fun WyStoreRoot(
                             } else {
                                 viewModel.beginAdoption(installedApp)
                             }
-                        },
-                        starterApps = onboardingStarterApps,
-                        onQueueStarterApp = viewModel::queueStarterApp
+                        }
                     )
                     is WyStoreDestination.AppDetails -> Unit
                 }

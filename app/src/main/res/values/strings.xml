@@ -869,8 +869,6 @@
     <string name="search_expand_section">Expand</string>
     <string name="search_collapse_section">Collapse</string>
     <string name="home_search_hint_sources">Catalogues and categories</string>
-    <string name="home_highlights_title">Featured picks</string>
-    <string name="home_highlights_subtitle">Apps from your enabled catalogues</string>
     <string name="home_status_downloads_active">Downloading: %1$d</string>
     <string name="home_status_downloads_paused">Paused: %1$d</string>
     <string name="home_status_checking">Checking for updates…</string>
@@ -961,7 +959,7 @@
     <string name="onboarding_back">Back</string>
     <string name="onboarding_finish">Finish</string>
     <string name="onboarding_welcome_title">Welcome to Wy Store</string>
-    <string name="onboarding_welcome_subtitle">Set up app sources, install method and update tracking in four quick steps.</string>
+    <string name="onboarding_welcome_subtitle">Set up app sources, install method and update tracking in 3 quick steps.</string>
     <string name="onboarding_step1_title">App sources</string>
     <string name="onboarding_rustore_included">Enabled by default</string>
     <string name="onboarding_step2_title">Install method &amp; permissions</string>
@@ -971,12 +969,11 @@
     <string name="onboarding_perm_needed">Needed</string>
     <string name="onboarding_perm_grant">Allow</string>
     <string name="onboarding_step3_title">Smart app adoption</string>
-    <string name="onboarding_step3_subtitle">Safe matches are separated from Google Play and verified signature conflicts.</string>
-    <string name="onboarding_clean_group">Safe matches (%1$d)</string>
-    <string name="onboarding_clean_hint">Can be tracked right away without reinstalling.</string>
+    <string name="onboarding_step3_subtitle">Apps from RuStore are adopted in place without uninstalling or losing data. Other sources stay collapsed and unchecked.</string>
+    <string name="onboarding_clean_group">RuStore apps (%1$d)</string>
+    <string name="onboarding_clean_hint">Adopted without uninstalling — your data stays intact.</string>
     <string name="onboarding_google_group">Google Play apps (%1$d)</string>
-    <string name="onboarding_google_badge">Play conflict</string>
-    <string name="onboarding_google_hint">Collapsed and unchecked by default so Google Play auto-updates do not conflict. Opt in only if intended.</string>
+    <string name="onboarding_google_hint">Stay on Google Play. Moving them requires reinstalling with data loss and is configured separately in the Apps tab.</string>
     <string name="onboarding_signature_group">Incompatible signature (%1$d)</string>
     <string name="onboarding_signature_badge">Signature conflict</string>
     <string name="onboarding_signature_hint">Confirmed APK signature incompatibility. Skip it or choose Reinstall (removes local app data).</string>
@@ -984,15 +981,7 @@
     <string name="onboarding_choice_reinstall">Reinstall</string>
     <string name="onboarding_no_source_group">No matched source (%1$d)</string>
     <string name="onboarding_no_source_hint">Not found in active catalogues. You can link them to GitHub later in the Apps tab.</string>
-    <string name="onboarding_adopt_and_continue">Adopt %1$d &amp; next</string>
-    <string name="onboarding_continue_without_adopt">Skip adoption</string>
     <string name="onboarding_nothing_to_adopt">No new apps need adoption right now. You can manage everything anytime in the Apps tab.</string>
-    <string name="onboarding_step4_title">Quick start</string>
-    <string name="onboarding_step4_subtitle">All set! Optionally queue popular apps from your enabled sources.</string>
-    <string name="onboarding_starter_queue">Install</string>
-    <string name="onboarding_starter_queued">Queued</string>
-    <string name="onboarding_starter_installed">Installed</string>
-    <string name="onboarding_starter_empty">Everything is ready. Explore the catalogue and enjoy Wy Store.</string>
     <string name="search_add_or_search_github">Add or search on GitHub</string>
     <string name="search_github_dialog_title">Add or search GitHub</string>
     <string name="search_github_dialog_placeholder">owner/repo, URL, or app name</string>
@@ -1017,4 +1006,10 @@
     <string name="feedback_request_app_subtitle">Add to Wy Store Library</string>
     <string name="feedback_telegram_chat_title">Telegram community chat</string>
     <string name="feedback_telegram_chat_subtitle">Discussion, help, and news</string>
+    <string name="onboarding_adopt_and_finish">Adopt %1$d &amp; finish</string>
+    <string name="onboarding_other_catalog_group">Other catalogue matches (%1$d)</string>
+    <string name="onboarding_other_catalog_hint">Not installed from RuStore, but found in enabled catalogues. You can pick them manually — adopted without uninstalling.</string>
+    <string name="onboarding_rustore_uninstall_title">You can uninstall RuStore after migrating</string>
+    <string name="onboarding_rustore_uninstall_body">Removing RuStore stops duplicate notifications and lets Wy Store update migrated apps in place without reinstalling.</string>
+    <string name="onboarding_rustore_uninstall_button">Uninstall RuStore</string>
 </resources>
