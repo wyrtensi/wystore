@@ -696,6 +696,11 @@ fun SettingsScreen(
                 }
             }
 
+            FeedbackCommunitySection(
+                settings = editedSettings,
+                appVersion = BuildConfig.VERSION_NAME
+            )
+
             SourceDisclaimer(sourceLine = stringResource(R.string.settings_v2_disclaimer_all_sources))
 
             HubTextAction(

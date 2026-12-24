@@ -1010,4 +1010,11 @@
     <string name="library_filter_auto_on">Укљ.</string>
     <string name="library_filter_auto_off">Искљ.</string>
     <string name="github_asset_recommended">Препоручено</string>
+    <string name="feedback_section_title">Повратне информације и заједница</string>
+    <string name="feedback_report_title">Пријави грешку или предложи идеју</string>
+    <string name="feedback_report_subtitle">Отвори формулар за повратне информације на wystore.ru</string>
+    <string name="feedback_request_app_title">Затражи апликацију из Google Play-а</string>
+    <string name="feedback_request_app_subtitle">Предложи додавање у Wy Store Library</string>
+    <string name="feedback_telegram_chat_title">Telegram ћаскање заједнице</string>
+    <string name="feedback_telegram_chat_subtitle">Дискусија, помоћ и новости на Telegram-у</string>
 </resources>

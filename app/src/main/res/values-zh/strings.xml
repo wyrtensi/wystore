@@ -1010,4 +1010,11 @@
     <string name="library_filter_auto_on">开</string>
     <string name="library_filter_auto_off">关</string>
     <string name="github_asset_recommended">推荐</string>
+    <string name="feedback_section_title">反馈与社区</string>
+    <string name="feedback_report_title">报告错误或提出建议</string>
+    <string name="feedback_report_subtitle">在 wystore.ru 打开反馈表单</string>
+    <string name="feedback_request_app_title">请求添加 Google Play 应用</string>
+    <string name="feedback_request_app_subtitle">建议添加到 Wy Store Library</string>
+    <string name="feedback_telegram_chat_title">Telegram 社区群组</string>
+    <string name="feedback_telegram_chat_subtitle">在 Telegram 参与讨论、获取帮助和动态</string>
 </resources>

@@ -12,7 +12,17 @@ import dev.wystore.ui.components.bleedToScreenEdges
 import dev.wystore.ui.components.isNarrowScreen
 import android.content.Intent
 import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -29,9 +39,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.LinearProgressIndicator
@@ -53,16 +65,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -97,10 +112,14 @@ import dev.wystore.ui.components.ScreenPadding
 import dev.wystore.ui.components.SectionHeader
 import dev.wystore.ui.components.TransferProgress
 import dev.wystore.ui.components.formatDownloads
+import dev.wystore.ui.components.formatStoreDate
+import dev.wystore.ui.components.rememberChevronRotation
 import dev.wystore.ui.components.shareLink
 import dev.wystore.ui.components.SourceDisclaimer
 import dev.wystore.ui.components.SourceLabel
 import dev.wystore.ui.components.WyCard
+import dev.wystore.ui.components.WyDivider
+import dev.wystore.ui.components.wyPressableScale
 import dev.wystore.ui.components.sourceLabel
 import dev.wystore.ui.components.sourceDisplayName
 
@@ -513,30 +532,118 @@ fun AppDetailsScreen(
 
             item { DetailFacts(app) }
 
-            // What changed in the version being offered - placed right above screenshots so users
-            // see release notes before scrolling past media and reviews.
+            // What changed in the version being offered - collapsed by default with the date and
+            // version always visible on the header so long release notes never push screenshots
+            // off screen while remaining one tap away.
             app.changelog?.let { changelog ->
                 item {
                     val formattedVersion = changelog.versionName
                         ?.trim()
                         ?.takeIf { it.isNotEmpty() }
                         ?.let { stringResource(R.string.whats_new_version, it) }
+                    val changelogDate = formatStoreDate(changelog.publishedAt) ?: formatStoreDate(app.updatedAt)
                     val changelogSubtitle = ChangelogSubtitlePolicy.format(
                         versionName = changelog.versionName,
-                        publishedAt = changelog.publishedAt,
+                        publishedAt = changelogDate,
                         formatVersion = { formattedVersion.orEmpty() }
                     )
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SectionHeader(
-                            title = stringResource(R.string.details_changelog),
-                            subtitle = changelogSubtitle
-                        )
-                        WyCard(modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                changelog.notes,
-                                modifier = Modifier.padding(14.dp),
-                                style = MaterialTheme.typography.bodyMedium
-                            )
+                    var changelogExpanded by rememberSaveable(app.packageName) { mutableStateOf(false) }
+                    val chevronRotation = rememberChevronRotation(changelogExpanded)
+                    val interactionSource = remember { MutableInteractionSource() }
+                    val pressed by interactionSource.collectIsPressedAsState()
+                    val headerTint by animateColorAsState(
+                        targetValue = if (pressed) {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
+                        } else {
+                            Color.Transparent
+                        },
+                        animationSpec = tween(durationMillis = 120),
+                        label = "changelogHeaderPressTint"
+                    )
+                    // Custom press scale + soft surface tint with indication = null avoids the
+                    // circular Material ripple flash on expandable cards.
+                    WyCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .wyPressableScale(interactionSource, pressedScale = 0.985f)
+                    ) {
+                        Column {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(headerTint)
+                                    .toggleable(
+                                        value = changelogExpanded,
+                                        interactionSource = interactionSource,
+                                        indication = null,
+                                        role = Role.Button,
+                                        onValueChange = { changelogExpanded = it }
+                                    )
+                                    .padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.details_changelog),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    changelogSubtitle?.let { subtitle ->
+                                        Text(
+                                            text = subtitle,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            if (changelogExpanded) R.string.details_extra_info_collapse
+                                            else R.string.details_extra_info_expand
+                                        ),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Outlined.KeyboardArrowDown,
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .size(18.dp)
+                                            .rotate(chevronRotation),
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                            AnimatedVisibility(
+                                visible = changelogExpanded,
+                                enter = expandVertically(tween(200)) + fadeIn(tween(180)),
+                                exit = shrinkVertically(tween(180)) + fadeOut(tween(140))
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    WyDivider()
+                                    Text(
+                                        text = changelog.notes,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
+                            }
                         }
                     }
                 }
