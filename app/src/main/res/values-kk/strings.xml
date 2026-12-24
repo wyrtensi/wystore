@@ -1005,4 +1005,9 @@
     <string name="details_extra_info_expand">Ашу</string>
     <string name="details_extra_info_collapse">Жию</string>
     <string name="details_label_package_id">Пакет ID</string>
+    <string name="library_filter_accepted">Қабылданғандар</string>
+    <string name="library_filter_auto_label">Авто:</string>
+    <string name="library_filter_auto_on">Қосулы</string>
+    <string name="library_filter_auto_off">Өшірулі</string>
+    <string name="github_asset_recommended">Ұсынылады</string>
 </resources>

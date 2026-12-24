@@ -1005,4 +1005,9 @@
     <string name="details_extra_info_expand">Ochish</string>
     <string name="details_extra_info_collapse">Yigʻish</string>
     <string name="details_label_package_id">Paket ID</string>
+    <string name="library_filter_accepted">Qabul qilinganlar</string>
+    <string name="library_filter_auto_label">Avto:</string>
+    <string name="library_filter_auto_on">Yoniq</string>
+    <string name="library_filter_auto_off">Oʻchiq</string>
+    <string name="github_asset_recommended">Tavsiya etiladi</string>
 </resources>

@@ -1005,4 +1005,9 @@
     <string name="details_extra_info_expand">Expand</string>
     <string name="details_extra_info_collapse">Collapse</string>
     <string name="details_label_package_id">Package ID</string>
+    <string name="library_filter_accepted">Accepted</string>
+    <string name="library_filter_auto_label">Auto:</string>
+    <string name="library_filter_auto_on">On</string>
+    <string name="library_filter_auto_off">Off</string>
+    <string name="github_asset_recommended">Recommended</string>
 </resources>

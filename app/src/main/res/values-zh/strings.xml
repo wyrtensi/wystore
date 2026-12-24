@@ -1005,4 +1005,9 @@
     <string name="details_extra_info_expand">展开</string>
     <string name="details_extra_info_collapse">收起</string>
     <string name="details_label_package_id">包名</string>
+    <string name="library_filter_accepted">已接管</string>
+    <string name="library_filter_auto_label">自动：</string>
+    <string name="library_filter_auto_on">开</string>
+    <string name="library_filter_auto_off">关</string>
+    <string name="github_asset_recommended">推荐</string>
 </resources>

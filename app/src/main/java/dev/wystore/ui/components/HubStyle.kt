@@ -632,7 +632,8 @@ fun HubChoiceChip(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     leadingIcon: (@Composable () -> Unit)? = null,
-    trailingIcon: (@Composable () -> Unit)? = null
+    trailingIcon: (@Composable () -> Unit)? = null,
+    compact: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
@@ -646,29 +647,51 @@ fun HubChoiceChip(
         animationSpec = tween(durationMillis = 180),
         label = "hubChoiceChipContent"
     )
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        interactionSource = interactionSource,
-        modifier = modifier
-            .heightIn(min = 38.dp)
-            .wyPressableScale(interactionSource, pressedScale = 0.96f, enabled = enabled),
-        shape = RoundedCornerShape(percent = 50),
-        color = containerColor,
-        contentColor = contentColor,
-        border = if (selected) null else hairline()
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+    val chipSurface: @Composable () -> Unit = {
+        Surface(
+            onClick = onClick,
+            enabled = enabled,
+            interactionSource = interactionSource,
+            modifier = modifier
+                .heightIn(min = if (compact) 30.dp else 38.dp)
+                .wyPressableScale(
+                    interactionSource,
+                    pressedScale = if (compact) 0.95f else 0.96f,
+                    enabled = enabled
+                ),
+            shape = RoundedCornerShape(percent = 50),
+            color = containerColor,
+            contentColor = contentColor,
+            border = if (selected) null else hairline()
         ) {
-            leadingIcon?.invoke()
-            androidx.compose.runtime.CompositionLocalProvider(
-                androidx.compose.material3.LocalTextStyle provides MaterialTheme.typography.labelLarge
-            ) { label() }
-            trailingIcon?.invoke()
+            Row(
+                modifier = Modifier.padding(
+                    horizontal = if (compact) 10.dp else 16.dp,
+                    vertical = if (compact) 4.dp else 8.dp
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)
+            ) {
+                leadingIcon?.invoke()
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.material3.LocalTextStyle provides
+                        if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge
+                ) { label() }
+                trailingIcon?.invoke()
+            }
         }
+    }
+    if (compact) {
+        // Material 3's clickable Surface enforces a 48.dp touch-target box that leaves large dead
+        // bands between two stacked compact filter rows; relaxing it keeps compact capsules crisp.
+        CompositionLocalProvider(
+            androidx.compose.material3.LocalMinimumInteractiveComponentSize provides
+                androidx.compose.ui.unit.Dp.Unspecified
+        ) {
+            chipSurface()
+        }
+    } else {
+        chipSurface()
     }
 }
 

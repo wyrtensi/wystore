@@ -1005,4 +1005,9 @@
     <string name="details_extra_info_expand">Раскрыть</string>
     <string name="details_extra_info_collapse">Свернуть</string>
     <string name="details_label_package_id">ID пакета</string>
+    <string name="library_filter_accepted">Принятые</string>
+    <string name="library_filter_auto_label">Авто:</string>
+    <string name="library_filter_auto_on">Вкл</string>
+    <string name="library_filter_auto_off">Выкл</string>
+    <string name="github_asset_recommended">Рекомендуется</string>
 </resources>

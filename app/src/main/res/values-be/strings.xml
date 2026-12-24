@@ -1005,4 +1005,9 @@
     <string name="details_extra_info_expand">Разгарнуць</string>
     <string name="details_extra_info_collapse">Згарнуць</string>
     <string name="details_label_package_id">ID пакета</string>
+    <string name="library_filter_accepted">Прынятыя</string>
+    <string name="library_filter_auto_label">Аўта:</string>
+    <string name="library_filter_auto_on">Укл</string>
+    <string name="library_filter_auto_off">Выкл</string>
+    <string name="github_asset_recommended">Рэкамендуецца</string>
 </resources>
