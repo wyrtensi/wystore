@@ -435,6 +435,8 @@
     nextIndex = Math.max(0, Math.min(scenes.length - 1, nextIndex));
     if (nextIndex === index && silent !== "force") return;
 
+    if (silent !== "force") root.classList.add("has-navigated");
+
     index = nextIndex;
     for (var i = 0; i < scenes.length; i++) {
       var active = i === index;
@@ -613,6 +615,11 @@
 
   var fromHash = scenes.findIndex(function (s) { return "#" + s.id === location.hash; });
   show(fromHash > -1 ? fromHash : 0, "force");
+
+  /* Clear the arrival keyframes once finished so later scene changes fade smoothly. */
+  setTimeout(function () {
+    root.classList.add("has-navigated");
+  }, 1400);
 
   var pumping = false;
 

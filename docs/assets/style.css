@@ -508,9 +508,10 @@ code {
   padding-block: 16px;
   opacity: 0;
   visibility: hidden;
+  pointer-events: none;
   /* Visibility flips at once on the way in and only after the fade on the way
      out, so the incoming scene is rendered, and focusable, immediately. */
-  transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+  transition: opacity 0.28s ease, visibility 0s linear 0.28s;
 }
 
 .scene::-webkit-scrollbar {
@@ -528,7 +529,8 @@ code {
 .scene.is-on {
   opacity: 1;
   visibility: visible;
-  transition: opacity 0.3s ease, visibility 0s linear 0s;
+  pointer-events: auto;
+  transition: opacity 0.34s ease 0.06s, visibility 0s linear 0s;
 }
 
 /* Auto margins centre a scene that fits and collapse when it does not, so a
@@ -852,7 +854,7 @@ code {
   height: 100%;
   display: flex;
   align-items: center;
-  transition: opacity 0.5s ease;
+  transition: opacity 0.38s ease, transform 0.42s cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
 /* A handset rather than a box: a graphite edge that catches light on two
@@ -864,7 +866,7 @@ code {
   position: relative;
   height: min(100%, 760px);
   width: auto;
-  aspect-ratio: 560 / 1210;
+  aspect-ratio: 560 / 1245;
   padding: 9px;
   background: linear-gradient(155deg, #4a4b53 0%, #22232a 22%, #17181d 55%, #25262d 82%, #45464e 100%);
   border-radius: 36px;
@@ -906,51 +908,21 @@ code {
   box-shadow: 0 0 0 1px #000;
 }
 
-/*
- * The status bar. The shots are cropped under it, so a screen began with the app's title pressed
- * against the bezel and read as a picture rather than a phone. It is drawn here instead - the
- * time, the camera hole, signal, Wi-Fi and battery - in CSS alone, so the eight pages need no
- * markup for it, and the shot starts below it. Its ground is the app's page colour.
- */
-.screen {
-  --sbar: 26px;
-}
-
-.screen::before,
+/* A faint sheen across the glass, over the uncropped screenshots. */
 .screen::after {
+  content: "";
   position: absolute;
   z-index: 1;
   pointer-events: none;
-}
-
-.screen::before {
-  content: "12:30";
-  top: 0;
-  left: 0;
-  right: 0;
-  height: var(--sbar);
-  padding: 0 16px 0 20px;
-  font: 600 11px/var(--sbar) var(--sans);
-  letter-spacing: 0.02em;
-  color: var(--paper);
-  background:
-    radial-gradient(circle at 50% 50%, #07080a 0 4.2px, rgba(255, 255, 255, 0.07) 4.6px, transparent 5.4px),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 12'%3E%3Cpath fill='%23f3f3f1' d='M6.5 11.5 0.4 4.1a9.6 9.6 0 0 1 12.2 0z'/%3E%3Cpath fill='%23f3f3f1' d='M15.5 11.5h10v-10z'/%3E%3Crect x='31' y='0.5' width='6.5' height='11' rx='1.6' fill='%23f3f3f1'/%3E%3C/svg%3E") right 16px center / 40px 12px no-repeat,
-    #15161a;
-}
-
-/* A faint sheen across the glass, over the shots. */
-.screen::after {
-  content: "";
   inset: 0;
   background: linear-gradient(118deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0) 34%);
 }
 
 .scr {
   position: absolute;
-  inset: var(--sbar) 0 0 0;
+  inset: 0;
   width: 100%;
-  height: calc(100% - var(--sbar));
+  height: 100%;
   object-fit: cover;
   object-position: top center;
   opacity: 0;
@@ -964,11 +936,11 @@ code {
 /* Arrival: the handset rises out of the star field, the type sets after it. */
 
 @media (prefers-reduced-motion: no-preference) {
-  html.js .stagepane {
+  html.js:not(.has-navigated) .stagepane {
     animation: fly-in 1.1s cubic-bezier(0.2, 0.9, 0.3, 1) 0.25s both;
   }
 
-  html.js .stage .pane {
+  html.js:not(.has-navigated) .stage .pane {
     animation: fade-in 0.6s ease 0.7s both;
   }
 }
@@ -1107,7 +1079,8 @@ code {
 
 /* The arrival keyframes hold opacity at 1 with fill-mode "both", and an
    animation outranks a plain declaration, so it has to be cleared before the
-   handset can be hidden. By the time these scenes are reached it has ended. */
+   handset can be hidden. Keep .stagepane in flow on desktop so .pane never
+   changes width or reflows outgoing scenes mid-fade. */
 html[data-scene="install"] .stagepane,
 html[data-scene="privacy"] .stagepane {
   animation: none;
@@ -1115,16 +1088,25 @@ html[data-scene="privacy"] .stagepane {
   pointer-events: none;
 }
 
-/* With no handset to sit beside, the column takes the room it leaves. */
-@media (min-width: 901px) {
+@media (prefers-reduced-motion: no-preference) {
   html[data-scene="install"] .stagepane,
   html[data-scene="privacy"] .stagepane {
-    display: none;
+    transform: translateY(18px) scale(0.985);
   }
+}
 
-  html[data-scene="install"] .pane,
-  html[data-scene="privacy"] .pane {
-    flex-basis: 720px;
+/* Centre the handset-less scenes against the viewport without resizing .pane
+   or removing .stagepane from layout, so the outgoing scene stays anchored. */
+@media (min-width: 901px) {
+  html.js #privacy,
+  html.js #install {
+    position: fixed;
+    top: var(--head);
+    bottom: 0;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: min(720px, calc(100vw - 2 * max(var(--gutter), 64px)));
   }
 }
 
@@ -1192,13 +1174,24 @@ html[data-scene="privacy"] .stagepane {
   .phone {
     height: auto;
     width: min(76vw, 330px);
-    aspect-ratio: 560 / 1210;
+    aspect-ratio: 560 / 1245;
     padding: 8px;
     border-radius: 32px;
   }
 
   .screen {
     border-radius: 25px;
+  }
+
+  html.js #privacy,
+  html.js #install {
+    position: relative;
+    top: auto;
+    bottom: auto;
+    left: auto;
+    right: auto;
+    transform: none;
+    width: auto;
   }
 
   html[data-scene="install"] .stage,
@@ -1443,6 +1436,10 @@ html[data-scene="privacy"] .stagepane {
 
   .scene.is-on {
     transition: opacity 0.14s ease, visibility 0s linear 0s;
+  }
+
+  .stagepane {
+    transition: opacity 0.14s ease;
   }
 
   .scr {

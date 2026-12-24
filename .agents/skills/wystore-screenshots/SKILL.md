@@ -72,7 +72,7 @@ python tools/avd.py stop
 - **Apps / Updates screens:** show clean RuStore and Wy Store installed apps (no personal accounts
   or private packages).
 - **Store set omits reviews intentionally:** store listing rules forbid rating-only screenshots, so
-  `docs/screenshots/store/` has 8 shots (no reviews screen) and is side-padded to `1320x2616` with
+  `docs/screenshots/store/` has 8 shots (no reviews screen) and is side-padded to `1320x2712` with
   `#15161a` (no alpha) to satisfy the 2:1 aspect-ratio ceiling.
 - **Telegraph review URLs are fixed:** never rename or move files in `docs/screenshots/review/`.
   The published Telegraph review links directly to `raw.githubusercontent.com/.../docs/screenshots/review/<file>`.
@@ -103,17 +103,16 @@ python tools/build_screenshots.py \
   --tv-en build/raw-shots/tv-en
 ```
 
-By default `--status-crop-px` auto-scales ~80px for a 2712px-tall phone capture and trims the
-bottom to exact `1220:2616` (`560:1201` on the site), so the site WebPs sit cleanly under the
-landing page's HTML status bar with the floating bottom navigation bar fully visible. Pass
-`--status-crop-px <N>` or `--bottom-crop-px <N>` only if an emulator build draws a different bar
-height.
+By default phone captures are kept **uncropped** (`--status-crop-px` and `--bottom-crop-px`
+default to `0`), preserving the full Android frame including the status bar and bottom navigation
+area. The website renders screenshots as-is inside the phone frame without any synthetic status bar
+overlay.
 
 Target matrix generated (62 files total):
-- Site WebP (`560x1201`, WebP q=84): 9 files in `docs/assets/img/shots/`
-- README Phone PNG (`1220x2616`, 24-bit RGB): 6 files in `docs/screenshots/` and `docs/screenshots/en/`
-- Store Phone PNG (`1320x2616`, `#15161a` side padding, 24-bit RGB): 16 files in `docs/screenshots/store/` and `docs/screenshots/store/en/`
-- Review Phone JPG (`900x1930`, JPEG q=3): 9 files in `docs/screenshots/review/`
+- Site WebP (`560x1245`, WebP q=84): 9 files in `docs/assets/img/shots/`
+- README Phone PNG (`1220x2712`, 24-bit RGB): 6 files in `docs/screenshots/` and `docs/screenshots/en/`
+- Store Phone PNG (`1320x2712`, `#15161a` side padding, 24-bit RGB): 16 files in `docs/screenshots/store/` and `docs/screenshots/store/en/`
+- Review Phone JPG (`900x2000`, JPEG q=3): 9 files in `docs/screenshots/review/`
 - TV README PNG (`1920x1080`, 24-bit RGB): 6 files in `docs/screenshots/tv/` and `docs/screenshots/tv/en/`
 - TV Store PNG (`1920x1080`, 24-bit RGB): 16 files in `docs/screenshots/tv/store/` and `docs/screenshots/tv/store/en/`
 
@@ -127,7 +126,7 @@ python tools/build_screenshots.py --verify-only
 
 1. Open representative outputs across every set (site WebPs, store PNGs, README PNGs, review JPGs,
    and TV PNGs) and check:
-   - No doubled status bar on site WebPs and no clipped floating bottom navigation bar.
+   - Full uncropped phone screens with no synthetic status bar overlay and no clipped floating bottom navigation bar.
    - Seamless `#15161a` side padding on store PNGs.
    - **Hard VPN gate passed:** zero VPN apps, zero VPN icons, zero partially clipped VPN cards on
      rail edges, and zero "VPN" category chips or text visible on Home, GitHub, Search, Details,

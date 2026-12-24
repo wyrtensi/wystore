@@ -167,25 +167,33 @@ class BuildScreenshotsTests(unittest.TestCase):
                     png_count += 1
             self.assertEqual(png_count, 44)
 
-            # Top 80px red status bar must be cropped out of phone outputs (leaving blue).
+            # Top 80px red status bar must be preserved by default (no cropping).
             r, g, b = _read_png_pixel_rgb(out_root / "docs/screenshots/home.png", 10, 0)
-            self.assertLess(r, 10)
-            self.assertGreater(b, 240)
+            self.assertGreater(r, 240)
+            self.assertLess(b, 10)
+            r_body, g_body, b_body = _read_png_pixel_rgb(out_root / "docs/screenshots/home.png", 10, 100)
+            self.assertLess(r_body, 10)
+            self.assertGreater(b_body, 240)
 
-            # Store phone PNG must be padded on left/right with #15161a (21, 22, 26) and centered blue.
+            # Store phone PNG must be padded on left/right with #15161a (21, 22, 26) and preserve full height.
             store_home = out_root / "docs/screenshots/store/01-home.png"
             self.assertEqual(_read_png_pixel_rgb(store_home, 0, 10), (0x15, 0x16, 0x1A))
             self.assertEqual(_read_png_pixel_rgb(store_home, 1319, 10), (0x15, 0x16, 0x1A))
-            cr, cg, cb = _read_png_pixel_rgb(store_home, 660, 10)
+            cr, cg, cb = _read_png_pixel_rgb(store_home, 660, 100)
             self.assertLess(cr, 10)
             self.assertGreater(cb, 240)
+
+            # Explicit --status-crop-px still crops when requested.
+            top_crop, bottom_crop, cropped_h = mod.compute_phone_crop(1220, 2712, status_crop_px=80)
+            self.assertEqual((top_crop, bottom_crop, cropped_h), (80, 0, 2632))
+            self.assertEqual(mod.compute_phone_crop(1220, 2712), (0, 0, 2712))
 
     def test_verify_rejects_alpha_png_and_wrong_dimensions(self):
         ffmpeg = mod.find_ffmpeg()
         with tempfile.TemporaryDirectory() as tmp:
             out_root = Path(tmp)
             rgba_path = out_root / "docs/screenshots/home.png"
-            _make_synthetic_rgba_png(ffmpeg, rgba_path, 1220, 2616)
+            _make_synthetic_rgba_png(ffmpeg, rgba_path, 1220, 2712)
             home_spec = next(s for s in mod.TARGETS if s.rel_path == "docs/screenshots/home.png")
             err = mod.verify_target(out_root, home_spec)
             self.assertIsNotNone(err)
@@ -198,19 +206,18 @@ class BuildScreenshotsTests(unittest.TestCase):
             self.assertIsNotNone(tv_err)
             self.assertIn("1920x1080", tv_err)
 
-    def test_review_05_accepts_both_1930_and_1531_heights(self):
-        spec_05 = next(s for s in mod.TARGETS if s.rel_path == "docs/screenshots/review/05-reviews.jpg")
-        spec_01 = next(s for s in mod.TARGETS if s.rel_path == "docs/screenshots/review/01-home.jpg")
-        self.assertIn((900, 1930), spec_05.valid_sizes)
-        self.assertIn((900, 1531), spec_05.valid_sizes)
-        self.assertEqual(spec_01.valid_sizes, ((900, 1930),))
+    def test_all_review_targets_expect_uncropped_900x2000(self):
+        review_specs = [s for s in mod.TARGETS if s.kind == "review_jpg"]
+        self.assertEqual(len(review_specs), 9)
+        for spec in review_specs:
+            self.assertEqual(spec.valid_sizes, ((900, 2000),), spec.rel_path)
 
     def test_webp_and_jpeg_header_parsers(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
 
-            # Minimal VP8L header encoding 560x1201
-            w_m1, h_m1 = 560 - 1, 1201 - 1
+            # Minimal VP8L header encoding 560x1245
+            w_m1, h_m1 = 560 - 1, 1245 - 1
             b0 = w_m1 & 0xFF
             b1 = ((w_m1 >> 8) & 0x3F) | ((h_m1 & 0x03) << 6)
             b2 = (h_m1 >> 2) & 0xFF
@@ -222,20 +229,20 @@ class BuildScreenshotsTests(unittest.TestCase):
                 + b"VP8L" + struct.pack("<I", len(vp8l_payload)) + vp8l_payload
             )
             info_l = mod.inspect_image(vp8l_file)
-            self.assertEqual((info_l.fmt, info_l.width, info_l.height), ("webp", 560, 1201))
+            self.assertEqual((info_l.fmt, info_l.width, info_l.height), ("webp", 560, 1245))
 
-            # Minimal VP8X header encoding 560x1201
-            vp8x_payload = b"\x00\x00\x00\x00" + (560 - 1).to_bytes(3, "little") + (1201 - 1).to_bytes(3, "little")
+            # Minimal VP8X header encoding 560x1245
+            vp8x_payload = b"\x00\x00\x00\x00" + (560 - 1).to_bytes(3, "little") + (1245 - 1).to_bytes(3, "little")
             vp8x_file = root / "vp8x.webp"
             vp8x_file.write_bytes(
                 b"RIFF" + struct.pack("<I", 4 + 8 + len(vp8x_payload)) + b"WEBP"
                 + b"VP8X" + struct.pack("<I", len(vp8x_payload)) + vp8x_payload
             )
             info_x = mod.inspect_image(vp8x_file)
-            self.assertEqual((info_x.fmt, info_x.width, info_x.height), ("webp", 560, 1201))
+            self.assertEqual((info_x.fmt, info_x.width, info_x.height), ("webp", 560, 1245))
 
-            # Minimal progressive JPEG (SOF2) header encoding 900x1930
-            sof2_body = struct.pack(">BHHB", 8, 1930, 900, 3) + b"\x01\x11\x00" * 3
+            # Minimal progressive JPEG (SOF2) header encoding 900x2000
+            sof2_body = struct.pack(">BHHB", 8, 2000, 900, 3) + b"\x01\x11\x00" * 3
             jpg_file = root / "sof2.jpg"
             jpg_file.write_bytes(
                 b"\xff\xd8"
@@ -244,7 +251,7 @@ class BuildScreenshotsTests(unittest.TestCase):
                 + b"\xff\xd9"
             )
             info_j = mod.inspect_image(jpg_file)
-            self.assertEqual((info_j.fmt, info_j.width, info_j.height), ("jpeg", 900, 1930))
+            self.assertEqual((info_j.fmt, info_j.width, info_j.height), ("jpeg", 900, 2000))
 
     def test_missing_input_file_fails_cleanly(self):
         with tempfile.TemporaryDirectory() as tmp:

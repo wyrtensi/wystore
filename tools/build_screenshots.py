@@ -26,29 +26,26 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 
 PHONE_WIDTH = 1220
-PHONE_HEIGHT = 2616
+PHONE_HEIGHT = 2712
 STORE_PHONE_WIDTH = 1320
-STORE_PHONE_HEIGHT = 2616
+STORE_PHONE_HEIGHT = 2712
 STORE_PAD_COLOR = "#15161a"
 
 SITE_WIDTH = 560
-SITE_HEIGHT = 1201
+SITE_HEIGHT = 1245
 SITE_WEBP_QUALITY = 84
 
 REVIEW_WIDTH = 900
-REVIEW_HEIGHT = 1930
-REVIEW_CROPPED_HEIGHT = 1531
+REVIEW_HEIGHT = 2000
 REVIEW_JPEG_QUALITY = 3
 
 TV_WIDTH = 1920
 TV_HEIGHT = 1080
 
-# Standard Android 15 emulator capture at 1220x2712 (480 dpi) carries ~80px of
-# status bar at the top; cropping it and trimming the bottom edge to 1220:2616
-# fits under the site's HTML status bar while keeping the floating bottom nav
-# fully visible.
+# Phone captures are kept uncropped by default (full Android screen including status
+# bar and navigation area) so the website and store frames display screenshots as-is.
 REFERENCE_CAPTURE_HEIGHT = 2712
-DEFAULT_STATUS_CROP_AT_2712 = 80
+DEFAULT_STATUS_CROP_AT_2712 = 0
 ASPECT_TOLERANCE = 0.002
 
 
@@ -154,7 +151,7 @@ def _build_targets() -> tuple[TargetSpec, ...]:
         (
             "05-reviews.jpg",
             "reviews.png",
-            ((REVIEW_WIDTH, REVIEW_HEIGHT), (REVIEW_WIDTH, REVIEW_CROPPED_HEIGHT)),
+            ((REVIEW_WIDTH, REVIEW_HEIGHT),),
         ),
         ("06-updates.jpg", "updates.png", ((REVIEW_WIDTH, REVIEW_HEIGHT),)),
         ("07-library.jpg", "library.png", ((REVIEW_WIDTH, REVIEW_HEIGHT),)),
@@ -377,25 +374,23 @@ def compute_phone_crop(
     status_crop_px: int | None = None,
     bottom_crop_px: int | None = None,
 ) -> tuple[int, int, int]:
-    """Return (top_crop, bottom_crop, cropped_height) for a phone capture."""
-    target_ratio = PHONE_HEIGHT / PHONE_WIDTH
+    """Return (top_crop, bottom_crop, cropped_height) for a phone capture.
+
+    By default both crops are 0 so full uncropped Android frames are preserved.
+    """
     if status_crop_px is not None:
         if status_crop_px < 0:
             raise ValueError(f"--status-crop-px must be >= 0, got {status_crop_px}")
         top_crop = status_crop_px
-    elif in_h / in_w <= target_ratio + 0.005:
-        # Already cropped to the target aspect ratio (e.g. 1220x2616).
-        top_crop = 0
     else:
-        top_crop = round(in_h * DEFAULT_STATUS_CROP_AT_2712 / REFERENCE_CAPTURE_HEIGHT)
+        top_crop = 0
 
     if bottom_crop_px is not None:
         if bottom_crop_px < 0:
             raise ValueError(f"--bottom-crop-px must be >= 0, got {bottom_crop_px}")
         bottom_crop = bottom_crop_px
     else:
-        ideal_h = round(in_w * PHONE_HEIGHT / PHONE_WIDTH)
-        bottom_crop = max(0, in_h - top_crop - ideal_h)
+        bottom_crop = 0
 
     cropped_h = in_h - top_crop - bottom_crop
     if cropped_h <= 0:
@@ -571,13 +566,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--status-crop-px",
         type=int,
         default=None,
-        help="Top status bar crop in pixels (default: auto-scales ~80px for a 2712px-tall capture)",
+        help="Optional top status bar crop in pixels (default: 0, keep full uncropped frame)",
     )
     parser.add_argument(
         "--bottom-crop-px",
         type=int,
         default=None,
-        help="Bottom gesture bar crop in pixels (default: auto-crops to exact 1220:2616 aspect ratio)",
+        help="Optional bottom gesture bar crop in pixels (default: 0, keep full uncropped frame)",
     )
     parser.add_argument(
         "--verify-only",
