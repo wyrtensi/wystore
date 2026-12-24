@@ -10,12 +10,15 @@ import dev.wystore.updates.QueueRepository
 import dev.wystore.updates.UnverifiedSourceConsent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Runs a queued transfer as an Android 14+ user-initiated data-transfer job.
@@ -28,13 +31,18 @@ class UserInitiatedTransferJobService : JobService() {
 
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
+    private class ActiveTransfer(
+        val job: Job,
+        val stoppedBySystem: AtomicBoolean = AtomicBoolean(false)
+    )
+
     /**
      * One cancellable job per running transfer. The previous version cancelled a single
      * service-wide scope in [onStopJob], which killed the scope permanently: after the first
      * interrupted transfer every rescheduled job started and then did nothing, leaving its queue
      * item stuck in DOWNLOADING.
      */
-    private val runningJobs = ConcurrentHashMap<Int, Job>()
+    private val runningJobs = ConcurrentHashMap<Int, ActiveTransfer>()
 
     override fun onStartJob(params: JobParameters?): Boolean {
         val queueId = params?.extras?.getString(UpdateDownloadWorker.KEY_QUEUE_ID)
@@ -42,7 +50,9 @@ class UserInitiatedTransferJobService : JobService() {
 
         val repository = QueueRepository.getInstance(applicationContext)
         val attempts = TransferAttemptStore(applicationContext)
-        val job = serviceScope.launch {
+        val stoppedBySystem = AtomicBoolean(false)
+        lateinit var active: ActiveTransfer
+        val job = serviceScope.launch(start = CoroutineStart.LAZY) {
             try {
                 val item = repository.getById(queueId)
                 // Required by the platform for a user-initiated data transfer job.
@@ -56,6 +66,12 @@ class UserInitiatedTransferJobService : JobService() {
                 jobFinished(params, false)
             } catch (cancellation: CancellationException) {
                 UpdateDownloadWorker.settleStopped(applicationContext, repository, queueId)
+                // Self-cancellation (for instance, progress reporting noticed the row was paused
+                // or removed before JobScheduler.cancel arrived) does not invoke onStopJob, so
+                // JobScheduler would otherwise keep the job and its wakelock alive until timeout.
+                if (!stoppedBySystem.get()) {
+                    runCatching { jobFinished(params, false) }
+                }
                 throw cancellation
             } catch (busy: QueueBusyException) {
                 // Another item holds the single transfer slot. This row stays AVAILABLE and is
@@ -90,17 +106,34 @@ class UserInitiatedTransferJobService : JobService() {
                 }
                 jobFinished(params, retry)
             } finally {
-                runningJobs.remove(params.jobId)
+                runningJobs.remove(params.jobId, active)
             }
         }
-        runningJobs[params.jobId] = job
+        active = ActiveTransfer(job, stoppedBySystem)
+        runningJobs.put(params.jobId, active)?.let { previous ->
+            previous.stoppedBySystem.set(true)
+            previous.job.cancel()
+        }
+        job.start()
         return true
     }
 
     override fun onStopJob(params: JobParameters?): Boolean {
         val jobId = params?.jobId ?: return false
-        runningJobs.remove(jobId)?.cancel()
+        val active = runningJobs.remove(jobId) ?: return false
+        active.stoppedBySystem.set(true)
+        active.job.cancel()
         return true
+    }
+
+    override fun onDestroy() {
+        runningJobs.values.forEach { active ->
+            active.stoppedBySystem.set(true)
+            active.job.cancel()
+        }
+        runningJobs.clear()
+        serviceScope.cancel()
+        super.onDestroy()
     }
 
     private fun publishJobNotification(params: JobParameters, label: String) {

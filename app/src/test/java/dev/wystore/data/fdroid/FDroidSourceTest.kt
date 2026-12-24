@@ -213,4 +213,82 @@ class FDroidSourceTest {
             }
         }
     }
+
+    @Test
+    fun staleFallbackAppliesFailureBackoffUntilCooldownExpiresOrForceRefreshed() = runTest {
+        MockWebServer().use { server ->
+            server.start()
+            val cacheDir = Files.createTempDirectory("fdroid-backoff").toFile()
+            try {
+                val sha = "b".repeat(64)
+                val body = indexJson("org.test.backoff", "Backoff App", "Бэкофф", "Tools", 3, "b_3.apk", sha, 100)
+                server.enqueue(MockResponse().setBody(body).setHeader("ETag", "\"etag-b1\""))
+
+                val config = FDroidRepositoryConfig("backoff-repo", "Backoff", server.url("/repo").toString().trimEnd('/'))
+                var clock = 10_000L
+                val source = FDroidSource(
+                    client = OkHttpClient(),
+                    cacheDirectory = cacheDir,
+                    freshnessMillis = 1_000L,
+                    failureBackoffMillis = 5_000L,
+                    now = { clock }
+                )
+
+                // Initial sync populates cache.
+                assertEquals(1, source.syncRepository(config).packages.size)
+                assertEquals(1, server.requestCount)
+
+                // TTL expires; server returns 503 -> falls back to stale cache.
+                clock += 2_000L
+                server.enqueue(MockResponse().setResponseCode(503))
+                assertNotNull(source.syncRepository(config).packages["org.test.backoff"])
+                assertEquals(2, server.requestCount)
+
+                // Within failure backoff: non-forced browse/search/categories do NOT hit the network again.
+                clock += 1_000L
+                val cachedPackages = source.loadPackages(listOf(config), forceRefresh = false)
+                assertNotNull(cachedPackages["org.test.backoff"])
+                assertEquals(listOf(FDroidCategorySummary("Tools", 1)), source.categoriesFrom(cachedPackages))
+                assertEquals(1, source.search("Backoff", listOf(config)).size)
+                assertEquals(listOf(FDroidCategorySummary("Tools", 1)), source.categories(listOf(config)))
+                assertEquals(2, server.requestCount)
+
+                // Once failure backoff expires, non-forced sync retries conditionally.
+                clock += 5_000L
+                server.enqueue(MockResponse().setResponseCode(503))
+                assertNotNull(source.syncRepository(config, forceRefresh = false).packages["org.test.backoff"])
+                assertEquals(3, server.requestCount)
+
+                // Explicit forceRefresh bypasses the fresh failure backoff and revalidates conditionally.
+                server.enqueue(MockResponse().setResponseCode(304))
+                assertNotNull(source.syncRepository(config, forceRefresh = true).packages["org.test.backoff"])
+                assertEquals(4, server.requestCount)
+
+                // After successful 304, freshness window is restored so non-forced call stays local.
+                clock += 500L
+                assertNotNull(source.syncRepository(config, forceRefresh = false).packages["org.test.backoff"])
+                assertEquals(4, server.requestCount)
+            } finally {
+                cacheDir.deleteRecursively()
+            }
+        }
+    }
+
+    @Test
+    fun freshnessAndBackoffHelpersHandleNormalBoundariesAndClockSkew() {
+        assertEquals(6L * 60 * 60 * 1000, FDroidSource.DEFAULT_FRESHNESS_MILLIS)
+        assertEquals(15L * 60 * 1000, FDroidSource.DEFAULT_FAILURE_BACKOFF_MILLIS)
+
+        assertTrue(FDroidSource.isFresh(checkedAtMillis = 1_000L, nowMillis = 1_000L, freshnessMillis = 500L))
+        assertTrue(FDroidSource.isFresh(checkedAtMillis = 1_000L, nowMillis = 1_499L, freshnessMillis = 500L))
+        assertFalse(FDroidSource.isFresh(checkedAtMillis = 1_000L, nowMillis = 1_500L, freshnessMillis = 500L))
+        // Clock moved backwards: must not stay pinned as fresh indefinitely.
+        assertFalse(FDroidSource.isFresh(checkedAtMillis = 2_000L, nowMillis = 1_000L, freshnessMillis = 500L))
+        assertFalse(FDroidSource.isFresh(checkedAtMillis = 1_000L, nowMillis = 1_000L, freshnessMillis = 0L))
+
+        assertFalse(FDroidSource.isInFailureBackoff(failedAtMillis = null, nowMillis = 1_000L, backoffMillis = 500L))
+        assertTrue(FDroidSource.isInFailureBackoff(failedAtMillis = 1_000L, nowMillis = 1_499L, backoffMillis = 500L))
+        assertFalse(FDroidSource.isInFailureBackoff(failedAtMillis = 1_000L, nowMillis = 1_500L, backoffMillis = 500L))
+        assertFalse(FDroidSource.isInFailureBackoff(failedAtMillis = 2_000L, nowMillis = 1_000L, backoffMillis = 500L))
+    }
 }

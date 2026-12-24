@@ -406,7 +406,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     val settingsRepository = dev.wystore.settings.SettingsRepository(application)
     private val source = RuStoreSource.getInstance(application)
     private val githubSource = GitHubReleaseSource(application)
-    private val fdroidSource = dev.wystore.data.fdroid.FDroidSource(application)
+    private val fdroidSource = dev.wystore.data.fdroid.FDroidSource.getInstance(application)
     private val shizukuInstaller = dev.wystore.updates.ShizukuInstaller(application)
     private var shizukuListenerHandle: AutoCloseable? = null
     private val installer = RootInstaller()
@@ -694,7 +694,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             runCatching {
                 val packages = fdroidSource.loadPackages(repos, forceRefresh)
-                val cats = fdroidSource.categories(repos)
+                val cats = fdroidSource.categoriesFrom(packages)
                 val picks = packages.values
                     .asSequence()
                     .filter { it.iconPaths.isNotEmpty() && it.localizedSummary(locale).isNotBlank() }

@@ -2,6 +2,7 @@ package dev.wystore.background
 
 import android.content.Context
 import android.os.Build
+import androidx.core.content.edit
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.Data
@@ -78,6 +79,15 @@ object UpdateCheckPolicy {
     ): Boolean = !isManualCheck && wifiOnly && !allowMobileData
 
     /**
+     * Upper bound on WorkManager retries for a single check run.
+     *
+     * Without a cap, a device on a captive portal or non-validated network where every source
+     * fails with a retryable error retries indefinitely on WorkManager's backoff even though the
+     * next periodic window will come round anyway.
+     */
+    const val MAX_CHECK_RETRY_ATTEMPTS = 3
+
+    /**
      * Whether the whole check is worth running again.
      *
      * Retrying used to follow from a single app: one package the source could not answer for sent
@@ -85,10 +95,53 @@ object UpdateCheckPolicy {
      * simply does not carry made that permanent. If anything at all was checked successfully, the
      * network and the source are evidently up, and running the same round again would fail on the
      * same app - the failures are counted and reported instead. Only a round where every attempt
-     * failed for a reason that could pass looks like a check worth repeating.
+     * failed for a reason that could pass looks like a check worth repeating, and only within
+     * [MAX_CHECK_RETRY_ATTEMPTS] so an unreachable network never becomes an endless retry loop.
      */
-    fun shouldRetryCheck(attempted: Int, retryableFailures: Int): Boolean =
-        attempted > 0 && retryableFailures == attempted
+    fun shouldRetryCheck(
+        attempted: Int,
+        retryableFailures: Int,
+        runAttemptCount: Int = 0
+    ): Boolean =
+        attempted > 0 && retryableFailures == attempted && runAttemptCount < MAX_CHECK_RETRY_ATTEMPTS
+
+    /**
+     * Stable fingerprint of every setting that shapes the periodic check work request.
+     *
+     * Used by [UpdateWorkScheduler.schedulePeriodicCheck] to distinguish cold starts and unrelated
+     * preference saves (which must use [ExistingPeriodicWorkPolicy.KEEP] to avoid resetting the
+     * periodic timer) from actual schedule or constraint changes (which need
+     * [ExistingPeriodicWorkPolicy.UPDATE]).
+     */
+    fun periodicScheduleFingerprint(
+        enabled: Boolean,
+        intervalHours: Long,
+        flexMinutes: Long,
+        unmeteredOnly: Boolean,
+        requiresCharging: Boolean,
+        requiresBatteryNotLow: Boolean = true
+    ): String {
+        if (!enabled) return PERIODIC_DISABLED_FINGERPRINT
+        return "v1|enabled=true|intervalH=$intervalHours|flexM=$flexMinutes|" +
+            "unmetered=$unmeteredOnly|charging=$requiresCharging|batteryNotLow=$requiresBatteryNotLow"
+    }
+
+    /**
+     * Picks [ExistingPeriodicWorkPolicy.KEEP] when the scheduled work already matches
+     * [currentFingerprint] and [ExistingPeriodicWorkPolicy.UPDATE] when it is first scheduled or
+     * any schedule/network/power constraint changed.
+     */
+    fun periodicWorkPolicy(
+        previousFingerprint: String?,
+        currentFingerprint: String
+    ): ExistingPeriodicWorkPolicy =
+        if (previousFingerprint == currentFingerprint) {
+            ExistingPeriodicWorkPolicy.KEEP
+        } else {
+            ExistingPeriodicWorkPolicy.UPDATE
+        }
+
+    const val PERIODIC_DISABLED_FINGERPRINT = "v1|enabled=false"
 
     /**
      * Whether a check may fetch what it just found for this app.
@@ -154,15 +207,33 @@ object UpdateWorkScheduler {
      */
     const val MANUAL_CHECK_WORK = "wystore:updates:manual"
 
+    private const val SCHEDULE_PREFS = "wystore_work_schedule"
+    private const val KEY_PERIODIC_FINGERPRINT = "periodic_schedule_fingerprint"
+
     /**
      * Schedules — or unschedules — the recurring check.
      *
      * [managedAppCount] decides whether the job exists at all: an install with nothing adopted was
      * still waking the device every interval to iterate an empty list.
+     *
+     * Unconditional [ExistingPeriodicWorkPolicy.UPDATE] on every cold start, boot, and unrelated
+     * settings save reset the periodic work timer and churned JobScheduler. Fingerprinting the
+     * effective schedule lets unchanged calls use [ExistingPeriodicWorkPolicy.KEEP] while still
+     * applying [ExistingPeriodicWorkPolicy.UPDATE] immediately whenever interval or network/power
+     * rules change.
      */
     fun schedulePeriodicCheck(context: Context, settings: StoreSettings, managedAppCount: Int = 1) {
-        if (!BackgroundPolicy.shouldSchedulePeriodicWork(managedAppCount, settings.selfUpdateEnabled)) {
-            WorkManager.getInstance(context).cancelUniqueWork(PERIODIC_CHECK_WORK)
+        val appContext = context.applicationContext
+        val prefs = appContext.getSharedPreferences(SCHEDULE_PREFS, Context.MODE_PRIVATE)
+        val previousFingerprint = prefs.getString(KEY_PERIODIC_FINGERPRINT, null)
+        val enabled = BackgroundPolicy.shouldSchedulePeriodicWork(managedAppCount, settings.selfUpdateEnabled)
+        if (!enabled) {
+            if (previousFingerprint != UpdateCheckPolicy.PERIODIC_DISABLED_FINGERPRINT) {
+                WorkManager.getInstance(appContext).cancelUniqueWork(PERIODIC_CHECK_WORK)
+                prefs.edit {
+                    putString(KEY_PERIODIC_FINGERPRINT, UpdateCheckPolicy.PERIODIC_DISABLED_FINGERPRINT)
+                }
+            }
             return
         }
 
@@ -171,28 +242,42 @@ object UpdateWorkScheduler {
             wifiOnly = settings.wifiOnly,
             allowMobileData = settings.allowMobileData
         )
+        val interval = settings.updateIntervalHours.coerceAtLeast(1)
+        val flexMinutes = BackgroundPolicy.flexMinutesFor(interval)
+        val fingerprint = UpdateCheckPolicy.periodicScheduleFingerprint(
+            enabled = true,
+            intervalHours = interval,
+            flexMinutes = flexMinutes,
+            unmeteredOnly = unmeteredOnly,
+            requiresCharging = settings.requiresCharging,
+            requiresBatteryNotLow = true
+        )
+        val policy = UpdateCheckPolicy.periodicWorkPolicy(previousFingerprint, fingerprint)
+
         val constraints = Constraints.Builder()
             .requireTransferNetwork(unmeteredOnly)
             .setRequiresCharging(settings.requiresCharging)
             .setRequiresBatteryNotLow(true)
             .build()
 
-        val interval = settings.updateIntervalHours.coerceAtLeast(1)
         // A flex window lets the system fold this into a wake-up it was going to make anyway
         // instead of starting a radio session of its own on a fixed schedule.
         val request = PeriodicWorkRequestBuilder<UpdateCheckWorker>(
             interval, TimeUnit.HOURS,
-            BackgroundPolicy.flexMinutesFor(interval), TimeUnit.MINUTES
+            flexMinutes, TimeUnit.MINUTES
         )
             .setConstraints(constraints)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
 
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+        WorkManager.getInstance(appContext).enqueueUniquePeriodicWork(
             PERIODIC_CHECK_WORK,
-            ExistingPeriodicWorkPolicy.UPDATE,
+            policy,
             request
         )
+        if (previousFingerprint != fingerprint) {
+            prefs.edit { putString(KEY_PERIODIC_FINGERPRINT, fingerprint) }
+        }
     }
 
     fun checkPackageNow(context: Context, settings: StoreSettings, packageName: String?) {

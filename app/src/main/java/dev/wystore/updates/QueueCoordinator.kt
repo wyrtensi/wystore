@@ -160,6 +160,9 @@ class QueueCoordinator(
         repository.transition(id, QueueAction.Skip)
         TransferDispatcher.cancel(context, id)
         runCatching { NotificationCoordinator(context).cancelTransfer(queueId = id) }
+        if (!TransferExecutionTracker.isActive(id)) {
+            runCatching { java.io.File(context.cacheDir, "download_$id").deleteRecursively() }
+        }
         advanceSmartPromptIfNeeded(id)
         runCatching { QueuePump.startNext(context) }
     }
@@ -206,7 +209,9 @@ class QueueCoordinator(
         // A row with no runner has nobody to clean up after it: a paused row's partial files are
         // what pausing kept, a waiting or failed row can hold an interrupted attempt's. Cancelling
         // is the answer that they are no longer wanted.
-        if (current.state in setOf(QueueState.PAUSED, QueueState.AVAILABLE, QueueState.FAILED)) {
+        if (current.state in setOf(QueueState.PAUSED, QueueState.AVAILABLE, QueueState.FAILED) ||
+            !TransferExecutionTracker.isActive(id)
+        ) {
             runCatching { java.io.File(context.cacheDir, "download_$id").deleteRecursively() }
         }
         runCatching { QueuePump.startNext(context) }

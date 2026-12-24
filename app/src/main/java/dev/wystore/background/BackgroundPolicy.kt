@@ -45,8 +45,9 @@ object BackgroundPolicy {
     /** Flex window for a periodic check of [intervalHours], in minutes. */
     fun flexMinutesFor(intervalHours: Long): Long {
         val interval = intervalHours.coerceAtLeast(1)
-        val flex = (TimeUnit.HOURS.toMinutes(interval) * FLEX_FRACTION).toLong()
-        return flex.coerceAtLeast(MIN_FLEX_MINUTES)
+        val periodMinutes = TimeUnit.HOURS.toMinutes(interval)
+        val flex = (periodMinutes * FLEX_FRACTION).toLong()
+        return flex.coerceIn(MIN_FLEX_MINUTES, periodMinutes)
     }
 
     /**
