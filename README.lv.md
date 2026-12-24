@@ -2,7 +2,7 @@
 
 <img src="docs/banner-en.png" alt="Wy Store" width="760">
 
-**RuStore alternatīva bez izsekošanas un reklāmas**
+**Vienots Android lietotņu veikals: RuStore, starptautiskās lietotnes, GitHub Releases un F-Droid — bez pieteikšanās, bez reklāmām, atvērtā pirmkoda (MIT)**
 
 [![Lejupielādēt APK](https://img.shields.io/badge/Lejupiel%C4%81d%C4%93t%20APK-A85A38?style=for-the-badge&logo=android&logoColor=white)](https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk)
 [![Lejupielādes](https://img.shields.io/github/downloads/wyrtensi/wystore/total?style=for-the-badge&logo=github&logoColor=white&label=lejupiel%C4%81des&labelColor=A85A38&color=BC7048)](https://github.com/wyrtensi/wystore/releases)
@@ -22,17 +22,13 @@
 
 </div>
 
-Wy Store ir Android lietotņu katalogu klients. Tas lejupielādē un instalē lietotnes ar sistēmas instalētāju, neprasot kontu vai RuStore klientu.
+Wy Store ir vienots atvērtā pirmkoda (MIT) Android lietotņu veikals. Tas apvieno Krievijas lietotnes no RuStore, populāras starptautiskās lietotnes, kas nav pieejamas Krievijas reģionā, caur atvērto [Wy Store Library](https://github.com/wyrtensi/wystore-library) indeksu, GitHub laidienus un F-Droid repozitorijus — bez pieteikšanās kontā, bez analītikas un bez reklāmām.
 
-Ir trīs avoti: RuStore, GitHub laidieni un [Wy Store Library](https://github.com/wyrtensi/wystore-library). Library indekss ir statisks JSON fails GitHub; augšējā pakalpojuma piekļuves dati klientā neatrodas, un lietotājam nav jāpiesakās Google. Analītikas un reklāmu nav.
+[Wy Store Library](https://github.com/wyrtensi/wystore-library) indekss ir statisks JSON fails GitHub: augšējo pakalpojumu piekļuves dati klientā neatrodas, un lietotājam nav jāpiesakās Google kontā.
 
-**Dažas Krievijas Google Play nepieejamas vai bloķētas lietotnes var lejupielādēt un instalēt no [Wy Store Library](https://github.com/wyrtensi/wystore-library), nepiesakoties Google.**
+Galvenais katalogs ir paredzēts lietotājiem Krievijā, tāpēc liela daļa satura ir krievu valodā; pats interfeiss ir pieejams visās deviņās iepriekš uzskaitītajās valodās.
 
-Katalogs ir domāts lietotājiem Krievijā, tāpēc lielākā daļa satura ir krievu valodā; pats interfeiss
-ir pieejams visās iepriekš uzskaitītajās valodās.
-
-Wy Store izmanto RuStore katalogu un serverus, taču tiek izstrādāts neatkarīgi no RuStore komandas un nav oficiāls RuStore klients. Sk.
-[DISCLAIMER.md](DISCLAIMER.md).
+Wy Store izmanto RuStore katalogu un serverus, taču tiek izstrādāts neatkarīgi no RuStore komandas un nav oficiāls RuStore klients. Sk. [DISCLAIMER.md](DISCLAIMER.md).
 
 | Sākums | Lietotnes lapa | Lietotnes |
 |---|---|---|
@@ -42,49 +38,22 @@ Wy Store izmanto RuStore katalogu un serverus, taču tiek izstrādāts neatkarī
 
 ## Iespējas
 
-- **Trīs avoti vienā sarakstā.** RuStore, GitHub un Wy Store Library ieraksti pēc pakotnes tiek apvienoti vienā kartītē ar avotu atzīmēm un izvēli. Publisku GitHub repozitoriju var pievienot ar saiti.
-- **Bibliotēka un instalēšana.** Library ir parasta ārvalstu lietotņu kategorija, no kuras redakcija var izslēgt atsevišķas lietotnes. Versiju pārbauda pirms lejupielādes un lejupielādē visu izvēlēto split APK kopu; pirms instalēšanas pārbauda integritāti, pakotni un parakstu. Saderīgs paraksts ļauj atjaunināt; citādi dzēšanai un atkārtotai instalēšanai vajadzīga skaidra piekrišana un pārbaude, un dati var pazust. Pieejams sistēmas un root instalētājs. Ja Google Play pārņem atjauninājumus, pārbaudes aptur; tās var turpināt ar skaidru piekrišanu konkrētai lietotnei.
-
-- **Kataloga sadaļas.** RuStore sadaļas kā elementi sākuma ekrānā un atsevišķā visu sadaļu lapā.
-  Iestatījumos to vietā var pārslēgties uz Wy Store paša sadaļu kopu.
-- **APK pārbaude pirms instalēšanas.** Pakotnes nosaukums, versionCode, split-APK komplekta pilnība
-  un paraksta sertifikāts tiek pārbaudīti, pirms fails nonāk instalētājā. Neatbilstība nozīmē
-  atteikumu ar norādītu iemeslu.
-- **Atjauninājumi fonā.** Pārbaude pēc grafika un atrastā automātiska lejupielāde. Instalēšana bez
-  dialoga ir iespējama Android 12 un jaunākās versijās tam, ko Wy Store instalējis pats, — bet tā
-  nav garantēta; sk. zemāk.
-- **Lejupielāžu rinda.** Glabājas datubāzē, pārdzīvo pārstartēšanu un savienojuma zudumu un
-  turpinās no pārtrauktās vietas, izmantojot HTTP Range. Ja tīkls pazūd, lejupielāde uzreiz nonāk
-  rindā un turpinās, kad tīkls atgriežas. No rindas un cilnes „Atjauninājumi“ var atvērt lietotnes
-  lapu, bet poga „Kas jauns“ parāda, kas mainījies piedāvātajā versijā, neizejot no saraksta.
-- **Saprotami ziņojumi.** Bez tīkla katalogs un meklēšana raksta „Nav savienojuma ar serveri“ un
-  piedāvā mēģināt vēlreiz, nevis „Nekas nav atrasts“. Lietotnei, kurai vajag jaunāku Android,
-  „Instalēt“ uzreiz pasaka, kuru tieši.
-- **Atsauksmes un vērtējumi.** RuStore lietotnēm — reitings, sadalījums pa zvaigžņu skaitu un
-  filtrs pēc vērtējuma.
-- **Lietotnes.** Cilne ar visu, kas ir tālrunī: Wy Store pieņemtās augšā, pārējās zemāk, katrai
-  ir instalētāja atzīme. Filtri pēc avota un „Nepieņemtās“, vairākas lietotnes var pieņemt uzreiz;
-  atjaunināšana un atinstalēšana no viena saraksta.
-- **Rezerves kopija.** Iestatījumu, pārņemto lietotņu un pievienoto repozitoriju eksports un
-  imports vienā JSON failā.
-- **Trafika kontrole.** Tikai Wi-Fi režīms fona lejupielādēm; manuāla lejupielāde pa mobilo
-  internetu vispirms prasa apstiprinājumu.
-- **Android TV.** Tas pats APK darbojas Android TV un Google TV ar savu interfeisu, kas pielāgots
-  pultij, un RuStore katalogu televizoriem. Sīkāk sadaļā [Android TV](#android-tv).
-- **Root pēc izvēles.** Ar piešķirtu root pirmā instalēšana, atjaunināšana un atinstalēšana notiek
-  bez Android logiem, arī fonā. Pēc noklusējuma izslēgts; sīkāk sadaļā [Root](#root).
-- **Instalēšana caur adb aģentiem un skriptiem.** Dators nodod Wy Store pakotņu sarakstu, veikals
-  tās lejupielādē un pārbauda, un tās tiek instalētas bez logiem tālrunī un bez root; par
-  instalētāju tiek ierakstīts Wy Store. Sīkāk sadaļā
-  [Instalēšana caur adb](#instalēšana-caur-adb-bez-root).
-- **Interfeiss.** Русский, English, Українська, Беларуская, Қазақша, Oʻzbekcha, Latviešu, 简体中文 —
-  Wy Hub izskats tālrunī un televizorā: tumšā tēma ir grafīta, nevis melna, ir arī gaišā un
-  sistēmas tēma; Manrope burtveidols (kazahu, uzbeku un ķīniešu valodā — sistēmas burtveidols, kurā
-  ir visi burti); katram stāvoklim sava krāsa: zaļa — gatavs, dzeltena — pauze, zila — gaida jūs,
-  sarkana — kļūda.
-- **Akcenta krāsa.** Viena no deviņām sadaļā **Iestatījumi → Izskats**; šajā krāsā ir pogas, atvērtā
-  cilne un progress. Tās vietā var ieslēgt fona attēla krāsas (Material You, Android 12 un jaunāka),
-  un tad akcentu izvēlas tās.
+- **Četri avoti vienā katalogā.** RuStore, [Wy Store Library](https://github.com/wyrtensi/wystore-library), GitHub Releases un F-Droid ieraksti pēc pakotnes nosaukuma tiek apvienoti vienā kartītē ar avotu atzīmēm un avota izvēli.
+- **Wy Store Library.** Atvērts statisks populāru starptautisko lietotņu indekss, kas nav pieejamas Krievijas reģionā, bez pieteikšanās Google. Vieda ierīces saderības atlase pēc Android SDK (`minSdk`/`maxSdk`), ABI arhitektūras (ar 64/32-bitu rezerves izvēli), ekrāna blīvuma un valodas resursiem. Iekļauj parastu „Ārvalstu“ kategoriju (ar iespēju redakcijai izslēgt atsevišķas lietotnes) un lejupielādē pilnu split-APK kopu ar integritātes, pakotnes un paraksta pārbaudi pirms instalēšanas.
+- **GitHub Releases.** Vairāk nekā 96 atlasītas atvērtā pirmkoda lietotnes kategorijās un ātrs `+` dialogs sava repozitorija pievienošanai — pieņem gan pilnus URL, gan īso formu `owner/repo`. Automātiski atlasa stabilus laidienus un atbilstošos APK (izlaiž nightly tagus un laidienus bez izmantojama APK).
+- **F-Droid.** Straumēts `index-v2` atbalsts oficiālajam F-Droid repozitorijam, pārslēdzams **IzzyOnDroid** sagatavojums un pielāgoti HTTPS repozitoriji (`https://` un `fdroidrepos://`). 6 stundu TTL diska kešatmiņa (ETag / `Last-Modified`), ABI/SDK versiju atlase un lejupielādēto APK SHA-256 pārbaude.
+- **Trīs instalēšanas metodes.** Standarta Android sistēmas instalētājs, **Shizuku** (vai Sui) klusai viena APK un split-APK instalēšanai un atjaunināšanai bez root ar automātisku atkāpšanos uz sistēmas instalētāju, vai izvēles **Root** (Magisk, KernelSU un citi pārvaldnieki ar nostiprinātu `su` pārbaudi un sesiju instalēšanu).
+- **Pirmās iestatīšanas vednis.** 4 soļu sākotnējā iestatīšana pirmajā palaišanas reizē: lietotņu avoti, instalēšanas metode un atļaujas, konfliktu apzinoša lietotņu pārņemšana (nošķir drošas sakritības no Google Play lietotnēm un reāliem paraksta konfliktiem) un ātrais starts. Atjauninot no iepriekšējas versijas, vednis tiek izlaists automātiski; to jebkurā laikā var palaist atkārtoti sadaļā **Iestatījumi → Ierīce un dati → Pirmās iestatīšanas vednis**.
+- **Viedā cilne „Lietotnes“.** Automātiski atpazīst ierīcē esošos instalētājus un veikalus (Wy Store, RuStore, Google Play, AppGallery, Galaxy Store, GetApps, F-Droid u.c.) un katrai lietotnei pievieno instalētāja atzīmi. Kompakti divu rindu filtri (pēc veikala + „Pieņemtās“ / „Nepieņemtās“ + „Auto iesl.“ / „Auto izsl.“), masveida pārņemšanas kopsavilkums (ērts Android versijās zem 14 bez liekiem pārinstalēšanas logiem), atjaunināšana un atinstalēšana no viena saraksta.
+- **Pārveidots Wy Hub interfeiss.** Peldoša 4+1 apakšējā navigācijas josla (Sākums, Atjauninājumi, Lietotnes, Iestatījumi + atsevišķa Meklēšanas poga) ar plūstošu kapsulas animāciju; adaptīvs gaišās un grafīta tumšās tēmas fona gradients; sistēmas tēma, Manrope burtveidols (kazahu, uzbeku un ķīniešu valodā sistēmas burtveidols ar visiem burtiem) un 9 akcenta krāsas vai Material You fona attēla krāsas (Android 12+).
+- **Vienota meklēšana un lietotnes lapa.** Meklēšana visos ieslēgtajos avotos ar „Avots“ un „Kategorija“ nolaižamajiem filtriem. Lietotnes lapā: lejupielāžu skaits zem pogas „Instalēt“, sadaļa „Kas jauns“ virs ekrānuzņēmumiem, sakļaujama sadaļa „Papildinformācija“ (pakotnes ID un SHA-256 sertifikāta dati), kā arī RuStore lietotņu vērtējumi un atsauksmes.
+- **Animētas lejupielādes un izturīga rinda.** Glabājas datubāzē, pārdzīvo pārstartēšanu un tīkla pārtraukumus, turpina no pārtrauktās vietas ar HTTP Range. Rāda skaidrus pauzes iemeslus (`USER`, Wi-Fi gaidīšana, nav tīkla, tarificēts tīkls) un automātiski atsāk darbu, kad apstākļi atjaunojas. No rindas un cilnes „Atjauninājumi“ var atvērt lietotnes lapu un apskatīt „Kas jauns“ neizejot no saraksta.
+- **APK pārbaude pirms instalēšanas.** Pakotnes nosaukums, `versionCode`, split-APK komplekta pilnība un paraksta sertifikāts tiek pārbaudīti pirms nodošanas instalētājam. Saderīgs paraksts ļauj atjaunināt uz vietas; reāla paraksta konflikta vai versijas pazemināšanas gadījumā dzēšana un atkārtota instalēšana tiek piedāvāta tikai ar skaidru piekrišanu un brīdinājumu par datu zudumu.
+- **Klusi atjauninājumu paziņojumi pēc noklusējuma.** Paziņojumi par instalēšanai gataviem atjauninājumiem pēc noklusējuma pienāk bez skaņas; skaņu var ieslēgt sadaļā **Iestatījumi → Paziņojumi → Atjauninājumu paziņojumu skaņa**.
+- **Kataloga sadaļas un saprotami ziņojumi.** RuStore sadaļas sākuma ekrānā un visu sadaļu lapā, ar iespēju pārslēgties uz Wy Store paša sadaļām. Bez tīkla katalogs un meklēšana rāda „Nav savienojuma ar serveri“ ar atkārtošanas pogu, un lietotnei, kurai vajag jaunāku Android, poga „Instalēt“ uzreiz norāda nepieciešamo versiju.
+- **Rezerves kopija un trafika kontrole.** Iestatījumu, pārņemto lietotņu un pievienoto repozitoriju eksports un imports vienā JSON failā. Tikai Wi-Fi režīms fona lejupielādēm un apstiprinājuma pieprasījums manuālai lejupielādei pa mobilo tīklu.
+- **Android TV un instalēšana caur adb.** Tas pats APK darbojas Android TV un Google TV ar pultij pielāgotu saskarni (sk. [Android TV](#android-tv)), savukārt aģenti un skripti var instalēt lietotnes no datora bez logiem un bez root (sk. [Instalēšana caur adb](#instalēšana-caur-adb-bez-root)).
+- **Deviņas valodas.** Русский, English, Українська, Беларуская, Қазақша, Oʻzbekcha, Latviešu, 简体中文, Српски.
 
 ## Android TV
 
@@ -109,20 +78,21 @@ veids** (Automātiski, Tālrunis, Televizors).
 - **Izskats.** Tas pats Wy Hub, kas tālrunī, ar tādu pašu akcenta krāsas izvēli: sadaļu elementiem ir
   ikonas, kartīšu rindas sniedzas līdz ekrāna malām, un nosaukumi uz kartītēm aizņem līdz trim rindām.
 - **Meklēšana.** Ar tekstu vai balsi. Rezultāti nāk no TV kataloga, bet, ja ieslēgts tālruņa
-  katalogs, arī no visa RuStore, kā arī no GitHub un Wy Store Library.
+  katalogs, arī no visa RuStore, kā arī no GitHub, Wy Store Library un F-Droid.
 - **Katalogs.** RuStore ir atsevišķs katalogs televizoriem. Iestatījums **„Katalogs televizorā“**:
   „Televizoram“ (pēc noklusējuma), „Tālrunim“ vai „Abi“. Režīmā „Abi“ tālruņa lietotnes ir savās
   rindās un atzīmētas ar „Tālrunim“: daudzas no tām nav paredzētas pultij. No jebkura kataloga
   instalētās lietotnes turpina atjaunināties pie jebkuras izvēles.
-- **GitHub.** GitHub katalogs ir gan tālrunī, gan televizorā; to izslēdz sadaļā
-  **Iestatījumi → Lietotņu avoti**.
+- **Avoti.** GitHub, Wy Store Library un F-Droid katalogi darbojas gan tālrunī, gan televizorā;
+  tos pārvalda sadaļā **Iestatījumi → Lietotņu avoti**.
 
 ## Instalēšana
 
 1. Lejupielādējiet `wystore-<version>.apk` no
    [jaunākā laidiena](https://github.com/wyrtensi/wystore/releases/latest).
 2. Atveriet failu. Android vienu reizi prasa atļauju instalēt no šī avota.
-3. Pēc tam Wy Store atjaunina sevi pats: tas seko laidieniem šajā repozitorijā.
+3. Pirmajā palaišanā izejiet 4 soļu iestatīšanas vedni — vai izlaidiet to un pielāgojiet vēlāk.
+4. Pēc tam Wy Store atjaunina sevi pats: tas seko laidieniem šajā repozitorijā.
 
 Katrā laidienā ir divi faili, `wystore-<version>.apk` un `wystore.apk`. Tas ir viens un tas pats
 būvējums ar vienu un to pašu parakstu; otrs uztur darbībā pastāvīgo saiti
@@ -201,11 +171,9 @@ nevienam jau pārbaudītam.
 
 ### Godīgs kopsavilkums
 
-- **Ar root** — viss instalējas bez Android logiem, arī pirmās instalēšanas: instalēšana iet caur
-  `pm` ar root tiesībām, garām sistēmas instalētāja dialogam. Ierīcēs ar Google servisiem Play
-  Protect joprojām var pārbaudīt failu, ko iepriekš nav redzējis. Pēc noklusējuma root ir izslēgts.
-- **Bez root** — kā nu kuro reizi. Parasti tas strādā, bet garantijas nav: pēdējais vārds pieder
-  Play Protect, un tas ieslēdzas atkarībā no tā, vai Google ir redzējis tieši šo failu.
+- **Ar Shizuku (bez root)** — viena APK un split-APK instalēšana un atjaunināšana notiek klusi caur Shizuku vai Sui pakalpojumu, bez sistēmas dialoga. Ja pakalpojums tiek apturēts vai atļauja atsaukta, Wy Store automātiski atgriežas pie standarta sistēmas instalētāja.
+- **Ar root** — viss instalējas bez Android logiem, arī pirmās instalēšanas: instalēšana iet caur `pm` ar root tiesībām, garām sistēmas instalētāja dialogam. Pēc noklusējuma root ir izslēgts.
+- **Ar standarta instalētāju** — kā nu kuro reizi. Android 12+ parasti strādā, bet garantijas nav: ierīcēs ar Google servisiem pēdējais vārds pieder Play Protect atkarībā no tā, vai Google jau ir redzējis tieši šo failu.
 
 Lejupielāde notiek jebkurā gadījumā un neko neprasa. Pieskāriens, kur tāds ir vajadzīgs, apstiprina
 instalēšanu — tas nesāk lejupielādi no jauna.
@@ -220,22 +188,31 @@ Visi trīs pēc noklusējuma ir ieslēgti:
 | Instalēt uzreiz pēc lejupielādes | Lejupielādēts atjauninājums nonāk instalētājā bez vēl viena pieskāriena. |
 | Atjaunināt bez jautājumiem | Lūgt sistēmai izlaist savu dialogu tur, kur sistēma to atļauj. |
 
+### Shizuku
+
+Shizuku (un Sui) ļauj Wy Store instalēt un atjaunināt viena APK un split-APK pakotnes bez sistēmas dialogiem un bez root piekļuves. Šo metodi var izvēlēties pirmās iestatīšanas vednī vai sadaļā **Iestatījumi → Instalēšana un atjauninājumi**.
+
+- Pēc **Shizuku** izvēles nospiediet „Piešķirt atļauju“, kad Shizuku pakalpojums ir palaists (caur bezvadu atkļūdošanu vai adb).
+- APK faili tiek straumēti `pm` sesijā ar automātisku nepabeigto sesiju tīrīšanu, kā instalētāju reģistrējot Wy Store.
+- Visas paraksta, pakotnes un integritātes pārbaudes paliek pilnā spēkā.
+- Ja Shizuku nedarbojas, nav instalēts vai trūkst atļaujas, Wy Store nebloķē instalēšanu un automātiski pārslēdzas uz standarta sistēmas instalētāju.
+
 ### Root
 
 Root nav obligāts un pēc noklusējuma ir izslēgts. Lai to ieslēgtu: **Iestatījumi → Atļauju centrs →
-„Pārbaudīt Root“**. Root pārvaldnieks (Magisk, KernelSU un citi) parādīs savu pieprasījumu —
-piešķiriet piekļuvi Wy Store (`app.wystore`). Kartīte rādīs „Pieejama“, atteikuma gadījumā — „Nav
-piešķirta“. `su` tiek meklēts tur, kur to glabā ierīce: `PATH`, `/system/bin`, `/system/xbin`,
-`/sbin`, `/su/bin`, `/debug_ramdisk`; root tiek uzskatīts par piešķirtu tikai tad, ja `id` ziņo
-uid 0. KernelSU ir atsevišķa instrukcija — [KERNELSU_ROOT_RU.md](KERNELSU_ROOT_RU.md) (krievu
-valodā).
+„Pārbaudīt Root“** (vai sadaļā **Instalēšana un atjauninājumi**). Root pārvaldnieks (Magisk,
+KernelSU un citi) parādīs savu pieprasījumu — piešķiriet piekļuvi Wy Store (`app.wystore`). Kartīte
+rādīs „Pieejama“, atteikuma gadījumā — „Nav piešķirta“. `su` tiek meklēts ar nostiprinātu pārbaudi
+standarta ierīces ceļos (`PATH`, `/system/bin`, `/system/xbin`, `/sbin`, `/su/bin`, `/debug_ramdisk`,
+dinamiskie Magisk ceļi); root tiek uzskatīts par piešķirtu tikai tad, ja `id` ziņo uid 0. KernelSU
+ir atsevišķa instrukcija — [KERNELSU_ROOT_RU.md](KERNELSU_ROOT_RU.md) (krievu valodā).
 
 Slēdži atrodas iestatījumos, grupā „Fona atjauninājumi“, un darbojas tikai tik ilgi, kamēr root ir
 piešķirts:
 
 | Iestatījums | Ko tas dara |
 |---|---|
-| Klusā root instalēšana | Pirmās instalēšanas un atjauninājumi no RuStore un GitHub iet caur `pm` ar root tiesībām bez Android loga. Wy Store tiek ierakstīts kā lietotnes instalētājs, bet Android 14 un jaunākās versijās — arī kā atjauninājumu īpašnieks, tāpat kā instalējot caur dialogu. Lietotne skaitās Wy Store instalēta un saņem atjauninājumus kā parasti. |
+| Klusā root instalēšana | Pirmās instalēšanas un atjauninājumi no visiem avotiem (RuStore, Wy Store Library, GitHub, F-Droid) iet caur `pm` ar root tiesībām bez Android loga (ar stdin straumēšanu SELinux ierobežojumu gadījumā un split-sesiju tīrīšanu). Wy Store tiek ierakstīts kā lietotnes instalētājs, bet Android 14 un jaunākās versijās — arī kā atjauninājumu īpašnieks, tāpat kā instalējot caur dialogu. |
 | Klusā root atinstalēšana | Pēc noklusējuma izslēgts. Poga „Atinstalēt“ atinstalē lietotni caur root uzreiz, bez jebkāda apstiprinājuma — kopā ar tās datiem un bez jautājuma. Ja tajā brīdī root nav piešķirts, atveras parastais Android atinstalēšanas logs. |
 | Lejupielādēt atjauninājumus fonā (root) | Plānotā fona pārbaude lejupielādē atjauninājumus arī tad, kad „Lejupielādēt atjauninājumus, tiklīdz tie ir atrasti“ ir izslēgts. |
 
@@ -269,7 +246,6 @@ python tools/wystore_adb_install.py ru.ozon.app.android ru.nspk.mirpay
 
 [ADB diagnostics](docs/adb-diagnostics.md)
 
-
 Skripts izceļ Wy Store priekšplānā, ieliek pakotnes rindā, gaida lejupielādes, instalē katru caur
 `pm` sesiju (`pm install-create -i app.wystore`) un lūdz Wy Store apstiprināt instalēšanu.
 Apstiprinājums tiek dots tikai tad, ja versija un paraksts telefonā ir tie, kas pārbaudīti
@@ -293,37 +269,40 @@ iestatījumi)“, citādi Android atbildēs ar `INSTALL_FAILED_USER_RESTRICTED`.
 
 ### Vēl ierobežojumi
 
-- Pirmā instalēšana vienmēr tiek apstiprināta — izņemot root režīmā un instalējot caur adb.
+- Pirmā instalēšana vienmēr tiek apstiprināta — izņemot Shizuku režīmā, root režīmā un instalējot caur adb.
 - Lietotne, ko instalējis cits veikals, atjauninās ar apstiprinājumu. Tās atjauninājumus var nodot
   Wy Store no pašas lietotnes lapas: tā vienu reizi tiek instalēta virsū, ar apstiprinājumu, pēc kā
-  Wy Store ir reģistrētais instalētājs.
+  Wy Store ir reģistrētais instalētājs. Android versijās zem 14 masveida pārņemšana ieslēdz izsekošanu
+  uz vietas bez atkārtotiem pārinstalēšanas dialogiem.
 - Ja kataloga versija ir zemāka par instalēto vai lietotne ir parakstīta ar citu atslēgu, virsū
   neinstalēsies vispār nekas — Android atteiks. Tad lietotne piedāvā atinstalēt un instalēt no
   jauna; lietotnes dati pie tam parasti tiek zaudēti.
-- No Google Play instalētās lietotnes netiek aiztiktas, kamēr tas nav ieslēgts konkrētai lietotnei.
+- No Google Play instalētās lietotnes netiek aiztiktas, kamēr tas nav skaidri ieslēgts konkrētai
+  lietotnei; ja Google Play pārņem atjauninājumus, pārbaudes tiek apturētas līdz lietotāja skaidrai piekrišanai.
 
 ## Drošība
 
-- Pirms instalēšanas: pakotnes nosaukums, versionCode, tieši viens bāzes APK komplektā un paraksta
-  sertifikāts. Jau instalētai lietotnei paraksts tiek salīdzināts ar instalēto kopiju, un
-  versionCode ir jāpieaug.
+- Pirms instalēšanas: pakotnes nosaukums, `versionCode`, tieši viens bāzes APK komplektā un paraksta
+  sertifikāts (F-Droid arī SHA-256 kontrolsumma). Jau instalētai lietotnei paraksts tiek salīdzināts ar
+  instalēto kopiju, un `versionCode` ir jāpieaug.
 - Lejupielādes ir ierobežotas ar atļauto hostu sarakstu, un pāradresācijas tiek apstrādātas
   nepārprotami.
 - Lejupielādētie APK glabājas lietotnes privātajā krātuvē un tiek dzēsti pēc jūsu norādītā
   glabāšanas termiņa un izmēra ierobežojuma.
-- Klusā instalēšana neatslābina nevienu no pārbaudēm: APK ar svešu parakstu tiek noraidīts arī tur.
+- Klusā instalēšana (sistēmas, Shizuku un root) neatslābina nevienu no pārbaudēm: APK ar svešu
+  parakstu tiek noraidīts jebkurā režīmā.
 
 Wy Store pārbauda piegādi, nevis pašas lietotnes. Ko dara instalētā programma, ir tās izstrādātāja
 lieta, un katrā lapā ir nosaukts avots.
 
-Atradāt caurumu? [SECURITY.md](SECURITY.md) apraksta, kas skaitās ievainojamība, kur to sūtīt un
-kāpēc ne publiskā uzdevumā.
+Atradāt ievainojamību? [SECURITY.md](SECURITY.md) apraksta, kas skaitās ievainojamība, kur to sūtīt
+un kāpēc ne publiskā uzdevumā.
 
 ## Privātums
 
 - Nav konta, nav reģistrācijas, nav pieteikšanās.
 - Nav analītikas, reklāmas SDK vai avāriju ziņotāju.
-- Pieprasījumi nonāk RuStore, GitHub, Wy Store Library un failu krātuvēs. Library augšējā pakalpojuma piekļuves dati klientā nav iekļauti; Google pieteikšanās nav vajadzīga.
+- Pieprasījumi tiek sūtīti tikai ieslēgtajiem avotiem: RuStore, GitHub, Wy Store Library, F-Droid repozitorijiem un failu krātuvēm. Library augšējo pakalpojumu piekļuves dati klientā nav iekļauti; Google pieteikšanās nav vajadzīga.
 - Klients piesakās kā `WyStore/<version>` un nekad neizveido RuStore `User-Token`.
 - Viss, ko lietotne glabā, paliek ierīcē. Rezerves kopija tiek izveidota pēc jūsu komandas un
   saglabāta tur, kur jūs norādāt.
@@ -334,13 +313,13 @@ Pilns teksts ir [PRIVACY.md](PRIVACY.md).
 
 | Atļauja | Kāpēc |
 |---|---|
-| `INTERNET`, `ACCESS_NETWORK_STATE` | Kataloga un APK lejupielāde, tīkla veida pārbaude tikai Wi-Fi režīmam |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | Katalogu un APK lejupielāde, tīkla veida pārbaude tikai Wi-Fi režīmam |
 | `REQUEST_INSTALL_PACKAGES` | Lejupielādēto APK instalēšana |
 | `UPDATE_PACKAGES_WITHOUT_USER_ACTION`, `ENFORCE_UPDATE_OWNERSHIP` | Tā atjaunināšana bez dialoga, ko Wy Store instalējis pats |
 | `REQUEST_DELETE_PACKAGES` | Atinstalēšana no saraksta „Lietotnes“ |
-| `QUERY_ALL_PACKAGES` | Kataloga salīdzināšana ar instalēto: versijas, statusi, pieejamie atjauninājumi |
-| `POST_NOTIFICATIONS` | Paziņojumi par atrastajiem atjauninājumiem un lejupielādes gaitu |
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `RUN_USER_INITIATED_JOBS` | Lejupielādes, ko sistēma nenobeigs pusceļā |
+| `QUERY_ALL_PACKAGES` | Katalogu salīdzināšana ar instalēto: versijas, statusi, instalētāji, pieejamie atjauninājumi |
+| `POST_NOTIFICATIONS` | Paziņojumi par atrastajiem atjauninājumiem (pēc noklusējuma klusi) un lejupielādes gaitu |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `RUN_USER_INITIATED_JOBS` | Lejupielādes, ko sistēma nepārtrauks pusceļā |
 | `RECEIVE_BOOT_COMPLETED` | Pārbaužu grafika atjaunošana pēc pārstartēšanas |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Tiek pieprasīta pēc izvēles: bez izņēmuma fona pārbaudes pienāk tad, kad sistēmai ienāk prātā |
 
@@ -364,17 +343,19 @@ Galapunkti, HTTP 419 iemesls un rezerves varianta uzvedība ir aprakstīti fail�
   lejupielādes, nevis pēc tās. Pieskāriens „Instalēt“ lietotnei, kurai vajag jaunāku Android, uzreiz
   pasaka, kuru tieši.
 - Atļauja instalēt nezināmas lietotnes: Android to prasa pirmajā instalēšanā.
-- Root nav obligāts. Bez tā instalēšana bez apstiprinājuma ir iespējama tikai atjauninājumiem,
-  tikai Android 12 un jaunākās versijās un tikai tik ilgi, kamēr to neaptur Play Protect. Ar root
-  viss instalējas bez Android logiem, arī pirmās instalēšanas, un atinstalēšana pēc izvēles notiek
-  bez apstiprinājuma. Sīkāk sadaļā „Kā darbojas atjauninājumi“.
+- Shizuku un root nav obligāti. Bez tiem instalēšana bez apstiprinājuma ir iespējama tikai
+  atjauninājumiem, tikai Android 12 un jaunākās versijās un tikai tik ilgi, kamēr to neaptur Play
+  Protect. Ar Shizuku klusā viena un split-APK instalēšana darbojas bez root. Ar root viss instalējas
+  bez Android logiem, arī pirmās instalēšanas, un atinstalēšana pēc izvēles notiek bez apstiprinājuma.
+  Sīkāk sadaļā „Kā darbojas atjauninājumi“.
 - **Android TV un Google TV** ar Android 9 un jaunāku versiju — ar to pašu APK. Paziņojumu
   televizorā nav, gatavais instalēšanai tiek rādīts Sākumā.
-- ABI un ekrāna blīvums tiek noteikti automātiski, un tiek izvēlēts atbilstošais APK komplekts.
+- ABI, SDK (`minSdk`/`maxSdk`), ekrāna blīvums un lokāles tiek noteiktas automātiski, un tiek
+  izvēlēts atbilstošais APK komplekts.
 
 ## Jautājumi
 
-**Vai ir vajadzīgs RuStore konts?** Nē. Lietotne to ne izveido, ne prot izmantot.
+**Vai ir vajadzīgs RuStore vai Google konts?** Nē. Lietotne neveido kontus un neprasa pieteikšanos ne RuStore, ne Google.
 
 **Vai Wy Store aizstāj RuStore klientu?** Bezmaksas lietotņu instalēšanai un atjaunināšanai — jā.
 Maksas saturs un pirkumi paliek oficiālajam klientam.
@@ -383,10 +364,11 @@ Maksas saturs un pirkumi paliek oficiālajam klientam.
 un tās paliek. Apstājas tikai automātiskie atjauninājumi.
 
 **Kāpēc tam vajadzīgs instalēto pakotņu saraksts?** Lai katalogā rādītu īstu statusu — instalēts,
-pieejams atjauninājums, versijas sakrīt. Saraksts nekur netiek sūtīts.
+pieejams atjauninājums, versijas sakrīt un kurš veikals lietotni instalēja. Saraksts nekur netiek sūtīts.
 
-**Vai var pievienot savu GitHub repozitoriju?** Jā, ar saiti GitHub sadaļā. Laidieni tiek izvēlēti
-pēc noteikumiem: ritošie nightly tagi un laidieni bez izmantojama APK tiek izlaisti.
+**Vai var pievienot savu GitHub vai F-Droid repozitoriju?** Jā. Sadaļā GitHub nospiediet `+` un ievadiet repozitorija saiti vai īso formu `owner/repo` (ritošie nightly tagi un laidieni bez izmantojama APK tiek izlaisti). F-Droid avota iestatījumos var ieslēgt IzzyOnDroid un pievienot jebkuru HTTPS `index-v2` repozitoriju.
+
+**Kā pieprasīt Google Play lietotnes pievienošanu Wy Store Library?** Izmantojiet tīmekļa formu [wystore.ru/feedback/](https://wystore.ru/feedback/) vai Telegram botu [@wystore_feedback_bot](https://t.me/wystore_feedback_bot), norādot Google Play saiti vai pakotnes nosaukumu.
 
 ## Būvēšana
 
@@ -448,25 +430,28 @@ tas nav pieņemami, būvējiet laidienus lokāli un augšupielādējiet APK ar r
 
 | Ceļš | Kas tur atrodas |
 |---|---|
-| `app/src/main/java/dev/wystore/data` | Avoti, katalogs, modeļi, APK pārbaude |
-| `app/src/main/java/dev/wystore/updates` | Lejupielāžu rinda, instalēšana, plānotāji |
+| `app/src/main/java/dev/wystore/data` | Avoti (RuStore, Library, GitHub, F-Droid), katalogs, modeļi, APK pārbaude |
+| `app/src/main/java/dev/wystore/updates` | Lejupielāžu rinda, sistēmas un Shizuku instalēšana, plānotāji |
+| `app/src/main/java/dev/wystore/root` | Izvēles root instalētājs un `su` pārbaude |
 | `app/src/main/java/dev/wystore/background` | Workeri, paziņojumu un akumulatora politika |
 | `app/src/main/java/dev/wystore/selfupdate` | Paša Wy Store atjauninājumi |
 | `app/src/main/java/dev/wystore/localization` | Tipizētu kļūdu kodu pārvēršana tekstā |
-| `app/src/main/java/dev/wystore/ui` | Compose ekrāni, tēma, koplietotie komponenti |
+| `app/src/main/java/dev/wystore/ui` | Compose ekrāni, iestatīšanas vednis, Wy Hub tēma, koplietotie komponenti |
 | `app/src/test` | Vienībtesti, tostarp no avota noņemtas HTML fikstūras |
 | `app/src/androidTest` | Instrumentētie testi |
 
 Pirmkoda koks joprojām ir `dev/wystore`: tā ir Java pakotnes `namespace`. Android lietotnes
 identifikators tiek iestatīts atsevišķi un ir `app.wystore`.
 
-## Atsauksmes
+## Atsauksmes, kļūdu ziņojumi, idejas un Google Play lietotņu pieprasījumi
 
-Kļūdas un ieteikumi — [Issues](https://github.com/wyrtensi/wystore/issues); diskusija notiek
-[Telegram čatā](https://t.me/+_YytpJdDHgQ4OTYy).
+- **Tīmekļa forma (bez GitHub konta):** [wystore.ru/feedback/](https://wystore.ru/feedback/) — kļūdu ziņojumi, uzlabojumu idejas un pieprasījumi pievienot Google Play lietotnes Wy Store Library.
+- **Telegram atsauksmju bots un Mini App:** [@wystore_feedback_bot](https://t.me/wystore_feedback_bot) — ērta ziņojumu, ieteikumu un lietotņu pieprasījumu iesniegšana tieši no Telegram.
+- **Kopienas diskusija:** [Telegram čats](https://t.me/+_YytpJdDHgQ4OTYy).
+- **Uzdevumu sekotājs:** [GitHub Issues](https://github.com/wyrtensi/wystore/issues).
 
 Ar pievienotu diagnostikas atskaiti kļūdas ziņojumu ir vieglāk apstrādāt: **Iestatījumi → Par
-lietotni → Diagnostikas atskaite**. Tajā ir Android versija, ierīces modelis, root un atļauju
+lietotni → Diagnostikas atskaite**. Tajā ir Android versija, ierīces modelis, Shizuku, root un atļauju
 statuss, rinda un pēdējās kļūmes — bez kontiem, saitēm un failu ceļiem.
 
 ## Licence

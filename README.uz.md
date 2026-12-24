@@ -2,7 +2,7 @@
 
 <img src="docs/banner.png" alt="Wy Store" width="760">
 
-**Kuzatuv va reklamasiz RuStore muqobili**
+**Android uchun yagona ilovalar doʻkoni: RuStore, xorijiy ilovalar, GitHub va F-Droid — kirishsiz, reklamasiz, ochiq kodli (MIT)**
 
 [![APK yuklab olish](https://img.shields.io/badge/APK%20yuklab%20olish-A85A38?style=for-the-badge&logo=android&logoColor=white)](https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk)
 [![Yuklashlar](https://img.shields.io/github/downloads/wyrtensi/wystore/total?style=for-the-badge&logo=github&logoColor=white&label=yuklashlar&labelColor=A85A38&color=BC7048)](https://github.com/wyrtensi/wystore/releases)
@@ -22,11 +22,9 @@
 
 </div>
 
-Wy Store — Android uchun ilovalar kataloglari klienti. U ilovalarni tizim oʻrnatgichi orqali yuklab oʻrnatadi va akkaunt yoki RuStore klientini talab qilmaydi.
+Wy Store — Android uchun ochiq kodli (MIT) yagona ilovalar doʻkoni. U RuStore’dagi Rossiya ilovalarini, Rossiya mintaqasida mavjud boʻlmagan mashhur xorijiy ilovalarni ochiq [Wy Store Library](https://github.com/wyrtensi/wystore-library) indeksi orqali, GitHub relizlarini va F-Droid repozitoriylarini bitta joyda birlashtiradi — akkauntga kirishsiz, analitikasiz va reklamasiz.
 
-Uchta manba bor: RuStore, GitHub relizlari va [Wy Store Library](https://github.com/wyrtensi/wystore-library). Library indeksi GitHubʼdagi statik JSON fayldir; yuqori xizmatning hisob maʼlumotlari klientga kiritilmagan, Googleʼga kirish talab qilinmaydi. Analitika va reklama yoʻq.
-
-**Rossiya Google Play doʻkonida mavjud boʻlmagan yoki bloklangan ayrim ilovalarni Googleʼga kirmasdan [Wy Store Library](https://github.com/wyrtensi/wystore-library) orqali yuklab oʻrnatish mumkin.**
+[Wy Store Library](https://github.com/wyrtensi/wystore-library) indeksi GitHub’dagi statik JSON sifatida saqlanadi: yuqori xizmatlarning hisob ma’lumotlari klientga kiritilmagan, foydalanuvchidan Google akkauntiga kirish talab qilinmaydi.
 
 Wy Store RuStore katalogi va serverlaridan foydalanadi, ammo uning jamoasidan mustaqil ravishda ishlab chiqiladi va RuStore’ning rasmiy mijozi emas. Tafsilotlar — [DISCLAIMER.md](DISCLAIMER.md) faylida.
 
@@ -38,51 +36,22 @@ Wy Store RuStore katalogi va serverlaridan foydalanadi, ammo uning jamoasidan mu
 
 ## Imkoniyatlar
 
-- **Bitta roʻyxatda uchta manba.** RuStore, GitHub va Wy Store Library yozuvlari paket boʻyicha manba belgilari va tanlovi bor bitta kartochkaga birlashtiriladi. Ochiq GitHub repozitoriyini havola orqali qoʻshish mumkin.
-- **Kutubxona va oʻrnatish.** Libraryʼda xorijiy ilovalarning oddiy boʻlimi bor; tahririyat ayrim ilovani undan chiqarishi mumkin. Versiya yuklashdan oldin tekshiriladi, tanlangan split APK toʻplami toʻliq yuklanadi; oʻrnatishdan oldin yaxlitlik, paket va imzo tekshiriladi. Mos imzo yangilashga imkon beradi; aks holda oʻchirish va qayta oʻrnatish aniq rozilik hamda tekshiruvni talab qiladi, maʼlumotlar yoʻqolishi mumkin. Tizim va root oʻrnatgichlari mavjud. Google Play yangilanishni oʻz zimmasiga olsa, tekshiruvlar toʻxtaydi; ularni oʻsha ilova uchun rozilik bilan davom ettirish mumkin.
-
-- **Katalog boʻlimlari.** RuStore boʻlimlari — bosh sahifada plitkalar koʻrinishida va barcha
-  boʻlimlar bilan alohida ekranda. Sozlamalarda Wy Store oʻz boʻlimlar toʻplamiga oʻtish mumkin.
-- **Oʻrnatishdan oldin APK tekshiruvi.** Paket nomi, versionCode, split-APK toʻplamining toʻliqligi
-  va imzo sertifikati fayl oʻrnatgichga ketishidan oldin solishtiriladi. Mos kelmasa — sababi
-  koʻrsatilgan rad javobi.
-- **Fonda yangilanishlar.** Jadval boʻyicha tekshiruv va topilganini avtomatik yuklab olish.
-  Wy Store oʻzi oʻrnatgan narsalar uchun Android 12 va undan yangi versiyalarda dialogsiz oʻrnatish
-  mumkin, lekin kafolatlanmagan: tafsilotlar quyida.
-- **Yuklamalar navbati.** Bazada saqlanadi, qayta yuklanish va aloqa uzilishidan omon chiqadi,
-  yuklashni HTTP Range orqali uzilgan joyidan davom ettiradi. Tarmoq yoʻqolsa, yuklash darhol
-  navbatga turadi va tarmoq qaytganda davom etadi. Navbatdan va «Yangilanishlar» yorligʻidan ilova
-  sahifasini ochish mumkin, «Nima yangi» tugmasi esa taklif etilgan versiyada nima oʻzgargani
-  roʻyxatdan chiqmasdan koʻrsatadi.
-- **Tushunarli xabarlar.** Tarmoqsiz katalog va qidiruv «Hech narsa topilmadi» emas, «Server bilan
-  aloqa yoʻq» deb yozadi va qayta urinishni taklif qiladi. Yangiroq Android kerak boʻlgan ilovada
-  «Oʻrnatish» darhol qaysi versiya kerakligini aytadi.
-- **Sharhlar va baholar.** RuStore ilovalari uchun — reyting, yulduzlar soni boʻyicha taqsimot va
-  baho boʻyicha filtr.
-- **Ilovalar.** Telefondagi hamma narsa bor yorliq: Wy Store qabul qilganlar tepada, qolganlari
-  pastda, har birida oʻrnatgich belgisi. Manba boʻyicha va «Qabul qilinmaganlar» filtrlari, bir
-  nechta ilovani birdan qabul qilish mumkin; yangilash va oʻchirish bitta roʻyxatdan.
-- **Zaxira nusxa.** Sozlamalar, qabul qilingan ilovalar va qoʻshilgan repozitoriylarni bitta JSON
-  fayl bilan eksport va import qilish.
-- **Trafikni tejash.** Fondagi yuklamalar uchun «faqat Wi-Fi» rejimi; mobil internet orqali qoʻlda
-  yuklashda ilova tasdiqlashni soʻraydi.
-- **Android TV.** Aynan shu APK Android TV va Google TV da ham ishlaydi — pult uchun oʻz interfeysi
-  va televizorlar uchun RuStore katalogi bilan. Tafsilotlar — [Android TV](#android-tv) boʻlimida.
-- **Root — xohishga koʻra.** Root berilgan boʻlsa, birinchi oʻrnatish, yangilash va oʻchirish Android
-  oynalarisiz, jumladan fonda ham oʻtadi. Sukut boʻyicha oʻchirilgan; tafsilotlar — [Root](#root)
-  boʻlimida.
-- **Agentlar va skriptlar uchun adb orqali oʻrnatish.** Kompyuter Wy Store’ga paketlar roʻyxatini
-  beradi, doʻkon ularni yuklab olib tekshiradi, ular esa telefonda oynalarsiz va rootsiz
-  oʻrnatiladi; oʻrnatuvchi sifatida Wy Store yoziladi. Tafsilotlar —
-  [adb orqali oʻrnatish](#adb-orqali-oʻrnatish-rootsiz) boʻlimida.
-- **Interfeys.** Русский, English, Українська, Беларуская, Қазақша, Oʻzbekcha, Latviešu, 简体中文, Српски.
-  Telefon va televizorda Wy Hub uslubi: qorongʻi mavzu qora emas, grafit rangda, yorugʻ va tizim
-  mavzusi ham bor; Manrope shrifti (qozoq, oʻzbek va xitoy tillarida — barcha harflari bor tizim
-  shrifti); har bir holatning oʻz rangi bor: yashil — tayyor, sariq — pauza, havorang — sizni
-  kutmoqda, qizil — xato.
-- **Urgʻu rangi.** **Sozlamalar → Tashqi koʻrinish** dagi toʻqqiztadan biri; tugmalar, ochiq yorliq va
-  jarayon shu rangda. Uning oʻrniga fon rasmi ranglarini (Material You, Android 12 va undan yangi)
-  yoqish mumkin — shunda urgʻuni ular tanlaydi.
+- **Bitta katalogda toʻrtta manba.** RuStore, [Wy Store Library](https://github.com/wyrtensi/wystore-library), GitHub Releases va F-Droid yozuvlari paket nomi boʻyicha manba belgilari hamda tanlovi bor bitta kartochkaga birlashtiriladi.
+- **Wy Store Library.** Rossiya mintaqasida mavjud boʻlmagan mashhur xorijiy ilovalarning Google’ga kirishni talab qilmaydigan ochiq statik indeksi. Qurilma mosligini Android SDK (`minSdk`/`maxSdk`), ABI arxitekturasi (64/32-bit zaxirasi bilan), ekran zichligi va til resurslari boʻyicha aqlli aniqlaydi. Katalogda oddiy «Xorijiy» boʻlimi bor (tahririyat ayrim ilovalarni undan chiqarishi mumkin). Toʻliq split-APK toʻplami yuklanadi va oʻrnatishdan oldin yaxlitlik, paket hamda imzo tekshiriladi.
+- **GitHub Releases.** Toifalar boʻyicha 96 dan ortiq saralangan ochiq kodli ilova hamda `+` tugmasi orqali shaxsiy repozitoriy qoʻshish dialogi — toʻliq URL ham, qisqa `owner/repo` yozuvi ham qabul qilinadi. Barqaror relizlar va mos APK fayllari avtomatik tanlanadi (nightly teglari va yaroqli APK’si yoʻq relizlar oʻtkazib yuboriladi).
+- **F-Droid.** `index-v2` indeksini qoʻllab-quvvatlash, rasmiy F-Droid repozitoriysi, alohida yoqiladigan **IzzyOnDroid** preseti va istalgan HTTPS repozitoriylar (`https://` va `fdroidrepos://`). 6 soatlik TTL disk keshi (ETag / `Last-Modified`), ABI/SDK boʻyicha versiya tanlash va yuklab olingan APK’larning SHA-256 tekshiruvi.
+- **Uchta oʻrnatish usuli.** Android’ning standart tizim oʻrnatgichi, root’siz bitta va split-APK’larni jimgina oʻrnatish va yangilash uchun **Shizuku** (yoki Sui) — xizmat tayyor boʻlmasa tizim oʻrnatgichiga avtomatik qaytadi, yoki ixtiyoriy **Root** (Magisk, KernelSU va boshqa menejerlar, kuchaytirilgan `su` tekshiruvi va sessiyali oʻrnatish bilan).
+- **Birinchi oʻrnatish ustasi.** Birinchi ishga tushirishda 4 bosqichli sozlash: ilova manbalari, oʻrnatish usuli va ruxsatlar, ziddiyatlarni hisobga oluvchi aqlli qabul qilish (xavfsiz mosliklarni Google Play ilovalari va haqiqiy imzo ziddiyatlaridan ajratadi) hamda tezkor boshlash. Oldingi versiyadan yangilashda usta avtomatik oʻtkazib yuboriladi; uni istalgan payt **Sozlamalar → Qurilma va ma’lumotlar → Birinchi oʻrnatish ustasi** orqali qayta ishga tushirish mumkin.
+- **Aqlli «Ilovalar» yorligʻi.** Qurilmada mavjud oʻrnatgichlar va doʻkonlarni (Wy Store, RuStore, Google Play, AppGallery, Galaxy Store, GetApps, F-Droid va boshqalar) avtomatik aniqlab, har bir ilovani oʻrnatgich belgisi bilan koʻrsatadi. Ixcham ikki qatorli filtrlar (doʻkon boʻyicha + «Qabul qilinganlar» / «Qabul qilinmaganlar» + «Avto Yoniq» / «Avto Oʻchiq»), xulosali ommaviy qabul qilish (Android 14 dan past versiyalarda takroriy qayta oʻrnatish oynalarisiz), bitta roʻyxatdan yangilash va oʻchirish.
+- **Yangilangan Wy Hub interfeysi.** Ravon kapsula animatsiyasiga ega suzuvchi 4+1 pastki panel (Asosiy, Yangilanishlar, Ilovalar, Sozlamalar + alohida Qidiruv tugmasi); yorugʻ va grafit qorongʻi mavzularga moslashuvchi fon gradienti; tizim mavzusi, Manrope shrifti (qozoq, oʻzbek va xitoy tillarida barcha harflari bor tizim shrifti) va 9 ta urgʻu rangi yoki Material You fon rasmi ranglari (Android 12+).
+- **Yagona qidiruv va ilova sahifasi.** Barcha yoqilgan manbalar boʻyicha «Manba» va «Toifa» ochiladigan filtrlari bilan qidiruv. Ilova sahifasida: «Oʻrnatish» tugmasi ostida yuklab olishlar soni, «Nima yangi» bloki skrinshotlar tepasida, paket identifikatori va SHA-256 barmoq izini koʻrsatadigan yigʻiluvchi «Qoʻshimcha ma’lumot» boʻlimi, shuningdek RuStore ilovalari uchun reyting va sharhlar.
+- **Animatsiyali yuklamalar va barqaror navbat.** Bazada saqlanadi, qayta yuklanish va aloqa uzilishidan omon chiqadi, HTTP Range orqali uzilgan joyidan davom ettiradi. Pauza sabablarini aniq koʻrsatadi (`USER`, Wi-Fi kutish, tarmoq yoʻq, pulli mobil tarmoq) va sharoit tiklanganda avtomatik davom etadi. Navbatdan va «Yangilanishlar» yorligʻidan ilova sahifasini ochish hamda roʻyxatdan chiqmasdan «Nima yangi»ni koʻrish mumkin.
+- **Oʻrnatishdan oldin APK tekshiruvi.** Paket nomi, `versionCode`, split-APK toʻplamining toʻliqligi va imzo sertifikati fayllar oʻrnatgichga berilishidan oldin tekshiriladi. Mos imzo yangilashga imkon beradi; haqiqiy imzo ziddiyati yoki versiya pasayishida oʻchirish va qayta oʻrnatish ma’lumotlar yoʻqolishi haqidagi ogohlantirish bilan aniq rozilikdan keyingina taklif etiladi.
+- **Jim yangilanish bildirishnomalari.** Oʻrnatishga tayyor yangilanishlar haqidagi bildirishnomalar sukut boʻyicha ovozsiz keladi; ovozni **Sozlamalar → Bildirishnomalar → Yangilanish bildirishnomalari ovozi** orqali alohida yoqish mumkin.
+- **Katalog boʻlimlari va tushunarli xabarlar.** Bosh sahifada va alohida ekranda RuStore boʻlimlari, Wy Store’ning oʻz boʻlimlar toʻplamiga oʻtish imkoniyati bilan. Tarmoqsiz katalog va qidiruv qayta urinish tugmasi bilan «Server bilan aloqa yoʻq» deb yozadi, yangiroq Android kerak boʻlgan ilovada esa «Oʻrnatish» darhol kerakli versiyani aytadi.
+- **Zaxira nusxa va trafikni tejash.** Sozlamalar, qabul qilingan ilovalar va qoʻshilgan repozitoriylarni bitta JSON faylga eksport va import qilish. Fondagi yuklamalar uchun «faqat Wi-Fi» rejimi va mobil tarmoq orqali qoʻlda yuklashda tasdiqlash soʻrovi.
+- **Android TV va adb orqali oʻrnatish.** Aynan shu APK pultga moslangan interfeys bilan Android TV va Google TV’da ishlaydi (tafsilotlar — [Android TV](#android-tv)), agentlar va skriptlar esa ilovalarni kompyuter orqali oynalarsiz va root’siz oʻrnatishi mumkin (tafsilotlar — [adb orqali oʻrnatish](#adb-orqali-oʻrnatish-rootsiz)).
+- **Toʻqqizta til.** Русский, English, Українська, Беларуская, Қазақша, Oʻzbekcha, Latviešu, 简体中文, Српски.
 
 ## Android TV
 
@@ -90,7 +59,7 @@ Wy Store RuStore katalogi va serverlaridan foydalanadi, ammo uning jamoasidan mu
 |---|---|---|
 | ![Televizordagi bosh sahifa](docs/screenshots/tv/home.png) | ![Televizordagi ilova sahifasi](docs/screenshots/tv/app-page.png) | ![Televizordagi «Ilovalar»](docs/screenshots/tv/my-apps.png) |
 
-Alohida yigʻma yoʻq: aynan shu APK Android 9 va undan yangi Android TV va Google TV ga oʻrnatiladi
+Alohida yigʻma yoʻq: aynan shu APK Android 9 va undan yangi Android TV va Google TV’ga oʻrnatiladi
 va televizor lancherida paydo boʻladi. Qurilma turi oʻzi aniqlanadi; agar pristavka telefon deb
 aniqlangan boʻlsa, turni **Sozlamalar → Tashqi koʻrinish → Qurilma turi** da qoʻlda tanlash mumkin
 (Avto, Telefon, Televizor).
@@ -108,21 +77,22 @@ aniqlangan boʻlsa, turni **Sozlamalar → Tashqi koʻrinish → Qurilma turi** 
   plitkalarida belgilar bor, kartochka qatorlari ekran chetigacha yetadi, kartochkalardagi nomlar
   uch qatorgacha oladi.
 - **Qidiruv.** Matn yoki ovoz bilan. Natijalar — TV katalogidan, telefon katalogi yoqilgan boʻlsa,
-  butun RuStore dan ham, shuningdek GitHub va Wy Store Library dan.
-- **Katalog.** RuStore da televizorlar uchun alohida katalog bor. **«Televizordagi katalog»**
+  butun RuStore’dan ham, shuningdek GitHub, Wy Store Library va F-Droid’dan.
+- **Katalog.** RuStore’da televizorlar uchun alohida katalog bor. **«Televizordagi katalog»**
   sozlamasi: «Televizor uchun» (sukut boʻyicha), «Telefon uchun» yoki «Ikkalasi». «Ikkalasi»
   rejimida telefon ilovalari oʻz qatorlarida boradi va «Telefon uchun» deb belgilanadi: ularning
   koʻpchiligi pultga moʻljallanmagan. Istalgan katalogdan oʻrnatilgan ilovalar har qanday tanlovda
   yangilanishda davom etadi.
-- **GitHub.** GitHub katalogi telefonda ham, televizorda ham bor; **Sozlamalar → Ilova manbalari**
-  da oʻchiriladi.
+- **Manbalar.** GitHub, Wy Store Library va F-Droid kataloglari telefonda ham, televizorda ham bor;
+  **Sozlamalar → Ilova manbalari** da boshqariladi.
 
 ## Oʻrnatish
 
 1. [Oxirgi relizdan](https://github.com/wyrtensi/wystore/releases/latest) `wystore-<versiya>.apk`
    faylini yuklab oling.
 2. Faylni oching. Android bir marta shu manbadan oʻrnatishga ruxsat soʻraydi.
-3. Keyin Wy Store oʻzini oʻzi yangilaydi — u shu repozitoriydagi relizlarni kuzatib boradi.
+3. Birinchi ishga tushirishda qisqa sozlash ustasidan (4 qadam) oʻting — yoki uni oʻtkazib yuborib, keyinroq sozlang.
+4. Keyin Wy Store oʻzini oʻzi yangilaydi — u shu repozitoriydagi relizlarni kuzatib boradi.
 
 Har bir relizda ikki fayl bor: `wystore-<versiya>.apk` va `wystore.apk`. Bu bir xil imzoli aynan
 bitta yigʻma: ikkinchisi `releases/latest/download/wystore.apk` doimiy havolasi uchun kerak.
@@ -136,13 +106,13 @@ apksigner verify --print-certs wystore-<versiya>.apk
 
 ### Televizorga
 
-APK ni televizorga fayl menejeri bilan yuklab oling yoki kompyuterdan oʻrnating:
+APK’ni televizorga fayl menejeri bilan yuklab oling yoki kompyuterdan oʻrnating:
 
 ```bash
 adb install wystore.apk
 ```
 
-Televizorning oʻzidan oʻrnatilganda Android bir marta nomaʼlum ilovalarni oʻrnatishga ruxsat soʻraydi.
+Televizorning oʻzidan oʻrnatilganda Android bir marta noma’lum ilovalarni oʻrnatishga ruxsat soʻraydi.
 
 ### Avvalgi versiyalardan 0.2.0 ga oʻtish
 
@@ -150,7 +120,7 @@ Televizorning oʻzidan oʻrnatilganda Android bir marta nomaʼlum ilovalarni oʻ
 boshqa ilova, shuning uchun yangilanishni bir marta qoʻlda oʻrnatishga toʻgʻri keladi:
 
 1. Eski Wy Store ilovasida: **Sozlamalar → Zaxira nusxa va koʻchirish → Eksport**, faylni saqlang.
-2. Yangi APK ni oʻrnating.
+2. Yangi APK’ni oʻrnating.
 3. Yangi Wy Store ilovasida: **Sozlamalar → Zaxira nusxa va koʻchirish → Import**, shu faylni
    tanlang. Sozlamalar, qabul qilingan ilovalar va qoʻshilgan GitHub repozitoriylari koʻchiriladi.
 4. Eski versiyani oʻchiring, aks holda ikkita doʻkon bir xil ilovalarni tekshiraveradi.
@@ -173,7 +143,7 @@ Shartlar toʻrtta va ular butunlay bajariladi yoki bajarilmaydi:
 - bu yangilanish, birinchi oʻrnatish emas;
 - Wy Store shu ilovaning oʻrnatgichi sifatida qayd etilgan;
 - yangilanayotgan ilova API 33 (Android 13) yoki undan yangisiga moʻljallab yigʻilgan;
-- ilovaning yangilanishlari boshqa egaga tegishli emas — masalan, Google Play ga.
+- ilovaning yangilanishlari boshqa egaga tegishli emas — masalan, Google Play’ga.
 
 Mos kelsa — tizim oynasi umuman koʻrsatilmaydi. Android 9, 10 va 11 da buni hech bir uchinchi
 tomon doʻkoni, jumladan RuStore ham, qila olmaydi. Google Play istalgan versiyada qila oladi, lekin
@@ -182,7 +152,7 @@ sirni bilgani uchun emas: u tizimli imtiyozli ilova va oddiy ilovaga hech qachon
 
 ### Ikkinchisi: Google Play Protect
 
-Agar telefonda Google xizmatlari boʻlsa, Play Protect ilgari koʻrmagan har bir APK ni tekshiradi va
+Agar telefonda Google xizmatlari boʻlsa, Play Protect ilgari koʻrmagan har bir APK’ni tekshiradi va
 istalgan sokin oʻrnatish ustidan **oʻzining** oynasini — «ilovani tekshiruvga yuborish» —
 koʻrsatadi. U bosishni qancha kerak boʻlsa shuncha kutadi; unga javob berilmaguncha oʻrnatish
 boʻlmaydi.
@@ -198,12 +168,9 @@ tekshirilganida chiqmadi.
 
 ### Bezaksiz xulosa
 
-- **Root bilan** — hammasi Android oynalarisiz oʻrnatiladi, birinchi oʻrnatish ham: oʻrnatish root
-  huquqi bilan `pm` orqali, tizim oʻrnatgichi dialogini chetlab oʻtadi. Google xizmatlari bor
-  qurilmalarda Play Protect ilgari koʻrmagan faylni baribir tekshirishi mumkin. Sukut boʻyicha root
-  oʻchirilgan.
-- **Rootsiz** — omadga qarab. Koʻpincha ishlaydi, lekin kafolat yoʻq: soʻnggi soʻz Play Protect da,
-  u esa Google shu aniq faylni koʻrgan-koʻrmaganiga bogʻliq.
+- **Shizuku bilan (root’siz)** — bitta va split-APK’lar Shizuku yoki Sui xizmati orqali tizim dialogisiz jimgina oʻrnatiladi va yangilanadi. Xizmat toʻxtatilgan yoki ruxsat qaytarib olingan boʻlsa, Wy Store avtomatik ravishda standart tizim oʻrnatgichiga qaytadi.
+- **Root bilan** — hammasi Android oynalarisiz oʻrnatiladi, birinchi oʻrnatish ham: oʻrnatish root huquqi bilan `pm` orqali, tizim oʻrnatgichi dialogini chetlab oʻtadi. Sukut boʻyicha root oʻchirilgan.
+- **Standart tizim oʻrnatgichi orqali** — omadga qarab. Android 12+ da koʻpincha ishlaydi, lekin kafolat yoʻq: Google xizmatlari bor qurilmalarda soʻnggi soʻz Play Protect’da, u esa Google shu aniq faylni koʻrgan-koʻrmaganiga bogʻliq.
 
 Yuklab olish esa har qanday holatda va soʻroqsiz sodir boʻladi; bosish, agar kerak boʻlsa, — bu
 oʻrnatishni tasdiqlash, qaytadan yuklab olish emas.
@@ -218,22 +185,33 @@ Uchalasi ham sukut boʻyicha yoqilgan:
 | Yuklab olingandan keyin darhol oʻrnatish | Yuklab olingani qoʻshimcha bosishsiz oʻrnatishga ketadi. |
 | Soʻroqsiz yangilash | Tizim ruxsat bergan joyda undan oʻz dialogini oʻtkazib yuborishni soʻrash. |
 
+### Shizuku
+
+Shizuku (va Sui) Wy Store’ga bitta va split-APK’larni tizim oynalarisiz va root huquqisiz oʻrnatish hamda yangilash imkonini beradi. Bu usulni birinchi ishga tushirishda sozlash ustasida yoki **Sozlamalar → Oʻrnatish va yangilanishlar** boʻlimida tanlash mumkin.
+
+- **Shizuku** usulini tanlagach, «Ruxsat berish» tugmasini bosing (Shizuku xizmati simsiz nosozliklarni tuzatish yoki adb orqali ishga tushirilgan boʻlsa).
+- Oʻrnatish APK fayllarini `pm` sessiyasiga oqim orqali yozish bilan bajariladi, tugallanmagan sessiyalar avtomatik tozalanadi va oʻrnatgich sifatida Wy Store yoziladi.
+- Imzo, paket nomi va APK yaxlitligining barcha tekshiruvlari toʻliq kuchda qoladi.
+- Agar Shizuku xizmati ishlamayotgan, oʻchirilgan yoki ruxsat berilmagan boʻlsa, Wy Store oʻrnatishni toʻxtatmaydi, balki avtomatik ravishda standart tizim oʻrnatgichiga qaytadi.
+
 ### Root
 
 Root shart emas va sukut boʻyicha oʻchirilgan. Yoqish uchun: **Sozlamalar → Ruxsatlar markazi →
-«Root tekshirish»**. Root menejeri (Magisk, KernelSU va boshqalar) oʻz soʻrovini koʻrsatadi — Wy Store
-(`app.wystore`) ga ruxsat bering. Kartochkada «Mavjud», rad etilganda — «Berilmagan» koʻrinadi. `su`
-qurilma uni saqlaydigan joylardan qidiriladi: `PATH`, `/system/bin`, `/system/xbin`, `/sbin`,
-`/su/bin`, `/debug_ramdisk`; root faqat `id` uid 0 ni xabar qilgandagina berilgan hisoblanadi.
-KernelSU uchun alohida yoʻriqnoma bor — [KERNELSU_ROOT_RU.md](KERNELSU_ROOT_RU.md) (rus tilida).
+«Root tekshirish»** (yoki **Oʻrnatish va yangilanishlar** boʻlimida). Root menejeri (Magisk,
+KernelSU va boshqalar) oʻz soʻrovini koʻrsatadi — Wy Store (`app.wystore`) ga ruxsat bering.
+Kartochkada «Mavjud», rad etilganda — «Berilmagan» koʻrinadi. `su` qurilmaning standart yoʻllarida
+kuchaytirilgan tekshiruv bilan qidiriladi (`PATH`, `/system/bin`, `/system/xbin`, `/sbin`, `/su/bin`,
+`/debug_ramdisk`, Magisk dinamik yoʻllari); root faqat `id` uid 0 ni xabar qilgandagina berilgan
+hisoblanadi. KernelSU uchun alohida yoʻriqnoma bor — [KERNELSU_ROOT_RU.md](KERNELSU_ROOT_RU.md)
+(rus tilida).
 
 Almashtirgichlar sozlamalarda, «Fondagi yangilanishlar» guruhida joylashgan va faqat root berilgan
 paytda ishlaydi:
 
 | Sozlama | Nima qiladi |
 |---|---|
-| Jimgina root orqali oʻrnatish | RuStore va GitHub dan birinchi oʻrnatishlar va yangilanishlar root huquqi bilan `pm` orqali, Android oynasisiz oʻtadi. Wy Store ilovaning oʻrnatgichi sifatida, Android 14 va undan yangisida esa yangilanishlar egasi sifatida ham qayd etiladi — xuddi dialog orqali oʻrnatilgandagidek. Ilova Wy Store oʻrnatgan deb hisoblanadi va yangilanishlarni odatdagidek oladi. |
-| Jimgina root orqali oʻchirish | Sukut boʻyicha oʻchirilgan. «Oʻchirib tashlash» tugmasi ilovani root orqali darhol, hech qanday tasdiqsiz oʻchiradi — maʼlumotlari bilan birga va soʻramasdan. Agar shu paytda root berilmagan boʻlsa, Android ning odatdagi oʻchirish oynasi ochiladi. |
+| Jimgina root orqali oʻrnatish | Barcha manbalardan (RuStore, Wy Store Library, GitHub, F-Droid) birinchi oʻrnatishlar va yangilanishlar root huquqi bilan `pm` orqali, Android oynasisiz oʻtadi (SELinux cheklovlarida stdin oqimi va split-sessiyalarni tozalash bilan). Wy Store ilovaning oʻrnatgichi sifatida, Android 14 va undan yangisida esa yangilanishlar egasi sifatida ham qayd etiladi — xuddi dialog orqali oʻrnatilgandagidek. |
+| Jimgina root orqali oʻchirish | Sukut boʻyicha oʻchirilgan. «Oʻchirib tashlash» tugmasi ilovani root orqali darhol, hech qanday tasdiqsiz oʻchiradi — ma’lumotlari bilan birga va soʻramasdan. Agar shu paytda root berilmagan boʻlsa, Android’ning odatdagi oʻchirish oynasi ochiladi. |
 | Yangilanishlarni fonda yuklab olish (root) | Jadval boʻyicha fondagi tekshiruv «Topilgan yangilanishlarni darhol yuklab olish» oʻchirilgan boʻlsa ham yangilanishlarni yuklab oladi. |
 
 Root bilan fondagi tekshiruv Wy Store yopiq paytda yangilanishni oʻzi topadi, yuklab oladi va root
@@ -255,8 +233,8 @@ Katalog, qidiruv va ilova sahifalari hech qachon root soʻramaydi.
 
 ### adb orqali oʻrnatish (rootsiz)
 
-adb bor kompyuter Wy Store ga ilovalar roʻyxatini berishi mumkin: doʻkon ularni RuStore dan yuklab oladi
-va oʻzinikidek tekshiradi, oʻrnatishni esa kompyuterning oʻzi bajaradi — telefonda oynalarsiz va rootsiz.
+adb bor kompyuter Wy Store’ga ilovalar roʻyxatini berishi mumkin: doʻkon ularni RuStore’dan yuklab oladi
+va oʻzinikidek tekshiradi, oʻrnatishni esa kompyuterning oʻzi bajaradi — telefonda oynalarsiz va root’siz.
 Ilovalarning oʻrnatgichi sifatida Wy Store qayd etiladi, ular «Ilovalar» yorligʻiga tushadi va keyin doʻkondan
 yangilanib boradi. Bu telefonni sozlaydigan agentlar va skriptlar uchun qulay.
 
@@ -266,9 +244,8 @@ python tools/wystore_adb_install.py ru.ozon.app.android ru.nspk.mirpay
 
 [ADB diagnostics](docs/adb-diagnostics.md)
 
-
-Skript Wy Store ni old planga chiqaradi, paketlarni navbatga qoʻyadi, yuklab olishni kutadi, har birini
-`pm` sessiyasi orqali (`pm install-create -i app.wystore`) oʻrnatadi va Wy Store dan oʻrnatishni
+Skript Wy Store’ni old planga chiqaradi, paketlarni navbatga qoʻyadi, yuklab olishni kutadi, har birini
+`pm` sessiyasi orqali (`pm install-create -i app.wystore`) oʻrnatadi va Wy Store’dan oʻrnatishni
 tasdiqlashni soʻraydi. Tasdiq faqat telefondagi versiya va imzo yuklab olishda tekshirilgan versiya va
 imzo bilan bir xil boʻlsagina beriladi. Qaytish kodi 0 — hammasi oʻrnatildi.
 
@@ -277,53 +254,56 @@ mumkin:
 
 | Metod | Argument | Javob |
 |---|---|---|
-| `install` | `pkg1,pkg2,...` (50 tagacha) | navbat satrlarining id lari, rad etilgan nomlar |
-| `status` | vergul bilan id lar yoki hech narsa | holat, xato, versiya va tekshirilgan APK larga havolalar |
+| `install` | `pkg1,pkg2,...` (50 tagacha) | navbat satrlarining id’lari, rad etilgan nomlar |
+| `status` | vergul bilan id’lar yoki hech narsa | holat, xato, versiya va tekshirilgan APK’larga havolalar |
 | `installed` | id | oʻrnatishni tasdiqlaydi: Wy Store ilovani oʻzinikidek qabul qiladi |
 | `cancel` | id | yuklab olishni bekor qiladi |
 
-Tekshirilgan APK lar `content://app.wystore.agent/artifact/<id>/<n>` sifatida oʻqiladi, masalan
+Tekshirilgan APK’lar `content://app.wystore.agent/artifact/<id>/<n>` sifatida oʻqiladi, masalan
 `content read --uri ... | pm install-write -S <size> <session> <n>.apk -`. Interfeys faqat adb
-qobigʻiga (va root ga) javob beradi: telefondagi boshqa ilovalar uni chaqira olmaydi.
+qobigʻiga (va root’ga) javob beradi: telefondagi boshqa ilovalar uni chaqira olmaydi.
 
-Xiaomi da adb orqali oʻrnatish uchun «Dasturchi parametrlari» ichida «USB orqali nosozliklarni
+Xiaomi’da adb orqali oʻrnatish uchun «Dasturchi parametrlari» ichida «USB orqali nosozliklarni
 tuzatish (xavfsizlik sozlamalari)» bandini yoqish kerak, aks holda Android `INSTALL_FAILED_USER_RESTRICTED`
 deb javob beradi.
 
 ### Yana chegaralar
 
-- Ilovaning birinchi oʻrnatilishi har doim tasdiqlanadi — root rejimi va adb orqali oʻrnatishdan tashqari.
+- Ilovaning birinchi oʻrnatilishi har doim tasdiqlanadi — Shizuku, root rejimlari va adb orqali oʻrnatishdan tashqari.
 - Boshqa doʻkon oʻrnatgan ilova tasdiq bilan yangilanadi. Uning yangilanishlarini kartochkadagi
-  tugma orqali Wy Store ga berish mumkin: ilova ustidan qayta oʻrnatiladi, bir marta tasdiq bilan,
-  shundan keyin oʻrnatish egasi Wy Store boʻladi.
+  tugma orqali Wy Store’ga berish mumkin: ilova ustidan qayta oʻrnatiladi, bir marta tasdiq bilan,
+  shundan keyin oʻrnatish egasi Wy Store boʻladi. Android 14 dan past versiyalarda ommaviy qabul qilish
+  takroriy qayta oʻrnatish oynalarisiz kuzatuvni joyida yoqadi.
 - Agar katalogdagi versiya oʻrnatilganidan past boʻlsa yoki ilova boshqa kalit bilan imzolangan
   boʻlsa, ustidan oʻrnatishning hech qanday iloji yoʻq — Android rad etadi. U holda ilova oʻchirib,
-  qaytadan oʻrnatishni taklif qiladi; ilova maʼlumotlari bunda, odatda, yoʻqoladi.
-- Google Play dan oʻrnatilgan ilovalarga sukut boʻyicha tegilmaydi, toki bu aniq bir ilova uchun
-  yoqilmaguncha.
+  qaytadan oʻrnatishni taklif qiladi; ilova ma’lumotlari bunda, odatda, yoʻqoladi.
+- Google Play’dan oʻrnatilgan ilovalarga sukut boʻyicha tegilmaydi, toki bu aniq bir ilova uchun
+  yoqilmaguncha; Google Play yangilanishni oʻz zimmasiga olsa, tekshiruvlar foydalanuvchining aniq
+  roziligigacha toʻxtatib turiladi.
 
 ## Xavfsizlik
 
-- Oʻrnatishdan oldin paket nomi, versionCode, toʻplamda aynan bitta bazaviy APK borligi va imzo
-  sertifikati tekshiriladi. Allaqachon oʻrnatilgan ilova uchun imzo oʻrnatilgan nusxa bilan
-  solishtiriladi, versionCode esa oʻsib borishi kerak.
+- Oʻrnatishdan oldin paket nomi, `versionCode`, toʻplamda aynan bitta bazaviy APK borligi va imzo
+  sertifikati tekshiriladi (F-Droid uchun qoʻshimcha SHA-256 xeshi ham). Allaqachon oʻrnatilgan ilova
+  uchun imzo oʻrnatilgan nusxa bilan solishtiriladi, `versionCode` esa oʻsib borishi kerak.
 - Yuklamalar faqat ruxsat etilgan xostlardan boradi, qayta yoʻnaltirishlar aniq tahlil qilinadi.
-- Yuklab olingan APK lar ilovaning shaxsiy katalogida yotadi va belgilangan saqlash muddati hamda
+- Yuklab olingan APK’lar ilovaning shaxsiy katalogida yotadi va belgilangan saqlash muddati hamda
   joy limiti boʻyicha oʻchiriladi.
-- Sokin oʻrnatish tekshiruvlarni zaiflashtirmaydi: begona imzoli APK bu rejimda ham rad etiladi.
+- Sokin oʻrnatish (tizim, Shizuku va root) tekshiruvlarni zaiflashtirmaydi: begona imzoli APK har
+  qanday rejimda rad etiladi.
 
 Wy Store yetkazib berishni tekshiradi, ilovalar mazmunini emas. Oʻrnatilgan dastur nima qilishi —
 uning ishlab chiquvchisiga savol, manba esa har bir kartochkada koʻrsatilgan.
 
-Teshik topdingizmi — [SECURITY.md](SECURITY.md): nima zaiflik hisoblanadi, qayerga yozish kerak va
+Zaiflik topdingizmi — [SECURITY.md](SECURITY.md): nima zaiflik hisoblanadi, qayerga yozish kerak va
 nega ochiq masalaga emas.
 
 ## Maxfiylik
 
 - Na akkaunt, na roʻyxatdan oʻtish, na tizimga kirish.
-- Analitika, reklama SDK lari va krash-reporterlar yoʻq.
-- Soʻrovlar RuStore, GitHub, Wy Store Library va fayl omborlariga yuboriladi. Library yuqori xizmatining hisob maʼlumotlari klientda yoʻq; Googleʼga kirish talab qilinmaydi.
-- Klient oʻzini `WyStore/<versiya>` deb tanishtiradi va RuStore ning `User-Token` ini yaratmaydi.
+- Analitika, reklama SDK’lari va krash-reporterlar yoʻq.
+- Soʻrovlar faqat yoqilgan manbalarga yuboriladi: RuStore, GitHub, Wy Store Library, F-Droid repozitoriylari va fayl omborlari. Library yuqori xizmatlarining hisob ma’lumotlari klientda yoʻq; Google’ga kirish talab qilinmaydi.
+- Klient oʻzini `WyStore/<versiya>` deb tanishtiradi va RuStore’ning `User-Token` ini yaratmaydi.
 - Ilova saqlaydigan hamma narsa qurilmada qoladi. Zaxira nusxa sizning buyrugʻingiz bilan yaratiladi
   va siz koʻrsatgan joyga saqlanadi.
 
@@ -333,24 +313,24 @@ Toʻliq matn — [PRIVACY.md](PRIVACY.md) faylida.
 
 | Ruxsat | Nima uchun |
 |---|---|
-| `INTERNET`, `ACCESS_NETWORK_STATE` | Katalog va APK larni yuklash, «faqat Wi-Fi» rejimi uchun tarmoq turini tekshirish |
-| `REQUEST_INSTALL_PACKAGES` | Yuklab olingan APK larni oʻrnatish |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | Kataloglar va APK’larni yuklash, «faqat Wi-Fi» rejimi uchun tarmoq turini tekshirish |
+| `REQUEST_INSTALL_PACKAGES` | Yuklab olingan APK’larni oʻrnatish |
 | `UPDATE_PACKAGES_WITHOUT_USER_ACTION`, `ENFORCE_UPDATE_OWNERSHIP` | Wy Store oʻzi oʻrnatgan narsalarni dialogsiz yangilash |
 | `REQUEST_DELETE_PACKAGES` | Ilovani «Ilovalar» roʻyxatidan oʻchirish |
-| `QUERY_ALL_PACKAGES` | Katalogni oʻrnatilganlari bilan solishtirish: versiyalar, holatlar, yangilanishlarni qidirish |
-| `POST_NOTIFICATIONS` | Topilgan yangilanishlar va yuklash jarayoni haqida bildirishnomalar |
+| `QUERY_ALL_PACKAGES` | Kataloglarni oʻrnatilganlari bilan solishtirish: versiyalar, holatlar, oʻrnatgichlar, yangilanishlarni qidirish |
+| `POST_NOTIFICATIONS` | Topilgan yangilanishlar (sukut boʻyicha ovozsiz) va yuklash jarayoni haqida bildirishnomalar |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `RUN_USER_INITIATED_JOBS` | Tizim yarim yoʻlda oʻldirmaydigan yuklash |
 | `RECEIVE_BOOT_COMPLETED` | Qayta yuklashdan keyin tekshiruvlar jadvalini tiklash |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Ixtiyoriy ravishda soʻraladi: istisnosiz fondagi tekshiruvlar jadval boʻyicha kelmaydi |
 
-## Maʼlumot manbai va uning cheklovlari
+## Ma’lumot manbai va uning cheklovlari
 
-Ilova RuStore ning ochiq veb-endpointlarini oʻqiydi — sayt brauzerga beradigan narsaning oʻzini. Bu
+Ilova RuStore’ning ochiq veb-endpointlarini oʻqiydi — sayt brauzerga beradigan narsaning oʻzini. Bu
 qoʻllab-quvvatlanadigan klient API emas va u ogohlantirishsiz oʻzgarishi mumkin. Integratsiya
 `RuStoreSource` ichida izolyatsiya qilingan, shuning uchun manba tomonidagi oʻzgarish katalogdagi
-buzilgan maʼlumot sifatida emas, format xatosi sifatida namoyon boʻladi.
+buzilgan ma’lumot sifatida emas, format xatosi sifatida namoyon boʻladi.
 
-Bepul ilovalar qoʻllab-quvvatlanadi. Pullik ilova, ichki xaridlar va RuStore da avtorizatsiya talab
+Bepul ilovalar qoʻllab-quvvatlanadi. Pullik ilova, ichki xaridlar va RuStore’da avtorizatsiya talab
 qiladigan hamma narsa mavjud emas.
 
 Endpointlar tahlili, HTTP 419 ning sababi va zaxira variantning xatti-harakati —
@@ -358,22 +338,24 @@ Endpointlar tahlili, HTTP 419 ning sababi va zaxira variantning xatti-harakati �
 
 ## Talablar
 
-- **Android 9.0 (API 28)** yoki undan yangisi. Bu Wy Store ning oʻz talabi; katalogdagi ilovalarga
+- **Android 9.0 (API 28)** yoki undan yangisi. Bu Wy Store’ning oʻz talabi; katalogdagi ilovalarga
   koʻpincha yangiroq versiya kerak boʻladi va u har birining sahifasida koʻrsatilgan — yuklab
   olishdan oldin, keyin emas. Yangiroq Android kerak boʻlgan ilovada «Oʻrnatish» ni bosish darhol
   qaysi versiya kerakligini aytadi.
-- Nomaʼlum ilovalarni oʻrnatishga ruxsat: Android uni birinchi oʻrnatishda soʻraydi.
-- Root shart emas. Usiz tasdiqsiz oʻrnatish faqat yangilanishlar uchun, faqat Android 12 va undan
-  yangisida va faqat uni Play Protect toʻxtatmaguncha mumkin. Root bilan hammasi Android oynalarisiz
+- Noma’lum ilovalarni oʻrnatishga ruxsat: Android uni birinchi oʻrnatishda soʻraydi.
+- Shizuku va root shart emas. Ularsiz tasdiqsiz oʻrnatish faqat yangilanishlar uchun, faqat Android 12
+  va undan yangisida va faqat uni Play Protect toʻxtatmaguncha mumkin. Shizuku bilan bitta va
+  split-APK’larni jimgina oʻrnatish root’siz ishlaydi. Root bilan hammasi Android oynalarisiz
   oʻrnatiladi, birinchi oʻrnatish ham, oʻchirish esa xohishga koʻra tasdiqsiz oʻtadi. Tafsilotlar —
   «Yangilanishlar qanday ishlaydi» boʻlimida.
 - **Android TV va Google TV** — Android 9 va undan yangisida, aynan shu APK bilan. Televizorda
   bildirishnomalar yoʻq, oʻrnatishga tayyor narsa Asosiy sahifada koʻrsatiladi.
-- Arxitektura va ekran zichligi avtomatik aniqlanadi: mos APK toʻplami tanlanadi.
+- Arxitektura, SDK versiyasi (`minSdk`/`maxSdk`), ekran zichligi va tillar avtomatik aniqlanadi:
+  mos APK toʻplami tanlanadi.
 
 ## Savollar
 
-**RuStore akkaunti kerakmi?** Yoʻq. Ilova uni yaratmaydi va undan foydalanishni bilmaydi.
+**RuStore yoki Google akkaunti kerakmi?** Yoʻq. Ilova akkaunt yaratmaydi va RuStore’ga ham, Google’ga ham kirishni talab qilmaydi.
 
 **Wy Store RuStore klientining oʻrnini bosadimi?** Bepul ilovalarni oʻrnatish va yangilash uchun —
 ha. Pullik kontent va xaridlar rasmiy klientda qoladi.
@@ -382,10 +364,11 @@ ha. Pullik kontent va xaridlar rasmiy klientda qoladi.
 joyida qoladi. Faqat avtomatik yangilanishlar kelmay qoʻyadi.
 
 **Oʻrnatilgan dasturlar roʻyxatiga kirish nima uchun kerak?** Katalogda haqiqiy holatni koʻrsatish
-uchun: oʻrnatilgan, yangilanish mavjud, versiya mos. Roʻyxat hech qayerga yuborilmaydi.
+uchun: oʻrnatilgan, yangilanish mavjud, versiya mos, qaysi doʻkon oʻrnatgan. Roʻyxat hech qayerga yuborilmaydi.
 
-**GitHub dan oʻz repozitoriyimni qoʻsha olamanmi?** Ha, GitHub boʻlimida havola orqali. Reliz
-qoidalar boʻyicha tanlanadi: nightly teglari va yaroqli APK si yoʻq relizlar oʻtkazib yuboriladi.
+**GitHub yoki F-Droid repozitoriyimni qoʻsha olamanmi?** Ha. GitHub boʻlimida `+` tugmasini bosing va repozitoriy havolasini yoki qisqa `owner/repo` nomini kiriting (nightly teglari va yaroqli APK’si yoʻq relizlar oʻtkazib yuboriladi). F-Droid manba sozlamalarida IzzyOnDroid’ni yoqish va istalgan HTTPS `index-v2` repozitoriyini qoʻshish mumkin.
+
+**Wy Store Library’ga Google Play ilovasini qoʻshishni qanday soʻrash mumkin?** [wystore.ru/feedback/](https://wystore.ru/feedback/) veb-formasi yoki [@wystore_feedback_bot](https://t.me/wystore_feedback_bot) Telegram boti orqali — Google Play havolasi yoki paket nomini koʻrsatish kifoya.
 
 ## Yigʻish
 
@@ -411,7 +394,7 @@ Instrumental testlar, ulangan qurilma yoki emulyator bilan:
 
 ### Reliz imzosi
 
-Imzo tekshiruvi Wy Store ning oʻziga ham tegishli, shuning uchun mahalliy yigʻilgan yigʻma nashr
+Imzo tekshiruvi Wy Store’ning oʻziga ham tegishli, shuning uchun mahalliy yigʻilgan yigʻma nashr
 etilgan reliz bilan yangilanmaydi va aksincha: Android uchun bular boshqa-boshqa ilovalar.
 
 Kalit yaratish (parolni `keytool` oʻzi soʻraydi, uni buyruqda yozish shart emas):
@@ -420,7 +403,7 @@ Kalit yaratish (parolni `keytool` oʻzi soʻraydi, uni buyruqda yozish shart ema
 keytool -genkeypair -v -keystore outputs/wystore-release.jks -alias wystore -keyalg RSA -keysize 4096 -validity 10000
 ```
 
-Imzolash maʼlumotlari repozitoriy ildizidagi `keystore.properties` faylidan (fayl `.gitignore` da,
+Imzolash ma’lumotlari repozitoriy ildizidagi `keystore.properties` faylidan (fayl `.gitignore` da,
 namuna — [keystore.properties.example](keystore.properties.example)) yoki `WYSTORE_KEYSTORE`,
 `WYSTORE_KEYSTORE_PASSWORD`, `WYSTORE_KEY_ALIAS`, `WYSTORE_KEY_PASSWORD` muhit oʻzgaruvchilaridan
 olinadi. Toʻrttasi ham kerak: birortasi yetishmasa, release-yigʻma imzolanmagan holicha qoladi,
@@ -428,7 +411,7 @@ indamay debug-kalit bilan imzolanmaydi.
 
 ### Nashr qilish
 
-Avval [CHANGELOG.md](CHANGELOG.md) ga yangi versiya raqami ostida yozuv, keyin teg. GitHub dagi
+Avval [CHANGELOG.md](CHANGELOG.md) ga yangi versiya raqami ostida yozuv, keyin teg. GitHub’dagi
 reliz matni shu boʻlimdan olinadi, yozuvsiz teg esa yigʻishni yiqitadi.
 
 ```bash
@@ -440,33 +423,36 @@ Repozitoriy sirlarida `WYSTORE_KEYSTORE_BASE64` (base64 dagi kalit fayli),
 `WYSTORE_KEYSTORE_PASSWORD`, `WYSTORE_KEY_ALIAS` va `WYSTORE_KEY_PASSWORD` yotishi kerak. Workflow
 APK imzolanganini tekshiradi va imzolanmagan boʻlsa, yiqiladi.
 
-CI sirlaridagi imzo kaliti shu repozitoriydagi workflow ni oʻzgartira oladigan har qanday odamga
-ochiq. Agar bu maqbul boʻlmasa, relizni mahalliy yigʻing va APK ni qoʻlda yuklang.
+CI sirlaridagi imzo kaliti shu repozitoriydagi workflow’ni oʻzgartira oladigan har qanday odamga
+ochiq. Agar bu maqbul boʻlmasa, relizni mahalliy yigʻing va APK’ni qoʻlda yuklang.
 
 ## Loyiha tuzilmasi
 
 | Yoʻl | U yerda nima bor |
 |---|---|
-| `app/src/main/java/dev/wystore/data` | Manbalar, katalog, modellar, APK tekshiruvi |
-| `app/src/main/java/dev/wystore/updates` | Yuklamalar navbati, oʻrnatish, rejalashtirgichlar |
+| `app/src/main/java/dev/wystore/data` | Manbalar (RuStore, Library, GitHub, F-Droid), katalog, modellar, APK tekshiruvi |
+| `app/src/main/java/dev/wystore/updates` | Yuklamalar navbati, tizim va Shizuku oʻrnatish, rejalashtirgichlar |
+| `app/src/main/java/dev/wystore/root` | Ixtiyoriy root oʻrnatgich va `su` tekshiruvi |
 | `app/src/main/java/dev/wystore/background` | Vorkerlar, bildirishnomalar va batareya siyosati |
-| `app/src/main/java/dev/wystore/selfupdate` | Wy Store ning oʻzini yangilash |
+| `app/src/main/java/dev/wystore/selfupdate` | Wy Store’ning oʻzini yangilash |
 | `app/src/main/java/dev/wystore/localization` | Xato kodlarini matnga oʻgirish |
-| `app/src/main/java/dev/wystore/ui` | Compose ekranlari, mavzu, umumiy komponentlar |
+| `app/src/main/java/dev/wystore/ui` | Compose ekranlari, sozlash ustasi, Wy Hub mavzusi, umumiy komponentlar |
 | `app/src/test` | Yunit-testlar, jumladan manbadan olingan HTML-fiksturalar |
 | `app/src/androidTest` | Instrumental testlar |
 
 Manbalar katalogi `dev/wystore` boʻlib qoldi: bu Java paketining `namespace` i. Android uchun ilova
 identifikatori alohida beriladi va u `app.wystore` ga teng.
 
-## Qayta aloqa
+## Qayta aloqa, xatolar haqida xabarlar, gʻoyalar va Google Play ilovalari uchun soʻrovlar
 
-Xatolar va takliflar — [Issues](https://github.com/wyrtensi/wystore/issues) ga. Muhokama —
-[Telegram-suhbatda](https://t.me/+_YytpJdDHgQ4OTYy).
+- **Veb-forma (GitHub akkauntisiz):** [wystore.ru/feedback/](https://wystore.ru/feedback/) — xatolar haqida xabar berish, yaxshilash gʻoyalari va Google Play ilovalarini Wy Store Library’ga qoʻshish soʻrovlari.
+- **Telegram qayta aloqa boti va Mini App:** [@wystore_feedback_bot](https://t.me/wystore_feedback_bot) — hisobot, taklif va ilova soʻrovlarini toʻgʻridan-toʻgʻri Telegram’dan tez yuborish.
+- **Hamjamiyat muhokamasi:** [Telegram-suhbat](https://t.me/+_YytpJdDHgQ4OTYy).
+- **Masalalar trekeri:** [GitHub Issues](https://github.com/wyrtensi/wystore/issues).
 
-Xato haqidagi xabarga hisobotni ilova qilish yordam beradi: **Sozlamalar → Ilova haqida → Xato
-haqida xabar uchun hisobot**. Unda Android versiyasi, qurilma modeli, root va ruxsatlar holati,
-navbat va soʻnggi nosozliklar bor — akkauntlar, havolalar va fayl yoʻllarisiz.
+Xato haqidagi xabarga hisobotni ilova qilish yordam beradi: **Sozlamalar → Ilova haqida → Diagnostika
+hisoboti**. Unda Android versiyasi, qurilma modeli, Shizuku, root va ruxsatlar holati, navbat va
+soʻnggi nosozliklar bor — akkauntlar, havolalar va fayl yoʻllarisiz.
 
 ## Litsenziya
 

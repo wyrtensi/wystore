@@ -2,7 +2,7 @@
 
 <img src="docs/banner-en.png" alt="Wy Store" width="760">
 
-**没有跟踪与广告的 RuStore 替代品**
+**一站式 Android 应用商店：RuStore、国际热门应用、GitHub Releases 与 F-Droid —— 无需登录、无广告、开源（MIT）**
 
 [![下载 APK](https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%20APK-A85A38?style=for-the-badge&logo=android&logoColor=white)](https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk)
 [![下载量](https://img.shields.io/github/downloads/wyrtensi/wystore/total?style=for-the-badge&logo=github&logoColor=white&label=%E4%B8%8B%E8%BD%BD%E9%87%8F&labelColor=A85A38&color=BC7048)](https://github.com/wyrtensi/wystore/releases)
@@ -22,13 +22,11 @@
 
 </div>
 
-Wy Store 是 Android 应用目录客户端，通过系统安装器下载和安装应用，无需账号或 RuStore 客户端。
+Wy Store 是一款开源（MIT）的一站式 Android 应用商店。它将来自 RuStore 的俄罗斯应用、通过开放索引 [Wy Store Library](https://github.com/wyrtensi/wystore-library) 提供的俄罗斯地区不可用的热门国际应用、GitHub Releases 以及 F-Droid 仓库整合在一起 —— 无需登录账号、无统计分析、无广告。
 
-应用有三个来源：RuStore、GitHub release 和 [Wy Store Library](https://github.com/wyrtensi/wystore-library)。Library 索引是托管在 GitHub 上的静态 JSON；上游服务的凭据不包含在客户端中，用户无需登录 Google。没有统计分析或广告。
+[Wy Store Library](https://github.com/wyrtensi/wystore-library) 索引以静态 JSON 形式托管在 GitHub 上：客户端不包含上游服务凭据，用户也无需登录 Google 账号。
 
-**部分在俄罗斯 Google Play 不可用或被封锁的应用，可以通过 [Wy Store Library](https://github.com/wyrtensi/wystore-library) 下载和安装，无需登录 Google。**
-
-这个目录面向俄罗斯的用户，所以其中大部分内容是俄语的；界面本身提供上述语言。
+主目录面向俄罗斯用户，因此目录中大部分内容为俄语；界面本身提供上述全部九种语言。
 
 Wy Store 使用 RuStore 的目录和服务器，但其开发独立于 RuStore 团队，并非 RuStore 官方客户端。详见 [DISCLAIMER.md](DISCLAIMER.md)。
 
@@ -40,23 +38,22 @@ Wy Store 使用 RuStore 的目录和服务器，但其开发独立于 RuStore �
 
 ## 功能
 
-- **一个列表中的三个来源。** RuStore、GitHub 和 Wy Store Library 的条目按软件包合并为一张卡片，显示来源标记并允许选择来源。公开 GitHub 仓库可以通过链接添加。
-- **资料库与安装.** Library 有普通的外国应用分类，编辑可将个别应用排除在该分类之外。下载前检查版本，下载完整的所选 split APK 集合；安装前检查完整性、软件包和签名。签名兼容时可以更新；否则删除并重新安装需要明确同意和验证，应用数据可能丢失。支持系统和 root 安装器。若 Google Play 接管更新，检查会暂停；用户可针对该应用明确同意继续检查。
-
-- **目录分区。** RuStore 的分区以磁贴形式出现在主页上，也有单独的全部分区页面。在设置里可以改用 Wy Store 自己的一套分区。
-- **安装前的 APK 检查。** 在文件交给安装器之前，会核对包名、versionCode、split-APK 组合是否完整以及签名证书。不一致就是拒绝，并说明原因。
-- **后台更新。** 按计划检查，并自动下载检查到的内容。在 Android 12 及更高版本上，对于 Wy Store 自己安装的应用，可以不弹对话框直接安装 —— 但这不是必然的，详见下文。
-- **下载队列。** 保存在数据库中，能挺过重启和断网，并用 HTTP Range 从中断的位置继续。网络断开时，下载会立刻进入队列，网络恢复后接着下载。在队列和「更新」标签页里可以打开应用页面，「更新内容」按钮会不离开列表就显示所提供版本改了什么。
-- **清楚的提示。** 没有网络时，目录和搜索会写「无法连接服务器」并提供重试，而不是「没有找到内容」。对于需要更新 Android 的应用，点「安装」会立刻说明需要哪个版本。
-- **评价与评分。** 对 RuStore 的应用：评分、按星级的分布，以及按评分的筛选。
-- **应用。** 一个标签页，列出手机上的一切：Wy Store 已接管的在上面，其余在下面，每一项都有安装来源标记。可按来源和「未接管」筛选，也可以一次接管多个应用；在同一个列表里更新和卸载。
-- **备份。** 把设置、已接管的应用和已添加的仓库导出、导入为单个 JSON 文件。
-- **流量控制。** 后台下载的「仅 Wi-Fi」模式；通过移动数据手动下载时会先请求确认。
-- **Android TV。** 同一个 APK 可以在 Android TV 和 Google TV 上运行，有适合遥控器的专用界面和 RuStore 的电视目录。详见 [Android TV](#android-tv) 一节。
-- **可选的 root。** 授予 root 后，首次安装、更新和卸载都不会出现 Android 的窗口，在后台也一样。默认关闭；详见 [Root](#root) 一节。
-- **面向智能体和脚本的 adb 安装。** 电脑把软件包列表交给 Wy Store，商店下载并校验，随后在手机上无窗口、无需 root 地安装，安装来源记录为 Wy Store。详见 [通过 adb 安装](#通过-adb-安装无需-root) 一节。
-- **界面。** Русский、English、Українська、Беларуская、Қазақша、Oʻzbekcha、Latviešu、简体中文，手机和电视上都是 Wy Hub 风格：深色主题是石墨色而不是纯黑，也有浅色和跟随系统的主题；字体为 Manrope（哈萨克语、乌兹别克语和中文使用系统字体，它包含这些语言的所有字符）；每种状态都有自己的颜色：绿色表示完成，黄色表示暂停，浅蓝色表示等你处理，红色表示出错。
-- **强调色。** 在 **设置 → 外观** 里从九种颜色中选一种；按钮、当前标签和进度使用它。也可以改为打开壁纸取色（Material You，Android 12 及更高版本），这时强调色由壁纸决定。
+- **四个来源整合于同一目录。** RuStore、[Wy Store Library](https://github.com/wyrtensi/wystore-library)、GitHub Releases 和 F-Droid 的条目按软件包名合并为一张卡片，清晰标明来源并支持按应用切换来源。
+- **Wy Store Library。** 面向俄罗斯地区不可用的热门国际应用的开放静态 JSON 索引，无需登录 Google。按 Android SDK（`minSdk`/`maxSdk`）、ABI 架构（支持 64/32 位回退）、屏幕密度与语言分包进行智能设备匹配。提供常规「国际应用」分类（编辑可针对单个应用排除），下载完整 split-APK 组合并在安装前校验完整性、包名与签名。
+- **GitHub Releases。** 内置 96+ 款精选开源应用分类目录，并提供便捷的 `+` 自定义仓库弹窗，支持直接输入完整仓库 URL 或 `owner/repo` 短格式。自动筛选稳定版本与匹配的 ABI/变体 APK（自动跳过 nightly 标签及无可用 APK 的发布）。
+- **F-Droid。** 流式 `index-v2` 解析，支持官方 F-Droid 仓库、可独立开关的 **IzzyOnDroid** 预设以及自定义 HTTPS 仓库（`https://` 或 `fdroidrepos://`）。配备 6 小时 TTL 磁盘缓存（ETag / `Last-Modified`）、ABI/SDK 版本匹配以及下载 APK 的 SHA-256 校验。
+- **三种安装方式。** 标准 Android 系统安装器、免 Root 的 **Shizuku**（或 Sui）静默安装与更新（支持单个及 split-APK，服务不可用时自动回退到系统安装器），以及可选的 **Root** 模式（Magisk、KernelSU 等管理器，增强的 `su` 探测与会话安装）。
+- **首次安装向导。** 首次启动时的 4 步引导设置：选择应用来源、安装方式与权限、冲突感知的智能接管（将安全匹配项与 Google Play 应用及真实签名冲突分开处理）以及快速开始。老版本升级时自动跳过，随时可在 **设置 → 设备与数据 → 首次安装向导** 重新运行。
+- **智能「应用」标签页。** 自动识别设备上已有的安装来源和商店（Wy Store、RuStore、Google Play、AppGallery、Galaxy Store、GetApps、F-Droid 等），为每款应用标注来源徽章。紧凑的两行筛选栏（按商店 + 已接管 / 未接管 + 自动更新开 / 关），带汇总的批量接管（对 Android 14 以下系统友好，避免反复弹出重装对话框），并在同一列表完成更新和卸载。
+- **焕新的 Wy Hub 界面。** 4+1 悬浮底部导航栏（首页、更新、应用、设置 + 独立悬浮搜索按钮）搭配流畅胶囊动画；自适应浅色与石墨深色环境渐变背景；支持跟随系统主题、Manrope 字体（哈萨克语、乌兹别克语和中文保留系统字体以保证完整字形）以及 9 种强调色或 Material You 壁纸取色（Android 12+）。
+- **统一搜索与应用详情页。** 跨全部已启用来源统一搜索，支持「来源」和「分类」下拉筛选。应用页面优化：在「安装」按钮下方显示下载量说明，「更新内容」移至截图上方，新增可折叠「更多信息」区域（显示包名和 SHA-256 证书信息），并保留 RuStore 应用的评分与评价。
+- **动态下载与可靠队列。** 持久化在数据库中，可经受重启和断网，并通过 HTTP Range 断点续传。明确显示暂停原因（`USER`、等待 Wi-Fi、无网络、计费流量网络），条件恢复后自动继续。在队列和「更新」标签页可直接打开应用页面或在列表内查看「更新内容」。
+- **安装前 APK 校验。** 在文件移交安装器之前核对包名、`versionCode`、split-APK 完整性和签名证书。签名兼容时直接更新；遇到真实签名冲突或版本降级时，仅在用户明确确认并知晓数据可能丢失后才提供卸载重装。
+- **默认静音的更新通知。** 准备就绪的更新通知默认静音送达，如需提示音可在 **设置 → 通知 → 更新通知提示音** 中单独开启。
+- **目录分区与清晰提示。** 主页及全部分区页提供 RuStore 分区，也可切换为 Wy Store 自有分区。离线时明确提示「无法连接服务器」并提供重试，而非「没有找到内容」；对需要更高 Android 版本的应用，点击「安装」即直接告知所需版本。
+- **备份与流量控制。** 将设置、已接管的应用和已添加的仓库导出或导入为单个 JSON 文件。后台下载支持「仅 Wi-Fi」模式，手动使用移动数据下载前会先确认。
+- **Android TV 与 adb 安装。** 同一个 APK 支持 Android TV 与 Google TV 的遥控器界面（详见 [Android TV](#android-tv)），也可通过电脑 adb 为脚本和智能体执行免弹窗、免 Root 安装（详见 [通过 adb 安装](#通过-adb-安装无需-root)）。
+- **九种语言。** Русский、English、Українська、Беларуская、Қазақша、Oʻzbekcha、Latviešu、简体中文、Српски。
 
 ## Android TV
 
@@ -70,15 +67,16 @@ Wy Store 使用 RuStore 的目录和服务器，但其开发独立于 RuStore �
 - **首页。** 更新卡片、分区磁贴、按分区排列的行，以及「来自 GitHub」一行。电视上没有通知，所以可以安装或更新的应用集中在首页顶部的一行里。
 - **应用页面。** 电视版截图、评价和「更新内容」；等待下载或安装的应用在「应用」标签页里也有「更新内容」。
 - **外观。** 与手机相同的 Wy Hub，强调色的选择也一样：分区磁贴带有图标，卡片行一直延伸到屏幕边缘，卡片上的名称最多占三行。
-- **搜索。** 可以打字，也可以用语音。结果来自电视目录；如果开启了手机目录，还来自整个 RuStore，外加 GitHub 和 Wy Store Library。
+- **搜索。** 可以打字，也可以用语音。结果来自电视目录；如果开启了手机目录，还来自整个 RuStore，外加 GitHub、Wy Store Library 和 F-Droid。
 - **目录。** RuStore 为电视提供单独的目录。**「电视上的目录」** 设置：「电视应用」（默认）、「手机应用」或「两者」。在「两者」模式下，手机应用单独成行，并标有「手机应用」：它们很多并不是为遥控器设计的。无论选哪一项，从任一目录安装的应用都会继续得到更新。
-- **GitHub。** 手机和电视上都有 GitHub 目录；可以在 **设置 → 应用来源** 里关闭。
+- **应用来源。** GitHub、Wy Store Library 和 F-Droid 在手机和电视上均可用，可在 **设置 → 应用来源** 里管理。
 
 ## 安装
 
 1. 从[最新发布](https://github.com/wyrtensi/wystore/releases/latest)下载 `wystore-<version>.apk`。
 2. 打开这个文件。Android 会就从此来源安装询问一次权限。
-3. 之后 Wy Store 会自己更新自己：它会关注这个仓库里的 release。
+3. 首次启动时按 4 步引导完成配置 —— 也可以先跳过，稍后再调整。
+4. 之后 Wy Store 会自己更新自己：它会关注这个仓库里的 release。
 
 每个 release 都带两个文件，`wystore-<version>.apk` 和 `wystore.apk`。它们是同一个构建、同一个签名；第二个是为了让固定链接 `releases/latest/download/wystore.apk` 一直可用。
 
@@ -135,8 +133,9 @@ Play Protect 记住的是文件，不是应用：同一个 APK 第二次就会�
 
 ### 不加修饰的结论
 
-- **有 root** —— 一切安装都不出现 Android 的窗口，首次安装也包括在内：安装以 root 身份通过 `pm` 进行，绕过系统安装器的对话框。在装有 Google 服务的设备上，Play Protect 仍然可能检查它没见过的文件。root 默认是关闭的。
-- **没有 root** —— 看情况。通常能用，但没有保证：最终决定权在 Play Protect 手里，而它取决于 Google 有没有见过那个具体的文件。
+- **使用 Shizuku（免 Root）** —— 单个 APK 和 split-APK 都通过 Shizuku 或 Sui 服务静默安装和更新，跳过系统对话框。如果服务停止或权限被撤销，Wy Store 会自动回退到标准系统安装器。
+- **有 Root** —— 一切安装都不出现 Android 窗口，首次安装也包括在内：安装以 Root 身份通过 `pm` 进行，绕过系统安装器对话框。Root 默认关闭。
+- **使用标准安装器** —— 看情况。在 Android 12+ 上通常有效，但没有保证：装有 Google 服务的设备上最终决定权仍在 Play Protect，取决于 Google 是否见过该具体文件。
 
 无论哪种情况下载都会发生，而且不问任何问题。需要点击的地方，点击确认的是安装 —— 它不会重新开始下载。
 
@@ -150,41 +149,49 @@ Play Protect 记住的是文件，不是应用：同一个 APK 第二次就会�
 | 下载完成后立即安装 | 下载好的更新不需要再点一次就进入安装器。 |
 | 更新时不询问 | 在系统允许的地方，请求系统跳过它的对话框。 |
 
+### Shizuku
+
+Shizuku（及 Sui）让 Wy Store 无需 Root 权限即可静默安装和更新单个 APK 与 split-APK，不弹系统安装对话框。你可以在首次安装向导或 **设置 → 安装与更新** 中选择此方式。
+
+- 选择 **Shizuku** 后，在 Shizuku 服务运行状态下（通过无线调试或 adb 启动）点击「授予权限」。
+- APK 通过流式写入 `pm` 会话安装，自动清理未完成会话，并将 Wy Store 记录为安装来源。
+- 签名、包名和完整性校验全部保持生效。
+- 若 Shizuku 未运行、未安装或未授权，Wy Store 会优雅回退到标准系统安装器，不会阻塞安装。
+
 ### Root
 
-root 不是必需的，默认关闭。开启方法：**设置 → 权限中心 →「检查 Root」**。root 管理器（Magisk、KernelSU 等）会弹出自己的请求 —— 把权限授予 Wy Store（`app.wystore`）。卡片会显示「可用」，被拒绝时显示「未授予」。`su` 会在设备存放它的位置查找：`PATH`、`/system/bin`、`/system/xbin`、`/sbin`、`/su/bin`、`/debug_ramdisk`；只有 `id` 报告 uid 0 时，才算已授予 root。KernelSU 有单独的说明 —— [KERNELSU_ROOT_RU.md](KERNELSU_ROOT_RU.md)（俄语）。
+Root 不是必需的，默认关闭。开启方法：**设置 → 权限中心 →「检查 Root」**（或在 **安装与更新** 中）。Root 管理器（Magisk、KernelSU 等）会弹出自己的请求 —— 把权限授予 Wy Store（`app.wystore`）。卡片会显示「可用」，被拒绝时显示「未授予」。`su` 会使用增强探测策略在设备常见路径中查找（`PATH`、`/system/bin`、`/system/xbin`、`/sbin`、`/su/bin`、`/debug_ramdisk` 及动态 Magisk 路径）；只有 `id` 报告 uid 0 时才算已授予 Root。KernelSU 有单独的说明 —— [KERNELSU_ROOT_RU.md](KERNELSU_ROOT_RU.md)（俄语）。
 
-开关在设置的「后台更新」分组里，只在 root 已授予时起作用：
+开关在设置的「后台更新」分组里，只在 Root 已授予时起作用：
 
 | 设置 | 作用 |
 |---|---|
-| Root 静默安装 | 首次安装和更新，无论来自 RuStore 还是 GitHub，都以 root 身份通过 `pm` 进行，不出现 Android 的窗口。Wy Store 会被记录为应用的安装来源，在 Android 14 及更高版本上还会被记录为更新所有者，和通过对话框安装时一样。应用显示为由 Wy Store 安装，照常获得更新。 |
-| Root 静默卸载 | 默认关闭。「卸载」按钮会立即通过 root 卸载应用，没有任何确认 —— 连同它的数据一起，不做询问。如果此时 root 未授予，会打开 Android 普通的卸载窗口。 |
+| Root 静默安装 | 来自所有来源（RuStore、Wy Store Library、GitHub、F-Droid）的首次安装和更新都以 Root 身份通过 `pm` 进行，不出现 Android 窗口（针对 SELinux 限制支持 stdin 流式回退并自动清理 split 会话）。Wy Store 会被记录为应用安装来源，在 Android 14 及更高版本上还会被记录为更新所有者，和通过对话框安装时一样。 |
+| Root 静默卸载 | 默认关闭。「卸载」按钮会立即通过 Root 卸载应用，没有任何确认 —— 连同它的数据一起，不做询问。如果此时 Root 未授予，会打开 Android 普通的卸载窗口。 |
 | 在后台下载更新（root） | 即使「发现更新就下载」已关闭，按计划进行的后台检查也会下载更新。 |
 
-有 root 时，后台检查会在 Wy Store 关闭的情况下自己找到更新、下载并通过 root 安装，一次点击都不需要。
+有 Root 时，后台检查会在 Wy Store 关闭的情况下自己找到更新、下载并通过 Root 安装，一次点击都不需要。
 
-如果 root 被撤销，「检查 Root」会显示「未授予」，静默安装会关闭，安装回到 Android 的窗口。
+如果 Root 被撤销，「检查 Root」会显示「未授予」，静默安装会关闭，安装回到 Android 的窗口。
 
-什么时候会调用 `su` —— 如果权限不是永久授予的，root 管理器可能每次都会询问：
+什么时候会调用 `su` —— 如果权限不是永久授予的，Root 管理器可能每次都会询问：
 
 - 点击「检查 Root」时；
 - 启动时，如果开启了静默安装或静默卸载；
 - 在后台检查中 —— 仅当「发现更新就下载」关闭而「在后台下载更新（root）」开启时；
 - 安装和卸载时，如果开启了对应的开关。
 
-目录、搜索和应用页面从不请求 root。
+目录、搜索和应用页面从不请求 Root。
 
 ### 通过 adb 安装（无需 root）
 
-装有 adb 的电脑可以把一份应用列表交给 Wy Store：商店从 RuStore 下载这些应用，并像校验自己的应用一样校验它们，安装则由电脑完成 —— 手机上不出现任何窗口，也不需要 root。Wy Store 会被记录为这些应用的安装来源，它们会出现在「应用」标签页里，之后由商店负责更新。这是为替手机做初始设置的智能体和脚本准备的。
+装有 adb 的电脑可以把一份应用列表交给 Wy Store：商店从 RuStore 下载这些应用，并像校验自己的应用一样校验它们，安装则由电脑完成 —— 手机上不出现任何窗口，也不需要 Root。Wy Store 会被记录为这些应用的安装来源，它们会出现在「应用」标签页里，之后由商店负责更新。这是为替手机做初始设置的智能体和脚本准备的。
 
 ```bash
 python tools/wystore_adb_install.py ru.ozon.app.android ru.nspk.mirpay
 ```
 
 [ADB diagnostics](docs/adb-diagnostics.md)
-
 
 脚本会把 Wy Store 切到前台，把这些包加入队列，等待下载完成，通过 `pm` 会话（`pm install-create -i app.wystore`）逐个安装，并请求 Wy Store 确认安装。只有手机上的版本和签名与下载时校验过的一致，才会给出确认。退出码 0 表示全部安装成功。
 
@@ -197,23 +204,23 @@ python tools/wystore_adb_install.py ru.ozon.app.android ru.nspk.mirpay
 | `installed` | id | 确认安装：Wy Store 把该应用接管为自己的 |
 | `cancel` | id | 取消下载 |
 
-已校验的 APK 以 `content://app.wystore.agent/artifact/<id>/<n>` 的形式读取，例如 `content read --uri ... | pm install-write -S <size> <session> <n>.apk -`。这个接口只响应 adb 的 shell（以及 root）：手机上的其他应用无法调用它。
+已校验的 APK 以 `content://app.wystore.agent/artifact/<id>/<n>` 的形式读取，例如 `content read --uri ... | pm install-write -S <size> <session> <n>.apk -`。这个接口只响应 adb 的 shell（以及 Root）：手机上的其他应用无法调用它。
 
 在 Xiaomi 上，通过 adb 安装需要在「开发者选项」里打开「USB 调试（安全设置）」，否则 Android 会返回 `INSTALL_FAILED_USER_RESTRICTED`。
 
 ### 其他限制
 
-- 首次安装总是要确认的 —— root 模式和通过 adb 安装除外。
-- 由其他商店安装的应用，更新时要确认。可以在应用自己的页面上把它的更新权交给 Wy Store：会覆盖安装一次，需要确认一次，之后 Wy Store 就成为记录在案的安装来源。
+- 首次安装总是要确认的 —— Shizuku 模式、Root 模式和通过 adb 安装除外。
+- 由其他商店安装的应用，更新时要确认。可以在应用自己的页面上把它的更新权交给 Wy Store：会覆盖安装一次，需要确认一次，之后 Wy Store 就成为记录在案的安装来源。在 Android 14 以下系统上，批量接管会就地启用更新跟踪，不会反复弹出重装窗口。
 - 如果目录里的版本低于已安装的版本，或者应用用另一个密钥签名，那就根本没有任何东西能覆盖安装上去 —— Android 会拒绝。这时应用会提议先卸载再重新安装；在这个过程中应用的数据通常会丢失。
-- 从 Google Play 安装的应用不会被碰，除非针对某个具体应用启用了这一点。
+- 从 Google Play 安装的应用默认不会被碰，除非针对某个具体应用明确启用；若 Google Play 接管了更新，检查会暂停，直到用户明确同意继续。
 
 ## 安全
 
-- 安装之前：包名、versionCode、组合里恰好有一个 base APK，以及签名证书。对于已经安装的应用，签名会和已安装的副本比对，而且 versionCode 必须递增。
+- 安装之前：包名、`versionCode`、组合里恰好有一个 base APK，以及签名证书（F-Droid 还会核对 SHA-256）。对于已经安装的应用，签名会和已安装的副本比对，而且 `versionCode` 必须递增。
 - 下载被限制在一份主机白名单内，重定向会被显式解析。
 - 下载下来的 APK 放在应用的私有存储里，并按你设定的保留时长和大小上限清除。
-- 静默安装不会削弱任何检查：带有外来签名的 APK 在那里同样会被拒绝。
+- 静默安装（系统、Shizuku 或 Root）不会削弱任何检查：带有外来签名的 APK 在任何模式下都会被拒绝。
 
 Wy Store 校验的是分发过程，而不是应用本身。已安装的程序做了什么，是它的开发者的事，而每个页面都写明了来源。
 
@@ -223,7 +230,7 @@ Wy Store 校验的是分发过程，而不是应用本身。已安装的程序�
 
 - 没有账号、没有注册、没有登录。
 - 没有统计分析、广告 SDK 或崩溃上报。
-- 请求发往 RuStore、GitHub、Wy Store Library 和文件存储。Library 上游凭据不在客户端中；无需登录 Google。
+- 请求仅发往已启用的来源：RuStore、GitHub、Wy Store Library、F-Droid 仓库和文件存储。Library 上游凭据不在客户端中；无需登录 Google。
 - 客户端把自己标识为 `WyStore/<version>`，并且从不创建 RuStore 的 `User-Token`。
 - 应用保存的一切都留在设备上。备份按你的命令创建，并保存到你指定的地方。
 
@@ -237,9 +244,9 @@ Wy Store 校验的是分发过程，而不是应用本身。已安装的程序�
 | `REQUEST_INSTALL_PACKAGES` | 安装下载下来的 APK |
 | `UPDATE_PACKAGES_WITHOUT_USER_ACTION`、`ENFORCE_UPDATE_OWNERSHIP` | 不弹对话框更新 Wy Store 自己安装的应用 |
 | `REQUEST_DELETE_PACKAGES` | 从「应用」列表里卸载 |
-| `QUERY_ALL_PACKAGES` | 把目录和已安装的内容对应起来：版本、状态、可用更新 |
-| `POST_NOTIFICATIONS` | 关于找到的更新和下载进度的通知 |
-| `FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_DATA_SYNC`、`RUN_USER_INITIATED_JOBS` | 系统不会中途杀掉的下载 |
+| `QUERY_ALL_PACKAGES` | 把目录和已安装的内容对应起来：版本、状态、安装来源、可用更新 |
+| `POST_NOTIFICATIONS` | 关于找到的更新（默认静音）和下载进度的通知 |
+| `FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_DATA_SYNC`、`RUN_USER_INITIATED_JOBS` | 系统不会中途终止的下载 |
 | `RECEIVE_BOOT_COMPLETED` | 重启后恢复检查计划 |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | 可选请求：没有这个豁免，后台检查会在系统高兴的时候才来 |
 
@@ -255,21 +262,23 @@ Wy Store 校验的是分发过程，而不是应用本身。已安装的程序�
 
 - **Android 9.0（API 28）**或更高版本。这是 Wy Store 自己的最低要求；目录里的应用往往需要更新的版本，而每个应用的页面都会在下载之前而不是之后写明它需要的版本。对需要更新 Android 的应用点「安装」，会立刻说明需要哪个版本。
 - 安装未知应用的权限：Android 会在首次安装时请求它。
-- root 是可选的。没有它时，不经确认的安装只对更新有效，只在 Android 12 及更高版本上有效，而且只在 Play Protect 不出手阻止的期间有效。有 root 时一切安装都不出现 Android 的窗口，首次安装也包括在内，卸载也可以选择不经确认。细节见「更新如何工作」。
+- Shizuku 和 Root 都是可选的。没有它们时，不经确认的安装只对更新有效，只在 Android 12 及更高版本上有效，而且只在 Play Protect 不介入时生效。使用 Shizuku 可免 Root 静默安装单个及 split-APK。使用 Root 时一切安装都不出现 Android 窗口，首次安装也包括在内，卸载也可以选择不经确认。细节见「更新如何工作」。
 - **Android TV 和 Google TV**，Android 9 及更高版本 —— 用同一个 APK。电视上没有通知，可以安装的内容显示在首页上。
-- ABI 和屏幕密度会被自动识别，并选出匹配的 APK 组合。
+- ABI、SDK（`minSdk`/`maxSdk`）、屏幕密度和语言会被自动识别，并选出匹配的 APK 组合。
 
 ## 常见问题
 
-**需要 RuStore 账号吗？** 不需要。应用既不会创建账号，也不会使用账号。
+**需要 RuStore 或 Google 账号吗？** 不需要。应用既不会创建账号，也不需要登录 RuStore 或 Google。
 
 **Wy Store 能取代 RuStore 客户端吗？** 就安装和更新免费应用而言，可以。付费内容和购买仍然归官方客户端。
 
 **如果卸载 Wy Store，已安装的应用会怎样？** 不会怎样：它们是系统装上去的，会留在原处。只是自动更新会停止。
 
-**为什么需要已安装软件包的列表？** 为了在目录里显示真实的状态 —— 已安装、有可用更新、版本一致。这个列表从不发送到任何地方。
+**为什么需要已安装软件包的列表？** 为了在目录里显示真实的状态 —— 已安装、有可用更新、版本一致以及每个应用的安装商店。这个列表从不发送到任何地方。
 
-**可以添加我自己的 GitHub 仓库吗？** 可以，在 GitHub 分区里用链接添加。release 按规则挑选：滚动的 nightly 标签和没有可用 APK 的 release 会被跳过。
+**可以添加我自己的 GitHub 或 F-Droid 仓库吗？** 可以。在 GitHub 分区点击 `+` 并输入仓库链接或 `owner/repo`（滚动的 nightly 标签和没有可用 APK 的 release 会被跳过）。在 F-Droid 来源设置里可以启用 IzzyOnDroid，并添加任意自定义 HTTPS `index-v2` 仓库。
+
+**如何申请将 Google Play 应用加入 Wy Store Library？** 通过网页表单 [wystore.ru/feedback/](https://wystore.ru/feedback/) 或 Telegram 机器人 [@wystore_feedback_bot](https://t.me/wystore_feedback_bot) 提交 Google Play 链接或包名即可。
 
 ## 构建
 
@@ -321,22 +330,26 @@ CI secrets 里的签名密钥，任何能修改这个仓库里 workflow 的人�
 
 | 路径 | 里面是什么 |
 |---|---|
-| `app/src/main/java/dev/wystore/data` | 源、目录、模型、APK 校验 |
-| `app/src/main/java/dev/wystore/updates` | 下载队列、安装、调度器 |
+| `app/src/main/java/dev/wystore/data` | 来源（RuStore、Library、GitHub、F-Droid）、目录、模型、APK 校验 |
+| `app/src/main/java/dev/wystore/updates` | 下载队列、系统与 Shizuku 安装、调度器 |
+| `app/src/main/java/dev/wystore/root` | 可选 Root 安装器与 `su` 探测 |
 | `app/src/main/java/dev/wystore/background` | Worker、通知与电池策略 |
 | `app/src/main/java/dev/wystore/selfupdate` | Wy Store 自身的更新 |
 | `app/src/main/java/dev/wystore/localization` | 把带类型的错误码转成文本 |
-| `app/src/main/java/dev/wystore/ui` | Compose 界面、主题、共用组件 |
+| `app/src/main/java/dev/wystore/ui` | Compose 界面、首次向导、Wy Hub 主题、共用组件 |
 | `app/src/test` | 单元测试，包括从源那里抓取的 HTML fixture |
 | `app/src/androidTest` | 插桩测试 |
 
 源码树仍然是 `dev/wystore`：那是 Java 包的命名空间。Android 应用 id 是单独设置的，为 `app.wystore`。
 
-## 反馈
+## 反馈、缺陷报告、建议与 Google Play 应用申请
 
-缺陷和建议请发到 [Issues](https://github.com/wyrtensi/wystore/issues)；讨论在 [Telegram 交流群](https://t.me/+_YytpJdDHgQ4OTYy)里进行。
+- **网页表单（无需 GitHub 账号）：** [wystore.ru/feedback/](https://wystore.ru/feedback/) —— 提交缺陷报告、功能建议，以及申请将 Google Play 应用收录到 Wy Store Library。
+- **Telegram 反馈机器人与 Mini App：** [@wystore_feedback_bot](https://t.me/wystore_feedback_bot) —— 直接在 Telegram 内提交反馈、建议和应用申请。
+- **社区交流：** [Telegram 交流群](https://t.me/+_YytpJdDHgQ4OTYy)。
+- **问题追踪：** [GitHub Issues](https://github.com/wyrtensi/wystore/issues)。
 
-附上诊断报告会让缺陷报告更容易处理：**设置 → 关于 → 诊断报告**。它包含 Android 版本、设备型号、root 和权限状态、队列以及最近的失败 —— 没有账号、没有链接、没有文件路径。
+附上诊断报告会让缺陷报告更容易处理：**设置 → 关于 → 诊断报告**。它包含 Android 版本、设备型号、Shizuku、Root 和权限状态、队列以及最近的失败 —— 没有账号、没有链接、没有文件路径。
 
 ## 许可证
 
