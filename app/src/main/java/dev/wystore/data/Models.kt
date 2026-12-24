@@ -201,6 +201,7 @@ data class StoreSettings(
     val language: dev.wystore.settings.AppLanguage = dev.wystore.settings.AppLanguage.SYSTEM,
     val dynamicColorEnabled: Boolean = false,
     val accent: dev.wystore.settings.AccentPreset = dev.wystore.settings.AccentPreset.ORANGE,
+    val seasonalThemeEnabled: Boolean = true,
     val githubEnabled: Boolean = true,
     val libraryEnabled: Boolean = true,
     val fdroidEnabled: Boolean = true,

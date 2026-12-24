@@ -1018,4 +1018,8 @@
     <string name="settings_v2_method_confirm_root_body">Šim režīmam nepieciešamas jau iestatītas superlietotāja tiesības (Magisk, KernelSU vai APatch) un skaidra piekļuves piešķiršana lietotnei Wy Store. Ja nezināt, kas ir root, šo režīmu izvēlēties nevajag.\n\nBez papildu iestatīšanas darbojas tikai standarta režīms — tajā automātiskie atjauninājumi ir atkarīgi no ierīces programmaparatūras un Google Play Protect: tie var tikt instalēti paši vai pieprasīt apstiprinājumu katrai instalēšanai.</string>
     <string name="settings_v2_method_confirm_enable">Saprotu, ieslēgt</string>
     <string name="settings_v2_method_confirm_keep_standard">Atstāt standarta</string>
+    <string name="settings_donate_title">Uzcienāt ar virtuli</string>
+    <string name="settings_donate_subtitle">Atbalstīt Wy Store izstrādi</string>
+    <string name="appearance_seasonal_theme_title">Sezonas tēma</string>
+    <string name="appearance_seasonal_theme_subtitle">Svētku virtene un Ziemassvētku vecīša cepure uz iestatījumu pogas</string>
 </resources>

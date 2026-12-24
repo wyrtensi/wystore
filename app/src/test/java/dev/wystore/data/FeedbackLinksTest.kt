@@ -11,6 +11,7 @@ class FeedbackLinksTest {
     @Test
     fun constantsMatchDocumentedUrls() {
         assertEquals("https://wystore.ru/feedback/", FeedbackLinks.FEEDBACK_BASE_URL)
+        assertEquals("https://wystore.ru/donate/", FeedbackLinks.DONATE_BASE_URL)
         assertEquals("https://t.me/+_YytpJdDHgQ4OTYy", FeedbackLinks.TELEGRAM_COMMUNITY_CHAT_URL)
         assertEquals("https://t.me/wystore_feedback_bot", FeedbackLinks.TELEGRAM_FEEDBACK_BOT_URL)
     }
@@ -132,6 +133,39 @@ class FeedbackLinksTest {
         assertEquals(
             "https://wystore.ru/feedback/?theme=dark&accent=f66c3f&lang=ru&device=Phone%20%26%20Tab%3D1%3F2%233%2F4%255",
             url
+        )
+    }
+
+    @Test
+    fun buildsDonateUrlWithThemeAccentAndNormalizedLanguage() {
+        val darkRu = FeedbackLinks.buildDonateUrl(
+            isDark = true,
+            accentColorArgb = 0xFFF66C3F.toInt(),
+            languageTag = "ru-RU"
+        )
+        assertEquals(
+            "https://wystore.ru/donate/?theme=dark&accent=f66c3f&lang=ru",
+            darkRu
+        )
+
+        val lightEn = FeedbackLinks.buildDonateUrl(
+            isDark = false,
+            accentColorArgb = 0x80000A1B.toInt(),
+            languageTag = "en_US"
+        )
+        assertEquals(
+            "https://wystore.ru/donate/?theme=light&accent=000a1b&lang=en",
+            lightEn
+        )
+
+        val fallback = FeedbackLinks.buildDonateUrl(
+            isDark = true,
+            accentColorArgb = 0xFF3E95F5.toInt(),
+            languageTag = "   "
+        )
+        assertEquals(
+            "https://wystore.ru/donate/?theme=dark&accent=3e95f5&lang=ru",
+            fallback
         )
     }
 }

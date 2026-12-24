@@ -1018,4 +1018,8 @@
     <string name="settings_v2_method_confirm_root_body">Гэты рэжым патрабуе ўжо наладжаных правоў суперкарыстальніка (Magisk, KernelSU або APatch) і яўнай выдачы доступу для Wy Store. Калі вы не ведаеце, што такое root, выбіраць яго не трэба.\n\nБез дадатковай налады працуе толькі стандартны рэжым — у ім аўтаабнаўленне залежыць ад прашыўкі і Google Play Protect: абнаўленні могуць ставіцца самі, а могуць патрабаваць пацвярджэння на кожную ўстаноўку.</string>
     <string name="settings_v2_method_confirm_enable">Разумею, уключыць</string>
     <string name="settings_v2_method_confirm_keep_standard">Пакінуць стандартны</string>
+    <string name="settings_donate_title">Даць на пончык</string>
+    <string name="settings_donate_subtitle">Падтрымаць распрацоўку Wy Store</string>
+    <string name="appearance_seasonal_theme_title">Сезонная тэма</string>
+    <string name="appearance_seasonal_theme_subtitle">Навагодняя гірлянда і шапка Дзеда Мароза на кнопцы налад</string>
 </resources>

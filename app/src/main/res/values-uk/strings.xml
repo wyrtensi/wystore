@@ -1018,4 +1018,8 @@
     <string name="settings_v2_method_confirm_root_body">Цей режим потребує вже налаштованих прав суперкористувача (Magisk, KernelSU або APatch) та явного надання доступу для Wy Store. Якщо ви не знаєте, що таке root, обирати його не потрібно.\n\nБез додаткового налаштування працює лише стандартний режим — у ньому автооновлення залежить від прошивки та Google Play Захисту: оновлення можуть встановлюватися самі або вимагати підтвердження на кожне встановлення.</string>
     <string name="settings_v2_method_confirm_enable">Розумію, увімкнути</string>
     <string name="settings_v2_method_confirm_keep_standard">Залишити стандартний</string>
+    <string name="settings_donate_title">Дати на пончик</string>
+    <string name="settings_donate_subtitle">Підтримати розробку Wy Store</string>
+    <string name="appearance_seasonal_theme_title">Сезонна тема</string>
+    <string name="appearance_seasonal_theme_subtitle">Новорічна гірлянда та шапка Діда Мороза на кнопці налаштувань</string>
 </resources>

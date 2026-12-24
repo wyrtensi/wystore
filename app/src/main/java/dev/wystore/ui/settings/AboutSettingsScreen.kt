@@ -6,7 +6,6 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.ui.draw.clip
@@ -276,12 +275,7 @@ fun AboutSettingsScreen(
                 icon = Icons.Outlined.Info
             )
 
-            FeedbackCommunitySection(
-                settings = settings,
-                appVersion = versionName
-            )
-
-            // The links as one menu of rows, as the settings menu is, instead of three wide grey
+            // The links as one menu of rows, as the settings menu is, instead of wide grey
             // buttons stacked one on another.
             WyCard(modifier = Modifier.fillMaxWidth()) {
                 Column {
@@ -301,27 +295,6 @@ fun AboutSettingsScreen(
                         icon = Icons.Outlined.Info,
                         tint = androidx.compose.ui.graphics.Color(0xFF6CC7F0)
                     ) { open(SelfUpdateChecker.DISCLAIMER_URL) }
-                    WyDivider(modifier = Modifier.padding(start = 66.dp, end = 16.dp))
-                    AboutLinkRow(
-                        title = stringResource(R.string.about_issues_link),
-                        subtitle = null,
-                        icon = Icons.Outlined.Warning,
-                        tint = androidx.compose.ui.graphics.Color(0xFFF2C94C)
-                    ) { open(SelfUpdateChecker.ISSUES_URL) }
-                }
-            }
-
-            // The answers to the first three questions anyone asks about a bug - which Android,
-            // which device, is there root - plus what the queue actually did. Collected on demand
-            // rather than kept: root has to be asked, not remembered.
-            WyCard(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        stringResource(R.string.about_diagnostics_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    DiagnosticsButton()
                 }
             }
         }
@@ -482,7 +455,7 @@ private val QUEUE_STATES = setOf(
  * answer from an hour ago would be worse than none.
  */
 @Composable
-private fun DiagnosticsButton() {
+internal fun DiagnosticsButton() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val failedMessage = stringResource(R.string.about_diagnostics_failed)

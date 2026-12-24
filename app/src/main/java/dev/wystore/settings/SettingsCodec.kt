@@ -48,6 +48,7 @@ internal object SettingsCodec {
     val KEY_LANGUAGE = stringPreferencesKey("language")
     val KEY_DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
     val KEY_ACCENT = stringPreferencesKey("accent")
+    val KEY_SEASONAL_THEME_ENABLED = booleanPreferencesKey("seasonal_theme_enabled")
     val KEY_GITHUB_ENABLED = booleanPreferencesKey("github_enabled")
     val KEY_LIBRARY_ENABLED = booleanPreferencesKey("library_enabled")
     val KEY_FDROID_ENABLED = booleanPreferencesKey("fdroid_enabled")
@@ -126,6 +127,7 @@ internal object SettingsCodec {
             accent = prefs[KEY_ACCENT]?.let { raw ->
                 runCatching { AccentPreset.valueOf(raw) }.getOrNull()
             } ?: defaults.accent,
+            seasonalThemeEnabled = prefs[KEY_SEASONAL_THEME_ENABLED] ?: defaults.seasonalThemeEnabled,
             githubEnabled = prefs[KEY_GITHUB_ENABLED] ?: defaults.githubEnabled,
             libraryEnabled = prefs[KEY_LIBRARY_ENABLED] ?: defaults.libraryEnabled,
             fdroidEnabled = prefs[KEY_FDROID_ENABLED] ?: defaults.fdroidEnabled,
@@ -201,6 +203,11 @@ internal object SettingsCodec {
         prefs.put(KEY_LANGUAGE, updated.language.name, current.language.name)
         prefs.put(KEY_DYNAMIC_COLOR, updated.dynamicColorEnabled, current.dynamicColorEnabled)
         prefs.put(KEY_ACCENT, updated.accent.name, current.accent.name)
+        prefs.put(
+            KEY_SEASONAL_THEME_ENABLED,
+            updated.seasonalThemeEnabled,
+            current.seasonalThemeEnabled
+        )
         prefs.put(KEY_GITHUB_ENABLED, updated.githubEnabled, current.githubEnabled)
         prefs.put(KEY_LIBRARY_ENABLED, updated.libraryEnabled, current.libraryEnabled)
         prefs.put(KEY_FDROID_ENABLED, updated.fdroidEnabled, current.fdroidEnabled)
