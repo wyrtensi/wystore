@@ -224,12 +224,28 @@ class SettingsCodecTest {
     }
 
     @Test
-    fun onboardingMigrationPolicyAutoCompletesExistingUsersOnly() {
+    fun onboardingMigrationPolicyAutoCompletesExistingAndUpgradedUsersOnly() {
+        assertFalse(
+            OnboardingMigrationPolicy.shouldAutoComplete(
+                hasExplicitFlag = false,
+                hasStoredPreferences = false,
+                hasExistingUserHistory = false,
+                isAppUpgrade = false
+            )
+        )
         assertFalse(
             OnboardingMigrationPolicy.shouldAutoComplete(
                 hasExplicitFlag = false,
                 hasStoredPreferences = false,
                 hasExistingUserHistory = false
+            )
+        )
+        assertTrue(
+            OnboardingMigrationPolicy.shouldAutoComplete(
+                hasExplicitFlag = false,
+                hasStoredPreferences = false,
+                hasExistingUserHistory = false,
+                isAppUpgrade = true
             )
         )
         assertTrue(
@@ -250,7 +266,47 @@ class SettingsCodecTest {
             OnboardingMigrationPolicy.shouldAutoComplete(
                 hasExplicitFlag = true,
                 hasStoredPreferences = true,
-                hasExistingUserHistory = true
+                hasExistingUserHistory = true,
+                isAppUpgrade = true
+            )
+        )
+    }
+
+    @Test
+    fun onboardingMigrationPolicyRepairsStaleFalseOnUpgradeOrHistoryOnly() {
+        assertFalse(
+            OnboardingMigrationPolicy.shouldRepairFlag(
+                currentCompleted = false,
+                hasExistingUserHistory = false,
+                isAppUpgrade = false
+            )
+        )
+        assertTrue(
+            OnboardingMigrationPolicy.shouldRepairFlag(
+                currentCompleted = false,
+                hasExistingUserHistory = false,
+                isAppUpgrade = true
+            )
+        )
+        assertTrue(
+            OnboardingMigrationPolicy.shouldRepairFlag(
+                currentCompleted = false,
+                hasExistingUserHistory = true,
+                isAppUpgrade = false
+            )
+        )
+        assertTrue(
+            OnboardingMigrationPolicy.shouldRepairFlag(
+                currentCompleted = false,
+                hasExistingUserHistory = true,
+                isAppUpgrade = true
+            )
+        )
+        assertFalse(
+            OnboardingMigrationPolicy.shouldRepairFlag(
+                currentCompleted = true,
+                hasExistingUserHistory = true,
+                isAppUpgrade = true
             )
         )
     }

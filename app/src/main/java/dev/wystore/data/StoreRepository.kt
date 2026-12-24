@@ -149,12 +149,33 @@ class StoreRepository(private val context: Context) {
     fun settings(): StoreSettings = settingsRepository.currentSettings().toStoreSettings()
 
     /**
-     * Whether this installation already has persisted history from an earlier run (managed apps,
-     * saved GitHub repos, an update check, or stored RuStore compatibility metadata). Used on first
-     * launch after upgrade so existing users are not forced through the onboarding wizard.
+     * Whether this installation has been updated at least once since it was first installed.
+     * Android advances [PackageInfo.lastUpdateTime] past [PackageInfo.firstInstallTime] on every
+     * in-place upgrade, so even an existing user who never changed settings or adopted apps is
+     * still recognized as upgrading rather than starting fresh.
+     */
+    fun isAppUpgrade(): Boolean = runCatching {
+        val info = if (Build.VERSION.SDK_INT >= 33) {
+            context.packageManager.getPackageInfo(
+                context.packageName,
+                PackageManager.PackageInfoFlags.of(0)
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(context.packageName, 0)
+        }
+        info.lastUpdateTime > info.firstInstallTime
+    }.getOrDefault(false)
+
+    /**
+     * Whether this installation already has persisted history from an earlier run (any stored
+     * preference, managed apps, saved GitHub repos, an update check, or stored RuStore
+     * compatibility metadata). Used on first launch after upgrade so existing users are not forced
+     * through the onboarding wizard.
      */
     fun hasExistingUserHistory(): Boolean =
-        managedApps().isNotEmpty() ||
+        preferences.all.isNotEmpty() ||
+            managedApps().isNotEmpty() ||
             githubRepositories().isNotEmpty() ||
             lastUpdateCheck() != null ||
             preferences.contains("rustore_api_version_code") ||

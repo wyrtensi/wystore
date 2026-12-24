@@ -102,16 +102,33 @@ class SettingsRepository(private val context: Context) {
      * Marks onboarding as completed for existing users upgrading from an earlier build before
      * [SettingsCodec.KEY_ONBOARDING_COMPLETED] existed, while explicitly recording `false` on a
      * brand-new install so mid-wizard preference changes do not look like an existing install.
+     * Also repairs a stale `false` flag left behind if an existing user upgraded onto an earlier
+     * build that initialized the flag before upgrade detection existed.
      */
-    suspend fun ensureOnboardingInitialized(hasExistingUserHistory: Boolean) {
+    suspend fun ensureOnboardingInitialized(
+        hasExistingUserHistory: Boolean,
+        isAppUpgrade: Boolean = false
+    ) {
         dataStore.edit { prefs ->
-            if (prefs.contains(SettingsCodec.KEY_ONBOARDING_COMPLETED)) return@edit
-            val existingUser = OnboardingMigrationPolicy.shouldAutoComplete(
-                hasExplicitFlag = false,
-                hasStoredPreferences = prefs.asMap().isNotEmpty(),
-                hasExistingUserHistory = hasExistingUserHistory
-            )
-            prefs[SettingsCodec.KEY_ONBOARDING_COMPLETED] = existingUser
+            if (!prefs.contains(SettingsCodec.KEY_ONBOARDING_COMPLETED)) {
+                val existingUser = OnboardingMigrationPolicy.shouldAutoComplete(
+                    hasExplicitFlag = false,
+                    hasStoredPreferences = prefs.asMap().isNotEmpty(),
+                    hasExistingUserHistory = hasExistingUserHistory,
+                    isAppUpgrade = isAppUpgrade
+                )
+                prefs[SettingsCodec.KEY_ONBOARDING_COMPLETED] = existingUser
+                return@edit
+            }
+            val currentCompleted = prefs[SettingsCodec.KEY_ONBOARDING_COMPLETED] ?: false
+            if (OnboardingMigrationPolicy.shouldRepairFlag(
+                    currentCompleted = currentCompleted,
+                    hasExistingUserHistory = hasExistingUserHistory,
+                    isAppUpgrade = isAppUpgrade
+                )
+            ) {
+                prefs[SettingsCodec.KEY_ONBOARDING_COMPLETED] = true
+            }
         }
     }
 
@@ -131,8 +148,15 @@ object OnboardingMigrationPolicy {
     fun shouldAutoComplete(
         hasExplicitFlag: Boolean,
         hasStoredPreferences: Boolean,
-        hasExistingUserHistory: Boolean
-    ): Boolean = !hasExplicitFlag && (hasStoredPreferences || hasExistingUserHistory)
+        hasExistingUserHistory: Boolean,
+        isAppUpgrade: Boolean = false
+    ): Boolean = !hasExplicitFlag && (isAppUpgrade || hasStoredPreferences || hasExistingUserHistory)
+
+    fun shouldRepairFlag(
+        currentCompleted: Boolean,
+        hasExistingUserHistory: Boolean,
+        isAppUpgrade: Boolean
+    ): Boolean = !currentCompleted && (isAppUpgrade || hasExistingUserHistory)
 }
 
 @Volatile

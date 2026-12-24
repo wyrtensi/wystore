@@ -604,10 +604,6 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         saveSettings(repository.settings().copy(onboardingCompleted = true))
     }
 
-    fun resetOnboarding() {
-        saveSettings(repository.settings().copy(onboardingCompleted = false))
-    }
-
     fun setFDroidEnabled(enabled: Boolean) {
         saveSettings(repository.settings().copy(fdroidEnabled = enabled))
         if (enabled) {
@@ -3552,7 +3548,10 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 runCatching {
-                    settingsRepository.ensureOnboardingInitialized(repository.hasExistingUserHistory())
+                    settingsRepository.ensureOnboardingInitialized(
+                        hasExistingUserHistory = repository.hasExistingUserHistory(),
+                        isAppUpgrade = repository.isAppUpgrade()
+                    )
                 }
             }
             settingsRepository.settings.collect { appSettings ->
