@@ -155,7 +155,7 @@ internal class CumulativeTransferProgress(
             downloadedBytes = downloaded,
             totalBytes = effectiveTotal,
             bytesPerSecond = speed
-        ) ?: itemProgress.etaSeconds
+        )
         return DownloadProgress(
             downloadedBytes = downloaded,
             totalBytes = effectiveTotal,
@@ -216,6 +216,35 @@ internal class CumulativeTransferProgress(
 internal object DeltaTransferSupport {
     const val MAX_DELTA_FILE_BYTES = 1_073_741_824L
     const val DELTA_PROGRESS_INTERVAL_NANOS = 500_000_000L
+    private val CONTENT_RANGE_REGEX = Regex("""^bytes\s+(\d+)-(\d+)/(\d+|\*)$""", RegexOption.IGNORE_CASE)
+
+    /**
+     * Strictly validates RFC 9110 `Content-Range` for a resumed byte-range response starting at
+     * [expectedStart] and continuing to the end of [expectedTotalSize] when known.
+     */
+    internal fun isValidPartialContentRange(
+        contentRangeHeader: String?,
+        expectedStart: Long,
+        expectedTotalSize: Long
+    ): Boolean {
+        if (contentRangeHeader.isNullOrBlank()) return false
+        val match = CONTENT_RANGE_REGEX.matchEntire(contentRangeHeader.trim()) ?: return false
+        val start = match.groupValues[1].toLongOrNull() ?: return false
+        val end = match.groupValues[2].toLongOrNull() ?: return false
+        val totalStr = match.groupValues[3]
+        if (start != expectedStart || end < start) return false
+        if (expectedTotalSize > 0L) {
+            if (totalStr != "*") {
+                val total = totalStr.toLongOrNull() ?: return false
+                if (total != expectedTotalSize) return false
+            }
+            if (end != expectedTotalSize - 1L) return false
+        } else if (totalStr != "*") {
+            val total = totalStr.toLongOrNull() ?: return false
+            if (end >= total) return false
+        }
+        return true
+    }
 
     /**
      * Pre-matches every RuStore download option against locally installed APKs so the worker knows
@@ -368,130 +397,162 @@ internal object DeltaTransferSupport {
         }
         destination.delete()
 
-        val resumeFrom = if (knownSize) {
-            discardForeignPartial(temporary, marker, url, expectedSize)
-            val resumable = ResumePolicy.resumableBytes(temporary.length(), expectedSize)
-            if (resumable == 0L) temporary.delete()
-            rememberPartial(marker, url, expectedSize)
-            resumable
-        } else {
-            temporary.delete()
-            marker.delete()
-            0L
-        }
-
-        val request = Request.Builder().url(url).apply {
-            if (resumeFrom > 0L) header("Range", "bytes=$resumeFrom-")
-        }.build()
-        val call = client.newCall(request)
-        val completionHook = currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
-            if (cause != null) call.cancel()
-        }
-        try {
-            currentCoroutineContext().ensureActive()
-            call.execute().use { response ->
-                if (response.code == 416 && resumeFrom > 0L) {
-                    temporary.delete()
-                }
-                if (!response.isSuccessful) {
-                    throw SourceFormatException(
-                        SourceError.DOWNLOAD_FAILED,
-                        "Delta HTTP ${response.code}"
-                    )
-                }
-                val resumed = resumeFrom > 0L && response.code == 206
-                if (resumeFrom > 0L && !resumed) {
-                    temporary.delete()
-                }
-                val alreadyOnDisk = if (resumed) resumeFrom else 0L
-                val body = response.body ?: throw SourceFormatException(
-                    SourceError.DOWNLOAD_FAILED,
-                    "Delta response without body"
-                )
-                val declared = body.contentLength()
-                if (knownSize) {
-                    val expectedBody = expectedSize - alreadyOnDisk
-                    if (declared >= 0L && declared != expectedBody) {
-                        throw SourceFormatException(
-                            SourceError.ARTIFACT_SIZE_MISMATCH,
-                            "Delta declared $declared, expected $expectedBody"
-                        )
-                    }
-                } else if (declared > MAX_DELTA_FILE_BYTES) {
-                    throw SourceFormatException(
-                        SourceError.ARTIFACT_TOO_LARGE,
-                        "Delta declared $declared bytes"
-                    )
-                }
-
-                onBaseline(alreadyOnDisk)
-                body.byteStream().use { input ->
-                    FileOutputStream(temporary, resumed).use { output ->
-                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                        var total = alreadyOnDisk
-                        var lastReportAt = 0L
-                        while (true) {
-                            currentCoroutineContext().ensureActive()
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            total += count
-                            if (total > MAX_DELTA_FILE_BYTES) {
-                                throw SourceFormatException(
-                                    SourceError.ARTIFACT_TOO_LARGE,
-                                    "Delta exceeded $MAX_DELTA_FILE_BYTES bytes"
-                                )
-                            }
-                            output.write(buffer, 0, count)
-                            val now = clockNanos()
-                            if (lastReportAt == 0L ||
-                                now - lastReportAt >= DELTA_PROGRESS_INTERVAL_NANOS ||
-                                (knownSize && total == expectedSize)
-                            ) {
-                                onProgress(total)
-                                lastReportAt = now
-                            }
-                        }
-                        currentCoroutineContext().ensureActive()
-                        if (knownSize) {
-                            if (total != expectedSize) {
-                                throw SourceFormatException(
-                                    SourceError.ARTIFACT_SIZE_MISMATCH,
-                                    "Delta got $total, expected $expectedSize"
-                                )
-                            }
-                        } else if (total <= 0L || (declared > 0L && total != declared)) {
-                            throw SourceFormatException(
-                                SourceError.ARTIFACT_SIZE_MISMATCH,
-                                "Delta got $total, declared $declared"
-                            )
-                        }
-                        if (lastReportAt == 0L || (!knownSize && total > 0L)) {
-                            onProgress(total)
-                        }
-                    }
-                }
-            }
-            if (destination.exists()) destination.delete()
-            if (!temporary.renameTo(destination)) {
-                temporary.copyTo(destination, overwrite = true)
-                temporary.delete()
-            }
-        } catch (cancellation: CancellationException) {
-            destination.delete()
-            throw cancellation
-        } catch (io: IOException) {
-            destination.delete()
-            currentCoroutineContext().ensureActive()
-            throw io
-        } catch (error: Throwable) {
-            destination.delete()
-            if (ResumePolicy.discardsPartialFile(error)) {
+        var allowResume = true
+        while (true) {
+            val resumeFrom = if (allowResume && knownSize) {
+                discardForeignPartial(temporary, marker, url, expectedSize)
+                val resumable = ResumePolicy.resumableBytes(temporary.length(), expectedSize)
+                if (resumable == 0L) temporary.delete()
+                resumable
+            } else {
                 temporary.delete()
                 marker.delete()
+                0L
             }
-            throw error
-        } finally {
-            completionHook?.dispose()
+
+            val request = Request.Builder().url(url).apply {
+                if (resumeFrom > 0L) header("Range", "bytes=$resumeFrom-")
+            }.build()
+            val call = client.newCall(request)
+            val completionHook = currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
+                if (cause != null) call.cancel()
+            }
+            var retryFromZero = false
+            try {
+                currentCoroutineContext().ensureActive()
+                call.execute().use { response ->
+                    if (response.code == 416 && resumeFrom > 0L) {
+                        temporary.delete()
+                        marker.delete()
+                        if (allowResume) {
+                            allowResume = false
+                            retryFromZero = true
+                            return@use
+                        }
+                    }
+                    if (!response.isSuccessful) {
+                        throw SourceFormatException(
+                            SourceError.DOWNLOAD_FAILED,
+                            "Delta HTTP ${response.code}"
+                        )
+                    }
+                    if (resumeFrom > 0L && response.code == 206) {
+                        val contentRange = response.header("Content-Range")
+                        if (!isValidPartialContentRange(contentRange, resumeFrom, expectedSize)) {
+                            temporary.delete()
+                            marker.delete()
+                            if (allowResume) {
+                                allowResume = false
+                                retryFromZero = true
+                                return@use
+                            }
+                            throw SourceFormatException(
+                                SourceError.ARTIFACT_SIZE_MISMATCH,
+                                "Delta invalid Content-Range: $contentRange"
+                            )
+                        }
+                    }
+                    val resumed = resumeFrom > 0L && response.code == 206
+                    if (resumeFrom > 0L && !resumed) {
+                        temporary.delete()
+                    }
+                    val alreadyOnDisk = if (resumed) resumeFrom else 0L
+                    val body = response.body ?: throw SourceFormatException(
+                        SourceError.DOWNLOAD_FAILED,
+                        "Delta response without body"
+                    )
+                    val declared = body.contentLength()
+                    if (knownSize) {
+                        val expectedBody = expectedSize - alreadyOnDisk
+                        if (declared >= 0L && declared != expectedBody) {
+                            throw SourceFormatException(
+                                SourceError.ARTIFACT_SIZE_MISMATCH,
+                                "Delta declared $declared, expected $expectedBody"
+                            )
+                        }
+                    } else if (declared > MAX_DELTA_FILE_BYTES) {
+                        throw SourceFormatException(
+                            SourceError.ARTIFACT_TOO_LARGE,
+                            "Delta declared $declared bytes"
+                        )
+                    }
+
+                    if (knownSize) {
+                        rememberPartial(marker, url, expectedSize)
+                    } else {
+                        marker.delete()
+                    }
+                    onBaseline(alreadyOnDisk)
+                    body.byteStream().use { input ->
+                        FileOutputStream(temporary, resumed).use { output ->
+                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                            var total = alreadyOnDisk
+                            var lastReportAt = 0L
+                            while (true) {
+                                currentCoroutineContext().ensureActive()
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                if (total > MAX_DELTA_FILE_BYTES) {
+                                    throw SourceFormatException(
+                                        SourceError.ARTIFACT_TOO_LARGE,
+                                        "Delta exceeded $MAX_DELTA_FILE_BYTES bytes"
+                                    )
+                                }
+                                output.write(buffer, 0, count)
+                                val now = clockNanos()
+                                if (lastReportAt == 0L ||
+                                    now - lastReportAt >= DELTA_PROGRESS_INTERVAL_NANOS ||
+                                    (knownSize && total == expectedSize)
+                                ) {
+                                    onProgress(total)
+                                    lastReportAt = now
+                                }
+                            }
+                            currentCoroutineContext().ensureActive()
+                            if (knownSize) {
+                                if (total != expectedSize) {
+                                    throw SourceFormatException(
+                                        SourceError.ARTIFACT_SIZE_MISMATCH,
+                                        "Delta got $total, expected $expectedSize"
+                                    )
+                                }
+                            } else if (total <= 0L || (declared > 0L && total != declared)) {
+                                throw SourceFormatException(
+                                    SourceError.ARTIFACT_SIZE_MISMATCH,
+                                    "Delta got $total, declared $declared"
+                                )
+                            }
+                            if (lastReportAt == 0L || (!knownSize && total > 0L)) {
+                                onProgress(total)
+                            }
+                        }
+                    }
+                }
+                if (retryFromZero) continue
+                if (destination.exists()) destination.delete()
+                if (!temporary.renameTo(destination)) {
+                    temporary.copyTo(destination, overwrite = true)
+                    temporary.delete()
+                }
+                return
+            } catch (cancellation: CancellationException) {
+                destination.delete()
+                throw cancellation
+            } catch (io: IOException) {
+                destination.delete()
+                currentCoroutineContext().ensureActive()
+                throw io
+            } catch (error: Throwable) {
+                destination.delete()
+                if (ResumePolicy.discardsPartialFile(error)) {
+                    temporary.delete()
+                    marker.delete()
+                }
+                throw error
+            } finally {
+                completionHook?.dispose()
+            }
         }
     }
 

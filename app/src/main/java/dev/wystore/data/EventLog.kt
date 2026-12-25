@@ -37,14 +37,16 @@ class EventLog(context: Context) {
         appendToKey(KEY_TELEMETRY_EVENTS, MAX_TELEMETRY_EVENTS, packageName, code, detail)
     }
 
-    fun read(): List<DiagnosticsEvent> = readFromKey(KEY_EVENTS)
+    fun read(): List<DiagnosticsEvent> = synchronized(LOCK) { readFromKey(KEY_EVENTS) }
 
-    fun readTelemetry(): List<DiagnosticsEvent> = readFromKey(KEY_TELEMETRY_EVENTS)
+    fun readTelemetry(): List<DiagnosticsEvent> = synchronized(LOCK) { readFromKey(KEY_TELEMETRY_EVENTS) }
 
     fun clear() {
-        preferences.edit {
-            remove(KEY_EVENTS)
-            remove(KEY_TELEMETRY_EVENTS)
+        synchronized(LOCK) {
+            preferences.edit {
+                remove(KEY_EVENTS)
+                remove(KEY_TELEMETRY_EVENTS)
+            }
         }
     }
 
@@ -54,7 +56,7 @@ class EventLog(context: Context) {
         packageName: String,
         code: String,
         detail: String?
-    ) {
+    ) = synchronized(LOCK) {
         val next = appendCapped(
             existing = readFromKey(key),
             entry = DiagnosticsEvent(
@@ -95,6 +97,7 @@ class EventLog(context: Context) {
     }
 
     internal companion object {
+        private val LOCK = Any()
         const val MAX_EVENTS = 50
         const val MAX_TELEMETRY_EVENTS = 50
         const val MAX_DETAIL = 400

@@ -237,6 +237,7 @@ class DeltaTransferSupportTest {
         server.enqueue(
             MockResponse()
                 .setResponseCode(206)
+                .addHeader("Content-Range", "bytes $splitPoint-${fullPayload.size - 1}/${fullPayload.size}")
                 .setBody(okio.Buffer().write(fullPayload, splitPoint, fullPayload.size - splitPoint))
         )
 
@@ -341,6 +342,163 @@ class DeltaTransferSupportTest {
         }.exceptionOrNull()
         assertTrue(err is SourceFormatException)
         assertEquals(SourceError.UNTRUSTED_HOST, (err as SourceFormatException).error)
+    }
+
+    @Test
+    fun contentRangeValidationAndMismatched206FallbackToCleanByteZeroRetry() = runTest {
+        assertTrue(DeltaTransferSupport.isValidPartialContentRange("bytes 400-1023/1024", 400L, 1024L))
+        assertTrue(DeltaTransferSupport.isValidPartialContentRange("bytes 400-1023/*", 400L, 1024L))
+        assertFalse(DeltaTransferSupport.isValidPartialContentRange("bytes 0-623/1024", 400L, 1024L))
+        assertFalse(DeltaTransferSupport.isValidPartialContentRange("bytes 400-1023/2048", 400L, 1024L))
+        assertFalse(DeltaTransferSupport.isValidPartialContentRange("bytes 400-999/1024", 400L, 1024L))
+        assertFalse(DeltaTransferSupport.isValidPartialContentRange(null, 400L, 1024L))
+        assertFalse(DeltaTransferSupport.isValidPartialContentRange("", 400L, 1024L))
+
+        val fullPayload = ByteArray(1024) { ((it * 31 + 7) and 0xFF).toByte() }
+        val splitPoint = 400
+        val url = server.url("/patch_bad_range.zst").toString()
+        val dest = File(tempFolder.newFolder("bad_content_range"), "patch.zst")
+        File(dest.parentFile, "${dest.name}.part").apply {
+            writeBytes(fullPayload.copyOfRange(0, splitPoint))
+        }
+        File(dest.parentFile, "${dest.name}.id").apply {
+            writeText(PartialDownloadIdentity.marker(url, fullPayload.size.toLong()))
+        }
+
+        // First response: 206 with equal body length but wrong Content-Range start (0 instead of 400).
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(206)
+                .addHeader("Content-Range", "bytes 0-${fullPayload.size - splitPoint - 1}/${fullPayload.size}")
+                .setBody(okio.Buffer().write(fullPayload, 0, fullPayload.size - splitPoint))
+        )
+        // Second response: clean retry from byte 0 succeeds.
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody(okio.Buffer().write(fullPayload))
+        )
+
+        DeltaTransferSupport.downloadTrustedDeltaFile(
+            client = OkHttpClient(),
+            url = url,
+            expectedSize = fullPayload.size.toLong(),
+            destination = dest,
+            urlValidator = { true }
+        )
+
+        assertEquals(2, server.requestCount)
+        assertEquals("bytes=$splitPoint-", server.takeRequest().getHeader("Range"))
+        assertEquals(null, server.takeRequest().getHeader("Range"))
+        assertArrayEquals(fullPayload, dest.readBytes())
+    }
+
+    @Test
+    fun http416DeletesPartialAndMarkerAndRetriesOnceFromByteZero() = runTest {
+        val fullPayload = ByteArray(512) { ((it * 13 + 1) and 0xFF).toByte() }
+        val url = server.url("/patch_416_ok.zst").toString()
+        val dest = File(tempFolder.newFolder("http416_ok"), "patch.zst")
+        val part = File(dest.parentFile, "${dest.name}.part").apply {
+            writeBytes(ByteArray(200) { 0x42 })
+        }
+        val marker = File(dest.parentFile, "${dest.name}.id").apply {
+            writeText(PartialDownloadIdentity.marker(url, fullPayload.size.toLong()))
+        }
+
+        server.enqueue(MockResponse().setResponseCode(416))
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody(okio.Buffer().write(fullPayload))
+        )
+
+        DeltaTransferSupport.downloadTrustedDeltaFile(
+            client = OkHttpClient(),
+            url = url,
+            expectedSize = fullPayload.size.toLong(),
+            destination = dest,
+            urlValidator = { true }
+        )
+
+        assertEquals(2, server.requestCount)
+        assertEquals("bytes=200-", server.takeRequest().getHeader("Range"))
+        assertEquals(null, server.takeRequest().getHeader("Range"))
+        assertArrayEquals(fullPayload, dest.readBytes())
+        assertFalse(part.exists())
+        assertTrue(marker.exists())
+
+        // If the byte-0 retry also fails with 416, fail with DOWNLOAD_FAILED without looping.
+        val failUrl = server.url("/patch_416_fail.zst").toString()
+        val failDest = File(tempFolder.newFolder("http416_fail"), "patch.zst")
+        val failPart = File(failDest.parentFile, "${failDest.name}.part").apply {
+            writeBytes(ByteArray(128) { 0x11 })
+        }
+        val failMarker = File(failDest.parentFile, "${failDest.name}.id").apply {
+            writeText(PartialDownloadIdentity.marker(failUrl, fullPayload.size.toLong()))
+        }
+        server.enqueue(MockResponse().setResponseCode(416))
+        server.enqueue(MockResponse().setResponseCode(416))
+
+        val error = runCatching {
+            DeltaTransferSupport.downloadTrustedDeltaFile(
+                client = OkHttpClient(),
+                url = failUrl,
+                expectedSize = fullPayload.size.toLong(),
+                destination = failDest,
+                urlValidator = { true }
+            )
+        }.exceptionOrNull()
+
+        assertTrue(error is SourceFormatException)
+        assertEquals(SourceError.DOWNLOAD_FAILED, (error as SourceFormatException).error)
+        assertEquals(4, server.requestCount)
+        assertEquals("bytes=128-", server.takeRequest().getHeader("Range"))
+        assertEquals(null, server.takeRequest().getHeader("Range"))
+        assertFalse(failPart.exists())
+        assertFalse(failMarker.exists())
+        assertFalse(failDest.exists())
+    }
+
+    @Test
+    fun onDownloaderProgressDoesNotFlashZeroEtaWhenEarlierSplitIsCached() {
+        val tracker = CumulativeTransferProgress(initialTotalBytes = 30_000_000L)
+
+        // SecureArtifactDownloader emits bytesPerSecond=0, etaSeconds=0 for a cached split 1/2
+        // while 20 MB of split 2 remain. Cumulative ETA must be null, NOT 0s.
+        val cachedEarly = tracker.onDownloaderProgress(
+            itemProgress = DownloadProgress(
+                downloadedBytes = 10_000_000L,
+                totalBytes = 10_000_000L,
+                artifactIndex = 1,
+                artifactCount = 1,
+                bytesPerSecond = 0L,
+                etaSeconds = 0L
+            ),
+            artifactIndex = 1,
+            artifactCount = 2
+        )
+        assertEquals(10_000_000L, cachedEarly.downloadedBytes)
+        assertEquals(30_000_000L, cachedEarly.totalBytes)
+        assertEquals(null, cachedEarly.etaSeconds)
+
+        tracker.markItemCompleted(10_000_000L, artifactIndex = 1, artifactCount = 2)
+
+        // When the final split completes (downloaded == total), ETA becomes 0L.
+        val cachedFinal = tracker.onDownloaderProgress(
+            itemProgress = DownloadProgress(
+                downloadedBytes = 20_000_000L,
+                totalBytes = 20_000_000L,
+                artifactIndex = 1,
+                artifactCount = 1,
+                bytesPerSecond = 0L,
+                etaSeconds = 0L
+            ),
+            artifactIndex = 2,
+            artifactCount = 2
+        )
+        assertEquals(30_000_000L, cachedFinal.downloadedBytes)
+        assertEquals(30_000_000L, cachedFinal.totalBytes)
+        assertEquals(0L, cachedFinal.etaSeconds)
     }
 
     @Test

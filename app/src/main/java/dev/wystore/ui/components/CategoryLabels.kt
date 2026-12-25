@@ -135,7 +135,7 @@ object CategoryLabels {
      * section name or game genre as RuStore's web cards print it.
      */
     fun stringRes(slug: String): Int? {
-        val normalized = slug.trim().lowercase().replace(WHITESPACE, " ")
+        val normalized = slug.trim().lowercase(java.util.Locale.ROOT).replace(WHITESPACE, " ")
         if (normalized.isEmpty()) return null
         return known[normalized] ?: dev.wystore.data.RuStoreCategoryNames.slugOf(normalized)?.let { known[it] }
     }
@@ -167,7 +167,7 @@ object CategoryLabels {
                 append(char)
             }
         }
-        return spaced.first().uppercaseChar() + spaced.drop(1).lowercase()
+        return spaced.first().uppercaseChar() + spaced.drop(1).lowercase(java.util.Locale.ROOT)
     }
 
     /** Lower-case word, then optional capitalised words joined to it: the shape the source uses. */

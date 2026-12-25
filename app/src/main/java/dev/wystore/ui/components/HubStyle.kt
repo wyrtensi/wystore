@@ -214,6 +214,8 @@ fun HubHeaderPill(text: String, onClick: () -> Unit, enabled: Boolean = true) {
             style = MaterialTheme.typography.labelMedium.copy(
                 platformStyle = PlatformTextStyle(includeFontPadding = false)
             ),
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
     }
