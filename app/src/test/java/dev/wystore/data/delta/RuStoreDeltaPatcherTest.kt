@@ -382,6 +382,46 @@ class RuStoreDeltaPatcherTest {
         assertEquals(targetSha, RuStoreDeltaPatcher.sha256(outputFile))
     }
 
+    @Test
+    fun appliesPatchUsingNonMappedDirectBufferDictionary() {
+        val sharedPayload = ByteArray(16_384) { ((it * 13 + 7) and 0xFF).toByte() }
+        val v1Zip = buildZipBytes(mapOf("AndroidManifest.xml" to "v1".toByteArray(), "classes.dex" to sharedPayload))
+        val v2Payload = sharedPayload.copyOf().apply { for (i in 128 until 320) this[i] = 0x5A }
+        val v2Zip = buildZipBytes(mapOf("AndroidManifest.xml" to "v2".toByteArray(), "classes.dex" to v2Payload))
+
+        val sigV1 = buildApkSigningBlock("sig-v1".toByteArray())
+        val sigV2 = buildApkSigningBlock("sig-v2".toByteArray())
+        val v1ApkBytes = injectSigningBlock(v1Zip, sigV1)
+        val expectedV2Bytes = injectSigningBlock(v2Zip, sigV2)
+
+        val v1File = tempFolder.newFile("direct_v1.apk").apply { writeBytes(v1ApkBytes) }
+        val patchBytes = Zstd.compressUsingDict(v2Zip, v1Zip, 3)
+        val patchFile = tempFolder.newFile("direct.patch.zst").apply { writeBytes(patchBytes) }
+        val sigFile = tempFolder.newFile("direct.sig.bin").apply { writeBytes(sigV2) }
+
+        val fromNormSha = NormalizedApkInputStream(v1File).use { RuStoreDeltaPatcher.sha256(it) }
+        val patchSha = RuStoreDeltaPatcher.sha256(patchFile)
+        val sigSha = RuStoreDeltaPatcher.sha256(sigFile)
+        val targetSha = RuStoreDeltaPatcher.sha256(expectedV2Bytes.inputStream())
+
+        val outputFile = File(tempFolder.root, "direct_patched_v2.apk")
+        RuStoreDeltaPatcher.applyPatch(
+            baseApkFile = v1File,
+            patchFile = patchFile,
+            signatureBlockFile = sigFile,
+            outputApkFile = outputFile,
+            workDir = tempFolder.newFolder("direct_work"),
+            expectedPatchSha256 = patchSha,
+            expectedSignatureBlockSha256 = sigSha,
+            expectedSourceNormApkSha256 = fromNormSha,
+            expectedFinalApkSha256 = targetSha,
+            allowMappedDictionary = false,
+            targetSizeBytes = expectedV2Bytes.size.toLong()
+        )
+        assertArrayEquals(expectedV2Bytes, outputFile.readBytes())
+        assertEquals(targetSha, RuStoreDeltaPatcher.sha256(outputFile))
+    }
+
     private fun buildZipBytes(entries: Map<String, ByteArray>): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zos ->

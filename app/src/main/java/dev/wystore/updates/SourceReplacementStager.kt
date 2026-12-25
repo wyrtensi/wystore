@@ -67,7 +67,10 @@ class SourceReplacementStager(private val context: Context) {
                                 fdroidPkg.versions,
                                 dev.wystore.data.fdroid.FDroidDeviceProfile.current()
                             ) ?: throw TransferFailure(false, QueueErrorCode.INCOMPATIBLE)
-                            val locale = context.resources.configuration.locales[0].toLanguageTag()
+                            val locale = dev.wystore.localization.AppLocaleController.effectiveLocaleTag(
+                                context,
+                                repository.settings().language
+                            )
                             signature = best.signerSha256.singleOrNull()
                             label = fdroidPkg.localizedName(locale)
                             sourceVersionCode = best.versionCode.takeIf { it > 0 }

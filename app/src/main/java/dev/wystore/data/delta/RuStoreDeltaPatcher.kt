@@ -9,6 +9,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.RandomAccessFile
+import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.security.MessageDigest
 
@@ -271,8 +272,8 @@ object RuStoreDeltaPatcher {
                         "Normalized base APK too large for bounded in-memory dictionary: $length"
                     )
                 }
-                val dictBytes = normalizedBaseFile.readBytes()
-                ZstdDictDecompress(dictBytes).use { dict ->
+                val directDict = readIntoDirectBuffer(normalizedBaseFile, length.toInt())
+                ZstdDictDecompress(directDict, true).use { dict ->
                     decompressPatchStream(dict, patchFile, patchedOutFile, windowLog)
                 }
             }
@@ -285,6 +286,30 @@ object RuStoreDeltaPatcher {
                 error
             )
         }
+    }
+
+    /**
+     * Reads [file] into a single off-heap direct [ByteBuffer] so 32-bit processes avoid allocating
+     * up to 48 MiB on the Java heap (and avoid a second native copy inside `zstd-jni`) without
+     * leaving a `MappedByteBuffer` pinned to the unlinked temp file until GC.
+     */
+    private fun readIntoDirectBuffer(file: File, size: Int): ByteBuffer {
+        val direct = ByteBuffer.allocateDirect(size)
+        RandomAccessFile(file, "r").use { raf ->
+            val channel = raf.channel
+            while (direct.hasRemaining()) {
+                val read = channel.read(direct)
+                if (read < 0) break
+            }
+        }
+        if (direct.position() != size) {
+            throw DeltaPatchException(
+                DeltaPatchError.DECOMPRESSION_FAILED,
+                "Short read into direct dictionary buffer: read ${direct.position()} of $size bytes"
+            )
+        }
+        direct.flip()
+        return direct
     }
 
     private fun decompressPatchStream(
