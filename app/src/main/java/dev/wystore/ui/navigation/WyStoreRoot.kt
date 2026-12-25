@@ -154,9 +154,9 @@ fun WyStoreRoot(
             destination = WyStoreDestination.Onboarding
         }
     }
-    val finishOnboarding: () -> Unit = {
+    val finishOnboarding: (Boolean) -> Unit = { openUpdates ->
         viewModel.completeOnboarding()
-        destination = onboardingReturnDestination
+        destination = if (openUpdates) WyStoreDestination.Updates else onboardingReturnDestination
         onboardingReturnDestination = WyStoreDestination.Home
     }
 
@@ -423,7 +423,7 @@ fun WyStoreRoot(
                     destination = WyStoreDestination.Settings
                     onboardingReturnDestination = WyStoreDestination.Home
                 } else {
-                    finishOnboarding()
+                    finishOnboarding(false)
                 }
             }
             else -> destination = WyStoreDestination.Home
@@ -908,9 +908,10 @@ fun WyStoreRoot(
                         installed = state.installed,
                         managed = state.managed,
                         onSaveSettings = viewModel::saveSettings,
-                        onComplete = finishOnboarding,
+                        onComplete = { finishOnboarding(false) },
+                        onFinish = { queuedStarterApps -> finishOnboarding(queuedStarterApps) },
                         modifier = screenModifier,
-                        onSkip = finishOnboarding,
+                        onSkip = { finishOnboarding(false) },
                         shizukuStatus = state.shizukuStatus,
                         rootAvailable = state.rootAvailable,
                         onSelectInstallMethod = viewModel::setPreferredInstallMethod,
@@ -934,7 +935,11 @@ fun WyStoreRoot(
                             } else {
                                 viewModel.beginAdoption(installedApp)
                             }
-                        }
+                        },
+                        libraryCards = state.libraryCards,
+                        starterIcons = state.onboardingStarterIcons,
+                        onLoadStarterCategoryIcons = viewModel::loadOnboardingStarterIcons,
+                        onInstallStarterApps = viewModel::enqueueOnboardingStarterApps
                     )
                     is WyStoreDestination.AppDetails -> Unit
                 }

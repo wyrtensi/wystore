@@ -32,6 +32,8 @@ object DiagnosticsSettingsDump {
         "themeMode" to settings.themeMode.name,
         "deviceType" to settings.deviceType.name,
         "uiScale" to settings.uiScale.name,
+        "uiScalePercent" to (settings.uiScalePercent?.toString() ?: "legacy(${settings.effectiveUiScalePercent()})"),
+        "textScalePercent" to settings.textScalePercent.toString(),
         "layoutDensity" to settings.layoutDensity.name,
         "tvCatalog" to settings.tvCatalog.name,
         "language" to settings.language.name,

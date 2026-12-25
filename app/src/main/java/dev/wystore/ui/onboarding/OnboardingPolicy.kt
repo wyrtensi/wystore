@@ -8,11 +8,12 @@ import dev.wystore.data.InstalledApp
 import dev.wystore.updates.ReplaceOfferPolicy
 import dev.wystore.updates.model.QueueErrorCode
 
-/** Ordered steps of the 3-step first-install setup wizard. */
+/** Ordered steps of the 4-step first-install setup wizard. */
 enum class OnboardingStep {
     SOURCES,
     INSTALL_METHOD_AND_PERMISSIONS,
-    SMART_ADOPTION
+    SMART_ADOPTION,
+    STARTER_APPS
 }
 
 /** Explicit user resolution for an app with a confirmed APK signature conflict. */

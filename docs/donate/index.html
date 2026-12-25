@@ -56,7 +56,7 @@
       var textCol = toHex(tr, tg, tb);
       var soft = "rgba(" + r + ", " + g + ", " + b + ", " + (isDark ? "0.15" : "0.11") + ")";
       var border = "rgba(" + r + ", " + g + ", " + b + ", 0.44)";
-      var glow = "rgba(" + r + ", " + g + ", " + b + ", " + (isDark ? "0.16" : "0.14") + ")";
+      var glow = "rgba(" + r + ", " + g + ", " + b + ", " + (isDark ? "0.17" : "0.14") + ")";
       var glowB = "rgba(" + r + ", " + g + ", " + b + ", 0.08)";
       var st = root.style;
       st.setProperty("--accent", hex);
@@ -132,20 +132,58 @@
 
 <main class="dn-main">
   <section class="dn-intro">
-    <p class="dn-eyebrow">Wy&nbsp;Store</p>
+    <div class="dn-hero-kicker">
+      <span class="dn-hero-emblem" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="24" height="24" fill="none">
+          <circle cx="16" cy="16" r="13.8" stroke="currentColor" stroke-width="0.9" stroke-opacity="0.24"/>
+          <circle cx="16" cy="16" r="9.75" stroke="currentColor" stroke-width="5.1"/>
+          <path d="M7.7 11.2A9.75 9.75 0 0 1 18.4 6.6" stroke="var(--dn-emblem-glint)" stroke-width="1.55" stroke-linecap="round"/>
+          <path d="M23.1 9.6l1.7 1.3M25.0 19.1l-.7 2.0M10.9 24.5l2.0.6" stroke="var(--dn-emblem-glint)" stroke-width="1.45" stroke-linecap="round" opacity="0.86"/>
+        </svg>
+      </span>
+      <p class="dn-eyebrow">Wy&nbsp;Store</p>
+    </div>
+
     <h1 data-i18n="pageTitle">Дать на пончик</h1>
     <p class="dn-lead" data-i18n="pageLead">
       Wy&nbsp;Store бесплатен, без рекламы и с открытым кодом. Если приложение экономит вам время, можно добровольно поддержать его разработку любой суммой.
     </p>
+
+    <ul class="dn-trust-list" aria-label="Принципы Wy Store" data-i18n-aria="trustAria">
+      <li class="dn-trust-pill">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5.6 4.4 2.2 8l3.4 3.6M10.4 4.4 13.8 8l-3.4 3.6M8.9 3.2 7.1 12.8"/>
+        </svg>
+        <span data-i18n="trustOpenSource">Открытый код</span>
+      </li>
+      <li class="dn-trust-pill">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="8" cy="8" r="5.8"/>
+          <path d="M4.1 4.1 11.9 11.9"/>
+        </svg>
+        <span data-i18n="trustNoAds">Без рекламы</span>
+      </li>
+      <li class="dn-trust-pill">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3.2 8.4 6.4 11.5 12.8 4.8"/>
+        </svg>
+        <span data-i18n="trustNoSubs">Без подписок</span>
+      </li>
+    </ul>
   </section>
 
   <div class="dn-cards">
     <!-- Card 1: Russian cards / SBP via Ozon Bank Pay -->
-    <section class="dn-card dn-card--sbp" aria-labelledby="sbp-title">
+    <article class="dn-card dn-card--sbp" aria-labelledby="sbp-title">
       <div class="dn-card-split">
         <div class="dn-card-copy">
           <div class="dn-card-head">
-            <span class="dn-badge" data-i18n="sbpBadge">СБП · Ozon Банк</span>
+            <span class="dn-badge dn-badge--sbp">
+              <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8.8 2 3.6 9h4.1l-.5 5 5.2-7H8.3L8.8 2Z"/>
+              </svg>
+              <span data-i18n="sbpBadge">СБП · Ozon Банк</span>
+            </span>
             <h2 id="sbp-title" data-i18n="sbpTitle">Российские карты / СБП</h2>
           </div>
           <p class="dn-card-desc" data-i18n="sbpDesc">
@@ -159,7 +197,7 @@
               rel="noopener"
             >
               <span data-i18n="sbpBtn">Перевести через Ozon Банк / СБП</span>
-              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg class="dn-btn-arrow" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M5 11 11 5M6.2 5H11v4.8"/>
               </svg>
             </a>
@@ -167,44 +205,64 @@
         </div>
 
         <figure class="dn-qr-block">
-          <div class="dn-qr-frame">
-            <svg
-              id="sbp-qr-svg"
-              class="dn-qr-svg"
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 45 45"
-              width="180"
-              height="180"
-              role="img"
-              aria-label="QR-код для оплаты через Ozon Банк / СБП"
-              data-i18n-aria="sbpQrAria"
-              shape-rendering="crispEdges"
-            >
-              <rect width="45" height="45" fill="#ffffff"/>
-              <path fill="#111216" d="M4 4h7v1h-7zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h2v1h-2zM19 4h4v1h-4zM27 4h1v1h-1zM30 4h2v1h-2zM34 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h4v1h-4zM18 5h1v1h-1zM21 5h1v1h-1zM23 5h1v1h-1zM34 5h1v1h-1zM40 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM13 6h5v1h-5zM19 6h5v1h-5zM25 6h1v1h-1zM27 6h2v1h-2zM31 6h2v1h-2zM34 6h1v1h-1zM36 6h3v1h-3zM40 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h2v1h-2zM16 7h2v1h-2zM20 7h1v1h-1zM22 7h1v1h-1zM27 7h1v1h-1zM29 7h4v1h-4zM34 7h1v1h-1zM36 7h3v1h-3zM40 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h2v1h-2zM15 8h2v1h-2zM18 8h1v1h-1zM20 8h1v1h-1zM26 8h2v1h-2zM30 8h2v1h-2zM34 8h1v1h-1zM36 8h3v1h-3zM40 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h2v1h-2zM19 9h2v1h-2zM23 9h1v1h-1zM29 9h1v1h-1zM32 9h1v1h-1zM34 9h1v1h-1zM40 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h1v1h-1zM32 10h1v1h-1zM34 10h7v1h-7zM12 11h1v1h-1zM14 11h1v1h-1zM18 11h2v1h-2zM21 11h1v1h-1zM23 11h3v1h-3zM28 11h1v1h-1zM30 11h2v1h-2zM4 12h1v1h-1zM8 12h1v1h-1zM10 12h3v1h-3zM14 12h3v1h-3zM19 12h4v1h-4zM25 12h1v1h-1zM27 12h2v1h-2zM30 12h1v1h-1zM32 12h6v1h-6zM40 12h1v1h-1zM7 13h3v1h-3zM11 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM17 13h1v1h-1zM21 13h1v1h-1zM24 13h1v1h-1zM27 13h1v1h-1zM31 13h1v1h-1zM36 13h4v1h-4zM4 14h3v1h-3zM8 14h4v1h-4zM14 14h2v1h-2zM17 14h1v1h-1zM19 14h1v1h-1zM25 14h3v1h-3zM29 14h4v1h-4zM36 14h1v1h-1zM6 15h3v1h-3zM12 15h2v1h-2zM15 15h1v1h-1zM17 15h5v1h-5zM23 15h1v1h-1zM25 15h2v1h-2zM30 15h5v1h-5zM37 15h3v1h-3zM4 16h1v1h-1zM10 16h2v1h-2zM13 16h1v1h-1zM18 16h1v1h-1zM20 16h2v1h-2zM23 16h4v1h-4zM28 16h1v1h-1zM33 16h3v1h-3zM37 16h4v1h-4zM6 17h2v1h-2zM9 17h1v1h-1zM11 17h1v1h-1zM14 17h2v1h-2zM17 17h1v1h-1zM19 17h4v1h-4zM24 17h6v1h-6zM31 17h2v1h-2zM36 17h2v1h-2zM4 18h1v1h-1zM6 18h2v1h-2zM10 18h1v1h-1zM13 18h1v1h-1zM15 18h2v1h-2zM19 18h1v1h-1zM21 18h1v1h-1zM25 18h1v1h-1zM27 18h5v1h-5zM33 18h1v1h-1zM35 18h5v1h-5zM4 19h2v1h-2zM8 19h1v1h-1zM11 19h1v1h-1zM13 19h2v1h-2zM16 19h1v1h-1zM20 19h3v1h-3zM25 19h1v1h-1zM27 19h2v1h-2zM30 19h1v1h-1zM32 19h1v1h-1zM34 19h3v1h-3zM38 19h1v1h-1zM4 20h1v1h-1zM8 20h4v1h-4zM15 20h1v1h-1zM17 20h1v1h-1zM19 20h1v1h-1zM21 20h3v1h-3zM25 20h1v1h-1zM30 20h1v1h-1zM32 20h1v1h-1zM34 20h1v1h-1zM37 20h2v1h-2zM6 21h1v1h-1zM8 21h2v1h-2zM12 21h2v1h-2zM16 21h2v1h-2zM20 21h2v1h-2zM24 21h1v1h-1zM26 21h3v1h-3zM31 21h1v1h-1zM33 21h1v1h-1zM35 21h2v1h-2zM39 21h1v1h-1zM5 22h1v1h-1zM7 22h1v1h-1zM10 22h2v1h-2zM13 22h1v1h-1zM17 22h2v1h-2zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h6v1h-6zM31 22h1v1h-1zM33 22h2v1h-2zM37 22h2v1h-2zM4 23h2v1h-2zM8 23h1v1h-1zM12 23h1v1h-1zM16 23h1v1h-1zM21 23h2v1h-2zM24 23h4v1h-4zM31 23h2v1h-2zM35 23h1v1h-1zM37 23h3v1h-3zM6 24h2v1h-2zM10 24h2v1h-2zM13 24h1v1h-1zM15 24h3v1h-3zM19 24h1v1h-1zM21 24h1v1h-1zM23 24h1v1h-1zM25 24h3v1h-3zM31 24h1v1h-1zM33 24h3v1h-3zM37 24h2v1h-2zM8 25h2v1h-2zM13 25h1v1h-1zM15 25h1v1h-1zM19 25h2v1h-2zM22 25h1v1h-1zM25 25h3v1h-3zM29 25h4v1h-4zM35 25h2v1h-2zM39 25h1v1h-1zM4 26h1v1h-1zM7 26h2v1h-2zM10 26h2v1h-2zM13 26h1v1h-1zM16 26h2v1h-2zM19 26h3v1h-3zM25 26h3v1h-3zM29 26h5v1h-5zM35 26h4v1h-4zM4 27h2v1h-2zM9 27h1v1h-1zM11 27h1v1h-1zM13 27h3v1h-3zM21 27h3v1h-3zM25 27h1v1h-1zM34 27h3v1h-3zM38 27h1v1h-1zM5 28h1v1h-1zM10 28h2v1h-2zM13 28h2v1h-2zM17 28h1v1h-1zM19 28h1v1h-1zM21 28h1v1h-1zM23 28h1v1h-1zM25 28h2v1h-2zM31 28h2v1h-2zM34 28h1v1h-1zM37 28h2v1h-2zM40 28h1v1h-1zM4 29h1v1h-1zM8 29h1v1h-1zM11 29h5v1h-5zM17 29h2v1h-2zM21 29h2v1h-2zM24 29h1v1h-1zM27 29h2v1h-2zM30 29h2v1h-2zM35 29h2v1h-2zM6 30h2v1h-2zM10 30h1v1h-1zM13 30h2v1h-2zM16 30h5v1h-5zM22 30h1v1h-1zM26 30h7v1h-7zM34 30h1v1h-1zM38 30h1v1h-1zM8 31h2v1h-2zM14 31h3v1h-3zM19 31h3v1h-3zM23 31h1v1h-1zM25 31h1v1h-1zM27 31h2v1h-2zM30 31h5v1h-5zM38 31h1v1h-1zM4 32h3v1h-3zM9 32h2v1h-2zM13 32h1v1h-1zM18 32h1v1h-1zM21 32h1v1h-1zM23 32h3v1h-3zM27 32h1v1h-1zM31 32h6v1h-6zM38 32h1v1h-1zM40 32h1v1h-1zM12 33h2v1h-2zM17 33h1v1h-1zM19 33h2v1h-2zM22 33h1v1h-1zM27 33h1v1h-1zM29 33h2v1h-2zM32 33h1v1h-1zM36 33h1v1h-1zM4 34h7v1h-7zM12 34h2v1h-2zM15 34h1v1h-1zM18 34h2v1h-2zM21 34h2v1h-2zM24 34h2v1h-2zM27 34h1v1h-1zM29 34h1v1h-1zM32 34h1v1h-1zM34 34h1v1h-1zM36 34h1v1h-1zM4 35h1v1h-1zM10 35h1v1h-1zM17 35h5v1h-5zM23 35h1v1h-1zM25 35h2v1h-2zM28 35h1v1h-1zM32 35h1v1h-1zM36 35h4v1h-4zM4 36h1v1h-1zM6 36h3v1h-3zM10 36h1v1h-1zM12 36h1v1h-1zM21 36h3v1h-3zM25 36h4v1h-4zM30 36h1v1h-1zM32 36h7v1h-7zM40 36h1v1h-1zM4 37h1v1h-1zM6 37h3v1h-3zM10 37h1v1h-1zM13 37h2v1h-2zM17 37h1v1h-1zM24 37h2v1h-2zM27 37h2v1h-2zM31 37h1v1h-1zM33 37h3v1h-3zM39 37h2v1h-2zM4 38h1v1h-1zM6 38h3v1h-3zM10 38h1v1h-1zM13 38h1v1h-1zM15 38h1v1h-1zM18 38h3v1h-3zM27 38h1v1h-1zM29 38h6v1h-6zM38 38h1v1h-1zM4 39h1v1h-1zM10 39h1v1h-1zM15 39h1v1h-1zM17 39h1v1h-1zM20 39h2v1h-2zM23 39h1v1h-1zM25 39h1v1h-1zM28 39h1v1h-1zM34 39h1v1h-1zM36 39h4v1h-4zM4 40h7v1h-7zM12 40h1v1h-1zM14 40h2v1h-2zM17 40h2v1h-2zM21 40h1v1h-1zM23 40h1v1h-1zM25 40h2v1h-2zM28 40h1v1h-1zM30 40h1v1h-1zM33 40h3v1h-3zM37 40h4v1h-4z"/>
-            </svg>
+          <div class="dn-qr-stage">
+            <span class="dn-qr-reticle dn-qr-reticle--tl" aria-hidden="true"></span>
+            <span class="dn-qr-reticle dn-qr-reticle--tr" aria-hidden="true"></span>
+            <span class="dn-qr-reticle dn-qr-reticle--bl" aria-hidden="true"></span>
+            <span class="dn-qr-reticle dn-qr-reticle--br" aria-hidden="true"></span>
+            <div class="dn-qr-frame">
+              <svg
+                id="sbp-qr-svg"
+                class="dn-qr-svg"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 45 45"
+                width="180"
+                height="180"
+                role="img"
+                aria-label="QR-код для оплаты через Ozon Банк / СБП"
+                data-i18n-aria="sbpQrAria"
+                shape-rendering="crispEdges"
+              >
+                <rect width="45" height="45" fill="#ffffff"/>
+                <path fill="#111216" d="M4 4h7v1h-7zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h2v1h-2zM19 4h4v1h-4zM27 4h1v1h-1zM30 4h2v1h-2zM34 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h4v1h-4zM18 5h1v1h-1zM21 5h1v1h-1zM23 5h1v1h-1zM34 5h1v1h-1zM40 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM13 6h5v1h-5zM19 6h5v1h-5zM25 6h1v1h-1zM27 6h2v1h-2zM31 6h2v1h-2zM34 6h1v1h-1zM36 6h3v1h-3zM40 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h2v1h-2zM16 7h2v1h-2zM20 7h1v1h-1zM22 7h1v1h-1zM27 7h1v1h-1zM29 7h4v1h-4zM34 7h1v1h-1zM36 7h3v1h-3zM40 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h2v1h-2zM15 8h2v1h-2zM18 8h1v1h-1zM20 8h1v1h-1zM26 8h2v1h-2zM30 8h2v1h-2zM34 8h1v1h-1zM36 8h3v1h-3zM40 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h2v1h-2zM19 9h2v1h-2zM23 9h1v1h-1zM29 9h1v1h-1zM32 9h1v1h-1zM34 9h1v1h-1zM40 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h1v1h-1zM32 10h1v1h-1zM34 10h7v1h-7zM12 11h1v1h-1zM14 11h1v1h-1zM18 11h2v1h-2zM21 11h1v1h-1zM23 11h3v1h-3zM28 11h1v1h-1zM30 11h2v1h-2zM4 12h1v1h-1zM8 12h1v1h-1zM10 12h3v1h-3zM14 12h3v1h-3zM19 12h4v1h-4zM25 12h1v1h-1zM27 12h2v1h-2zM30 12h1v1h-1zM32 12h6v1h-6zM40 12h1v1h-1zM7 13h3v1h-3zM11 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM17 13h1v1h-1zM21 13h1v1h-1zM24 13h1v1h-1zM27 13h1v1h-1zM31 13h1v1h-1zM36 13h4v1h-4zM4 14h3v1h-3zM8 14h4v1h-4zM14 14h2v1h-2zM17 14h1v1h-1zM19 14h1v1h-1zM25 14h3v1h-3zM29 14h4v1h-4zM36 14h1v1h-1zM6 15h3v1h-3zM12 15h2v1h-2zM15 15h1v1h-1zM17 15h5v1h-5zM23 15h1v1h-1zM25 15h2v1h-2zM30 15h5v1h-5zM37 15h3v1h-3zM4 16h1v1h-1zM10 16h2v1h-2zM13 16h1v1h-1zM18 16h1v1h-1zM20 16h2v1h-2zM23 16h4v1h-4zM28 16h1v1h-1zM33 16h3v1h-3zM37 16h4v1h-4zM6 17h2v1h-2zM9 17h1v1h-1zM11 17h1v1h-1zM14 17h2v1h-2zM17 17h1v1h-1zM19 17h4v1h-4zM24 17h6v1h-6zM31 17h2v1h-2zM36 17h2v1h-2zM4 18h1v1h-1zM6 18h2v1h-2zM10 18h1v1h-1zM13 18h1v1h-1zM15 18h2v1h-2zM19 18h1v1h-1zM21 18h1v1h-1zM25 18h1v1h-1zM27 18h5v1h-5zM33 18h1v1h-1zM35 18h5v1h-5zM4 19h2v1h-2zM8 19h1v1h-1zM11 19h1v1h-1zM13 19h2v1h-2zM16 19h1v1h-1zM20 19h3v1h-3zM25 19h1v1h-1zM27 19h2v1h-2zM30 19h1v1h-1zM32 19h1v1h-1zM34 19h3v1h-3zM38 19h1v1h-1zM4 20h1v1h-1zM8 20h4v1h-4zM15 20h1v1h-1zM17 20h1v1h-1zM19 20h1v1h-1zM21 20h3v1h-3zM25 20h1v1h-1zM30 20h1v1h-1zM32 20h1v1h-1zM34 20h1v1h-1zM37 20h2v1h-2zM6 21h1v1h-1zM8 21h2v1h-2zM12 21h2v1h-2zM16 21h2v1h-2zM20 21h2v1h-2zM24 21h1v1h-1zM26 21h3v1h-3zM31 21h1v1h-1zM33 21h1v1h-1zM35 21h2v1h-2zM39 21h1v1h-1zM5 22h1v1h-1zM7 22h1v1h-1zM10 22h2v1h-2zM13 22h1v1h-1zM17 22h2v1h-2zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h6v1h-6zM31 22h1v1h-1zM33 22h2v1h-2zM37 22h2v1h-2zM4 23h2v1h-2zM8 23h1v1h-1zM12 23h1v1h-1zM16 23h1v1h-1zM21 23h2v1h-2zM24 23h4v1h-4zM31 23h2v1h-2zM35 23h1v1h-1zM37 23h3v1h-3zM6 24h2v1h-2zM10 24h2v1h-2zM13 24h1v1h-1zM15 24h3v1h-3zM19 24h1v1h-1zM21 24h1v1h-1zM23 24h1v1h-1zM25 24h3v1h-3zM31 24h1v1h-1zM33 24h3v1h-3zM37 24h2v1h-2zM8 25h2v1h-2zM13 25h1v1h-1zM15 25h1v1h-1zM19 25h2v1h-2zM22 25h1v1h-1zM25 25h3v1h-3zM29 25h4v1h-4zM35 25h2v1h-2zM39 25h1v1h-1zM4 26h1v1h-1zM7 26h2v1h-2zM10 26h2v1h-2zM13 26h1v1h-1zM16 26h2v1h-2zM19 26h3v1h-3zM25 26h3v1h-3zM29 26h5v1h-5zM35 26h4v1h-4zM4 27h2v1h-2zM9 27h1v1h-1zM11 27h1v1h-1zM13 27h3v1h-3zM21 27h3v1h-3zM25 27h1v1h-1zM34 27h3v1h-3zM38 27h1v1h-1zM5 28h1v1h-1zM10 28h2v1h-2zM13 28h2v1h-2zM17 28h1v1h-1zM19 28h1v1h-1zM21 28h1v1h-1zM23 28h1v1h-1zM25 28h2v1h-2zM31 28h2v1h-2zM34 28h1v1h-1zM37 28h2v1h-2zM40 28h1v1h-1zM4 29h1v1h-1zM8 29h1v1h-1zM11 29h5v1h-5zM17 29h2v1h-2zM21 29h2v1h-2zM24 29h1v1h-1zM27 29h2v1h-2zM30 29h2v1h-2zM35 29h2v1h-2zM6 30h2v1h-2zM10 30h1v1h-1zM13 30h2v1h-2zM16 30h5v1h-5zM22 30h1v1h-1zM26 30h7v1h-7zM34 30h1v1h-1zM38 30h1v1h-1zM8 31h2v1h-2zM14 31h3v1h-3zM19 31h3v1h-3zM23 31h1v1h-1zM25 31h1v1h-1zM27 31h2v1h-2zM30 31h5v1h-5zM38 31h1v1h-1zM4 32h3v1h-3zM9 32h2v1h-2zM13 32h1v1h-1zM18 32h1v1h-1zM21 32h1v1h-1zM23 32h3v1h-3zM27 32h1v1h-1zM31 32h6v1h-6zM38 32h1v1h-1zM40 32h1v1h-1zM12 33h2v1h-2zM17 33h1v1h-1zM19 33h2v1h-2zM22 33h1v1h-1zM27 33h1v1h-1zM29 33h2v1h-2zM32 33h1v1h-1zM36 33h1v1h-1zM4 34h7v1h-7zM12 34h2v1h-2zM15 34h1v1h-1zM18 34h2v1h-2zM21 34h2v1h-2zM24 34h2v1h-2zM27 34h1v1h-1zM29 34h1v1h-1zM32 34h1v1h-1zM34 34h1v1h-1zM36 34h1v1h-1zM4 35h1v1h-1zM10 35h1v1h-1zM17 35h5v1h-5zM23 35h1v1h-1zM25 35h2v1h-2zM28 35h1v1h-1zM32 35h1v1h-1zM36 35h4v1h-4zM4 36h1v1h-1zM6 36h3v1h-3zM10 36h1v1h-1zM12 36h1v1h-1zM21 36h3v1h-3zM25 36h4v1h-4zM30 36h1v1h-1zM32 36h7v1h-7zM40 36h1v1h-1zM4 37h1v1h-1zM6 37h3v1h-3zM10 37h1v1h-1zM13 37h2v1h-2zM17 37h1v1h-1zM24 37h2v1h-2zM27 37h2v1h-2zM31 37h1v1h-1zM33 37h3v1h-3zM39 37h2v1h-2zM4 38h1v1h-1zM6 38h3v1h-3zM10 38h1v1h-1zM13 38h1v1h-1zM15 38h1v1h-1zM18 38h3v1h-3zM27 38h1v1h-1zM29 38h6v1h-6zM38 38h1v1h-1zM4 39h1v1h-1zM10 39h1v1h-1zM15 39h1v1h-1zM17 39h1v1h-1zM20 39h2v1h-2zM23 39h1v1h-1zM25 39h1v1h-1zM28 39h1v1h-1zM34 39h1v1h-1zM36 39h4v1h-4zM4 40h7v1h-7zM12 40h1v1h-1zM14 40h2v1h-2zM17 40h2v1h-2zM21 40h1v1h-1zM23 40h1v1h-1zM25 40h2v1h-2zM28 40h1v1h-1zM30 40h1v1h-1zM33 40h3v1h-3zM37 40h4v1h-4z"/>
+              </svg>
+            </div>
           </div>
           <figcaption class="dn-qr-caption" data-i18n="sbpQrCaption">
             Отсканируйте камерой или в приложении банка
           </figcaption>
         </figure>
       </div>
-    </section>
+    </article>
 
     <!-- Card 2: USDT (TON) / Gram (TON) -->
-    <section class="dn-card dn-card--ton" aria-labelledby="ton-title">
+    <article class="dn-card dn-card--ton" aria-labelledby="ton-title">
       <div class="dn-card-head">
-        <span class="dn-badge dn-badge--ton" data-i18n="tonBadge">Сеть TON</span>
+        <div class="dn-card-meta">
+          <span class="dn-badge dn-badge--ton">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3.2 3.3h9.6c.8 0 1.3.86.9 1.56L8.88 13.1c-.39.66-1.37.66-1.76 0L2.3 4.86c-.4-.7.1-1.56.9-1.56Z"/>
+              <path d="M8 3.3v10.1"/>
+            </svg>
+            <span data-i18n="tonBadge">Сеть TON</span>
+          </span>
+          <div class="dn-token-pills" aria-hidden="true">
+            <span class="dn-token-pill dn-token-pill--usdt"><span class="dn-token-dot"></span>USDT</span>
+            <span class="dn-token-pill dn-token-pill--gram"><span class="dn-token-dot"></span>Gram</span>
+          </div>
+        </div>
         <h2 id="ton-title">USDT (TON) · Gram (TON)</h2>
       </div>
 
       <div class="dn-network-warn" role="note">
-        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="10" cy="10" r="7.5"/>
-          <path d="M10 6.2v4.6M10 13.6h.01"/>
-        </svg>
+        <span class="dn-network-warn-icon" aria-hidden="true">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10 3.2 17.5 16.2a1 1 0 0 1-.86 1.5H3.36a1 1 0 0 1-.86-1.5L10 3.2Z"/>
+            <path d="M10 8.2v4.1M10 14.7h.01"/>
+          </svg>
+        </span>
         <div class="dn-network-warn-copy">
-          <strong data-i18n="tonWarnTitle">Сеть TON — не TRC-20 и не ERC-20</strong>
+          <strong data-i18n="tonWarnTitle">Сеть TON — не TRC&#8209;20 и не ERC&#8209;20</strong>
           <span data-i18n="tonWarnText">Переводите USDT или Gram только в сети TON (адрес кошелька начинается с UQ).</span>
         </div>
       </div>
@@ -231,12 +289,12 @@
                 <rect x="7" y="7" width="9.5" height="9.5" rx="2"/>
                 <path d="M13 7V5.2A1.7 1.7 0 0 0 11.3 3.5H5.2A1.7 1.7 0 0 0 3.5 5.2v6.1A1.7 1.7 0 0 0 5.2 13H7"/>
               </svg>
-              <svg class="dn-icon-check" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="dn-icon-check" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M4.5 10.4 8.2 14.1 15.8 6.5"/>
               </svg>
             </span>
           </button>
-          <p id="ton-copy-hint" class="dn-copy-hint" aria-live="polite" data-i18n="tonCopyHint">
+          <p id="ton-copy-hint" class="dn-copy-hint" role="status" aria-live="polite" data-i18n="tonCopyHint">
             Нажмите, чтобы скопировать
           </p>
         </div>
@@ -247,7 +305,7 @@
           </p>
         </noscript>
       </div>
-    </section>
+    </article>
   </div>
 
   <footer class="dn-footer">

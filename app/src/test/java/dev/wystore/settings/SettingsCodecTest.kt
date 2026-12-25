@@ -29,6 +29,52 @@ class SettingsCodecTest {
         assertEquals(UiScale.LARGE, restored.toStoreSettings().toAppSettings().uiScale)
     }
 
+    @Test fun uiAndTextScalePercentsPersistDiffOnlyAndPreserveLegacyFallback() {
+        val legacyPrefs = mutablePreferencesOf(SettingsCodec.KEY_UI_SCALE to UiScale.LARGE.name)
+        val legacy = SettingsCodec.read(legacyPrefs)
+        assertEquals(UiScale.LARGE, legacy.uiScale)
+        assertEquals(null, legacy.uiScalePercent)
+        assertEquals(110, legacy.effectiveUiScalePercent())
+        assertEquals(100, legacy.textScalePercent)
+
+        // Saving an unrelated switch must leave the new percentage keys absent.
+        SettingsCodec.write(legacyPrefs, legacy, legacy.copy(themeMode = ThemeMode.DARK))
+        assertFalse(legacyPrefs.contains(SettingsCodec.KEY_UI_SCALE_PERCENT))
+        assertFalse(legacyPrefs.contains(SettingsCodec.KEY_TEXT_SCALE_PERCENT))
+
+        val freshPrefs = mutablePreferencesOf()
+        val initial = SettingsCodec.read(freshPrefs)
+        SettingsCodec.write(freshPrefs, initial, initial.copy(textScalePercent = 115))
+        assertEquals(setOf(SettingsCodec.KEY_TEXT_SCALE_PERCENT), freshPrefs.asMap().keys)
+        assertEquals(115, SettingsCodec.read(freshPrefs).textScalePercent)
+
+        val afterText = SettingsCodec.read(freshPrefs)
+        SettingsCodec.write(
+            freshPrefs,
+            afterText,
+            afterText.copy(uiScale = UiScale.LARGE, uiScalePercent = 120)
+        )
+        assertEquals(
+            setOf(
+                SettingsCodec.KEY_TEXT_SCALE_PERCENT,
+                SettingsCodec.KEY_UI_SCALE,
+                SettingsCodec.KEY_UI_SCALE_PERCENT
+            ),
+            freshPrefs.asMap().keys
+        )
+        val restored = SettingsCodec.read(freshPrefs)
+        assertEquals(120, restored.uiScalePercent)
+        assertEquals(115, restored.textScalePercent)
+        assertEquals(restored, restored.toStoreSettings().toAppSettings())
+
+        // Out-of-range or off-step stored integers normalize cleanly on read.
+        freshPrefs[SettingsCodec.KEY_UI_SCALE_PERCENT] = 142
+        freshPrefs[SettingsCodec.KEY_TEXT_SCALE_PERCENT] = 73
+        val normalized = SettingsCodec.read(freshPrefs)
+        assertEquals(120, normalized.uiScalePercent)
+        assertEquals(85, normalized.textScalePercent)
+    }
+
     /**
      * The whole point: one switch, one key. Persisting all of them is what froze a phone on the
      * defaults of the day it was first configured.

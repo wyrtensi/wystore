@@ -268,7 +268,8 @@ fun AppDetailsScreen(
                     AppIcon(
                         model = app.iconUrl,
                         contentDescription = stringResource(R.string.common_app_icon, app.name),
-                        size = 76.dp
+                        size = 76.dp,
+                        fallbackPackageName = app.packageName
                     )
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {

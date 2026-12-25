@@ -195,6 +195,8 @@ data class StoreSettings(
     val preferredInstallMethod: dev.wystore.updates.PreferredInstallMethod = dev.wystore.updates.PreferredInstallMethod.STANDARD,
     val themeMode: dev.wystore.settings.ThemeMode = dev.wystore.settings.ThemeMode.SYSTEM,
     val uiScale: dev.wystore.settings.UiScale = dev.wystore.settings.UiScale.MEDIUM,
+    val uiScalePercent: Int? = null,
+    val textScalePercent: Int = dev.wystore.settings.UiScalePolicy.TEXT_SCALE_DEFAULT,
     val layoutDensity: dev.wystore.settings.LayoutDensity = dev.wystore.settings.LayoutDensity.AUTO,
     val deviceType: dev.wystore.settings.DeviceType = dev.wystore.settings.DeviceType.AUTO,
     val tvCatalog: dev.wystore.settings.TvCatalog = dev.wystore.settings.TvCatalog.TV,
@@ -248,7 +250,13 @@ data class StoreSettings(
     val artifactStorageLimitMb: Int = 2_048,
     val continueChecksAfterGooglePlayUpdate: Boolean = false,
     val onboardingCompleted: Boolean = false
-)
+) {
+    fun effectiveUiScalePercent(): Int =
+        dev.wystore.settings.UiScalePolicy.normalizeUiScalePercent(uiScalePercent, uiScale)
+
+    fun effectiveTextScalePercent(): Int =
+        dev.wystore.settings.UiScalePolicy.normalizeTextScalePercent(textScalePercent)
+}
 
 data class PendingUpdate(
     val packageName: String,
@@ -353,13 +361,21 @@ fun StoreSettings.withKnownChoices(): StoreSettings {
     val resolvedFDroidRepos =
         (fdroidRepositories as List<dev.wystore.data.fdroid.FDroidRepositoryConfig>?)
             ?: defaults.fdroidRepositories
+    val resolvedUiScale = (uiScale as dev.wystore.settings.UiScale?) ?: defaults.uiScale
+    val resolvedUiScalePercent = uiScalePercent?.let {
+        dev.wystore.settings.UiScalePolicy.normalizeUiScalePercent(it, resolvedUiScale)
+    }
+    val resolvedTextScalePercent =
+        dev.wystore.settings.UiScalePolicy.normalizeTextScalePercent(textScalePercent)
     return copy(
         queueMode = (queueMode as QueueMode?) ?: defaults.queueMode,
         preferredInstallMethod = resolvedInstallMethod,
         rootSilentInstallEnabled = rootSilentInstallEnabled ||
             resolvedInstallMethod == dev.wystore.updates.PreferredInstallMethod.ROOT,
         themeMode = (themeMode as dev.wystore.settings.ThemeMode?) ?: defaults.themeMode,
-        uiScale = (uiScale as dev.wystore.settings.UiScale?) ?: defaults.uiScale,
+        uiScale = resolvedUiScale,
+        uiScalePercent = resolvedUiScalePercent,
+        textScalePercent = resolvedTextScalePercent,
         layoutDensity = (layoutDensity as dev.wystore.settings.LayoutDensity?) ?: defaults.layoutDensity,
         deviceType = (deviceType as dev.wystore.settings.DeviceType?) ?: defaults.deviceType,
         tvCatalog = (tvCatalog as dev.wystore.settings.TvCatalog?) ?: defaults.tvCatalog,

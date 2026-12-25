@@ -81,15 +81,28 @@ fun WyStoreTheme(
         }
     }
 
-    val systemDensity = androidx.compose.ui.platform.LocalDensity.current
+    val currentDensity = androidx.compose.ui.platform.LocalDensity.current
+    val systemDensity = LocalSystemDensity.current ?: UiDensity.unwrap(currentDensity)
     val scaleAlreadyApplied = LocalUiScaleApplied.current
-    val uiDensity = remember(systemDensity, settings.uiScale, scaleAlreadyApplied) {
-        if (scaleAlreadyApplied || settings.uiScale == dev.wystore.settings.UiScale.MEDIUM) systemDensity
-        else UiDensity(systemDensity, settings.uiScale)
+    val uiScaleFactor = dev.wystore.settings.UiScalePolicy.uiScaleFactor(settings.effectiveUiScalePercent())
+    val textScaleFactor = dev.wystore.settings.UiScalePolicy.textScaleFactor(settings.effectiveTextScalePercent())
+    val uiDensity = remember(currentDensity, systemDensity, uiScaleFactor, textScaleFactor, scaleAlreadyApplied) {
+        if (scaleAlreadyApplied) {
+            currentDensity
+        } else if (uiScaleFactor == 1f && textScaleFactor == 1f) {
+            systemDensity
+        } else {
+            UiDensity(systemDensity, uiScaleFactor, textScaleFactor)
+        }
     }
     val configuration = LocalConfiguration.current
     val compact = dev.wystore.ui.components.LayoutDensityPolicy.isCompact(
-        settings.layoutDensity, configuration.screenWidthDp.toFloat(), configuration.fontScale, tv
+        choice = settings.layoutDensity,
+        widthDp = configuration.screenWidthDp.toFloat(),
+        fontScale = configuration.fontScale,
+        tv = tv,
+        uiScaleFactor = uiScaleFactor,
+        textScaleFactor = textScaleFactor
     )
     val hub = !useDynamic
     val backgroundTokens = remember(colorScheme.surface, colorScheme.primary, isDark, hub) {
@@ -110,11 +123,12 @@ fun WyStoreTheme(
         LocalHubStyle provides hub,
         LocalWyStoreBackground provides backgroundTokens,
         dev.wystore.ui.components.LocalCompactLayout provides compact,
+        LocalSystemDensity provides systemDensity,
         LocalUiScaleApplied provides true,
         androidx.compose.ui.platform.LocalDensity provides uiDensity,
-        // Small mode must not shrink physical touch targets below Android's minimum.
+        // Small mode must not shrink physical touch targets below Android's 48dp minimum.
         androidx.compose.material3.LocalMinimumInteractiveComponentSize provides
-            (48f / settings.uiScale.factor).let { androidx.compose.ui.unit.Dp(it) }
+            androidx.compose.ui.unit.Dp(maxOf(48f, 48f / uiScaleFactor))
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
@@ -136,6 +150,9 @@ fun WyStoreTheme(
  * palette has no such hairline - its outline tone is opaque and would box every card in grey.
  */
 val LocalHubStyle = staticCompositionLocalOf { false }
+
+/** Unscaled system [androidx.compose.ui.unit.Density] captured before [WyStoreTheme] applies UI scaling. */
+val LocalSystemDensity = staticCompositionLocalOf<androidx.compose.ui.unit.Density?> { null }
 
 private val LocalUiScaleApplied = staticCompositionLocalOf { false }
 

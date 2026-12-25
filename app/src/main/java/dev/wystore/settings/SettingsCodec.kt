@@ -42,6 +42,8 @@ internal object SettingsCodec {
     val KEY_SEARCH_SOURCES = stringPreferencesKey("search_sources")
     val KEY_THEME_MODE = stringPreferencesKey("theme_mode")
     val KEY_UI_SCALE = stringPreferencesKey("ui_scale")
+    val KEY_UI_SCALE_PERCENT = intPreferencesKey("ui_scale_percent")
+    val KEY_TEXT_SCALE_PERCENT = intPreferencesKey("text_scale_percent")
     val KEY_LAYOUT_DENSITY = stringPreferencesKey("layout_density")
     val KEY_DEVICE_TYPE = stringPreferencesKey("device_type")
     val KEY_TV_CATALOG = stringPreferencesKey("tv_catalog")
@@ -92,6 +94,15 @@ internal object SettingsCodec {
         } ?: InstallModePolicy.fromFlags(storedRootSilent ?: defaults.rootSilentInstallEnabled)
         val rootSilentInstall = storedRootSilent
             ?: (preferredInstallMethod == PreferredInstallMethod.ROOT)
+        val uiScale = prefs[KEY_UI_SCALE]?.let { raw ->
+            UiScale.entries.firstOrNull { it.name == raw }
+        } ?: defaults.uiScale
+        val uiScalePercent = prefs[KEY_UI_SCALE_PERCENT]?.let { raw ->
+            UiScalePolicy.normalizeUiScalePercent(raw, uiScale)
+        }
+        val textScalePercent = prefs[KEY_TEXT_SCALE_PERCENT]?.let { raw ->
+            UiScalePolicy.normalizeTextScalePercent(raw)
+        } ?: defaults.textScalePercent
         return AppSettings(
             wifiOnly = prefs[KEY_WIFI_ONLY] ?: defaults.wifiOnly,
             requiresCharging = prefs[KEY_REQUIRES_CHARGING] ?: defaults.requiresCharging,
@@ -109,9 +120,9 @@ internal object SettingsCodec {
             themeMode = prefs[KEY_THEME_MODE]?.let { raw ->
                 runCatching { ThemeMode.valueOf(raw) }.getOrNull()
             } ?: defaults.themeMode,
-            uiScale = prefs[KEY_UI_SCALE]?.let { raw ->
-                UiScale.entries.firstOrNull { it.name == raw }
-            } ?: defaults.uiScale,
+            uiScale = uiScale,
+            uiScalePercent = uiScalePercent,
+            textScalePercent = textScalePercent,
             layoutDensity = prefs[KEY_LAYOUT_DENSITY]?.let { raw ->
                 LayoutDensity.entries.firstOrNull { it.name == raw }
             } ?: defaults.layoutDensity,
@@ -199,6 +210,24 @@ internal object SettingsCodec {
         prefs.put(KEY_QUEUE_MODE, updated.queueMode.name, current.queueMode.name)
         prefs.put(KEY_THEME_MODE, updated.themeMode.name, current.themeMode.name)
         prefs.put(KEY_UI_SCALE, updated.uiScale.name, current.uiScale.name)
+        val updatedUiPercent = updated.uiScalePercent?.let {
+            UiScalePolicy.normalizeUiScalePercent(it, updated.uiScale)
+        }
+        val currentUiPercent = current.uiScalePercent?.let {
+            UiScalePolicy.normalizeUiScalePercent(it, current.uiScale)
+        }
+        if (updatedUiPercent != currentUiPercent) {
+            if (updatedUiPercent == null) {
+                prefs.remove(KEY_UI_SCALE_PERCENT)
+            } else {
+                prefs[KEY_UI_SCALE_PERCENT] = updatedUiPercent
+            }
+        }
+        prefs.put(
+            KEY_TEXT_SCALE_PERCENT,
+            UiScalePolicy.normalizeTextScalePercent(updated.textScalePercent),
+            UiScalePolicy.normalizeTextScalePercent(current.textScalePercent)
+        )
         prefs.put(KEY_LAYOUT_DENSITY, updated.layoutDensity.name, current.layoutDensity.name)
         prefs.put(KEY_DEVICE_TYPE, updated.deviceType.name, current.deviceType.name)
         prefs.put(KEY_TV_CATALOG, updated.tvCatalog.name, current.tvCatalog.name)

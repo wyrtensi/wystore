@@ -407,7 +407,9 @@ data class StoreUiState(
      * Queue rows hold no icon and an app that is not installed has none on the device either, so
      * "ready to install" showed a package name next to an empty square.
      */
-    val packageIcons: Map<String, String> = emptyMap()
+    val packageIcons: Map<String, String> = emptyMap(),
+    /** Icons lazily fetched for onboarding step 4 starter app categories. */
+    val onboardingStarterIcons: Map<String, String> = emptyMap()
 )
 
 class StoreViewModel(application: Application) : AndroidViewModel(application) {
@@ -3179,6 +3181,196 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             }
             adoptionBacklog.addAll(undecided)
             if (_state.value.adoption == null) showNextAdoption(keepMessage = true)
+        }
+    }
+
+    private val starterIconCategoriesLoaded = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * Loads icons for an onboarding step 4 starter category, reusing [CatalogRepository] cached
+     * icons and section pages (`sourceSlugs`) before falling back to per-app detail lookups.
+     */
+    fun loadOnboardingStarterIcons(category: dev.wystore.ui.onboarding.OnboardingStarterCategory) {
+        val inlineIcons = category.apps.mapNotNull { app ->
+            app.iconUrl?.takeIf { it.isNotBlank() }?.let { app.packageName to it }
+        }.toMap()
+        if (inlineIcons.isNotEmpty()) {
+            _state.update { it.copy(onboardingStarterIcons = it.onboardingStarterIcons + inlineIcons) }
+        }
+        val known = _state.value.onboardingStarterIcons
+        val missingInitial = category.apps.map { it.packageName }.filterNot { it in known }
+        if (missingInitial.isEmpty() || !starterIconCategoriesLoaded.add(category.id)) return
+
+        viewModelScope.launch(Dispatchers.IO) {
+            val needed = missingInitial.toMutableSet()
+            try {
+                val cachedBatch = mutableMapOf<String, String>()
+                for (pkg in needed.toList()) {
+                    val cached = catalogRepository.cachedIcon(pkg)?.takeIf { it.isNotBlank() }
+                    if (cached != null) {
+                        cachedBatch[pkg] = cached
+                        needed.remove(pkg)
+                    }
+                }
+                if (cachedBatch.isNotEmpty()) {
+                    _state.update { it.copy(onboardingStarterIcons = it.onboardingStarterIcons + cachedBatch) }
+                }
+                if (needed.isEmpty() || category.source != ManagedSource.RUSTORE) return@launch
+
+                val catalogBatch = mutableMapOf<String, String>()
+                for (slug in category.sourceSlugs) {
+                    if (needed.isEmpty()) break
+                    for (pageNumber in 1..2) {
+                        if (needed.isEmpty()) break
+                        val page = try {
+                            catalogRepository.catalog(slug, pageNumber).value
+                        } catch (cancel: kotlinx.coroutines.CancellationException) {
+                            throw cancel
+                        } catch (_: Exception) {
+                            null
+                        } ?: continue
+                        for (storeApp in page.apps) {
+                            val url = storeApp.iconUrl?.takeIf { it.isNotBlank() } ?: continue
+                            if (needed.remove(storeApp.packageName)) {
+                                catalogBatch[storeApp.packageName] = url
+                            }
+                        }
+                    }
+                }
+                if (catalogBatch.isNotEmpty()) {
+                    _state.update { it.copy(onboardingStarterIcons = it.onboardingStarterIcons + catalogBatch) }
+                }
+                if (needed.isEmpty()) return@launch
+
+                for (pkg in needed.toList()) {
+                    val url = fetchIcon(pkg) ?: continue
+                    needed.remove(pkg)
+                    _state.update { it.copy(onboardingStarterIcons = it.onboardingStarterIcons + (pkg to url)) }
+                }
+            } finally {
+                if (needed.isNotEmpty()) {
+                    starterIconCategoriesLoaded.remove(category.id)
+                }
+            }
+        }
+    }
+
+    /**
+     * Queues starter apps chosen on onboarding step 4, skipping anything already installed.
+     */
+    fun enqueueOnboardingStarterApps(apps: List<dev.wystore.ui.onboarding.OnboardingStarterApp>) {
+        val installedPackages = _state.value.installed.mapTo(mutableSetOf()) { it.packageName }
+        val eligible = apps
+            .filterNot { it.packageName in installedPackages }
+            .distinctBy { it.packageName }
+        if (eligible.isEmpty()) return
+
+        val starterIcons = _state.value.onboardingStarterIcons
+        val knownIcons = eligible.mapNotNull { app ->
+            val icon = starterIcons[app.packageName] ?: app.iconUrl
+            icon?.takeIf { it.isNotBlank() }?.let { app.packageName to it }
+        }.toMap()
+        if (knownIcons.isNotEmpty()) {
+            _state.update { it.copy(packageIcons = it.packageIcons + knownIcons) }
+        }
+
+        val settings = repository.settings()
+        val standardApps = eligible.filterNot { it.source == ManagedSource.WY_STORE }
+        val libraryApps = eligible.filter { it.source == ManagedSource.WY_STORE }
+
+        for (app in standardApps) {
+            ManualInstallScheduler.enqueue(
+                getApplication(),
+                app.packageName,
+                app.displayName,
+                settings,
+                source = app.source
+            )
+        }
+
+        if (libraryApps.isEmpty()) {
+            _state.update {
+                it.copy(message = string(R.string.onboarding_starter_queued, standardApps.size))
+            }
+            return
+        }
+
+        viewModelScope.launch(Dispatchers.IO) {
+            val libraryRepo = dev.wystore.data.library.LibraryRepository.getInstance(getApplication())
+            var libraryQueued = 0
+            var libraryError: String? = null
+            val index = try {
+                libraryRepo.index(forceRefresh = false).value
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                try {
+                    libraryRepo.index(forceRefresh = true).requireFresh()
+                } catch (cancel: kotlinx.coroutines.CancellationException) {
+                    throw cancel
+                } catch (error: Exception) {
+                    libraryError = SourceTextResolver.describe(localizedAppContext(), error)
+                        ?: string(R.string.vm_open_details_failed)
+                    null
+                }
+            }
+
+            if (index != null) {
+                val device = dev.wystore.data.library.LibraryDeviceSpec.current(getApplication())
+                for (app in libraryApps) {
+                    try {
+                        val libApp = index.applications[app.packageName]
+                            ?: throw dev.wystore.data.library.LibraryApplicationMissing(app.packageName)
+                        val version = (dev.wystore.data.library.LibraryVariantPolicy.select(libApp, device)
+                            as? dev.wystore.data.library.LibrarySelection.Compatible)?.version
+                        if (version == null) {
+                            if (libraryError == null) libraryError = string(R.string.library_incompatible)
+                            continue
+                        }
+                        val managed = repository.managedApps().firstOrNull { it.packageName == app.packageName }
+                        if (managed?.source != ManagedSource.WY_STORE) {
+                            val result = dev.wystore.updates.SourceSelectionCoordinator(getApplication()).select(
+                                app.packageName,
+                                dev.wystore.data.AppSourceChoice.Library(app.packageName)
+                            )
+                            if (result !is dev.wystore.updates.SourceSwitchResult.Saved) {
+                                if (libraryError == null) libraryError = string(R.string.source_switch_wait)
+                                continue
+                            }
+                        }
+                        val row = queueRepository.enqueueLibraryUpdate(
+                            libApp,
+                            version.variantId,
+                            priority = dev.wystore.updates.QueueOrigin.IMMEDIATE_USER_PRIORITY,
+                            sourceRevision = repository.sourceRevision(app.packageName),
+                            manual = true
+                        )
+                        if (row != null) {
+                            dev.wystore.background.TransferDispatcher.dispatch(getApplication(), row.id)
+                            libraryQueued++
+                        }
+                    } catch (cancel: kotlinx.coroutines.CancellationException) {
+                        throw cancel
+                    } catch (error: Exception) {
+                        if (libraryError == null) {
+                            libraryError = SourceTextResolver.describe(localizedAppContext(), error)
+                                ?: string(R.string.vm_open_details_failed)
+                        }
+                    }
+                }
+            }
+
+            val totalQueued = standardApps.size + libraryQueued
+            val message = when {
+                totalQueued > 0 && libraryError == null ->
+                    string(R.string.onboarding_starter_queued, totalQueued)
+                totalQueued > 0 ->
+                    "${string(R.string.onboarding_starter_queued, totalQueued)} · $libraryError"
+                else -> libraryError
+            }
+            if (message != null) {
+                _state.update { it.copy(message = message) }
+            }
         }
     }
 

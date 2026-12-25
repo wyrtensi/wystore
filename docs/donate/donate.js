@@ -10,6 +10,7 @@
     'qu1miz564JtC'
   ];
   const COPY_FEEDBACK_MS = 2500;
+  const ADDRESS_CHUNK_SIZE = 4;
 
   const I18N = {
     ru: {
@@ -22,6 +23,10 @@
       themeSwitchToDark: 'Включить тёмную тему',
       pageTitle: 'Дать на пончик',
       pageLead: 'Wy Store бесплатен, без рекламы и с открытым кодом. Если приложение экономит вам время, можно добровольно поддержать его разработку любой суммой.',
+      trustAria: 'Принципы Wy Store',
+      trustOpenSource: 'Открытый код',
+      trustNoAds: 'Без рекламы',
+      trustNoSubs: 'Без подписок',
       sbpBadge: 'СБП · Ozon Банк',
       sbpTitle: 'Российские карты / СБП',
       sbpDesc: 'Быстрый перевод на любую сумму через Систему быстрых платежей из любого российского банка или напрямую через Ozon Банк.',
@@ -29,7 +34,7 @@
       sbpQrAria: 'QR-код для оплаты через Ozon Банк / СБП',
       sbpQrCaption: 'Отсканируйте камерой или в приложении банка',
       tonBadge: 'Сеть TON',
-      tonWarnTitle: 'Сеть TON — не TRC-20 и не ERC-20',
+      tonWarnTitle: 'Сеть TON — не TRC\u201120 и не ERC\u201120',
       tonWarnText: 'Переводите USDT или Gram только в сети TON (адрес кошелька начинается с UQ).',
       tonRevealBtn: 'Показать адрес кошелька',
       tonCopyHint: 'Нажмите, чтобы скопировать',
@@ -52,6 +57,10 @@
       themeSwitchToDark: 'Switch to dark theme',
       pageTitle: 'Buy a donut',
       pageLead: 'Wy Store is free, ad-free, and open source. If the app saves you time, you can voluntarily support its development with any amount.',
+      trustAria: 'Wy Store principles',
+      trustOpenSource: 'Open source',
+      trustNoAds: 'No ads',
+      trustNoSubs: 'No subscriptions',
       sbpBadge: 'SBP · Ozon Bank',
       sbpTitle: 'Russian cards / SBP',
       sbpDesc: 'Quick transfer of any amount via the Faster Payments System (SBP) from any Russian bank or directly through Ozon Bank.',
@@ -59,7 +68,7 @@
       sbpQrAria: 'QR code for payment via Ozon Bank / SBP',
       sbpQrCaption: 'Scan with your camera or banking app',
       tonBadge: 'TON network',
-      tonWarnTitle: 'TON network only — not TRC-20 or ERC-20',
+      tonWarnTitle: 'TON network only — not TRC\u201120 or ERC\u201120',
       tonWarnText: 'Send USDT or Gram on the TON network only (wallet address starts with UQ).',
       tonRevealBtn: 'Show wallet address',
       tonCopyHint: 'Click to copy',
@@ -77,6 +86,7 @@
   let currentLang = 'ru';
   let copyState = 'idle'; // 'idle' | 'copied' | 'failed'
   let copyResetTimer = null;
+  let lastAnnouncement = '';
 
   const t = (key) => (I18N[currentLang] && I18N[currentLang][key]) || I18N.ru[key] || key;
 
@@ -141,7 +151,7 @@
     const accentText = rgbToHex(tr, tg, tb);
     const accentSoft = `rgba(${r}, ${g}, ${b}, ${isDark ? 0.15 : 0.11})`;
     const accentBorder = `rgba(${r}, ${g}, ${b}, 0.44)`;
-    const accentGlow = `rgba(${r}, ${g}, ${b}, ${isDark ? 0.16 : 0.14})`;
+    const accentGlow = `rgba(${r}, ${g}, ${b}, ${isDark ? 0.17 : 0.14})`;
     const accentGlowB = `rgba(${r}, ${g}, ${b}, 0.08)`;
     const st = document.documentElement.style;
     st.setProperty('--accent', hex);
@@ -332,11 +342,32 @@
     return TON_ADDRESS_PARTS.join('');
   }
 
+  // Render readable 4-character visual groups with zero whitespace nodes so
+  // textContent and manual selection remain the exact raw UQ... string.
+  function renderChunkedAddress(container, address) {
+    const frag = document.createDocumentFragment();
+    const totalChunks = Math.ceil(address.length / ADDRESS_CHUNK_SIZE);
+    for (let i = 0; i < totalChunks; i++) {
+      const span = document.createElement('span');
+      span.className = 'dn-addr-chunk';
+      if (i === 0) span.classList.add('dn-addr-chunk--prefix');
+      else if (i === totalChunks - 1) span.classList.add('dn-addr-chunk--suffix');
+      span.textContent = address.slice(i * ADDRESS_CHUNK_SIZE, (i + 1) * ADDRESS_CHUNK_SIZE);
+      frag.appendChild(span);
+    }
+    container.replaceChildren(frag);
+  }
+
   function announcePolite(message) {
     if (!announcer) return;
+    let nextMessage = message;
+    if (nextMessage === lastAnnouncement) {
+      nextMessage += '\u00A0';
+    }
+    lastAnnouncement = nextMessage;
     announcer.textContent = '';
     requestAnimationFrame(() => {
-      announcer.textContent = message;
+      announcer.textContent = nextMessage;
     });
   }
 
@@ -349,11 +380,11 @@
         // Fall through to execCommand fallback.
       }
     }
+    const previousFocus = document.activeElement;
     const helper = document.createElement('textarea');
     helper.value = text;
     helper.setAttribute('readonly', '');
-    helper.style.position = 'fixed';
-    helper.style.insetInlineStart = '-9999px';
+    helper.style.cssText = 'position:fixed;inset-block-start:0;inset-inline-start:-9999px;opacity:0';
     document.body.appendChild(helper);
     helper.select();
     let ok = false;
@@ -361,16 +392,23 @@
       ok = document.execCommand('copy');
     } catch {
       ok = false;
+    } finally {
+      helper.remove();
+      if (previousFocus && typeof previousFocus.focus === 'function') {
+        previousFocus.focus({ preventScroll: true });
+      }
     }
-    helper.remove();
     return ok;
   }
 
   if (revealBtn && revealedBox && addressCode && copyPill) {
     revealBtn.addEventListener('click', () => {
-      addressCode.textContent = getTonAddress();
+      renderChunkedAddress(addressCode, getTonAddress());
       revealBtn.hidden = true;
       revealedBox.hidden = false;
+      revealedBox.classList.remove('is-entering');
+      void revealedBox.offsetWidth;
+      revealedBox.classList.add('is-entering');
       copyState = 'idle';
       renderCopyHint();
       copyPill.focus();
@@ -380,19 +418,26 @@
       const address = getTonAddress();
       const ok = await copyText(address);
       clearTimeout(copyResetTimer);
+      copyPill.classList.remove('is-copied');
+      copyPill.removeAttribute('data-copied');
+      copyPill.removeAttribute('data-failed');
       if (ok) {
+        window.getSelection?.()?.removeAllRanges();
         copyState = 'copied';
+        void copyPill.offsetWidth;
         copyPill.classList.add('is-copied');
+        copyPill.setAttribute('data-copied', '');
         renderCopyHint();
         announcePolite(t('tonCopied'));
         copyResetTimer = setTimeout(() => {
           copyState = 'idle';
           copyPill.classList.remove('is-copied');
+          copyPill.removeAttribute('data-copied');
           renderCopyHint();
         }, COPY_FEEDBACK_MS);
       } else {
         copyState = 'failed';
-        copyPill.classList.remove('is-copied');
+        copyPill.setAttribute('data-failed', '');
         renderCopyHint();
         announcePolite(t('tonCopyFail'));
       }

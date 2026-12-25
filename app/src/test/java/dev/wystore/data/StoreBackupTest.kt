@@ -156,4 +156,34 @@ class StoreBackupTest {
         ).settings.withKnownChoices()
         assertEquals(false, roundTripped.seasonalThemeEnabled)
     }
+
+    @Test
+    fun scalingPercentsRestoreWithLegacyFallbackAndClampOutOfRangeValues() {
+        val legacyJson = """{"version":3,"settings":{"uiScale":"SMALL"}}"""
+        val legacy = Gson().fromJson(legacyJson, WyStoreBackup::class.java).settings.withKnownChoices()
+        assertEquals(dev.wystore.settings.UiScale.SMALL, legacy.uiScale)
+        assertEquals(null, legacy.uiScalePercent)
+        assertEquals(90, legacy.effectiveUiScalePercent())
+        assertEquals(100, legacy.textScalePercent)
+
+        val explicitBackup = WyStoreBackup(
+            version = 3,
+            settings = StoreSettings(
+                uiScale = dev.wystore.settings.UiScale.LARGE,
+                uiScalePercent = 115,
+                textScalePercent = 120
+            )
+        )
+        val roundTripped = Gson().fromJson(
+            Gson().toJson(explicitBackup),
+            WyStoreBackup::class.java
+        ).settings.withKnownChoices()
+        assertEquals(115, roundTripped.uiScalePercent)
+        assertEquals(120, roundTripped.textScalePercent)
+
+        val outOfRangeJson = """{"version":3,"settings":{"uiScale":"MEDIUM","uiScalePercent":142,"textScalePercent":72}}"""
+        val clamped = Gson().fromJson(outOfRangeJson, WyStoreBackup::class.java).settings.withKnownChoices()
+        assertEquals(120, clamped.uiScalePercent)
+        assertEquals(85, clamped.textScalePercent)
+    }
 }

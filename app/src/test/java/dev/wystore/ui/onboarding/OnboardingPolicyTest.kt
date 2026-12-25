@@ -30,14 +30,18 @@ class OnboardingPolicyTest {
     )
 
     @Test
-    fun stepNavigationCoversAllThreeStepsCleanly() {
-        assertEquals(3, OnboardingPolicy.totalSteps())
+    fun stepNavigationCoversAllFourStepsCleanly() {
+        assertEquals(4, OnboardingPolicy.totalSteps())
         assertEquals(1, OnboardingPolicy.stepNumber(OnboardingStep.SOURCES))
+        assertEquals(4, OnboardingPolicy.stepNumber(OnboardingStep.STARTER_APPS))
         assertNull(OnboardingPolicy.previous(OnboardingStep.SOURCES))
         assertEquals(OnboardingStep.INSTALL_METHOD_AND_PERMISSIONS, OnboardingPolicy.next(OnboardingStep.SOURCES))
         assertEquals(OnboardingStep.SMART_ADOPTION, OnboardingPolicy.next(OnboardingStep.INSTALL_METHOD_AND_PERMISSIONS))
-        assertNull(OnboardingPolicy.next(OnboardingStep.SMART_ADOPTION))
-        assertEquals(1.0f, OnboardingPolicy.progress(OnboardingStep.SMART_ADOPTION), 0.001f)
+        assertEquals(OnboardingStep.STARTER_APPS, OnboardingPolicy.next(OnboardingStep.SMART_ADOPTION))
+        assertNull(OnboardingPolicy.next(OnboardingStep.STARTER_APPS))
+        assertEquals(OnboardingStep.SMART_ADOPTION, OnboardingPolicy.previous(OnboardingStep.STARTER_APPS))
+        assertEquals(0.75f, OnboardingPolicy.progress(OnboardingStep.SMART_ADOPTION), 0.001f)
+        assertEquals(1.0f, OnboardingPolicy.progress(OnboardingStep.STARTER_APPS), 0.001f)
     }
 
     @Test

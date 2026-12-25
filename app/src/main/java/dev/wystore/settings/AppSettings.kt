@@ -59,6 +59,8 @@ data class AppSettings(
     val queueMode: QueueMode = QueueMode.SMART_PROMPTS,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val uiScale: UiScale = UiScale.MEDIUM,
+    val uiScalePercent: Int? = null,
+    val textScalePercent: Int = UiScalePolicy.TEXT_SCALE_DEFAULT,
     val layoutDensity: LayoutDensity = LayoutDensity.AUTO,
     val deviceType: DeviceType = DeviceType.AUTO,
     val tvCatalog: TvCatalog = TvCatalog.TV,
@@ -112,7 +114,13 @@ data class AppSettings(
     val artifactStorageLimitMb: Int = 2_048,
     val continueChecksAfterGooglePlayUpdate: Boolean = false,
     val onboardingCompleted: Boolean = false
-)
+) {
+    fun effectiveUiScalePercent(): Int =
+        UiScalePolicy.normalizeUiScalePercent(uiScalePercent, uiScale)
+
+    fun effectiveTextScalePercent(): Int =
+        UiScalePolicy.normalizeTextScalePercent(textScalePercent)
+}
 
 fun AppSettings.toStoreSettings(): StoreSettings = StoreSettings(
     wifiOnly = wifiOnly,
@@ -127,6 +135,8 @@ fun AppSettings.toStoreSettings(): StoreSettings = StoreSettings(
     preferredInstallMethod = preferredInstallMethod,
     themeMode = themeMode,
     uiScale = uiScale,
+    uiScalePercent = uiScalePercent,
+    textScalePercent = textScalePercent,
     layoutDensity = layoutDensity,
     deviceType = deviceType,
     tvCatalog = tvCatalog,
@@ -174,6 +184,8 @@ fun StoreSettings.toAppSettings(): AppSettings = AppSettings(
     queueMode = queueMode,
     themeMode = themeMode,
     uiScale = uiScale,
+    uiScalePercent = uiScalePercent,
+    textScalePercent = textScalePercent,
     layoutDensity = layoutDensity,
     deviceType = deviceType,
     tvCatalog = tvCatalog,

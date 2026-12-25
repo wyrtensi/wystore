@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -34,7 +35,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +57,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * The pieces every screen is assembled from.
@@ -151,16 +159,20 @@ fun AppIcon(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
+    val primaryModel: Any? = when (model) {
+        is String -> model.takeIf { it.isNotBlank() }
+        else -> model
+    }
     // An app adopted from GitHub or from the device has no catalogue icon, so rows for it used to
     // show an empty tile; the launcher icon of the installed package is the right thing to draw.
-    val installedIcon = remember(fallbackPackageName, model) {
-        if (model != null || fallbackPackageName.isNullOrBlank()) {
+    val installedIcon = remember(fallbackPackageName, primaryModel) {
+        if (primaryModel != null || fallbackPackageName.isNullOrBlank()) {
             null
         } else {
             dev.wystore.data.InstalledPackageLookup.icon(context.packageManager, fallbackPackageName)
         }
     }
-    val resolvedModel = model ?: installedIcon
+    val resolvedModel = primaryModel ?: installedIcon
     val sizePx = with(density) { size.roundToPx().coerceAtLeast(1) }
     val fallbackBgArgb = MaterialTheme.colorScheme.surfaceContainerHighest.toArgb()
     // AdaptiveIconDrawable.draw() clips to the device launcher mask (typically a circle), leaving
@@ -171,6 +183,36 @@ fun AppIcon(
             runCatching { renderFullBleedAdaptiveIcon(adaptive, sizePx, fallbackBgArgb) }.getOrNull()
         }
     }
+    // When a remote URL is cold or fails for an already-installed app, show the installed launcher
+    // icon off the main thread instead of leaving a blank tile until Coil finishes.
+    val needsRemoteFallback = primaryModel != null &&
+        primaryModel !is Drawable &&
+        !fallbackPackageName.isNullOrBlank()
+    var remoteLoaded by remember(primaryModel) { mutableStateOf(false) }
+    var fallbackBitmap by remember(fallbackPackageName, sizePx, fallbackBgArgb) {
+        mutableStateOf<ImageBitmap?>(null)
+    }
+    LaunchedEffect(needsRemoteFallback, primaryModel, fallbackPackageName, sizePx, fallbackBgArgb) {
+        if (!needsRemoteFallback || remoteLoaded || fallbackBitmap != null) return@LaunchedEffect
+        val pkg = fallbackPackageName ?: return@LaunchedEffect
+        fallbackBitmap = withContext(Dispatchers.IO) {
+            val drawable = dev.wystore.data.InstalledPackageLookup.icon(context.packageManager, pkg)
+                ?: return@withContext null
+            renderDrawableToImageBitmap(drawable, sizePx, fallbackBgArgb)
+        }
+    }
+    val asyncModel = remember(context, resolvedModel, needsRemoteFallback) {
+        if (needsRemoteFallback && resolvedModel != null && resolvedModel !is ImageRequest) {
+            // Disable crossfade from null so swapping out the fallback behind AsyncImage on
+            // success never flashes the background tile.
+            ImageRequest.Builder(context)
+                .data(resolvedModel)
+                .crossfade(false)
+                .build()
+        } else {
+            resolvedModel
+        }
+    }
     val iconShape = if (size <= 44.dp) RoundedCornerShape(size * 0.27f) else MaterialTheme.shapes.medium
     Box(
         modifier = modifier
@@ -179,6 +221,16 @@ fun AppIcon(
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f), iconShape)
     ) {
+        if (needsRemoteFallback && !remoteLoaded) {
+            fallbackBitmap?.let { bitmap ->
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
         when {
             adaptiveBitmap != null -> Image(
                 bitmap = adaptiveBitmap,
@@ -186,14 +238,48 @@ fun AppIcon(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
-            resolvedModel != null -> AsyncImage(
-                model = resolvedModel,
+            asyncModel != null -> AsyncImage(
+                model = asyncModel,
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
+                onLoading = { if (needsRemoteFallback) remoteLoaded = false },
+                onSuccess = { if (needsRemoteFallback) remoteLoaded = true },
+                onError = { if (needsRemoteFallback) remoteLoaded = false },
                 modifier = Modifier.fillMaxSize()
             )
         }
     }
+}
+
+private fun renderDrawableToImageBitmap(
+    drawable: Drawable,
+    sizePx: Int,
+    fallbackBackgroundArgb: Int
+): ImageBitmap? = runCatching {
+    when (drawable) {
+        is AdaptiveIconDrawable -> renderFullBleedAdaptiveIcon(drawable, sizePx, fallbackBackgroundArgb)
+        is BitmapDrawable -> {
+            val existing = drawable.bitmap
+            if (existing != null && !existing.isRecycled) {
+                existing.asImageBitmap()
+            } else {
+                renderNonAdaptiveDrawable(drawable, sizePx)
+            }
+        }
+        else -> renderNonAdaptiveDrawable(drawable, sizePx)
+    }
+}.getOrNull()
+
+private fun renderNonAdaptiveDrawable(
+    drawable: Drawable,
+    sizePx: Int
+): ImageBitmap {
+    val side = sizePx.coerceAtLeast(1)
+    val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val source = drawable.constantState?.newDrawable()?.mutate() ?: drawable
+    drawLayerPreservingBounds(source, canvas, IconLayerBounds(0, 0, side, side))
+    return bitmap.asImageBitmap()
 }
 
 private fun renderFullBleedAdaptiveIcon(
