@@ -71,4 +71,24 @@ class ManualEnqueuePolicyTest {
             ManualEnqueuePolicy.decide(listOf(QueueState.FAILED, QueueState.DOWNLOADING))
         )
     }
+
+    @Test
+    fun transientFailuresIdentifyStoppedRowsClearedAcrossSources() {
+        setOf(QueueState.FAILED, QueueState.CANCELED, QueueState.SKIPPED).forEach { state ->
+            assertEquals("$state", true, ManualEnqueuePolicy.isTransientFailure(state))
+        }
+        setOf(
+            QueueState.AVAILABLE,
+            QueueState.CHECKING,
+            QueueState.DOWNLOADING,
+            QueueState.PAUSED,
+            QueueState.VERIFYING,
+            QueueState.READY_TO_INSTALL,
+            QueueState.INSTALLING,
+            QueueState.INSTALLED,
+            null
+        ).forEach { state ->
+            assertEquals("$state", false, ManualEnqueuePolicy.isTransientFailure(state))
+        }
+    }
 }

@@ -261,6 +261,7 @@ fun WyStoreRoot(
         libraryLanguage,
         state.managed,
         state.knownRuStorePackages,
+        state.ruStoreNotFoundPackages,
         state.fdroidKnownPackages,
         state.fdroidResults,
         state.githubRepositories,
@@ -268,8 +269,9 @@ fun WyStoreRoot(
         state.settings.fdroidEnabled
     ) {
         dev.wystore.data.AppSourceIdentity.merge(
-            (if (activeSearchSources.includesRuStore) state.search?.apps.orEmpty() else emptyList()) +
-                (if (activeSearchSources.includesLibrary) viewModel.librarySearchResults() else emptyList())
+            apps = (if (activeSearchSources.includesRuStore) state.search?.apps.orEmpty() else emptyList()) +
+                (if (activeSearchSources.includesLibrary) viewModel.librarySearchResults() else emptyList()),
+            ruStoreUnavailablePackages = state.ruStoreNotFoundPackages
         ).map(viewModel::decorateSources)
     }
     val searchGitHubResults = remember(state.settings.githubEnabled, state.githubSearchResults, state.managed) {
@@ -315,7 +317,8 @@ fun WyStoreRoot(
         activeSearchSources,
         state.settings.libraryEnabled,
         state.settings.fdroidEnabled,
-        searchCategorySlug
+        searchCategorySlug,
+        state.ruStoreNotFoundPackages
     ) {
         val sourceAllowed: (StoreApp) -> Boolean = { app ->
             (app.source == ManagedSource.WY_STORE && activeSearchSources.includesLibrary && state.settings.libraryEnabled) ||
@@ -332,7 +335,8 @@ fun WyStoreRoot(
         }
         dev.wystore.data.SearchResultPolicy.rankCombinedResults(
             query = state.query,
-            apps = browseApps + queryFiltered
+            apps = browseApps + queryFiltered,
+            ruStoreUnavailablePackages = state.ruStoreNotFoundPackages
         )
     }
     var lastSyncedSearchFilter by remember {
@@ -648,6 +652,7 @@ fun WyStoreRoot(
                         // The one button that says what it will do used to open the app's page
                         // instead of doing it.
                         onInstall = viewModel::quickInstall,
+                        onInstallApp = viewModel::quickInstall,
                         onInstallDownloaded = onInstallPending,
                         onDownloadNow = viewModel::downloadNow,
                         onPauseDownload = viewModel::pauseDownload,
@@ -687,6 +692,14 @@ fun WyStoreRoot(
                         onRetry = categoryViewModel::retry,
                         onInstall = { pkg -> viewModel.quickInstallFromSource(pkg,
                             if (categoryState.slug == "wy-foreign") dev.wystore.data.ManagedSource.WY_STORE else dev.wystore.data.ManagedSource.RUSTORE) },
+                        onInstallApp = { app ->
+                            val targetApp = if (categoryState.slug == "wy-foreign") {
+                                app.copy(source = dev.wystore.data.ManagedSource.WY_STORE)
+                            } else {
+                                app
+                            }
+                            viewModel.quickInstall(targetApp)
+                        },
                         onInstallDownloaded = onInstallPending,
                         onDownloadNow = viewModel::downloadNow,
                         onPauseDownload = viewModel::pauseDownload,
@@ -725,6 +738,8 @@ fun WyStoreRoot(
                             onLoadMore = viewModel::searchMore,
                             onOpen = viewModel::openAppDetails,
                             onQuickInstall = viewModel::quickInstall,
+                            onQuickInstallApp = viewModel::quickInstall,
+                            ruStoreUnavailablePackages = state.ruStoreNotFoundPackages,
                             onConfirmUnverifiedSource = viewModel::askAboutUnverifiedSource,
                             onLaunch = viewModel::launchInstalledApp,
                             error = state.searchError,

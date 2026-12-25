@@ -221,7 +221,9 @@ fun SearchScreen(
     suggestions: List<RuStoreSuggestion> = emptyList(),
     onSuggestSearch: (String) -> Unit = {},
     onClearSuggestions: () -> Unit = {},
-    onOpenSuggestionPackage: (String) -> Unit = {}
+    onOpenSuggestionPackage: (String) -> Unit = {},
+    onQuickInstallApp: ((StoreApp) -> Unit)? = null,
+    ruStoreUnavailablePackages: Set<String> = emptySet()
 ) {
     @Suppress("NAME_SHADOWING")
     val sources = sources.within(githubEnabled, libraryEnabled, fdroidEnabled)
@@ -294,7 +296,8 @@ fun SearchScreen(
             sources,
             libraryEnabled,
             fdroidEnabled,
-            activeCategorySlug
+            activeCategorySlug,
+            ruStoreUnavailablePackages
         ) {
             val sourceAllowed: (StoreApp) -> Boolean = { app ->
                 (app.source == ManagedSource.WY_STORE && sources.includesLibrary && libraryEnabled) ||
@@ -311,7 +314,8 @@ fun SearchScreen(
             }
             SearchResultPolicy.rankCombinedResults(
                 query = query,
-                apps = browseApps + queryFiltered
+                apps = browseApps + queryFiltered,
+                ruStoreUnavailablePackages = ruStoreUnavailablePackages
             )
         }
     }
@@ -765,7 +769,8 @@ fun SearchScreen(
                         onLaunch = onLaunch,
                         onPause = onPauseDownload,
                         onResume = onResumeDownload,
-                        onCancel = onCancelDownload
+                        onCancel = onCancelDownload,
+                        onQuickInstallApp = onQuickInstallApp
                     )
                 }
             }
@@ -1577,9 +1582,13 @@ fun SearchCard(
     onLaunch: (String) -> Unit,
     onPause: ((String) -> Unit)? = null,
     onResume: ((String) -> Unit)? = null,
-    onCancel: ((String) -> Unit)? = null
+    onCancel: ((String) -> Unit)? = null,
+    onQuickInstallApp: ((StoreApp) -> Unit)? = null
 ) {
     val haptic = LocalHapticFeedback.current
+    val triggerQuickInstall = {
+        onQuickInstallApp?.invoke(app) ?: onQuickInstall(app.packageName)
+    }
     val inFlight = queueItem?.status?.isInFlight == true
     val isPaused = SearchCardTransferPolicy.isPaused(queueItem, pendingUpdate)
     val compact = dev.wystore.ui.components.LocalCompactLayout.current
@@ -1660,7 +1669,7 @@ fun SearchCard(
                         OutlinedButton(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                onQuickInstall(app.packageName)
+                                triggerQuickInstall()
                             },
                             contentPadding = rowButtonPadding()
                         ) {
@@ -1863,7 +1872,7 @@ fun SearchCard(
                         FilledTonalButton(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                onQuickInstall(app.packageName)
+                                triggerQuickInstall()
                             }
                         ) { Text(stringResource(R.string.common_retry), maxLines = 1) }
                         if (unconfirmed) {
@@ -1892,7 +1901,7 @@ fun SearchCard(
                         HubTextAction(
                             onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                onQuickInstall(app.packageName)
+                                triggerQuickInstall()
                             }
                         ) { Text(stringResource(R.string.search_check_update), maxLines = 1) }
                     }

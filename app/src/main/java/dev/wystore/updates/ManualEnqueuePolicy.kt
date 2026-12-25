@@ -31,6 +31,19 @@ object ManualEnqueuePolicy {
     }
 
     /**
+     * True for stopped/failed terminal states that must be cleared across ALL sources for a
+     * package when the user starts a fresh manual install (e.g. falling back from a failed RuStore
+     * attempt to Wy Store Library or F-Droid).
+     */
+    fun isTransientFailure(state: QueueState?): Boolean = state in TRANSIENT_FAILURES
+
+    private val TRANSIENT_FAILURES = setOf(
+        QueueState.FAILED,
+        QueueState.CANCELED,
+        QueueState.SKIPPED
+    )
+
+    /**
      * States in which the queue speaks for the package already: a transfer is running, or the
      * verified artifact is on disk waiting for the install the user is about to be offered.
      */

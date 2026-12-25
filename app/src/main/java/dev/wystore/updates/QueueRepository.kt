@@ -1070,8 +1070,11 @@ class QueueRepository(
         requiresUpdateOwnership: Boolean = false,
         requiresUserConfirmation: Boolean = false
     ): UpdateQueueEntity? = withContext(Dispatchers.IO) {
-        database.withTransaction {
-            val initialRows = dao.getByPackage(packageName).filter { it.source == source.name }
+        val cleanupIds = mutableListOf<String>()
+        val cleanupFiles = mutableListOf<String>()
+        val result = database.withTransaction {
+            val allPackageRows = dao.getByPackage(packageName)
+            val initialRows = allPackageRows.filter { it.source == source.name }
             // An orphaned in-flight row left behind by a killed runner must not block a fresh
             // manual tap on Update/Install. Release it back to AVAILABLE before checking policy.
             val rows = initialRows.map { row ->
@@ -1141,15 +1144,32 @@ class QueueRepository(
                 sourceRevision = dev.wystore.data.StoreRepository(context).sourceRevision(packageName)), target)
             if (target == null) dao.insertOrReplace(prepared) else dao.update(prepared)
 
-            // Other stopped rows for the same package are noise: they keep an old failure visible on
-            // every card that looks the package up.
-            rows.filter { it.id != prepared.id }
-                .filter { runCatching { QueueState.valueOf(it.state) }.getOrNull() !in ACTIVE_OR_READY }
-                .filter { dao.getArtifactsForQueue(it.id).none { artifact -> File(artifact.path).isFile } }
-                .forEach { dao.deleteById(it.id) }
+            // Prior FAILED / CANCELED / SKIPPED rows across ALL sources for this package must be
+            // cleared so an earlier failed attempt (e.g. RuStore HTTP 404 before falling back to
+            // Wy Store Library or F-Droid) never remains visible alongside the new install.
+            allPackageRows.filter { it.id != prepared.id }
+                .filter { row ->
+                    val state = runCatching { QueueState.valueOf(row.state) }.getOrNull()
+                    if (ManualEnqueuePolicy.isTransientFailure(state)) {
+                        true
+                    } else {
+                        row.source == source.name &&
+                            state !in ACTIVE_OR_READY &&
+                            dao.getArtifactsForQueue(row.id).none { artifact -> File(artifact.path).isFile }
+                    }
+                }
+                .forEach { stale ->
+                    cleanupFiles += dao.getArtifactsForQueue(stale.id).map { it.path }
+                    cleanupIds += stale.id
+                    dao.deleteArtifactsForQueue(stale.id)
+                    dao.deleteById(stale.id)
+                }
 
             prepared
         }
+        cleanupFiles.forEach { path -> runCatching { File(path).delete() } }
+        cleanupIds.forEach { staleId -> runCatching { File(rootDirectory, staleId).deleteRecursively() } }
+        result
     }
 
     /**

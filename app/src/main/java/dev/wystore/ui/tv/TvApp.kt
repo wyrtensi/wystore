@@ -223,14 +223,20 @@ fun TvApp(
     }
     val openAppCard: (dev.wystore.data.StoreApp, Boolean) -> Unit = { app, forPhone ->
         lastOpened = app.packageName
+        val managedSource = state.managed.firstOrNull { it.packageName == app.packageName }?.source
+        val preferredSource = managedSource ?: app.source
         openingPreview = TvCardOpeningPolicy.fromStoreApp(app, forPhone = forPhone)
-        val preferredSource = state.managed.firstOrNull { it.packageName == app.packageName }?.source ?: app.source
-        viewModel.openDetailsFromSource(
-            packageName = app.packageName,
-            preferred = preferredSource,
-            label = app.name,
-            iconUrl = app.iconUrl
-        )
+            .copy(source = preferredSource)
+        if (managedSource == null) {
+            viewModel.openAppDetails(app)
+        } else {
+            viewModel.openDetailsFromSource(
+                packageName = app.packageName,
+                preferred = preferredSource,
+                label = app.name,
+                iconUrl = app.iconUrl
+            )
+        }
     }
     val openLibrary: (String) -> Unit = { packageName ->
         lastOpened = packageName

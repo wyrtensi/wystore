@@ -383,6 +383,7 @@ data class StoreUiState(
     val fdroidLoading: Boolean = false,
     val fdroidError: String? = null,
     val knownRuStorePackages: Set<String> = emptySet(),
+    val ruStoreNotFoundPackages: Set<String> = emptySet(),
     val githubApp: GitHubAppUiState = GitHubAppUiState(),
     val selfUpdate: SelfUpdateStatus = SelfUpdateStatus.Idle,
     /** The full review list is being fetched for the open app page. */
@@ -434,6 +435,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     /** Whether [installAllCurrent] has already been handed to Android's installer. */
     private var installAllHandedOver: Boolean = false
     private val catalogRepository = CatalogRepository.getInstance(application)
+    private val notFoundCache = dev.wystore.data.StoreNotFoundCache(application)
     val queueCoordinator = dev.wystore.updates.QueueCoordinator(application)
     val offeredNext = queueCoordinator.offeredNext
     private val workManager = WorkManager.getInstance(application)
@@ -988,7 +990,12 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                         SearchResultPolicy.promoteExactPackage(page, trimmed)
                     }
                     _state.update {
-                        it.copy(search = promoted, searching = false, operation = null, knownRuStorePackages = it.knownRuStorePackages + page.apps.map { app -> app.packageName })
+                        it.copy(
+                            search = promoted,
+                            searching = false,
+                            operation = null,
+                            knownRuStorePackages = (it.knownRuStorePackages + page.apps.map { app -> app.packageName }) - it.ruStoreNotFoundPackages
+                        )
                     }
                 }
                 .onFailure { error ->
@@ -1101,7 +1108,8 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                         it.copy(
                             search = SearchResultPolicy.appendPage(page, next),
                             searching = false,
-                            operation = null
+                            operation = null,
+                            knownRuStorePackages = (it.knownRuStorePackages + next.apps.map { app -> app.packageName }) - it.ruStoreNotFoundPackages
                         )
                     }
                 }
@@ -1143,18 +1151,35 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         packageName: String,
         preferred: ManagedSource,
         label: String?,
-        iconUrl: String?
+        iconUrl: String?,
+        allowSourceFallback: Boolean = false
     ) {
         sourceChoiceJob?.cancel()
-        openDetailsPreview(packageName, preferred, hintLabel = label, hintIconUrl = iconUrl)
+        openDetailsPreview(
+            packageName = packageName,
+            preferred = preferred,
+            hintLabel = label,
+            hintIconUrl = iconUrl,
+            allowSourceFallback = allowSourceFallback
+        )
     }
 
     fun openAppDetails(app: StoreApp) {
+        val state = _state.value
+        val preferred = if (
+            app.source == ManagedSource.RUSTORE &&
+            (app.packageName in state.ruStoreNotFoundPackages || !app.installationAvailable)
+        ) {
+            fallbackSourceFor(app.packageName, state) ?: app.source
+        } else {
+            app.source
+        }
         openDetailsFromSource(
             packageName = app.packageName,
-            preferred = app.source,
+            preferred = preferred,
             label = app.name,
-            iconUrl = app.iconUrl
+            iconUrl = app.iconUrl,
+            allowSourceFallback = preferred == ManagedSource.RUSTORE
         )
     }
 
@@ -1209,11 +1234,38 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    private data class LoadedDetails(val app: StoreApp, val source: ManagedSource, val hadLibraryError: Boolean = false)
+
+    private suspend fun fetchDetailsForSource(packageName: String, source: ManagedSource): LoadedDetails {
+        val libraryRead = if (source == ManagedSource.WY_STORE) {
+            dev.wystore.data.library.WyStoreLibrarySource(getApplication()).details(packageName)
+        } else {
+            null
+        }
+        val app = when {
+            libraryRead != null -> libraryRead.value
+            source == ManagedSource.FDROID -> {
+                val repos = repository.activeFDroidRepositories()
+                val locale = currentLocaleTag()
+                val pkg = fdroidSource.details(packageName, repos)
+                    ?: throw SourceFormatException(SourceError.RUSTORE_NOT_FOUND, "Package not found in F-Droid")
+                val best = dev.wystore.data.fdroid.FDroidVersionPolicy.selectBestVersion(
+                    pkg.versions,
+                    dev.wystore.data.fdroid.FDroidDeviceProfile.current()
+                )
+                pkg.toStoreApp(ManagedSource.FDROID, locale, best)
+            }
+            else -> catalogRepository.details(packageName)
+        }
+        return LoadedDetails(app = app, source = source, hadLibraryError = libraryRead?.error != null)
+    }
+
     private fun openDetailsPreview(
         packageName: String,
         preferred: ManagedSource,
         hintLabel: String? = null,
-        hintIconUrl: String? = null
+        hintIconUrl: String? = null,
+        allowSourceFallback: Boolean = false
     ) {
         dismissSourceReplacement()
         sourceDetailsJob?.cancel()
@@ -1247,22 +1299,46 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         }
         sourceDetailsJob = viewModelScope.launch {
             try {
-                val libraryRead = if (preferred == ManagedSource.WY_STORE)
-                    dev.wystore.data.library.WyStoreLibrarySource(getApplication()).details(packageName) else null
-                val app = when {
-                    libraryRead != null -> libraryRead.value
-                    preferred == ManagedSource.FDROID -> {
-                        val repos = repository.activeFDroidRepositories()
-                        val locale = currentLocaleTag()
-                        val pkg = fdroidSource.details(packageName, repos)
-                            ?: throw SourceFormatException(SourceError.RUSTORE_NOT_FOUND, "Package not found in F-Droid")
-                        val best = dev.wystore.data.fdroid.FDroidVersionPolicy.selectBestVersion(
-                            pkg.versions,
-                            dev.wystore.data.fdroid.FDroidDeviceProfile.current()
-                        )
-                        pkg.toStoreApp(ManagedSource.FDROID, locale, best)
+                val loaded = try {
+                    fetchDetailsForSource(packageName, preferred)
+                } catch (cancel: kotlinx.coroutines.CancellationException) {
+                    throw cancel
+                } catch (error: Exception) {
+                    if (preferred == ManagedSource.RUSTORE) {
+                        if (dev.wystore.data.QuickInstallSourcePolicy.isRuStoreNotFound(error)) {
+                            recordRuStoreNotFound(packageName)
+                        }
+                        val fallback = if (allowSourceFallback) {
+                            val current = _state.value
+                            dev.wystore.data.QuickInstallSourcePolicy.fallbackAfterRuStoreFailure(
+                                error = error,
+                                libraryEnabled = current.settings.libraryEnabled,
+                                inLibrary = current.libraryCards.any { it.packageName == packageName },
+                                fdroidEnabled = current.settings.fdroidEnabled,
+                                inFDroid = isPackageInFDroid(current, packageName)
+                            )
+                        } else {
+                            null
+                        }
+                        if (fallback != null) {
+                            _state.update { state ->
+                                val currentPreview = state.detailsPreview
+                                if (currentPreview != null && currentPreview.packageName == packageName) {
+                                    state.copy(detailsPreview = currentPreview.copy(source = fallback))
+                                } else {
+                                    state
+                                }
+                            }
+                            fetchDetailsForSource(packageName, fallback)
+                        } else {
+                            throw error
+                        }
+                    } else {
+                        throw error
                     }
-                    else -> catalogRepository.details(packageName)
+                }
+                if (loaded.source == ManagedSource.RUSTORE) {
+                    clearRuStoreNotFound(packageName)
                 }
                 ensureActive()
                 _state.update { state ->
@@ -1270,12 +1346,12 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                         state
                     } else {
                         state.copy(
-                            selected = decorateSources(app),
+                            selected = decorateSources(loaded.app),
                             detailsPreview = null,
                             detailsLoading = false,
                             operation = null,
-                            message = libraryRead?.error?.let { string(R.string.vm_open_details_failed) },
-                            knownRuStorePackages = if (preferred == ManagedSource.RUSTORE) state.knownRuStorePackages + packageName else state.knownRuStorePackages
+                            message = if (loaded.hadLibraryError) string(R.string.vm_open_details_failed) else null,
+                            knownRuStorePackages = if (loaded.source == ManagedSource.RUSTORE) state.knownRuStorePackages + packageName else state.knownRuStorePackages
                         )
                     }
                 }
@@ -1306,6 +1382,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     private data class SourceMembershipSnapshot(
         val libraryEnabled: Boolean, val githubEnabled: Boolean, val fdroidEnabled: Boolean,
         val libraryCards: List<dev.wystore.data.library.LibraryCard>, val knownRuStorePackages: Set<String>,
+        val ruStoreNotFoundPackages: Set<String>,
         val fdroidKnownPackages: Set<String>, val fdroidResults: List<StoreApp>,
         val managed: List<ManagedApp>, val githubRepositories: List<GitHubRepository>
     )
@@ -1316,13 +1393,14 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     fun sourceMembershipIndex(state: StoreUiState = _state.value): dev.wystore.data.SourceMembershipIndex {
         val snapshot = SourceMembershipSnapshot(state.settings.libraryEnabled, state.settings.githubEnabled,
             state.settings.fdroidEnabled, state.libraryCards, state.knownRuStorePackages,
+            state.ruStoreNotFoundPackages,
             state.fdroidKnownPackages, state.fdroidResults,
             state.managed, state.githubRepositories)
         if (snapshot != membershipSnapshot) {
             val fdroidPackages = if (snapshot.fdroidResults.isEmpty()) snapshot.fdroidKnownPackages
             else snapshot.fdroidKnownPackages + snapshot.fdroidResults.map { it.packageName }
             membershipIndex = dev.wystore.data.SourceMembershipIndex(snapshot.libraryEnabled, snapshot.githubEnabled,
-                snapshot.libraryCards, snapshot.knownRuStorePackages, snapshot.managed,
+                snapshot.libraryCards, snapshot.knownRuStorePackages - snapshot.ruStoreNotFoundPackages, snapshot.managed,
                 if (snapshot.githubEnabled) dev.wystore.data.GitHubCatalog.entries(snapshot.githubRepositories)
                     .mapNotNull { it.packageName } else emptyList(),
                 fdroidEnabled = snapshot.fdroidEnabled,
@@ -1347,7 +1425,8 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         if (packageName == getApplication<Application>().packageName) return@buildList
         val state = _state.value
         val managed = state.managed.firstOrNull { it.packageName == packageName }
-        if (packageName in state.knownRuStorePackages || managed?.source == ManagedSource.RUSTORE ||
+        if ((packageName in state.knownRuStorePackages && packageName !in state.ruStoreNotFoundPackages) ||
+            managed?.source == ManagedSource.RUSTORE ||
             state.selected?.let { it.packageName == packageName && it.source == ManagedSource.RUSTORE } == true)
             add(dev.wystore.data.AppSourceChoice.RuStore(packageName))
         if (state.settings.libraryEnabled && state.libraryCards.any { it.packageName == packageName })
@@ -1485,7 +1564,11 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun quickInstallFromSource(packageName: String, selectedSource: ManagedSource) {
+    fun quickInstallFromSource(
+        packageName: String,
+        selectedSource: ManagedSource,
+        preferredLabel: String? = null
+    ) {
         if (selectedSource == ManagedSource.GITHUB) { openDetailsFromSource(packageName, selectedSource); return }
         if (resumeOrStartExistingQueueItem(packageName)) return
         if (selectedSource == ManagedSource.FDROID) {
@@ -1509,7 +1592,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     askOnMeteredNetwork {
                         clearTransientFailure(packageName)
-                        val label = labelFor(packageName)
+                        val label = labelFor(packageName, preferredLabel)
                         ManualInstallScheduler.enqueue(
                             getApplication(),
                             packageName,
@@ -1547,7 +1630,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                             }
                         }
                     }
-                    quickInstallRuStore(packageName)
+                    quickInstallRuStore(packageName, preferredLabel)
                 } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
                 catch (error: Exception) { _state.update { it.copy(message = SourceTextResolver.describe(localizedAppContext(), error) ?: string(R.string.vm_open_details_failed)) } }
             }
@@ -1556,6 +1639,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         if (hasActiveQueueItem(packageName)) return
         askOnMeteredNetwork { viewModelScope.launch {
             try {
+                clearTransientFailure(packageName)
                 val app = dev.wystore.data.library.LibraryRepository.getInstance(getApplication()).index(forceRefresh = true)
                     .requireFresh().applications[packageName] ?: throw dev.wystore.data.library.LibraryApplicationMissing(packageName)
                 val version = (dev.wystore.data.library.LibraryVariantPolicy.select(app,
@@ -1586,6 +1670,13 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                     sourceRevision = repository.sourceRevision(packageName),
                     manual = true
                 ) ?: return@launch
+                val label = labelFor(packageName, preferredLabel ?: app.name)
+                _state.update {
+                    it.copy(
+                        message = if (label == packageName) string(R.string.vm_queued_generic)
+                        else string(R.string.vm_queued_app, label)
+                    )
+                }
                 val shouldDisplace = row.state == QueueState.AVAILABLE.name &&
                     ManualInstallScheduler.hasLowerPriorityActiveTransfer(queueRepository, row.id)
                 if (shouldDisplace) {
@@ -1906,12 +1997,18 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             val missing = withContext(Dispatchers.IO) {
                 runCatching { dev.wystore.data.MissingFromSourceStore(getApplication()).read() }.getOrDefault(emptySet())
             }
+            val cachedNotFound = withContext(Dispatchers.IO) {
+                runCatching { notFoundCache.cachedPackages() }.getOrDefault(emptySet())
+            }
+            val combinedRuStoreNotFound = missing + cachedNotFound
             val currentSettings = repository.settings()
             _state.value = _state.value.copy(
                 installed = installed,
                 installedLoaded = true,
                 managed = managed,
                 missingFromSource = missing,
+                ruStoreNotFoundPackages = combinedRuStoreNotFound,
+                knownRuStorePackages = _state.value.knownRuStorePackages - combinedRuStoreNotFound,
                 settings = currentSettings,
                 fdroidCustomRepos = currentSettings.fdroidRepositories,
                 lastUpdateCheck = repository.lastUpdateCheck(),
@@ -3811,7 +3908,9 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun installSelected() {
-        _state.value.selected?.takeIf { it.installationAvailable }?.let { quickInstallFromSource(it.packageName, it.source) }
+        _state.value.selected?.takeIf { it.installationAvailable }?.let {
+            quickInstallFromSource(it.packageName, it.source, preferredLabel = it.name)
+        }
     }
 
     /**
@@ -3921,53 +4020,161 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { runCatching { block(id) } }
     }
 
+    fun quickInstall(app: StoreApp) {
+        val state = _state.value
+        val preferred = dev.wystore.data.QuickInstallSourcePolicy.resolveInitialSource(
+            packageName = app.packageName,
+            explicitSource = app.source,
+            selectedSource = state.selected?.takeIf { it.packageName == app.packageName }?.source,
+            managedSource = state.managed.firstOrNull { it.packageName == app.packageName }?.source,
+            searchSources = state.settings.searchSources,
+            inRuStoreSearch = state.search?.apps?.any { it.packageName == app.packageName } == true,
+            libraryEnabled = state.settings.libraryEnabled,
+            inLibrary = state.libraryCards.any { it.packageName == app.packageName },
+            fdroidEnabled = state.settings.fdroidEnabled,
+            inFDroid = isPackageInFDroid(state, app.packageName),
+            ruStoreUnavailable = app.packageName in state.ruStoreNotFoundPackages ||
+                (app.source == ManagedSource.RUSTORE && !app.installationAvailable)
+        )
+        quickInstallFromSource(app.packageName, preferred, preferredLabel = app.name)
+    }
+
     fun quickInstall(packageName: String) {
         val state = _state.value
-        val preferred = state.selected?.takeIf { it.packageName == packageName }?.source
-            ?: state.managed.firstOrNull { it.packageName == packageName }?.source
-            ?: when {
-                state.settings.searchSources == dev.wystore.data.SearchSources.FDROID ||
-                    ((state.fdroidResults.any { it.packageName == packageName } ||
-                        state.fdroidPicks.any { it.packageName == packageName }) &&
-                        state.search?.apps?.none { it.packageName == packageName } != false) ->
-                    ManagedSource.FDROID
-                state.settings.searchSources == dev.wystore.data.SearchSources.WY_STORE ||
-                    (librarySearchResults().any { it.packageName == packageName } &&
-                        state.search?.apps?.none { it.packageName == packageName } != false) ->
-                    ManagedSource.WY_STORE
-                else -> ManagedSource.RUSTORE
-            }
+        val preferred = dev.wystore.data.QuickInstallSourcePolicy.resolveInitialSource(
+            packageName = packageName,
+            explicitSource = null,
+            selectedSource = state.selected?.takeIf { it.packageName == packageName }?.source,
+            managedSource = state.managed.firstOrNull { it.packageName == packageName }?.source,
+            searchSources = state.settings.searchSources,
+            inRuStoreSearch = state.search?.apps?.any { it.packageName == packageName } == true,
+            libraryEnabled = state.settings.libraryEnabled,
+            inLibrary = state.libraryCards.any { it.packageName == packageName },
+            fdroidEnabled = state.settings.fdroidEnabled,
+            inFDroid = isPackageInFDroid(state, packageName),
+            ruStoreUnavailable = packageName in state.ruStoreNotFoundPackages
+        )
         when (preferred) {
-            ManagedSource.WY_STORE, ManagedSource.FDROID -> quickInstallFromSource(packageName, preferred)
+            ManagedSource.WY_STORE, ManagedSource.FDROID, ManagedSource.RUSTORE ->
+                quickInstallFromSource(packageName, preferred)
             ManagedSource.GITHUB -> openDetailsFromSource(packageName, preferred)
-            ManagedSource.RUSTORE -> quickInstallFromSource(packageName, ManagedSource.RUSTORE)
         }
     }
 
-    private fun quickInstallRuStore(packageName: String) {
+    private fun isPackageInFDroid(state: StoreUiState, packageName: String): Boolean =
+        packageName in state.fdroidKnownPackages ||
+            state.fdroidResults.any { it.packageName == packageName } ||
+            state.fdroidPicks.any { it.packageName == packageName }
+
+    private fun fallbackSourceFor(packageName: String, state: StoreUiState): ManagedSource? =
+        dev.wystore.data.QuickInstallSourcePolicy.fallbackSource(
+            libraryEnabled = state.settings.libraryEnabled,
+            inLibrary = state.libraryCards.any { it.packageName == packageName },
+            fdroidEnabled = state.settings.fdroidEnabled,
+            inFDroid = isPackageInFDroid(state, packageName)
+        )
+
+    private suspend fun recordRuStoreNotFound(packageName: String) {
+        withContext(Dispatchers.IO) {
+            runCatching { notFoundCache.markNotFound(packageName) }
+        }
+        _state.update { state ->
+            state.copy(
+                ruStoreNotFoundPackages = state.ruStoreNotFoundPackages + packageName,
+                knownRuStorePackages = state.knownRuStorePackages - packageName
+            )
+        }
+    }
+
+    private suspend fun clearRuStoreNotFound(packageName: String) {
+        withContext(Dispatchers.IO) {
+            runCatching { notFoundCache.clear(packageName) }
+        }
+        _state.update { state ->
+            state.copy(
+                ruStoreNotFoundPackages = state.ruStoreNotFoundPackages - packageName,
+                knownRuStorePackages = state.knownRuStorePackages + packageName
+            )
+        }
+    }
+
+    private fun quickInstallRuStore(packageName: String, preferredLabel: String? = null) {
         if (resumeOrStartExistingQueueItem(packageName)) return
         viewModelScope.launch {
-            // A search result or a catalogue row does not say which Android the app needs, so a
-            // row offered Install for an app this device cannot run, queued it, and the failure
-            // came back from the download. The app's own entry says, and is usually cached by now;
-            // when it cannot be fetched the install goes ahead and the queue decides as before.
-            val required = runCatching { catalogRepository.details(packageName) }.getOrNull()
-                ?.let(AndroidSdkCompatibility::requiredSdk)
-            if (AndroidSdkCompatibility.tooOld(required, Build.VERSION.SDK_INT)) {
-                _state.update {
-                    it.copy(
-                        message = string(
-                            R.string.details_incompatible,
-                            AndroidSdkCompatibility.label(required!!),
-                            AndroidSdkCompatibility.label(Build.VERSION.SDK_INT)
-                        )
-                    )
-                }
-                return@launch
+            val cachedNotFound = withContext(Dispatchers.IO) {
+                runCatching { notFoundCache.isCachedNotFound(packageName) }.getOrDefault(false)
             }
+            if (cachedNotFound || packageName in _state.value.ruStoreNotFoundPackages) {
+                val fallback = fallbackSourceFor(packageName, _state.value)
+                if (fallback != null) {
+                    quickInstallFromSource(packageName, fallback, preferredLabel = preferredLabel)
+                    return@launch
+                }
+            }
+
+            // A search result or a catalogue row does not say which Android the app needs, and
+            // RuStore search can also return dead/404 entries whose android_app_ver is missing.
+            // Check details first so a 404/unavailable package falls back cleanly to Wy Store Library
+            // or F-Droid instead of enqueueing a doomed RuStore download.
+            val detailsResult = runCatching { catalogRepository.details(packageName) }
+            val detailsError = detailsResult.exceptionOrNull()
+            if (detailsError is kotlinx.coroutines.CancellationException) throw detailsError
+
+            if (detailsError != null) {
+                if (dev.wystore.data.QuickInstallSourcePolicy.isRuStoreNotFound(detailsError)) {
+                    recordRuStoreNotFound(packageName)
+                }
+                val current = _state.value
+                val fallback = dev.wystore.data.QuickInstallSourcePolicy.fallbackAfterRuStoreFailure(
+                    error = detailsError,
+                    libraryEnabled = current.settings.libraryEnabled,
+                    inLibrary = current.libraryCards.any { it.packageName == packageName },
+                    fdroidEnabled = current.settings.fdroidEnabled,
+                    inFDroid = isPackageInFDroid(current, packageName)
+                )
+                if (fallback != null) {
+                    quickInstallFromSource(packageName, fallback, preferredLabel = preferredLabel)
+                    return@launch
+                }
+                if (dev.wystore.data.QuickInstallSourcePolicy.isRuStoreNotFound(detailsError)) {
+                    _state.update {
+                        it.copy(
+                            message = SourceTextResolver.describe(localizedAppContext(), detailsError)
+                                ?: string(R.string.vm_open_details_failed)
+                        )
+                    }
+                    return@launch
+                }
+            }
+
+            val details = detailsResult.getOrNull()
+            if (details != null) {
+                clearRuStoreNotFound(packageName)
+                if (!details.installationAvailable) {
+                    val fallback = fallbackSourceFor(packageName, _state.value)
+                    if (fallback != null) {
+                        quickInstallFromSource(packageName, fallback, preferredLabel = preferredLabel)
+                        return@launch
+                    }
+                }
+                val required = AndroidSdkCompatibility.requiredSdk(details)
+                if (AndroidSdkCompatibility.tooOld(required, Build.VERSION.SDK_INT)) {
+                    _state.update {
+                        it.copy(
+                            message = string(
+                                R.string.details_incompatible,
+                                AndroidSdkCompatibility.label(required!!),
+                                AndroidSdkCompatibility.label(Build.VERSION.SDK_INT)
+                            )
+                        )
+                    }
+                    return@launch
+                }
+            }
+
             askOnMeteredNetwork {
                 clearTransientFailure(packageName)
-                val label = labelFor(packageName)
+                val label = labelFor(packageName, preferredLabel ?: details?.name)
                 ManualInstallScheduler.enqueue(getApplication(), packageName, label, repository.settings())
                 _state.value = _state.value.copy(
                     message = if (label == packageName) string(R.string.vm_queued_generic)
@@ -3980,18 +4187,28 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     /**
      * The best name the app already knows for a package.
      *
-     * Cards call in with a package name only, and that name is what ended up on the queue row and
-     * on every "ready to install" card. Whatever screen the tap came from usually holds the real
-     * one already.
+     * Cards call in with a [StoreApp] or a package name, and that name is what ends up on the
+     * queue row and on every "ready to install" card. Checks the clicked card hint, open details,
+     * search results, localized Wy Store Library cards, F-Droid lists, installed/managed apps, and
+     * pending updates so queue rows never fall back to raw package names when a real title exists.
      */
-    private fun labelFor(packageName: String): String {
+    private fun labelFor(packageName: String, preferredLabel: String? = null): String {
         val state = _state.value
-        return state.selected?.takeIf { it.packageName == packageName }?.name?.takeIf { it.isNotBlank() }
-            ?: state.search?.apps?.firstOrNull { it.packageName == packageName }?.name?.takeIf { it.isNotBlank() }
-            ?: state.fdroidResults.firstOrNull { it.packageName == packageName }?.name?.takeIf { it.isNotBlank() }
-            ?: state.installed.firstOrNull { it.packageName == packageName }?.label?.takeIf { it.isNotBlank() }
-            ?: state.managed.firstOrNull { it.packageName == packageName }?.label?.takeIf { it.isNotBlank() }
-            ?: packageName
+        val libraryLocale = if (currentLocaleTag().startsWith("ru", ignoreCase = true)) "ru_RU" else "en_US"
+        return dev.wystore.data.QuickInstallSourcePolicy.resolveLabel(
+            packageName = packageName,
+            locale = libraryLocale,
+            preferredLabel = preferredLabel,
+            selected = state.selected,
+            searchApps = state.search?.apps.orEmpty(),
+            libraryCards = state.libraryCards,
+            fdroidResults = state.fdroidResults,
+            fdroidPicks = state.fdroidPicks,
+            installed = state.installed,
+            managed = state.managed,
+            pendingUpdates = state.pendingUpdates,
+            queueLabel = state.installQueue.rowFor(packageName)?.label
+        )
     }
 
     fun launchInstalledApp(packageName: String) {
@@ -4027,7 +4244,18 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     private fun hasActiveUpdateCheck(): Boolean = _state.value.updateCheckTask?.active == true
 
     private fun clearTransientFailure(packageName: String) {
-        _state.update { state -> state.copy(installQueue = state.installQueue.filterNot { it.packageName == packageName && it.status == InstallQueueStatus.FAILED }) }
+        queueRows = queueRows.filterNot {
+            it.packageName == packageName &&
+                dev.wystore.updates.ManualEnqueuePolicy.isTransientFailure(it.state)
+        }
+        _state.update { state ->
+            state.copy(
+                installQueue = state.installQueue.filterNot {
+                    it.packageName == packageName &&
+                        (it.status == InstallQueueStatus.FAILED || it.status == InstallQueueStatus.CANCELED)
+                }
+            )
+        }
     }
 
     private fun hasActiveQueueItem(packageName: String): Boolean = _state.value.installQueue.any {

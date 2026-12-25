@@ -108,6 +108,8 @@ fun HomeScreen(
     fdroidEnabled: Boolean = true,
     /** Optional source-aware app click handler; falls back to [onAppClick]. */
     onOpenApp: ((StoreApp) -> Unit)? = null,
+    /** Optional source-aware quick-install handler; falls back to [onInstall]. */
+    onInstallApp: ((StoreApp) -> Unit)? = null,
     /** Live update-check progress for the status strip. */
     updateCheckRunning: Boolean = false,
     updateCheckDone: Int = 0,
@@ -255,7 +257,7 @@ fun HomeScreen(
                             pendingUpdates = pendingUpdates,
                             position = groupPosition(index, featuredApps.size),
                             onRowClick = { onOpenApp?.invoke(app) ?: onAppClick(app.packageName) },
-                            onInstall = onInstall,
+                            onInstall = { onInstallApp?.invoke(app) ?: onInstall(app.packageName) },
                             onInstallDownloaded = onInstallDownloaded,
                             onDownloadNow = onDownloadNow,
                             onPauseDownload = onPauseDownload,
@@ -284,7 +286,7 @@ fun HomeScreen(
                                         pendingUpdates = pendingUpdates,
                                         position = GroupPosition.SINGLE,
                                         onRowClick = { onOpenApp?.invoke(app) ?: onAppClick(app.packageName) },
-                                        onInstall = onInstall,
+                                        onInstall = { onInstallApp?.invoke(app) ?: onInstall(app.packageName) },
                                         onInstallDownloaded = onInstallDownloaded,
                                         onDownloadNow = onDownloadNow,
                                         onPauseDownload = onPauseDownload,

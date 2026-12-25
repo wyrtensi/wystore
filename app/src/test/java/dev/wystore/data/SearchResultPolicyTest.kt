@@ -132,6 +132,23 @@ class SearchResultPolicyTest {
         assertEquals(ManagedSource.RUSTORE, ranked.first().source)
         assertEquals(setOf(ManagedSource.RUSTORE, ManagedSource.GITHUB), ranked.first().availableSources)
     }
+
+    @Test
+    fun rankCombinedResultsPrefersWyStoreWhenRuStorePackageIsKnown404() {
+        val rustoreWish = app("com.contextlogic.wish").copy(name = "Wish", source = ManagedSource.RUSTORE)
+        val libraryWish = app("com.contextlogic.wish").copy(name = "Wish", source = ManagedSource.WY_STORE)
+        val other = app("com.example.other").copy(name = "Wish List", source = ManagedSource.RUSTORE)
+
+        val ranked = SearchResultPolicy.rankCombinedResults(
+            query = "Wish",
+            apps = listOf(rustoreWish, other, libraryWish),
+            ruStoreUnavailablePackages = setOf("com.contextlogic.wish")
+        )
+
+        assertEquals(listOf("com.contextlogic.wish", "com.example.other"), ranked.map { it.packageName })
+        assertEquals(ManagedSource.WY_STORE, ranked.first().source)
+        assertEquals(setOf(ManagedSource.WY_STORE), ranked.first().availableSources)
+    }
 }
 
 private fun app(packageName: String) = StoreApp(

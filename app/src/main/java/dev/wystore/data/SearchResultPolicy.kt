@@ -121,19 +121,25 @@ object SearchResultPolicy {
 
     /**
      * Merges and ranks multi-source [StoreApp] results (RuStore, Wy Store Library, and any
-     * additional StoreApp-backed sources) while preserving RuStore/primary precedence on ties.
+     * additional StoreApp-backed sources) while preserving RuStore/primary precedence on ties,
+     * unless a RuStore entry is known unavailable/404 and another installable source carries it.
      */
-    fun rankCombinedResults(query: String, apps: List<StoreApp>): List<StoreApp> {
+    fun rankCombinedResults(
+        query: String,
+        apps: List<StoreApp>,
+        ruStoreUnavailablePackages: Set<String> = emptySet()
+    ): List<StoreApp> {
         if (apps.size <= 1) return apps
         val merged = AppSourceIdentity.merge(
-            apps.sortedBy { sourcePriority(it.source) }
+            apps = apps.sortedBy { effectiveSourcePriority(it, ruStoreUnavailablePackages) },
+            ruStoreUnavailablePackages = ruStoreUnavailablePackages
         )
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return merged
         val looksLikePackage = trimmed.contains('.')
         return merged.withIndex()
             .sortedWith(
-                compareBy<IndexedValue<StoreApp>> { ( _, app ) ->
+                compareBy<IndexedValue<StoreApp>> { (_, app) ->
                     when {
                         looksLikePackage && app.packageName.equals(trimmed, ignoreCase = true) -> 0
                         app.name.equals(trimmed, ignoreCase = true) -> 1
@@ -142,10 +148,22 @@ object SearchResultPolicy {
                         else -> 4
                     }
                 }
-                    .thenBy { sourcePriority(it.value.source) }
+                    .thenBy { effectiveSourcePriority(it.value, ruStoreUnavailablePackages) }
                     .thenBy { it.index }
             )
             .map { it.value }
+    }
+
+    private fun effectiveSourcePriority(
+        app: StoreApp,
+        ruStoreUnavailablePackages: Set<String>
+    ): Int = if (
+        app.source == ManagedSource.RUSTORE &&
+        (app.packageName in ruStoreUnavailablePackages || !app.installationAvailable)
+    ) {
+        4
+    } else {
+        sourcePriority(app.source)
     }
 
     private fun sourcePriority(source: ManagedSource): Int = when (source) {

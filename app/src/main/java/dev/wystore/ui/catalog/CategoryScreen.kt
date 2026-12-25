@@ -93,7 +93,8 @@ fun CategoryScreen(
     /** Carry a paused transfer on from the bytes on disk. */
     onResumeDownload: (String) -> Unit = {},
     onConfirmUnverifiedSource: (String) -> Unit = {},
-    onLaunch: (String) -> Unit = {}
+    onLaunch: (String) -> Unit = {},
+    onInstallApp: ((dev.wystore.data.StoreApp) -> Unit)? = null
 ) {
     val listState = rememberLazyListState()
     // A new page is a new list, so it starts at its top. Only on a change of page: coming back from
@@ -169,7 +170,7 @@ fun CategoryScreen(
                     onRowClick = { onAppClick(app.packageName) },
                     onPrimaryActionClick = {
                         when (RowActionPolicy.actionFor(uiState.primaryAction, uiState.status.code)) {
-                            RowAction.Enqueue -> onInstall(app.packageName)
+                            RowAction.Enqueue -> onInstallApp?.invoke(app) ?: onInstall(app.packageName)
                             RowAction.InstallDownloaded -> onInstallDownloaded(app.packageName)
                             RowAction.DownloadNow -> onDownloadNow(app.packageName)
                             RowAction.Pause -> onPauseDownload(app.packageName)
