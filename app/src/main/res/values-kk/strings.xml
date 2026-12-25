@@ -1149,4 +1149,5 @@
     <string name="sources_library_refreshing">Жаңартылуда…</string>
     <string name="sources_library_refreshed">Wy Store каталогы жаңартылды · қолданбалар: %1$d</string>
     <string name="sources_library_refresh_failed">Wy Store каталогын жаңарту мүмкін болмады</string>
+    <string name="updates_recent_24h_title">Соңғы 24 сағатта жаңартылған</string>
 </resources>

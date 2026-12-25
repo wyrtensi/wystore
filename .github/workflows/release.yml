@@ -29,8 +29,8 @@ jobs:
       - name: Unit tests
         run: ./gradlew :app:testDebugUnitTest
 
-      - name: Install ffmpeg for screenshot tooling tests
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Install ffmpeg and zstd for release tooling
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg zstd
 
       - name: Release tooling tests
         run: python3 -m unittest discover -s tools/tests -v
@@ -78,6 +78,17 @@ jobs:
           cp "$APK_PATH" "wystore.apk"
           echo "RELEASE_APK=wystore-$VERSION.apk" >> "$GITHUB_ENV"
 
+      - name: Build self-update ZSTD deltas (last 3 releases)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          python3 tools/build_release_deltas.py
+          --apk "$RELEASE_APK"
+          --version "$GITHUB_REF_NAME"
+          --repo "${{ github.repository }}"
+          --window 3
+          --output-dir release-deltas
+
       - name: Prepare the pending VirusTotal report
         run: >-
           python3 tools/virustotal_scan.py
@@ -109,6 +120,7 @@ jobs:
           files: |
             ${{ env.RELEASE_APK }}
             wystore.apk
+            release-deltas/*
             virustotal/virustotal-report.json
             virustotal/virustotal-badge.json
           body: ${{ env.NOTES }}

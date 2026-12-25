@@ -4,6 +4,7 @@ import androidx.work.Data
 import androidx.work.workDataOf
 import dev.wystore.data.CheckProblemReason
 import dev.wystore.data.UpdateCheckProblem
+import java.util.UUID
 
 /** How a finished check should be summed up in one line. */
 enum class CheckOutcome {
@@ -68,4 +69,72 @@ object UpdateCheckReport {
 
     fun filterReportedProblems(problems: List<UpdateCheckProblem>): List<UpdateCheckProblem> =
         problems.filter { shouldReportProblem(it.reason) }
+}
+
+/**
+ * Decides whether a terminal manual-check WorkInfo emission should surface as a snackbar.
+ *
+ * WorkManager replays finished unique work immediately when a new ViewModel starts after process
+ * death or an app update. Announcing that historical check ("Checked 65 - 8 updates") long after
+ * those updates were installed makes it look like a new check just found phantom updates. Only a
+ * non-cancelled run observed active in this session or explicitly enqueued via
+ * [onManualCheckRequested] is announced once on completion.
+ */
+class CheckSummaryAnnouncer {
+    private var initialized = false
+    private val seenTerminalIds = mutableSetOf<UUID>()
+    private val requestedIds = mutableSetOf<UUID>()
+    private val activeIds = mutableSetOf<UUID>()
+
+    fun onManualCheckRequested(workId: UUID) {
+        requestedIds += workId
+    }
+
+    /**
+     * Evaluates one emission of `getWorkInfosForUniqueWorkLiveData`.
+     *
+     * @param finishedIds all finished WorkInfo IDs present in the snapshot (seeded on startup so
+     *   unordered historical rows can never be announced later).
+     * @param activeId the currently running/enqueued WorkInfo ID, if any.
+     * @param terminalId the selected finished WorkInfo ID when [activeId] is null.
+     * @param terminalCancelled true when [terminalId] ended in `WorkInfo.State.CANCELLED`.
+     */
+    fun onSnapshot(
+        finishedIds: Collection<UUID>,
+        activeId: UUID?,
+        terminalId: UUID?,
+        terminalCancelled: Boolean
+    ): Boolean {
+        if (!initialized) {
+            initialized = true
+            if (activeId != null) {
+                seenTerminalIds += finishedIds
+                activeIds += activeId
+                return false
+            }
+            if (terminalId != null && !terminalCancelled && requestedIds.remove(terminalId)) {
+                seenTerminalIds += finishedIds
+                seenTerminalIds += terminalId
+                return true
+            }
+            seenTerminalIds += finishedIds
+            terminalId?.let { seenTerminalIds += it }
+            return false
+        }
+        if (activeId != null) {
+            activeIds += activeId
+            return false
+        }
+        if (terminalId == null) return false
+        if (terminalCancelled) {
+            seenTerminalIds += terminalId
+            activeIds.remove(terminalId)
+            requestedIds.remove(terminalId)
+            return false
+        }
+        if (!seenTerminalIds.add(terminalId)) return false
+        val sawActive = activeIds.remove(terminalId)
+        val wasRequested = requestedIds.remove(terminalId)
+        return sawActive || wasRequested
+    }
 }

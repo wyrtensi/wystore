@@ -275,30 +275,40 @@ private fun JsonObject.longOrNull(name: String): Long? =
 private fun JsonObject.booleanOrNull(name: String): Boolean? =
     get(name)?.takeUnless { it.isJsonNull }?.asBoolean
 
-private fun JsonObject.toRelease(): GitHubRelease? {
-    if (booleanOrNull("draft") == true) return null
-    val id = longOrNull("id") ?: return null
-    val tag = stringOrNull("tag_name") ?: return null
-    val assets = getAsJsonArray("assets")?.mapNotNull { assetElement ->
+private fun JsonObject.toRelease(): GitHubRelease? = parseGitHubReleaseJson(this)
+
+internal fun parseGitHubReleaseJson(obj: JsonObject): GitHubRelease? {
+    if (obj.booleanOrNull("draft") == true) return null
+    val id = obj.longOrNull("id") ?: return null
+    val tag = obj.stringOrNull("tag_name") ?: return null
+    val apkAssets = mutableListOf<GitHubAsset>()
+    val supplementaryAssets = mutableListOf<GitHubAsset>()
+    obj.getAsJsonArray("assets")?.forEach { assetElement ->
+        if (!assetElement.isJsonObject) return@forEach
         val asset = assetElement.asJsonObject
-        val name = asset.stringOrNull("name") ?: return@mapNotNull null
-        if (!name.endsWith(".apk", ignoreCase = true)) return@mapNotNull null
-        val url = asset.stringOrNull("browser_download_url") ?: return@mapNotNull null
-        GitHubAsset(
-            id = asset.longOrNull("id") ?: return@mapNotNull null,
+        val name = asset.stringOrNull("name") ?: return@forEach
+        val url = asset.stringOrNull("browser_download_url") ?: return@forEach
+        val parsed = GitHubAsset(
+            id = asset.longOrNull("id") ?: return@forEach,
             name = name,
             sizeBytes = asset.longOrNull("size") ?: 0L,
             downloadUrl = url,
             digest = asset.stringOrNull("digest")
         )
-    }.orEmpty()
+        if (name.endsWith(".apk", ignoreCase = true)) {
+            apkAssets += parsed
+        } else {
+            supplementaryAssets += parsed
+        }
+    }
     return GitHubRelease(
         id = id,
         tagName = tag,
-        title = stringOrNull("name")?.takeIf { it.isNotBlank() } ?: tag,
-        description = stringOrNull("body").orEmpty(),
-        publishedAt = stringOrNull("published_at"),
-        prerelease = booleanOrNull("prerelease") ?: false,
-        assets = assets
+        title = obj.stringOrNull("name")?.takeIf { it.isNotBlank() } ?: tag,
+        description = obj.stringOrNull("body").orEmpty(),
+        publishedAt = obj.stringOrNull("published_at"),
+        prerelease = obj.booleanOrNull("prerelease") ?: false,
+        assets = apkAssets,
+        supplementaryAssets = supplementaryAssets
     )
 }

@@ -396,7 +396,7 @@ object UpdateWorkScheduler {
         return true
     }
 
-    fun checkPackageNow(context: Context, settings: StoreSettings, packageName: String?) {
+    fun checkPackageNow(context: Context, settings: StoreSettings, packageName: String?): java.util.UUID {
         val unmeteredOnly = UpdateCheckPolicy.checkRequiresUnmeteredNetwork(
             isManualCheck = true,
             wifiOnly = settings.wifiOnly,
@@ -423,5 +423,6 @@ object UpdateWorkScheduler {
             ExistingWorkPolicy.REPLACE,
             request
         )
+        return request.id
     }
 }

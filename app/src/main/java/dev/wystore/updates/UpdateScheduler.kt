@@ -31,7 +31,6 @@ object UpdateScheduler {
         )
     }
 
-    fun checkNow(context: Context, settings: StoreSettings, packageName: String? = null) {
+    fun checkNow(context: Context, settings: StoreSettings, packageName: String? = null): java.util.UUID =
         UpdateWorkScheduler.checkPackageNow(context, settings, packageName)
-    }
 }

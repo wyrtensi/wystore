@@ -1149,4 +1149,5 @@
     <string name="sources_library_refreshing">Обновляем…</string>
     <string name="sources_library_refreshed">Каталог Wy Store обновлён · приложений: %1$d</string>
     <string name="sources_library_refresh_failed">Не удалось обновить каталог Wy Store</string>
+    <string name="updates_recent_24h_title">Обновлено за последние 24 часа</string>
 </resources>

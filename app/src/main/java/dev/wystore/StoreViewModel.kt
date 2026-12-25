@@ -346,6 +346,7 @@ data class StoreUiState(
     val sourceRecoveryFailure: PendingReinstall? = null,
     val sourceRecoveryBusy: Boolean = false,
     val installed: List<InstalledApp> = emptyList(),
+    val selfInstalledApp: InstalledApp? = null,
     val installedLoaded: Boolean = false,
     val onboardingInitialized: Boolean = false,
     val managed: List<ManagedApp> = emptyList(),
@@ -463,11 +464,22 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
      */
     private val manualCheckWorkInfos =
         workManager.getWorkInfosForUniqueWorkLiveData(UpdateScheduler.MANUAL_CHECK_WORK_NAME)
-    private var lastUpdateCheckTerminalId: UUID? = null
+    private val checkSummaryAnnouncer = dev.wystore.background.CheckSummaryAnnouncer()
     private val updateCheckObserver = Observer<List<WorkInfo>> { infos ->
         // REPLACE leaves the superseded runs in this list, so a run still in flight is what the UI
         // should follow; the newest finished one is the fallback.
-        val info = infos.firstOrNull { !it.state.isFinished } ?: infos.lastOrNull() ?: return@Observer
+        val activeInfo = infos.firstOrNull { !it.state.isFinished }
+        val finishedInfos = infos.filter { it.state.isFinished }
+        val info = activeInfo ?: finishedInfos.lastOrNull()
+        if (info == null) {
+            checkSummaryAnnouncer.onSnapshot(
+                finishedIds = emptyList(),
+                activeId = null,
+                terminalId = null,
+                terminalCancelled = false
+            )
+            return@Observer
+        }
         val progress = info.progress
         val terminal = info.state in setOf(WorkInfo.State.SUCCEEDED, WorkInfo.State.FAILED, WorkInfo.State.CANCELLED)
         val status = progress.getString("status") ?: when (info.state) {
@@ -489,8 +501,13 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             running = info.state == WorkInfo.State.RUNNING
         )
         _state.update { it.copy(updateCheckTask = task) }
-        if (terminal && lastUpdateCheckTerminalId != info.id) {
-            lastUpdateCheckTerminalId = info.id
+        val shouldAnnounce = checkSummaryAnnouncer.onSnapshot(
+            finishedIds = finishedInfos.map { it.id },
+            activeId = activeInfo?.id,
+            terminalId = if (terminal) info.id else null,
+            terminalCancelled = info.state == WorkInfo.State.CANCELLED
+        )
+        if (shouldAnnounce) {
             refreshLibrary()
             detail?.let { summary -> _state.update { it.copy(message = summary) } }
         }
@@ -517,7 +534,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
      */
     private val _installRequest = MutableStateFlow<String?>(null)
     val installRequest: StateFlow<String?> = _installRequest.asStateFlow()
-    private var batchStartInProgress = false
+    private val batchDriver = InstallBatchDriver()
     private var batchGeneration = 0L
     private val automaticInstallPackages = mutableSetOf<String>()
 
@@ -2014,8 +2031,12 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             }
             val combinedRuStoreNotFound = missing + cachedNotFound
             val currentSettings = repository.settings()
+            val selfApp = withContext(Dispatchers.IO) {
+                runCatching { repository.installedAppFresh(getApplication<Application>().packageName) }.getOrNull()
+            }
             _state.value = _state.value.copy(
                 installed = installed,
+                selfInstalledApp = selfApp,
                 installedLoaded = true,
                 managed = managed,
                 missingFromSource = missing,
@@ -2035,7 +2056,8 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun checkForUpdates(packageName: String? = null) {
-        UpdateScheduler.checkNow(getApplication(), repository.settings(), packageName)
+        val workId = UpdateScheduler.checkNow(getApplication(), repository.settings(), packageName)
+        checkSummaryAnnouncer.onManualCheckRequested(workId)
         if (packageName == null && _state.value.settings.libraryEnabled) {
             loadLibraryCatalog(forceRefresh = true)
         }
@@ -2555,21 +2577,26 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Hands the Activity the next install of a batch, or ends the batch. */
+    /** Hands the Activity the next install of a batch, or drains silent Shizuku installs in order. */
     private fun startNextBatchInstall() {
-        if (batchStartInProgress || installAllCurrent != null) return
-        batchStartInProgress = true
-        viewModelScope.launch {
-            try {
-                startNextBatchInstallChecked()
-            } finally {
-                batchStartInProgress = false
-            }
-        }
+        batchDriver.start(
+            scope = viewModelScope,
+            hasCurrent = { installAllCurrent != null },
+            hasRemaining = { _state.value.installAllRemaining.isNotEmpty() },
+            generation = { batchGeneration },
+            step = ::startNextBatchInstallChecked
+        )
     }
 
-    private suspend fun startNextBatchInstallChecked() {
-        if (installAllCurrent != null) return
+    /**
+     * Runs one step of the install batch.
+     *
+     * Returns true when the package was handled directly (silent Shizuku install) and the driver
+     * should immediately advance to the next remaining package; returns false when the batch is
+     * empty, superseded, or handed off to the Activity's confirmation dialog.
+     */
+    private suspend fun startNextBatchInstallChecked(): Boolean {
+        if (installAllCurrent != null) return false
         val generation = batchGeneration
         val stillPending = _state.value.pendingUpdates.mapTo(mutableSetOf()) { it.packageName }
         var remaining = _state.value.installAllRemaining
@@ -2577,22 +2604,22 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         var next = InstallBatchPolicy.next(remaining, stillPending)
         while (next != null && next in automaticInstallPackages) {
             val packageName = next
-            val pending = _state.value.pendingUpdates.firstOrNull { it.packageName == packageName } ?: return
+            val pending = _state.value.pendingUpdates.firstOrNull { it.packageName == packageName } ?: return false
             val permitted = automaticInstallAllowed(pending)
-            if (generation != batchGeneration) return
+            if (generation != batchGeneration) return false
             if (permitted || packageName !in automaticInstallPackages) break
             automaticInstallPackages.remove(packageName)
             rejected += packageName
             remaining = remaining.filterNot { it == packageName }
             next = InstallBatchPolicy.next(remaining, stillPending)
         }
-        if (generation != batchGeneration) return
+        if (generation != batchGeneration) return false
         _state.update {
             val latest = it.installAllRemaining.filterNot { packageName -> packageName in rejected }
             it.copy(installAllRemaining = if (next == null) latest.filter { packageName -> packageName in stillPending }
                 else InstallBatchPolicy.remainingAfter(latest, next))
         }
-        if (next == null) return
+        if (next == null) return false
         installAllCurrent = next
         installAllHandedOver = false
         _state.update { it.copy(installAllCurrent = next) }
@@ -2604,41 +2631,97 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         // The user already answered "all of them", so the per-item prompt is not asked again.
         viewModelScope.launch { runCatching { queueCoordinator.dismissOfferedNext() } }
 
-        // When Shizuku is the preferred install method and ready, attempt silent Shizuku install
-        // directly before falling back to Android's confirmation dialog.
+        // When Root or Shizuku is the preferred install method and ready, attempt silent install
+        // directly (following InstallModePolicy.fallbackChain) before falling back to Android's
+        // confirmation dialog.
         val pendingItem = _state.value.pendingUpdates.firstOrNull { it.packageName == next }
         val activeSettings = repository.settings()
-        if (activeSettings.preferredInstallMethod == dev.wystore.updates.PreferredInstallMethod.SHIZUKU &&
-            pendingItem != null &&
-            !pendingItem.requiresUpdateOwnership &&
-            !pendingItem.requiresUserConfirmation &&
-            withContext(Dispatchers.IO) { shizukuInstaller.awaitReady() }
-        ) {
-            val readyRowId = queueRows.firstOrNull {
-                it.packageName == next && it.state == QueueState.READY_TO_INSTALL
-            }?.id
-            if (readyRowId != null) {
-                val handled = withContext(Dispatchers.IO) {
-                    runCatching {
-                        dev.wystore.updates.BackgroundInstaller(getApplication()).installViaShizuku(
-                            queueId = readyRowId,
-                            packageName = next,
-                            explicitRequest = true
-                        )
-                    }.getOrDefault(false)
+        val directModes = if (pendingItem != null) {
+            InstallBatchPolicy.directInstallModes(
+                preferred = activeSettings.preferredInstallMethod,
+                rootSilentInstallEnabled = activeSettings.rootSilentInstallEnabled,
+                requiresUpdateOwnership = pendingItem.requiresUpdateOwnership,
+                requiresUserConfirmation = pendingItem.requiresUserConfirmation
+            )
+        } else {
+            emptyList()
+        }
+        if (directModes.isNotEmpty()) {
+            val backgroundInstaller = dev.wystore.updates.BackgroundInstaller(getApplication())
+            val explicitRequest = next !in automaticInstallPackages
+            for (mode in directModes) {
+                val readyRowId = withContext(Dispatchers.IO) {
+                    queueRepository.readyToInstallSnapshots()
+                        .firstOrNull { it.packageName == next }
+                        ?.id
                 }
+                if (generation != batchGeneration) return false
+                if (readyRowId == null) {
+                    // Row is no longer READY_TO_INSTALL (e.g., already installed, failed, or removed).
+                    installAllCurrent = null
+                    installAllHandedOver = false
+                    _state.update { it.copy(installAllCurrent = null) }
+                    publishQueue()
+                    return true
+                }
+                val handled = when (mode) {
+                    dev.wystore.updates.InstallMode.SILENT_ROOT -> withContext(Dispatchers.IO) {
+                        try {
+                            backgroundInstaller.installViaRoot(
+                                queueId = readyRowId,
+                                packageName = next,
+                                explicitRequest = explicitRequest
+                            )
+                        } catch (c: kotlinx.coroutines.CancellationException) {
+                            throw c
+                        } catch (_: Throwable) {
+                            false
+                        }
+                    }
+                    dev.wystore.updates.InstallMode.SILENT_SHIZUKU -> {
+                        val ready = withContext(Dispatchers.IO) { shizukuInstaller.awaitReady() }
+                        if (generation != batchGeneration) return false
+                        if (!ready) false else withContext(Dispatchers.IO) {
+                            try {
+                                backgroundInstaller.installViaShizuku(
+                                    queueId = readyRowId,
+                                    packageName = next,
+                                    explicitRequest = explicitRequest
+                                )
+                            } catch (c: kotlinx.coroutines.CancellationException) {
+                                throw c
+                            } catch (_: Throwable) {
+                                false
+                            }
+                        }
+                    }
+                    dev.wystore.updates.InstallMode.USER_CONFIRMATION -> false
+                }
+                if (generation != batchGeneration) return false
                 if (handled) {
+                    val rowState = withContext(Dispatchers.IO) {
+                        queueRepository.getEntityById(readyRowId)?.state
+                    }
+                    if (generation != batchGeneration) return false
+                    if (rowState == QueueState.INSTALLING.name) {
+                        // Uncertain commit whose PackageInstaller session is still holding the
+                        // install slot: hand over tracking to advanceBatchIfSettled until it ends.
+                        installAllHandedOver = true
+                        publishQueue()
+                        return false
+                    }
                     installAllCurrent = null
                     installAllHandedOver = false
                     _state.update { it.copy(installAllCurrent = null) }
                     publishQueue()
                     refreshLibrary(reportConfirmed = true)
-                    startNextBatchInstall()
-                    return
+                    return true
                 }
             }
         }
+        if (generation != batchGeneration) return false
         _installRequest.value = next
+        return false
     }
 
     /**
@@ -2679,6 +2762,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
      * batch stopped after the first app.
      */
     private fun advanceBatchIfSettled(queue: List<InstallQueueItem>) {
+        if (!batchDriver.shouldAdvanceOnQueueUpdate()) return
         val current = installAllCurrent ?: return
         val statuses = queue.filter { it.packageName == current }.map { it.status }
         if (InstallBatchPolicy.isHandedOver(statuses)) installAllHandedOver = true

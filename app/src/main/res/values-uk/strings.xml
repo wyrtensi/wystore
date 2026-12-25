@@ -1149,4 +1149,5 @@
     <string name="sources_library_refreshing">Оновлюємо…</string>
     <string name="sources_library_refreshed">Каталог Wy Store оновлено · застосунків: %1$d</string>
     <string name="sources_library_refresh_failed">Не вдалося оновити каталог Wy Store</string>
+    <string name="updates_recent_24h_title">Оновлено за останні 24 години</string>
 </resources>

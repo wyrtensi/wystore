@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -40,14 +41,24 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -97,9 +108,11 @@ import dev.wystore.ui.components.fadingTopEdge
 import dev.wystore.ui.components.groupPosition
 import dev.wystore.ui.components.isNarrowScreen
 import dev.wystore.ui.components.queueStatusLabel
+import dev.wystore.ui.components.rememberChevronRotation
 import dev.wystore.ui.components.rowButtonPadding
 import dev.wystore.ui.components.shortVersionName
 import dev.wystore.ui.components.wyPressableScale
+import dev.wystore.ui.library.InstalledAppIcon
 import dev.wystore.updates.PreferredInstallMethod
 import dev.wystore.updates.QueuePauseReason
 import dev.wystore.updates.ReplaceOfferPolicy
@@ -108,6 +121,7 @@ import dev.wystore.updates.UnverifiedSourceConsent
 import dev.wystore.updates.model.QueueErrorCode
 import java.text.DateFormat
 import java.util.Date
+import java.util.TimeZone
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -115,6 +129,7 @@ fun UpdatesScreen(
     modifier: Modifier = Modifier,
     managed: List<ManagedApp>,
     installed: List<InstalledApp>,
+    selfInstalledApp: InstalledApp? = null,
     pendingUpdates: List<PendingUpdate>,
     updateCheckTask: UpdateCheckTask?,
     lastUpdateCheck: UpdateCheckSummary?,
@@ -183,6 +198,33 @@ fun UpdatesScreen(
     val checkingTask = updateCheckTask?.takeIf { it.active }
     val effectiveProblems = remember(lastUpdateCheck) {
         UpdatesHeroPolicy.effectiveProblemCount(lastUpdateCheck)
+    }
+    val context = LocalContext.current
+    val ownPackageName = context.packageName
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                nowMillis = System.currentTimeMillis()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    var recentExpanded by rememberSaveable { mutableStateOf(false) }
+    val recentUpdates = remember(managed, installed, selfInstalledApp, queue, ownPackageName, nowMillis) {
+        val completedMeta = queue
+            .filter { it.status == InstallQueueStatus.COMPLETE }
+            .associate { it.packageName to (it.source to it.githubRepository) }
+        RecentUpdatesPolicy.select(
+            managed = managed,
+            installed = installed,
+            completedMeta = completedMeta,
+            selfInstalledApp = selfInstalledApp,
+            nowMillis = nowMillis,
+            ownPackageName = ownPackageName
+        )
     }
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -335,6 +377,143 @@ fun UpdatesScreen(
                             actionLabel = onOpenLibrary?.let { stringResource(R.string.updates_v2_open_apps) },
                             onActionClick = onOpenLibrary
                         )
+                    }
+                }
+            }
+
+            if (recentUpdates.isNotEmpty()) {
+                item(key = "recent_24h_spacer") { Spacer(Modifier.height(14.dp)) }
+                item(key = "recent_24h_header") {
+                    RecentUpdatesHeaderRow(
+                        count = recentUpdates.size,
+                        expanded = recentExpanded,
+                        onToggle = { recentExpanded = !recentExpanded }
+                    )
+                }
+                if (recentExpanded) {
+                    itemsIndexed(recentUpdates, key = { _, it -> "recent24h:${it.packageName}" }) { index, entry ->
+                        Box(Modifier.animateItem()) {
+                            RecentUpdateRow(
+                                entry = entry,
+                                position = if (index == recentUpdates.lastIndex) GroupPosition.LAST else GroupPosition.MIDDLE,
+                                nowMillis = nowMillis,
+                                onOpen = if (entry.packageName == ownPackageName) {
+                                    null
+                                } else {
+                                    { onOpenAppPage(entry.packageName, entry.label, entry.githubRepository) }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentUpdatesHeaderRow(
+    count: Int,
+    expanded: Boolean,
+    onToggle: () -> Unit
+) {
+    val compact = LocalCompactLayout.current
+    val chevronRotation = rememberChevronRotation(expanded)
+    HubGroupRow(
+        position = if (expanded) GroupPosition.FIRST else GroupPosition.SINGLE,
+        onClick = onToggle
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = if (compact) 12.dp else 14.dp,
+                    vertical = if (compact) 10.dp else 12.dp
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.updates_recent_24h_title),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            HubTag(
+                text = count.toString(),
+                tint = StatusTone.READY.color()
+            )
+            Icon(
+                imageVector = Icons.Outlined.KeyboardArrowDown,
+                contentDescription = stringResource(
+                    if (expanded) R.string.library_collapse else R.string.library_expand
+                ),
+                modifier = Modifier.rotate(chevronRotation),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RecentUpdateRow(
+    entry: RecentUpdateEntry,
+    position: GroupPosition,
+    nowMillis: Long,
+    onOpen: (() -> Unit)?
+) {
+    val compact = LocalCompactLayout.current
+    val locale = dev.wystore.ui.components.activeLocale()
+    val timeZone = TimeZone.getDefault()
+    val updatedLabel = remember(entry.updatedAtMillis, nowMillis, locale, timeZone.id) {
+        RecentUpdatesPolicy.formatUpdatedTime(
+            timeMillis = entry.updatedAtMillis,
+            nowMillis = nowMillis,
+            locale = locale,
+            timeZone = timeZone
+        )
+    }
+    HubGroupRow(position = position, onClick = onOpen) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = if (compact) 10.dp else 12.dp,
+                    vertical = if (compact) 8.dp else 10.dp
+                ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            InstalledAppIcon(
+                app = entry.installedApp,
+                size = 40.dp
+            )
+            Spacer(Modifier.width(if (compact) 10.dp else 12.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = entry.label,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Medium),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    val version = shortVersionName(entry.versionName) ?: entry.versionName
+                    if (version.isNotBlank()) {
+                        HubTag(text = version, tint = StatusTone.READY.color())
+                    }
+                    entry.source?.let { source ->
+                        SourceLabel(source)
+                    }
+                    updatedLabel?.let { time ->
+                        HubTag(text = time)
                     }
                 }
             }

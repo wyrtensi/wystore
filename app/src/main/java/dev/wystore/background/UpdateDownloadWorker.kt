@@ -649,8 +649,10 @@ class UpdateDownloadWorker(
                                 GitHubCatalog.find(repo.displayName)?.title ?: repo.name
                             }
                         )
+                        val isSelfUpdate = dev.wystore.updates.SupersededDownloads.isSelfUpdate(entity)
                         val assetChoice = dev.wystore.updates.GitHubAssetChoice(context)
                         var selectedReleaseTag: String? = null
+                        var selectedRelease: dev.wystore.data.GitHubRelease? = null
                         val asset = assetChoice.prepareDownload(
                             queueId = queueId,
                             requiresExactSelection = entity.requiresUpdateOwnership
@@ -672,6 +674,7 @@ class UpdateDownloadWorker(
                                 ?: GitHubReleasePolicy.selectRelease(releases, assetPattern)
                                 ?: error("No APK asset in GitHub release")
                             selectedReleaseTag = release.tagName
+                            selectedRelease = release
                             dev.wystore.updates.GitHubAssetChoice.pick(
                                 // Any APK of the release: "show all files" offers ones the catalogue's
                                 // pattern would have hidden.
@@ -687,13 +690,32 @@ class UpdateDownloadWorker(
                         } ?: error("No APK asset in GitHub release")
 
                         checkedDownload(queueId, AvailableUpdateVersion.GitHub(selectedReleaseTag)) {
-                            val file = downloader.downloadGitHubApk(
-                                asset, tempDir, requiresExactSelection = entity.requiresUpdateOwnership
-                            ) { progress ->
-                                currentCoroutineContext().ensureActive()
-                                reportProgress(queueId, progress, coordinator, transferGeneration)
+                            val patchedSelfUpdate = if (
+                                isSelfUpdate &&
+                                storeRepository.settings().deltaPatchingEnabled &&
+                                selectedRelease != null
+                            ) {
+                                trySelfUpdateDelta(
+                                    queueId = queueId,
+                                    release = selectedRelease!!,
+                                    targetApkAsset = asset,
+                                    tempDir = tempDir,
+                                    transferGeneration = transferGeneration
+                                )
+                            } else {
+                                null
                             }
-                            listOf(file)
+                            if (patchedSelfUpdate != null) {
+                                listOf(patchedSelfUpdate)
+                            } else {
+                                val file = downloader.downloadGitHubApk(
+                                    asset, tempDir, requiresExactSelection = entity.requiresUpdateOwnership
+                                ) { progress ->
+                                    currentCoroutineContext().ensureActive()
+                                    reportProgress(queueId, progress, coordinator, transferGeneration)
+                                }
+                                listOf(file)
+                            }
                         }
                     }
                     else -> error("Unknown source: ${entity.source}")
@@ -1206,6 +1228,184 @@ class UpdateDownloadWorker(
                     totalMemBytes = totalMem
                 )
             )
+        }
+
+        /**
+         * Attempts to assemble a Wy Store self-update APK from a ZSTD delta asset attached to
+         * [release] (`wystore-deltas.json` + `.zst` + `.bin`). Returns the verified reconstructed
+         * APK on success, or `null` so the caller transparently falls back to the full APK.
+         */
+        private suspend fun trySelfUpdateDelta(
+            queueId: String,
+            release: dev.wystore.data.GitHubRelease,
+            targetApkAsset: dev.wystore.data.GitHubAsset,
+            tempDir: File,
+            transferGeneration: Long
+        ): File? {
+            val manifestAsset = dev.wystore.selfupdate.SelfUpdateDeltaPolicy.findManifestAsset(release)
+                ?: return null
+            val deltaBudget = readDeltaMemoryBudget()
+            val sourceApk = File(context.applicationInfo.sourceDir)
+            if (!sourceApk.isFile || !sourceApk.canRead() || sourceApk.length() !in 1L..deltaBudget.maxBaseApkBytes) {
+                return null
+            }
+
+            val deltaRoot = File(tempDir, "self_update_delta_${release.id}")
+            var deltaWorkDir: File? = null
+            var patchedOut: File? = null
+            return try {
+                val installedNormSha256 = dev.wystore.data.delta.NormalizedApkInputStream(sourceApk).use { stream ->
+                    dev.wystore.data.delta.RuStoreDeltaPatcher.sha256(stream)
+                }
+                val manifestFile = downloader.downloadGitHubApk(
+                    asset = manifestAsset,
+                    directory = File(deltaRoot, "manifest")
+                )
+                val manifest = dev.wystore.selfupdate.SelfUpdateDeltaPolicy.parseManifest(
+                    manifestFile.readText()
+                ) ?: return null
+                val matched = dev.wystore.selfupdate.SelfUpdateDeltaPolicy.match(
+                    manifest = manifest,
+                    release = release,
+                    targetApkAsset = targetApkAsset,
+                    installedNormSha256 = installedNormSha256,
+                    sourceApk = sourceApk,
+                    maxWindowLog = deltaBudget.maxWindowLog,
+                    maxBaseApkBytes = deltaBudget.maxBaseApkBytes
+                ) ?: return null
+
+                val targetDir = File(deltaRoot, matched.manifest.targetSha256).apply { mkdirs() }
+                val candidateOut = File(targetDir, "patched.apk")
+                patchedOut = candidateOut
+                val workDir = File(deltaRoot, "work_${matched.entry.patch.sha256.take(12)}").apply { mkdirs() }
+                deltaWorkDir = workDir
+                val progressTracker = dev.wystore.data.delta.CumulativeTransferProgress(matched.totalDownloadBytes)
+
+                if (dev.wystore.data.delta.DeltaTransferSupport.canReusePatchedLibraryApk(
+                        patchedOut = candidateOut,
+                        expectedSize = matched.manifest.targetSize,
+                        expectedSha256 = matched.manifest.targetSha256
+                    )
+                ) {
+                    runCatching { workDir.deleteRecursively() }
+                    val savedBytes = (matched.manifest.targetSize - matched.totalDownloadBytes).coerceAtLeast(0L)
+                    reportProgress(
+                        queueId,
+                        progressTracker.markItemCompleted(
+                            actualItemBytes = matched.totalDownloadBytes,
+                            artifactIndex = 1,
+                            artifactCount = 1
+                        ),
+                        coordinator,
+                        transferGeneration
+                    )
+                    runCatching {
+                        EventLog(context).recordTelemetry(
+                            packageName = context.packageName,
+                            code = dev.wystore.data.DiagnosticsReport.EVENT_SELF_UPDATE_DELTA_APPLIED,
+                            detail = dev.wystore.data.delta.DeltaTransferSupport.formatDeltaAppliedDetail(
+                                patchedSplits = 1,
+                                totalSplits = 1,
+                                savedBytes = savedBytes
+                            )
+                        )
+                    }
+                    return candidateOut
+                }
+
+                val patchFile = downloader.downloadGitHubApk(
+                    asset = matched.patchAsset,
+                    directory = File(workDir, "patch")
+                ) { progress ->
+                    currentCoroutineContext().ensureActive()
+                    reportProgress(
+                        queueId,
+                        progressTracker.onDownloaderProgress(
+                            itemProgress = progress,
+                            artifactIndex = 1,
+                            artifactCount = 1
+                        ),
+                        coordinator,
+                        transferGeneration
+                    )
+                }
+                val sigFile = downloader.downloadGitHubApk(
+                    asset = matched.sigAsset,
+                    directory = File(workDir, "sig")
+                ) { progress ->
+                    currentCoroutineContext().ensureActive()
+                    reportProgress(
+                        queueId,
+                        progressTracker.onDownloaderProgress(
+                            itemProgress = progress.copy(
+                                downloadedBytes = matched.entry.patch.size + progress.downloadedBytes
+                            ),
+                            artifactIndex = 1,
+                            artifactCount = 1
+                        ),
+                        coordinator,
+                        transferGeneration
+                    )
+                }
+
+                dev.wystore.data.delta.RuStoreDeltaPatcher.applyPatch(
+                    baseApkFile = sourceApk,
+                    patchFile = patchFile,
+                    signatureBlockFile = sigFile,
+                    outputApkFile = candidateOut,
+                    workDir = workDir,
+                    expectedPatchSha256 = matched.entry.patch.sha256,
+                    expectedSignatureBlockSha256 = matched.signatureBlock.sha256,
+                    expectedSourceNormApkSha256 = matched.entry.fromNormSha256,
+                    expectedFinalApkSha256 = matched.manifest.targetSha256,
+                    windowLog = matched.entry.windowLog,
+                    maxWindowLog = deltaBudget.maxWindowLog,
+                    maxBaseApkBytes = deltaBudget.maxBaseApkBytes,
+                    allowMappedDictionary = deltaBudget.is64Bit,
+                    targetSizeBytes = dev.wystore.data.delta.DeltaPatchingPolicy
+                        .estimatedTargetSizeBytes(matched.manifest.targetSize, sourceApk.length())
+                )
+
+                val savedBytes = (matched.manifest.targetSize - matched.totalDownloadBytes).coerceAtLeast(0L)
+                reportProgress(
+                    queueId,
+                    progressTracker.markItemCompleted(
+                        actualItemBytes = matched.totalDownloadBytes,
+                        artifactIndex = 1,
+                        artifactCount = 1,
+                        preserveSpeed = true
+                    ),
+                    coordinator,
+                    transferGeneration
+                )
+                runCatching {
+                    EventLog(context).recordTelemetry(
+                        packageName = context.packageName,
+                        code = "SELF_UPDATE_DELTA_APPLIED",
+                        detail = dev.wystore.data.delta.DeltaTransferSupport.formatDeltaAppliedDetail(
+                            patchedSplits = 1,
+                            totalSplits = 1,
+                            savedBytes = savedBytes
+                        )
+                    )
+                }
+                runCatching { workDir.deleteRecursively() }
+                candidateOut
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Throwable) {
+                currentCoroutineContext().ensureActive()
+                runCatching {
+                    EventLog(context).record(
+                        packageName = context.packageName,
+                        code = "SELF_UPDATE_DELTA_FALLBACK",
+                        detail = error.message ?: error::class.java.simpleName
+                    )
+                }
+                runCatching { patchedOut?.delete() }
+                runCatching { deltaWorkDir?.deleteRecursively() }
+                null
+            }
         }
 
         private suspend fun downloadRuStorePlan(

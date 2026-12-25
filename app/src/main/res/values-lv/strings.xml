@@ -1149,4 +1149,5 @@
     <string name="sources_library_refreshing">Atjaunina…</string>
     <string name="sources_library_refreshed">Wy Store katalogs atjaunināts · lietotnes: %1$d</string>
     <string name="sources_library_refresh_failed">Neizdevās atjaunināt Wy Store katalogu</string>
+    <string name="updates_recent_24h_title">Atjaunināts pēdējo 24 stundu laikā</string>
 </resources>

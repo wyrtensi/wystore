@@ -1,5 +1,53 @@
 package dev.wystore
 
+import dev.wystore.updates.InstallMode
+import dev.wystore.updates.InstallModePolicy
+import dev.wystore.updates.PreferredInstallMethod
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/**
+ * Serializes batch install starts so a silent installer (Shizuku) can drain every ready package
+ * in sequence without deadlocking on its own in-progress guard, while suppressing queue
+ * settlement callbacks until control leaves the runner for Android's confirmation dialog.
+ */
+internal class InstallBatchDriver {
+    var inProgress: Boolean = false
+        private set
+
+    fun shouldAdvanceOnQueueUpdate(): Boolean = !inProgress
+
+    fun start(
+        scope: CoroutineScope,
+        hasCurrent: () -> Boolean,
+        hasRemaining: () -> Boolean,
+        generation: () -> Long,
+        step: suspend () -> Boolean
+    ) {
+        if (inProgress || hasCurrent()) return
+        inProgress = true
+        scope.launch {
+            val startedGeneration = generation()
+            var continueImmediately = false
+            try {
+                while (true) {
+                    if (hasCurrent()) break
+                    val handledDirectly = step()
+                    if (!handledDirectly) break
+                    if (generation() != startedGeneration) break
+                }
+            } finally {
+                inProgress = false
+                continueImmediately =
+                    startedGeneration != generation() && !hasCurrent() && hasRemaining()
+            }
+            if (continueImmediately) {
+                start(scope, hasCurrent, hasRemaining, generation, step)
+            }
+        }
+    }
+}
+
 /**
  * The bookkeeping behind "update all".
  *
@@ -74,5 +122,26 @@ object InstallBatchPolicy {
     ): List<String> {
         val (immediate, regular) = additions.partition { it in immediatePackages }
         return immediate + regular
+    }
+
+    /**
+     * Ordered silent backends to try before handing a ready-to-install item to Android's
+     * confirmation dialog. Ownership-handover and explicit confirmation items always skip silent
+     * backends so Android can show the required prompt.
+     */
+    fun directInstallModes(
+        preferred: PreferredInstallMethod,
+        rootSilentInstallEnabled: Boolean,
+        requiresUpdateOwnership: Boolean,
+        requiresUserConfirmation: Boolean
+    ): List<InstallMode> {
+        if (requiresUpdateOwnership || requiresUserConfirmation) return emptyList()
+        val effective = if (preferred == PreferredInstallMethod.STANDARD && rootSilentInstallEnabled) {
+            PreferredInstallMethod.ROOT
+        } else {
+            preferred
+        }
+        return InstallModePolicy.fallbackChain(effective)
+            .filter { it != InstallMode.USER_CONFIRMATION }
     }
 }

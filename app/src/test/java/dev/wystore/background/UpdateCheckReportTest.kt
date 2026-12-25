@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.UUID
 
 /**
  * A check that finishes without saying anything reads as a check that never ran. These pin the
@@ -69,5 +70,69 @@ class UpdateCheckReportTest {
             )
         )
         assertEquals(listOf("com.example.down"), filtered.map { it.packageName })
+    }
+
+    @Test
+    fun checkSummaryAnnouncerSuppressesStaleTerminalReplayOnStartup() {
+        val announcer = CheckSummaryAnnouncer()
+        val oldRun1 = UUID.randomUUID()
+        val oldRun2 = UUID.randomUUID()
+
+        assertFalse(
+            announcer.onSnapshot(
+                finishedIds = listOf(oldRun1, oldRun2),
+                activeId = null,
+                terminalId = oldRun2,
+                terminalCancelled = false
+            )
+        )
+        // Reordered replay of an older run from the same startup list must also stay silent.
+        assertFalse(
+            announcer.onSnapshot(
+                finishedIds = listOf(oldRun2, oldRun1),
+                activeId = null,
+                terminalId = oldRun1,
+                terminalCancelled = false
+            )
+        )
+    }
+
+    @Test
+    fun checkSummaryAnnouncerAnnouncesCheckObservedActiveOnceAndIgnoresCancelled() {
+        val announcer = CheckSummaryAnnouncer()
+        val oldRun = UUID.randomUUID()
+        val cancelledRun = UUID.randomUUID()
+        val newRun = UUID.randomUUID()
+
+        assertFalse(announcer.onSnapshot(listOf(oldRun), null, oldRun, terminalCancelled = false))
+        announcer.onManualCheckRequested(cancelledRun)
+        assertFalse(announcer.onSnapshot(listOf(oldRun), cancelledRun, null, terminalCancelled = false))
+        assertFalse(announcer.onSnapshot(listOf(oldRun, cancelledRun), null, cancelledRun, terminalCancelled = true))
+
+        announcer.onManualCheckRequested(newRun)
+        assertFalse(announcer.onSnapshot(listOf(oldRun, cancelledRun), newRun, null, terminalCancelled = false))
+        assertTrue(announcer.onSnapshot(listOf(oldRun, cancelledRun, newRun), null, newRun, terminalCancelled = false))
+        assertFalse(announcer.onSnapshot(listOf(oldRun, cancelledRun, newRun), null, newRun, terminalCancelled = false))
+    }
+
+    @Test
+    fun checkSummaryAnnouncerAnnouncesRapidFirstCheckOnFreshInstall() {
+        val announcer = CheckSummaryAnnouncer()
+        val fastRun = UUID.randomUUID()
+
+        // Fresh install: WorkManager initially emits an empty list.
+        assertFalse(announcer.onSnapshot(emptyList(), null, null, terminalCancelled = false))
+        announcer.onManualCheckRequested(fastRun)
+        assertTrue(announcer.onSnapshot(listOf(fastRun), null, fastRun, terminalCancelled = false))
+        assertFalse(announcer.onSnapshot(listOf(fastRun), null, fastRun, terminalCancelled = false))
+    }
+
+    @Test
+    fun checkSummaryAnnouncerAnnouncesFastRequestedCheckEvenBeforeInitialSnapshot() {
+        val announcer = CheckSummaryAnnouncer()
+        val fastRun = UUID.randomUUID()
+
+        announcer.onManualCheckRequested(fastRun)
+        assertTrue(announcer.onSnapshot(listOf(fastRun), null, fastRun, terminalCancelled = false))
     }
 }

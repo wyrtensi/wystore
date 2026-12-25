@@ -1149,4 +1149,5 @@
     <string name="sources_library_refreshing">Yangilanmoqda…</string>
     <string name="sources_library_refreshed">Wy Store katalogi yangilandi · ilovalar: %1$d</string>
     <string name="sources_library_refresh_failed">Wy Store katalogini yangilab boʻlmadi</string>
+    <string name="updates_recent_24h_title">Soʻnggi 24 soatda yangilangan</string>
 </resources>

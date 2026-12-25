@@ -817,6 +817,7 @@ fun WyStoreRoot(
                         modifier = screenModifier,
                         managed = state.managed,
                         installed = state.installed,
+                        selfInstalledApp = state.selfInstalledApp,
                         pendingUpdates = state.pendingUpdates,
                         updateCheckTask = state.updateCheckTask,
                         lastUpdateCheck = state.lastUpdateCheck,

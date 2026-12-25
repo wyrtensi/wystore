@@ -1149,4 +1149,5 @@
     <string name="sources_library_refreshing">Refreshing…</string>
     <string name="sources_library_refreshed">Wy Store catalogue refreshed · apps: %1$d</string>
     <string name="sources_library_refresh_failed">Could not refresh the Wy Store catalogue</string>
+    <string name="updates_recent_24h_title">Updated in the last 24 hours</string>
 </resources>

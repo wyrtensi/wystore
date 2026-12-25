@@ -131,7 +131,8 @@ data class GitHubRelease(
     val description: String,
     val publishedAt: String?,
     val prerelease: Boolean,
-    val assets: List<GitHubAsset>
+    val assets: List<GitHubAsset>,
+    val supplementaryAssets: List<GitHubAsset> = emptyList()
 )
 
 data class InstalledApp(
