@@ -342,7 +342,12 @@ private fun FactTile(label: String, value: String, modifier: Modifier = Modifier
 @Composable
 fun CompactSettingSwitch(label: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().switchRow(checked, enabled, onChange), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (enabled) androidx.compose.ui.graphics.Color.Unspecified else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+        )
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }

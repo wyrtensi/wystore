@@ -477,9 +477,15 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             detail?.let { summary -> _state.update { it.copy(message = summary) } }
         }
     }
+    private fun localizedAppContext(): android.content.Context =
+        dev.wystore.localization.AppLocaleController.localizedContext(
+            getApplication(),
+            repository.settings().language
+        )
+
     /** Shorthand for the many user-facing messages this ViewModel puts into the snackbar. */
     private fun string(@androidx.annotation.StringRes id: Int, vararg args: Any): String =
-        getApplication<Application>().getString(id, *args)
+        localizedAppContext().getString(id, *args)
 
     private val _state = MutableStateFlow(StoreUiState())
     val state: StateFlow<StoreUiState> = _state.asStateFlow()
@@ -580,7 +586,10 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     private var versionHistoryLoadedAppId: Long? = null
 
     private fun currentLocaleTag(): String =
-        getApplication<Application>().resources.configuration.locales[0].toLanguageTag()
+        dev.wystore.localization.AppLocaleController.effectiveLocaleTag(
+            getApplication(),
+            repository.settings().language
+        )
 
     fun refreshShizukuStatus() {
         _state.update { it.copy(shizukuStatus = shizukuInstaller.snapshot()) }
@@ -741,7 +750,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                 .onFailure { error ->
                     if (error is kotlinx.coroutines.CancellationException) throw error
                     fdroidCategoriesLoaded = false
-                    _state.update { it.copy(fdroidError = SourceTextResolver.describe(getApplication(), error)) }
+                    _state.update { it.copy(fdroidError = SourceTextResolver.describe(localizedAppContext(), error)) }
                 }
         }
     }
@@ -807,7 +816,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                     it.copy(
                         fdroidResults = emptyList(),
                         fdroidLoading = false,
-                        fdroidError = SourceTextResolver.describe(getApplication(), error)
+                        fdroidError = SourceTextResolver.describe(localizedAppContext(), error)
                     )
                 }
             }
@@ -820,13 +829,13 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         } catch (error: SourceFormatException) {
             if (!showReservedSource(error.error)) {
                 _state.update {
-                    it.copy(message = SourceTextResolver.resolve(getApplication(), error.error))
+                    it.copy(message = SourceTextResolver.resolve(localizedAppContext(), error.error))
                 }
             }
             return
         } catch (error: Exception) {
             _state.update {
-                it.copy(message = SourceTextResolver.describe(getApplication(), error) ?: string(R.string.vm_github_bad_url))
+                it.copy(message = SourceTextResolver.describe(localizedAppContext(), error) ?: string(R.string.vm_github_bad_url))
             }
             return
         }
@@ -986,7 +995,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                             operation = null,
                             // The results on screen belong to the query before this one.
                             search = null,
-                            searchError = SourceTextResolver.describe(getApplication(), error)
+                            searchError = SourceTextResolver.describe(localizedAppContext(), error)
                                 ?: string(R.string.vm_search_failed)
                         )
                     }
@@ -1267,7 +1276,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                 }
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
             catch (error: Exception) {
-                val errorText = SourceTextResolver.describe(getApplication(), error)
+                val errorText = SourceTextResolver.describe(localizedAppContext(), error)
                     ?: string(R.string.vm_open_details_failed)
                 _state.update { state ->
                     val currentPreview = state.detailsPreview
@@ -1327,7 +1336,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     fun librarySearchResults(): List<StoreApp> = if (!_state.value.settings.libraryEnabled) emptyList() else
         dev.wystore.data.library.LibraryCatalogPolicy.search(dev.wystore.data.library.LibraryCatalog(_state.value.libraryCards), _state.value.query)
             .map { decorateSources(dev.wystore.data.library.LibraryCatalogPolicy.cardToApp(it,
-                if (getApplication<Application>().resources.configuration.locales[0].language == "ru") "ru_RU" else "en_US")) }
+                if (currentLocaleTag().startsWith("ru", ignoreCase = true)) "ru_RU" else "en_US")) }
 
     fun sourceChoices(packageName: String): List<dev.wystore.data.AppSourceChoice> = buildList {
         if (packageName == getApplication<Application>().packageName) return@buildList
@@ -1370,7 +1379,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                     dev.wystore.updates.SourceSwitchResult.InstallInProgress -> _state.update { it.copy(message = string(R.string.source_switch_wait)) }
                 }
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-            catch (error: Exception) { _state.update { it.copy(message = SourceTextResolver.describe(getApplication(), error) ?: string(R.string.vm_open_details_failed)) } }
+            catch (error: Exception) { _state.update { it.copy(message = SourceTextResolver.describe(localizedAppContext(), error) ?: string(R.string.vm_open_details_failed)) } }
         }
     }
 
@@ -1432,7 +1441,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
                 catch (error: Exception) {
-                    _state.update { it.copy(message = SourceTextResolver.describe(getApplication(), error) ?: string(R.string.vm_open_details_failed)) }
+                    _state.update { it.copy(message = SourceTextResolver.describe(localizedAppContext(), error) ?: string(R.string.vm_open_details_failed)) }
                 }
             }
             return
@@ -1457,7 +1466,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     quickInstallRuStore(packageName)
                 } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-                catch (error: Exception) { _state.update { it.copy(message = SourceTextResolver.describe(getApplication(), error) ?: string(R.string.vm_open_details_failed)) } }
+                catch (error: Exception) { _state.update { it.copy(message = SourceTextResolver.describe(localizedAppContext(), error) ?: string(R.string.vm_open_details_failed)) } }
             }
             return
         }
@@ -1502,7 +1511,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                     dev.wystore.background.TransferDispatcher.dispatch(getApplication(), row.id)
                 }
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-            catch (error: Exception) { _state.update { it.copy(message = SourceTextResolver.describe(getApplication(), error) ?: string(R.string.vm_open_details_failed)) } }
+            catch (error: Exception) { _state.update { it.copy(message = SourceTextResolver.describe(localizedAppContext(), error) ?: string(R.string.vm_open_details_failed)) } }
         } }
     }
 
@@ -1571,7 +1580,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
             catch (error: Exception) {
                 if (_state.value.sourceReplacement?.operation == prompt.operation)
-                    _state.update { it.copy(sourceReplacement = prompt, message = SourceTextResolver.describe(getApplication(), error) ?: string(R.string.vm_open_details_failed)) }
+                    _state.update { it.copy(sourceReplacement = prompt, message = SourceTextResolver.describe(localizedAppContext(), error) ?: string(R.string.vm_open_details_failed)) }
             } finally {
                 if (!retained) staged?.let { candidate -> withContext(kotlinx.coroutines.NonCancellable) {
                     dev.wystore.updates.SourceReplacementStager(getApplication()).discard(candidate.queueId)
@@ -1606,7 +1615,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
             catch (error: Exception) {
                 if (_state.value.sourceReplacement?.operation == prompt.operation)
-                    _state.update { it.copy(sourceReplacement = prompt, message = SourceTextResolver.describe(getApplication(), error) ?: string(R.string.vm_open_details_failed)) }
+                    _state.update { it.copy(sourceReplacement = prompt, message = SourceTextResolver.describe(localizedAppContext(), error) ?: string(R.string.vm_open_details_failed)) }
             }
         }
     }
@@ -1667,7 +1676,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             catch (error: Exception) {
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
                 _state.update { it.copy(sourceRecoveryFailure = pending,
-                    message = SourceTextResolver.describe(getApplication(), error) ?: string(R.string.vm_open_details_failed)) }
+                    message = SourceTextResolver.describe(localizedAppContext(), error) ?: string(R.string.vm_open_details_failed)) }
             } finally {
                 if (sourceRecoveryGeneration == generation) _state.update { it.copy(sourceRecoveryBusy = false) }
             }
@@ -1704,7 +1713,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                     reviewsLoading = false,
                     fullReviewsLoaded = state.fullReviewsLoaded + app.packageName,
                     message = fetched.exceptionOrNull()
-                        ?.let { SourceTextResolver.describe(getApplication(), it) }
+                        ?.let { SourceTextResolver.describe(localizedAppContext(), it) }
                         ?: state.message
                 )
             }
@@ -1891,7 +1900,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                     .onFailure { error -> _state.value = _state.value.copy(githubLoading = false, message = error.message ?: string(R.string.vm_github_releases_failed)) }
             }
             .onFailure { error ->
-                if (!showReservedSource(error)) _state.update { it.copy(message = SourceTextResolver.describe(getApplication(), error) ?: string(R.string.vm_github_bad_url)) }
+                if (!showReservedSource(error)) _state.update { it.copy(message = SourceTextResolver.describe(localizedAppContext(), error) ?: string(R.string.vm_github_bad_url)) }
             }
     }
 
@@ -1966,7 +1975,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     fun installGitHubAsset(asset: GitHubAsset) {
         val repositorySource = _state.value.githubActiveRepository
         if (repositorySource == null) {
-            _state.value = _state.value.copy(message = getApplication<Application>().getString(R.string.msg_github_open_repo_first))
+            _state.value = _state.value.copy(message = string(R.string.msg_github_open_repo_first))
             return
         }
         askOnMeteredNetwork {
@@ -1989,7 +1998,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         _state.value = _state.value.copy(
             settings = effective,
             message = if (announce) {
-                getApplication<Application>().getString(R.string.msg_settings_saved)
+                string(R.string.msg_settings_saved)
             } else {
                 null
             }
@@ -2060,7 +2069,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         if (packageName != null) {
             viewModelScope.launch { queueRepository.markAwaitingUnknownSources(packageName) }
         }
-        _state.update { it.copy(message = getApplication<Application>().getString(R.string.msg_install_permission_required)) }
+        _state.update { it.copy(message = string(R.string.msg_install_permission_required)) }
     }
 
     /** Packages parked waiting for install-from-unknown-sources, restored from the durable queue. */
@@ -2106,7 +2115,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         // By the time Android takes the install the ready row may be gone from the state, and the
         // message named the app by its package: "Confirm installation of ru.rutube.app".
         val label = pendingUpdate(packageName)?.label?.takeIf { it.isNotBlank() } ?: labelFor(packageName)
-        _state.update { it.copy(message = getApplication<Application>().getString(R.string.msg_install_started, label)) }
+        _state.update { it.copy(message = string(R.string.msg_install_started, label)) }
     }
 
     fun reportInstallLaunchFailure(message: String) {
@@ -2129,7 +2138,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             _state.update {
                 it.copy(
                     pendingUpdates = pending,
-                    message = getApplication<Application>().getString(
+                    message = string(
                         R.string.msg_install_needs_redownload,
                         label
                     )
@@ -2862,7 +2871,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                 message = SentenceJoin.sentences(summary.message, restoreCaveat())
             ) }
         }.onFailure { error ->
-            if (!showReservedSource(error, backupFailed = true)) _state.update { it.copy(message = SourceTextResolver.describe(getApplication(), error) ?: string(R.string.vm_backup_import_failed)) }
+            if (!showReservedSource(error, backupFailed = true)) _state.update { it.copy(message = SourceTextResolver.describe(localizedAppContext(), error) ?: string(R.string.vm_backup_import_failed)) }
         }
     }
 
@@ -2892,7 +2901,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                 ) }
             }
             .onFailure { error ->
-                if (!showReservedSource(error, backupFailed = true)) _state.update { it.copy(message = SourceTextResolver.describe(getApplication(), error) ?: string(R.string.vm_backup_restore_failed)) }
+                if (!showReservedSource(error, backupFailed = true)) _state.update { it.copy(message = SourceTextResolver.describe(localizedAppContext(), error) ?: string(R.string.vm_backup_restore_failed)) }
             }
     }
 
@@ -3065,7 +3074,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             } catch (error: Exception) {
                 if (isCurrentAdoption(prompt)) _state.update { state -> state.copy(
                     adoption = state.adoption?.copy(githubChecking = false,
-                        githubError = SourceTextResolver.describe(getApplication(), error) ?: string(R.string.vm_github_bad_url))
+                        githubError = SourceTextResolver.describe(localizedAppContext(), error) ?: string(R.string.vm_github_bad_url))
                 ) }
             }
         }
@@ -3099,7 +3108,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         val repo = try {
             githubSource.parseRepository(input)
         } catch (error: SourceFormatException) {
-            if (!showReservedSource(error.error)) _state.update { it.copy(adoption = prompt.copy(githubError = SourceTextResolver.resolve(getApplication(), error.error))) }
+            if (!showReservedSource(error.error)) _state.update { it.copy(adoption = prompt.copy(githubError = SourceTextResolver.resolve(localizedAppContext(), error.error))) }
             return
         }
         startGitHubAdoptionTransfer(prompt.app, repo)
@@ -3487,7 +3496,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             }.getOrElse { error ->
                 prompt.copy(
                     loading = false,
-                    error = SourceTextResolver.describe(getApplication(), error) ?: string(R.string.whats_new_failed)
+                    error = SourceTextResolver.describe(localizedAppContext(), error) ?: string(R.string.whats_new_failed)
                 )
             }
             // Only into the window it was asked for: closed, or opened for another app meanwhile,

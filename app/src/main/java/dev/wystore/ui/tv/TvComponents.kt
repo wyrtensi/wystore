@@ -157,6 +157,19 @@ fun Modifier.tvRowEdges(): Modifier = focusProperties {
 }.focusGroup()
 
 /**
+ * Compact status overrides for narrow 148dp TV Home cards so badges fit cleanly without mid-word
+ * ellipsis across locales and font scales, while full detail screens keep the full wording.
+ */
+object TvCardStatusPolicy {
+    @androidx.annotation.StringRes
+    fun compactStringRes(code: StatusCode): Int? = when (code) {
+        StatusCode.INSTALLED -> R.string.tv_details_installed
+        StatusCode.READY_TO_INSTALL -> R.string.tv_status_ready
+        else -> null
+    }
+}
+
+/**
  * A package's status as the TV words it. The shared text for an installed app, "Installed
  * successfully", reports an install that has just finished; on a TV card or page it describes any
  * app on the device, and on a card it was cut off mid-word.
@@ -164,6 +177,11 @@ fun Modifier.tvRowEdges(): Modifier = focusProperties {
 fun tvStatusText(context: android.content.Context, status: dev.wystore.ui.components.StatusMessage): String =
     if (status.code == StatusCode.INSTALLED) context.getString(R.string.tv_details_installed)
     else StatusTextResolver.resolve(context, status)
+
+/** Concise status badge text sized for a narrow [TvAppCard]. */
+fun tvCardStatusText(context: android.content.Context, status: dev.wystore.ui.components.StatusMessage): String =
+    TvCardStatusPolicy.compactStringRes(status.code)?.let(context::getString)
+        ?: StatusTextResolver.resolve(context, status)
 
 /** What a TV screen can do with a package; the same handlers the phone rows call. */
 data class TvPackageActions(
@@ -340,7 +358,7 @@ fun TvAppCard(
     forPhone: Boolean = false
 ) {
     val context = LocalContext.current
-    val status = state?.status?.takeIf { it.code in CARD_STATES }?.let { tvStatusText(context, it) }
+    val status = state?.status?.takeIf { it.code in CARD_STATES }?.let { tvCardStatusText(context, it) }
     val colors = M3Theme.colorScheme
     val isDark = colors.surface.luminance() < 0.5f
     val shape = M3Theme.shapes.large

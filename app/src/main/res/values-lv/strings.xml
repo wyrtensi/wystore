@@ -1030,4 +1030,7 @@
     <string name="settings_delta_patching_title">Delta atjauninājumi (datu taupīšana)</string>
     <string name="settings_delta_patching_hint">Lejupielādēt tikai mainīto APK daļu pilna faila vietā. Izslēdziet, ja atjaunināšana noslogo procesoru un akumulatoru vai rodas lejupielādes kļūdas.</string>
     <string name="settings_delta_patching_switch">Izmantot delta ielāpus</string>
+    <string name="settings_silent_updates_unavailable">Pieejams Android 12 un jaunākās versijās</string>
+    <string name="tv_status_ready">Gatavs</string>
+    <string name="backup_picker_unavailable">Šajā ierīcē nav pieejams failu pārlūks. Izmantojiet teksta dublējumu sadaļā Iestatījumi.</string>
 </resources>

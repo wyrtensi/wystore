@@ -14,6 +14,13 @@ import android.os.Build
  */
 object SilentUpdatePolicy {
 
+    /**
+     * Standard unprivileged silent updates rely on `SessionParams.setRequireUserAction`, which
+     * Android introduced in API 31 (Android 12).
+     */
+    fun supportsStandardSilentUpdates(sdkInt: Int = Build.VERSION.SDK_INT): Boolean =
+        sdkInt >= Build.VERSION_CODES.S
+
     fun allows(
         enabled: Boolean,
         refusedOnThisFirmware: Boolean = false,
@@ -31,7 +38,7 @@ object SilentUpdatePolicy {
             return true
         }
         if (refusedOnThisFirmware) return false
-        if (sdkInt < Build.VERSION_CODES.S) return false
+        if (!supportsStandardSilentUpdates(sdkInt)) return false
         // A first install is always the user's decision; the system offers no way around it.
         if (!isUpdate) return false
         // Someone else installed this app, so updating it silently is not ours to do.

@@ -2,7 +2,9 @@ package dev.wystore.localization
 
 import dev.wystore.settings.AppLanguage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -53,5 +55,49 @@ class AppLanguageTagsTest {
         // The system picker only offers what locales_config lists, but a locale can also arrive
         // from a restore or a shell command; showing no chip is honest, inventing one is not.
         assertEquals(AppLanguage.SYSTEM, AppLanguageTags.resolve(AppLanguage.SYSTEM, "fr-FR"))
+    }
+
+    @Test
+    fun `applicationContext override is needed only below Android 13 for non-system languages`() {
+        assertTrue(AppLanguageTags.requiresContextOverride(AppLanguage.RU, sdkInt = 28))
+        assertTrue(AppLanguageTags.requiresContextOverride(AppLanguage.EN, sdkInt = 32))
+        assertFalse(AppLanguageTags.requiresContextOverride(AppLanguage.SYSTEM, sdkInt = 30))
+        assertFalse(AppLanguageTags.requiresContextOverride(AppLanguage.RU, sdkInt = 33))
+    }
+
+    @Test
+    fun `startup recreation detection guards deep links only when locale actually switches below API 33`() {
+        assertTrue(
+            AppLanguageTags.willRecreateForStartupLocale(
+                localeChanged = true,
+                currentLocaleTag = "en-US",
+                targetLanguage = AppLanguage.RU,
+                sdkInt = 30
+            )
+        )
+        assertFalse(
+            AppLanguageTags.willRecreateForStartupLocale(
+                localeChanged = true,
+                currentLocaleTag = "ru-RU",
+                targetLanguage = AppLanguage.RU,
+                sdkInt = 30
+            )
+        )
+        assertFalse(
+            AppLanguageTags.willRecreateForStartupLocale(
+                localeChanged = false,
+                currentLocaleTag = "en-US",
+                targetLanguage = AppLanguage.RU,
+                sdkInt = 30
+            )
+        )
+        assertFalse(
+            AppLanguageTags.willRecreateForStartupLocale(
+                localeChanged = true,
+                currentLocaleTag = "en-US",
+                targetLanguage = AppLanguage.RU,
+                sdkInt = 33
+            )
+        )
     }
 }

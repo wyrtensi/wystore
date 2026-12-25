@@ -1,10 +1,12 @@
 package dev.wystore.ui.theme
 
-import androidx.core.view.WindowCompat
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.runtime.SideEffect
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.os.Build
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -14,12 +16,15 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.graphics.Color
+import androidx.core.view.WindowCompat
 import dev.wystore.settings.AppSettings
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,16 +61,22 @@ fun WyStoreTheme(
         )
     }
 
-    // enableEdgeToEdge() picks the bar icons' colour from the system's dark mode, not from the
-    // theme chosen here: a light Wy Store on a phone in dark mode drew a white clock and battery on
-    // its light page, where they could not be read. The icons follow the app's own theme.
+    // enableEdgeToEdge() picks both scrim colours and bar icon polarity from system dark mode by
+    // default. On Android 9 (API 28), only flipping WindowInsetsController left white navigation
+    // icons on a 90%-opaque white #E6FFFFFF scrim whenever in-app Dark theme ran on a Light phone.
+    // Re-syncing SystemBarStyle with the in-app isDark keeps scrims and icons matched on API 28-35+.
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val window = (view.context as? Activity)?.window ?: return@SideEffect
-            WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = !isDark
-                isAppearanceLightNavigationBars = !isDark
+            val activity = view.context.findComponentActivity()
+            if (activity != null) {
+                applyEdgeToEdge(activity, isDark = isDark)
+            } else {
+                val window = (view.context as? Activity)?.window ?: return@SideEffect
+                WindowCompat.getInsetsController(window, view).apply {
+                    isAppearanceLightStatusBars = !isDark
+                    isAppearanceLightNavigationBars = !isDark
+                }
             }
         }
     }
@@ -127,3 +138,32 @@ fun WyStoreTheme(
 val LocalHubStyle = staticCompositionLocalOf { false }
 
 private val LocalUiScaleApplied = staticCompositionLocalOf { false }
+
+private val DEFAULT_LIGHT_NAV_SCRIM = android.graphics.Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+private val DEFAULT_DARK_NAV_SCRIM = android.graphics.Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+
+/**
+ * Synchronizes edge-to-edge status and navigation bar scrims and icon polarity with the in-app
+ * [isDark] state instead of the system `uiMode`. Using `SystemBarStyle.auto(..., detectDarkMode)`
+ * preserves transparent gesture navigation on API 29-34 while updating the 3-button scrim on API 28.
+ */
+internal fun applyEdgeToEdge(activity: ComponentActivity, isDark: Boolean) {
+    activity.enableEdgeToEdge(
+        statusBarStyle = SystemBarStyle.auto(
+            lightScrim = android.graphics.Color.TRANSPARENT,
+            darkScrim = android.graphics.Color.TRANSPARENT,
+            detectDarkMode = { isDark }
+        ),
+        navigationBarStyle = SystemBarStyle.auto(
+            lightScrim = DEFAULT_LIGHT_NAV_SCRIM,
+            darkScrim = DEFAULT_DARK_NAV_SCRIM,
+            detectDarkMode = { isDark }
+        )
+    )
+}
+
+private tailrec fun Context.findComponentActivity(): ComponentActivity? = when (this) {
+    is ComponentActivity -> this
+    is ContextWrapper -> baseContext.findComponentActivity()
+    else -> null
+}

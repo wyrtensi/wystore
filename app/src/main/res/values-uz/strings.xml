@@ -1030,4 +1030,7 @@
     <string name="settings_delta_patching_title">Delta yangilanishlar (trafikni tejash)</string>
     <string name="settings_delta_patching_hint">Toʻliq fayl oʻrniga APK ning faqat oʻzgargan qismini yuklab olish. Yangilash protsessor va batareyani zoʻriqtirsa yoki yuklab olishda xatolar yuzaga kelsa, oʻchirib qoʻying.</string>
     <string name="settings_delta_patching_switch">Delta patchlardan foydalanish</string>
+    <string name="settings_silent_updates_unavailable">Android 12 va undan yangi versiyalarda mavjud</string>
+    <string name="tv_status_ready">Tayyor</string>
+    <string name="backup_picker_unavailable">Bu qurilmada fayl tanlagich mavjud emas. Sozlamalardagi matnli zaxira nusxadan foydalaning.</string>
 </resources>

@@ -1030,4 +1030,7 @@
     <string name="settings_delta_patching_title">Делта ажурирања (уштеда саобраћаја)</string>
     <string name="settings_delta_patching_hint">Преузимај само измењени део APK фајла уместо целог фајла. Искључи ако ажурирање оптерећује процесор и батерију или долази до грешака при преузимању.</string>
     <string name="settings_delta_patching_switch">Користи делта закрпе</string>
+    <string name="settings_silent_updates_unavailable">Доступно на Android-у 12 и новијем</string>
+    <string name="tv_status_ready">Спремно</string>
+    <string name="backup_picker_unavailable">На овом уређају нема бирача фајлова. Користите текстуалну резервну копију у Подешавањима.</string>
 </resources>

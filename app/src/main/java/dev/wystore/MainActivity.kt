@@ -6,6 +6,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -13,7 +14,6 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import dev.wystore.background.NotificationIntentFactory
 import dev.wystore.data.StoreRepository
+import dev.wystore.localization.AppLanguageTags
 import dev.wystore.localization.AppLocaleController
 import dev.wystore.permissions.NotificationPermissionPolicy
 import dev.wystore.permissions.NotificationPermissionStore
@@ -36,7 +37,9 @@ import dev.wystore.localization.VerificationTextResolver
 import dev.wystore.settings.SettingsRepository
 import dev.wystore.settings.toAppSettings
 import dev.wystore.ui.WyStoreApp
+import dev.wystore.ui.theme.ThemePolicy
 import dev.wystore.ui.theme.WyStoreTheme
+import dev.wystore.ui.theme.applyEdgeToEdge
 import dev.wystore.data.SigningVerifier
 import dev.wystore.updates.LegacyInstallHandover
 import dev.wystore.updates.SystemInstallerHost
@@ -75,11 +78,20 @@ class MainActivity : AppCompatActivity(), SystemInstallerHost {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
         // Keeps the synchronous settings cache fresh so workers and startup never block on DataStore.
         SettingsRepository(this).warmUp(lifecycleScope)
         val settings = StoreRepository(this).settings()
-        AppLocaleController.applyOnStartup(settings.language)
+        val systemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        applyEdgeToEdge(this, isDark = ThemePolicy.isDark(settings.themeMode, systemDark))
+        val currentLocaleTag = resources.configuration.locales[0]?.toLanguageTag().orEmpty()
+        val localeChanged = AppLocaleController.applyOnStartup(settings.language)
+        val recreatingForLocale = AppLanguageTags.willRecreateForStartupLocale(
+            localeChanged = localeChanged,
+            currentLocaleTag = currentLocaleTag,
+            targetLanguage = settings.language,
+            sdkInt = Build.VERSION.SDK_INT
+        )
         setContent {
             val state by storeViewModel.state.collectAsState()
             AskForNotificationsOnce(
@@ -93,7 +105,11 @@ class MainActivity : AppCompatActivity(), SystemInstallerHost {
                 WyStoreApp(storeViewModel, storeViewModel::requestInstall)
             }
         }
-        handleNotificationDeepLink(intent)
+        // On API < 33, applying a different startup locale immediately triggers Activity.recreate();
+        // skip dispatching notification deep links on the dying instance so they run only once.
+        if (!recreatingForLocale && !isFinishing) {
+            handleNotificationDeepLink(intent)
+        }
 
         // Installing needs an Activity for Android's confirmation dialog, so the ViewModel asks for
         // one install at a time and this carries it out. It is what lets "update all" walk the

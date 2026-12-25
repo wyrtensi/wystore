@@ -2,12 +2,14 @@ package dev.wystore.ui.tv
 
 import dev.wystore.InstallQueueItem
 import dev.wystore.InstallQueueStatus
+import dev.wystore.R
 import dev.wystore.data.InstallSource
 import dev.wystore.data.InstalledApp
 import dev.wystore.data.ManagedApp
 import dev.wystore.data.ManagedSource
 import dev.wystore.data.PendingUpdate
 import dev.wystore.data.StoreApp
+import dev.wystore.ui.components.StatusCode
 import dev.wystore.ui.library.LibraryInstallerFilter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -304,6 +306,14 @@ class TvOverhaulPoliciesTest {
         assertNull(TvNavBarPolicy.selectedPrimaryIndex(TvNavBarPolicy.SETTINGS_ORDINAL))
         assertTrue(TvNavBarPolicy.isSettingsSelected(TvNavBarPolicy.SETTINGS_ORDINAL))
         assertFalse(TvNavBarPolicy.isSettingsSelected(1))
+    }
+
+    @Test
+    fun `tv card status policy uses concise labels for ready-to-install and installed chips`() {
+        assertEquals(R.string.tv_status_ready, TvCardStatusPolicy.compactStringRes(StatusCode.READY_TO_INSTALL))
+        assertEquals(R.string.tv_details_installed, TvCardStatusPolicy.compactStringRes(StatusCode.INSTALLED))
+        assertNull(TvCardStatusPolicy.compactStringRes(StatusCode.DOWNLOADING))
+        assertNull(TvCardStatusPolicy.compactStringRes(StatusCode.QUEUED))
     }
 
     private fun installedApp(

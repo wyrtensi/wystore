@@ -1030,4 +1030,7 @@
     <string name="settings_delta_patching_title">Дельта-оновлення (економія трафіку)</string>
     <string name="settings_delta_patching_hint">Завантажувати лише змінену частину APK замість повного файлу. Вимкніть, якщо оновлення навантажує процесор і батарею або виникають помилки завантаження.</string>
     <string name="settings_delta_patching_switch">Використовувати дельта-патчі</string>
+    <string name="settings_silent_updates_unavailable">Доступно на Android 12 і новіших</string>
+    <string name="tv_status_ready">Готово</string>
+    <string name="backup_picker_unavailable">На цьому пристрої немає файлового менеджера. Скористайтеся резервною копією текстом у Налаштуваннях.</string>
 </resources>

@@ -1030,4 +1030,7 @@
     <string name="settings_delta_patching_title">增量更新（节省流量）</string>
     <string name="settings_delta_patching_hint">仅下载 APK 的变更部分而非完整安装包。如果补丁合成增加处理器或电量消耗，或导致下载出错，请关闭此项。</string>
     <string name="settings_delta_patching_switch">使用增量补丁</string>
+    <string name="settings_silent_updates_unavailable">需要 Android 12 及以上</string>
+    <string name="tv_status_ready">就绪</string>
+    <string name="backup_picker_unavailable">此设备没有文件选择器。请在设置中使用文本备份。</string>
 </resources>

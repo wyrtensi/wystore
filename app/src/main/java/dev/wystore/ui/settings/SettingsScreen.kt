@@ -106,6 +106,7 @@ import dev.wystore.updates.PreferredInstallMethod
 import dev.wystore.updates.ShizukuSnapshot
 import dev.wystore.updates.ShizukuStatus
 import dev.wystore.updates.SilentInstallRefusal
+import dev.wystore.updates.SilentUpdatePolicy
 import dev.wystore.updates.model.QueueMode
 import kotlin.math.roundToInt
 
@@ -343,21 +344,30 @@ fun SettingsScreen(
                         }
                     }
 
+                    val supportsSilentUpdates = SilentUpdatePolicy.supportsStandardSilentUpdates()
                     SettingsGroup(
                         title = stringResource(R.string.settings_silent_updates_title),
                         subtitle = stringResource(R.string.settings_silent_updates_hint)
                     ) {
                         CompactSettingSwitch(
-                            stringResource(R.string.settings_silent_updates_switch),
-                            editedSettings.silentUpdatesEnabled
+                            label = stringResource(R.string.settings_silent_updates_switch),
+                            checked = supportsSilentUpdates && editedSettings.silentUpdatesEnabled,
+                            enabled = supportsSilentUpdates
                         ) {
                             applySettings(editedSettings.copy(silentUpdatesEnabled = it))
+                        }
+                        if (!supportsSilentUpdates) {
+                            Text(
+                                stringResource(R.string.settings_silent_updates_unavailable),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                         val context = LocalContext.current
                         val refused = remember(context) {
                             SilentInstallRefusal(context).refusedOnThisFirmware()
                         }
-                        if (editedSettings.silentUpdatesEnabled && refused) {
+                        if (supportsSilentUpdates && editedSettings.silentUpdatesEnabled && refused) {
                             Text(
                                 stringResource(R.string.settings_silent_updates_refused),
                                 style = MaterialTheme.typography.bodySmall,

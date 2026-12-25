@@ -108,16 +108,23 @@ fun TvDetailsLoadingScreen(
         ?: M3Theme.colorScheme.primary
     val hasError = !error.isNullOrBlank()
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize().fadingTopEdge(TvTopFade),
-        contentPadding = PaddingValues(
-            start = TvOverscanHorizontal,
-            end = TvOverscanHorizontal,
-            top = TvTopFade,
-            bottom = TvOverscanVertical + 48.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+    // Keep the loading hero anchored at the top when the Back button takes initial focus; without
+    // TvMinimalBringIntoViewSpec, Compose scrolls the button toward the center and clips the icon
+    // and title under the top fade edge.
+    @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides TvMinimalBringIntoViewSpec
     ) {
+        LazyColumn(
+            modifier = modifier.fillMaxSize().fadingTopEdge(TvTopFade),
+            contentPadding = PaddingValues(
+                start = TvOverscanHorizontal,
+                end = TvOverscanHorizontal,
+                top = TvTopFade,
+                bottom = TvOverscanVertical + 48.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(24.dp)
+        ) {
         item(key = "loading-header") {
             Row(horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.Top) {
                 TvGlassPanel(
@@ -193,7 +200,7 @@ fun TvDetailsLoadingScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.padding(top = 6.dp)
                         ) {
-                            WySpinner(size = 20.dp, strokeWidth = 2.5.dp, color = sourceTintColor)
+                            WySpinner(size = 20.dp, strokeWidth = 2.5.dp, color = M3Theme.colorScheme.primary)
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
                                     text = stringResource(R.string.details_loading_card),
@@ -210,7 +217,7 @@ fun TvDetailsLoadingScreen(
                         WyIndeterminateBar(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                             height = 5.dp,
-                            color = sourceTintColor
+                            color = M3Theme.colorScheme.primary
                         )
                     }
                     Row(
@@ -284,6 +291,7 @@ fun TvDetailsLoadingScreen(
                     }
                 }
             }
+        }
         }
     }
 }

@@ -11,6 +11,7 @@ import androidx.core.content.ContextCompat
 import dev.wystore.R
 import dev.wystore.data.DownloadProgress
 import dev.wystore.data.ManagedApp
+import dev.wystore.localization.AppLocaleController
 import dev.wystore.settings.AppSettings
 import dev.wystore.settings.SettingsRepository
 import dev.wystore.updates.QueueErrorStrings
@@ -43,6 +44,9 @@ class NotificationCoordinator(
      * consulted, so turning a category off changed nothing.
      */
     private fun settings(): AppSettings = settingsRepository.currentSettings()
+
+    private fun localizedContext(settings: AppSettings = settings()): Context =
+        AppLocaleController.localizedContext(appContext, settings.language)
 
     private fun quietNow(settings: AppSettings, hourOfDay: Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) =
         NotificationPolicy.isQuietHour(
@@ -91,6 +95,7 @@ class NotificationCoordinator(
                 return
             }
 
+            val localized = localizedContext()
             val percent = if (totalBytes > 0) ((downloadedBytes * 100) / totalBytes).toInt().coerceIn(0, 100) else 0
             // Speed and time left were computed by the downloader, handed to this method, and then
             // dropped on the floor: the line said only how many megabytes had arrived.
@@ -98,11 +103,11 @@ class NotificationCoordinator(
                 val mbDownloaded = downloadedBytes / 1_048_576.0
                 val mbTotal = totalBytes / 1_048_576.0
                 listOfNotNull(
-                    appContext.getString(R.string.notif_downloading_progress, mbDownloaded, mbTotal, percent),
-                    speed.takeIf { it > 0 }?.let(::speedText)
+                    localized.getString(R.string.notif_downloading_progress, mbDownloaded, mbTotal, percent),
+                    speed.takeIf { it > 0 }?.let { speedText(localized, it) }
                 ).joinToString(" · ")
             } else {
-                appContext.getString(R.string.notif_downloading_indeterminate)
+                localized.getString(R.string.notif_downloading_indeterminate)
             }
 
             val openIntent = NotificationIntentFactory.createReadyPackagePendingIntent(
@@ -115,9 +120,9 @@ class NotificationCoordinator(
                 .setSmallIcon(R.drawable.ic_stat_wystore)
                 .setLargeIcon(NotificationArt.iconFor(appContext, item.packageName))
                 .setColor(accentColor())
-                .setContentTitle(appContext.getString(R.string.notif_downloading_title, item.label))
+                .setContentTitle(localized.getString(R.string.notif_downloading_title, item.label))
                 .setContentText(contentText)
-                .setSubText(etaText(eta))
+                .setSubText(etaText(localized, eta))
                 .setProgress(100, percent, totalBytes <= 0)
                 .setCategory(NotificationCompat.CATEGORY_PROGRESS)
                 .setOngoing(true)
@@ -159,6 +164,7 @@ class NotificationCoordinator(
             return
         }
 
+        val localized = localizedContext(settings)
         val channelId = NotificationPolicy.readyChannelId(useSound)
         val builder = NotificationCompat.Builder(appContext, channelId)
             .setSmallIcon(R.drawable.ic_stat_wystore)
@@ -181,43 +187,43 @@ class NotificationCoordinator(
                     )
                 )
                 .setLargeIcon(NotificationArt.iconFor(appContext, single.packageName))
-                .setContentTitle(appContext.getString(R.string.notif_ready_title))
+                .setContentTitle(localized.getString(R.string.notif_ready_title))
                 .setContentText(
-                    appContext.getString(R.string.notif_ready_text, single.label, single.versionName)
+                    localized.getString(R.string.notif_ready_text, single.label, single.versionName)
                 )
                 // Expanded, the entry says why nothing has been installed yet, so the missing step
                 // reads as Android's rule rather than as the store having stalled.
                 .setStyle(
                     NotificationCompat.BigTextStyle().bigText(
-                        appContext.getString(R.string.notif_ready_text, single.label, single.versionName) +
-                            "\n" + appContext.getString(R.string.notif_ready_hint)
+                        localized.getString(R.string.notif_ready_text, single.label, single.versionName) +
+                            "\n" + localized.getString(R.string.notif_ready_hint)
                     )
                 )
                 .addAction(
                     R.drawable.ic_stat_wystore,
-                    appContext.getString(R.string.notif_action_install),
+                    localized.getString(R.string.notif_action_install),
                     NotificationIntentFactory.createInstallPendingIntent(appContext, single.packageName)
                 )
         } else {
             builder.setContentIntent(NotificationIntentFactory.createReadySummaryPendingIntent(appContext))
             val style = NotificationCompat.InboxStyle()
-                .setBigContentTitle(appContext.getString(R.string.notif_ready_summary_title))
+                .setBigContentTitle(localized.getString(R.string.notif_ready_summary_title))
             items.take(NotificationPolicy.MAX_LISTED_ITEMS).forEach { style.addLine("${it.label} ${it.versionName}") }
             if (items.size > NotificationPolicy.MAX_LISTED_ITEMS) {
                 style.setSummaryText(
-                    appContext.getString(
+                    localized.getString(
                         R.string.notif_ready_summary_more,
                         items.size - NotificationPolicy.MAX_LISTED_ITEMS
                     )
                 )
             }
             builder
-                .setContentTitle(appContext.getString(R.string.notif_ready_summary_title))
-                .setContentText(appContext.getString(R.string.notif_ready_summary_count, items.size))
+                .setContentTitle(localized.getString(R.string.notif_ready_summary_title))
+                .setContentText(localized.getString(R.string.notif_ready_summary_count, items.size))
                 .setStyle(style)
                 .addAction(
                     R.drawable.ic_stat_wystore,
-                    appContext.getString(R.string.notif_action_install_all),
+                    localized.getString(R.string.notif_action_install_all),
                     NotificationIntentFactory.createInstallAllPendingIntent(appContext)
                 )
         }
@@ -249,20 +255,21 @@ class NotificationCoordinator(
             return
         }
 
+        val localized = localizedContext(settings)
         val text = if (items.size == 1) {
-            appContext.getString(R.string.notif_errors_text_single, items.first().label)
+            localized.getString(R.string.notif_errors_text_single, items.first().label)
         } else {
-            appContext.getString(R.string.notif_errors_text, items.size)
+            localized.getString(R.string.notif_errors_text, items.size)
         }
         // Each line now carries the reason as well as the name. "3 apps need attention" told the
         // user only that something was wrong, and the reason was two taps away inside the app.
         val style = NotificationCompat.InboxStyle()
-            .setBigContentTitle(appContext.getString(R.string.notif_errors_title))
-            .setSummaryText(appContext.getString(R.string.notif_errors_fix_hint))
-        items.take(NotificationPolicy.MAX_LISTED_ITEMS).forEach { style.addLine(errorLine(it)) }
+            .setBigContentTitle(localized.getString(R.string.notif_errors_title))
+            .setSummaryText(localized.getString(R.string.notif_errors_fix_hint))
+        items.take(NotificationPolicy.MAX_LISTED_ITEMS).forEach { style.addLine(errorLine(localized, it)) }
         if (items.size > NotificationPolicy.MAX_LISTED_ITEMS) {
             style.addLine(
-                appContext.getString(
+                localized.getString(
                     R.string.notif_ready_summary_more,
                     items.size - NotificationPolicy.MAX_LISTED_ITEMS
                 )
@@ -273,7 +280,7 @@ class NotificationCoordinator(
             .setSmallIcon(R.drawable.ic_stat_wystore)
             .setColor(accentColor())
             .setLargeIcon(items.singleOrNull()?.let { NotificationArt.iconFor(appContext, it.packageName) })
-            .setContentTitle(appContext.getString(R.string.notif_errors_title))
+            .setContentTitle(localized.getString(R.string.notif_errors_title))
             .setContentText(text)
             .setStyle(style)
             .setContentIntent(NotificationIntentFactory.createReadySummaryPendingIntent(appContext))
@@ -306,16 +313,17 @@ class NotificationCoordinator(
                 return
             }
 
+            val localized = localizedContext(settings)
             val text = when {
-                problems > 0 -> appContext.getString(R.string.notif_check_summary_problems, updatesFound, problems)
-                updatesFound > 0 -> appContext.getString(R.string.notif_check_summary_found, updatesFound)
-                else -> appContext.getString(R.string.notif_check_summary_uptodate)
+                problems > 0 -> localized.getString(R.string.notif_check_summary_problems, updatesFound, problems)
+                updatesFound > 0 -> localized.getString(R.string.notif_check_summary_found, updatesFound)
+                else -> localized.getString(R.string.notif_check_summary_uptodate)
             }
 
             val notification = NotificationCompat.Builder(appContext, CHANNEL_CHECKS)
                 .setSmallIcon(R.drawable.ic_stat_wystore)
                 .setColor(accentColor())
-                .setContentTitle(appContext.getString(R.string.notif_check_summary_title))
+                .setContentTitle(localized.getString(R.string.notif_check_summary_title))
                 .setContentText(text)
                 .setContentIntent(NotificationIntentFactory.createReadySummaryPendingIntent(appContext))
                 .setAutoCancel(true)
@@ -349,12 +357,13 @@ class NotificationCoordinator(
         }
         if (!notificationManager.areNotificationsEnabled() ||
             notificationManager.getNotificationChannel(CHANNEL_ERRORS)?.importance == NotificationManager.IMPORTANCE_NONE) return
+        val localized = localizedContext(settings)
         val names = items.sortedBy { it.packageName }.joinToString(", ") { it.label.ifBlank { it.packageName } }
-        val text = appContext.getString(R.string.google_play_pause_notification_text, names)
+        val text = localized.getString(R.string.google_play_pause_notification_text, names)
         val notification = NotificationCompat.Builder(appContext, CHANNEL_ERRORS)
             .setSmallIcon(R.drawable.ic_stat_wystore)
             .setColor(accentColor())
-            .setContentTitle(appContext.getString(R.string.google_play_pause_notification_title))
+            .setContentTitle(localized.getString(R.string.google_play_pause_notification_title))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(NotificationIntentFactory.createLibraryPendingIntent(appContext))
@@ -386,30 +395,31 @@ class NotificationCoordinator(
         }
     }
 
-    private fun speedText(bytesPerSecond: Long): String = if (bytesPerSecond < 1024 * 1024) {
-        appContext.getString(R.string.notif_speed_kb, bytesPerSecond / 1024)
+    private fun speedText(localized: Context, bytesPerSecond: Long): String = if (bytesPerSecond < 1024 * 1024) {
+        localized.getString(R.string.notif_speed_kb, bytesPerSecond / 1024)
     } else {
-        appContext.getString(
+        val locale = localized.resources.configuration.locales[0] ?: Locale.getDefault()
+        localized.getString(
             R.string.notif_speed_mb,
             // The user's locale, not the machine's: in a Russian notification "9.3 МБ/с" is wrong
             // where every other number on the screen is written "9,3".
-            String.format(Locale.getDefault(), "%.1f", bytesPerSecond / 1024.0 / 1024.0)
+            String.format(locale, "%.1f", bytesPerSecond / 1024.0 / 1024.0)
         )
     }
 
-    private fun etaText(etaSeconds: Long?): String? = etaSeconds?.let {
+    private fun etaText(localized: Context, etaSeconds: Long?): String? = etaSeconds?.let {
         if (it < 60) {
-            appContext.getString(R.string.notif_eta_seconds, it)
+            localized.getString(R.string.notif_eta_seconds, it)
         } else {
-            appContext.getString(R.string.notif_eta_minutes, it / 60)
+            localized.getString(R.string.notif_eta_minutes, it / 60)
         }
     }
 
-    private fun errorLine(item: QueueItemSnapshot): String {
-        val reason = item.errorCode?.let { appContext.getString(QueueErrorStrings.stringRes(it)) }
+    private fun errorLine(localized: Context, item: QueueItemSnapshot): String {
+        val reason = item.errorCode?.let { localized.getString(QueueErrorStrings.stringRes(it)) }
             ?: item.errorDetail
             ?: return item.label
-        return appContext.getString(R.string.notif_error_line, item.label, reason)
+        return localized.getString(R.string.notif_error_line, item.label, reason)
     }
 
     /** The tint Android puts on the small icon and the app name; without it the entry is grey. */
@@ -450,13 +460,17 @@ class NotificationCoordinator(
          */
         fun ensureChannels(context: Context) = synchronized(COORDINATION_LOCK) {
             val appContext = context.applicationContext
+            val localized = AppLocaleController.localizedContext(
+                appContext,
+                SettingsRepository(appContext).currentSettings().language
+            )
             val notificationManager =
                 appContext.getSystemService(NotificationManager::class.java) ?: return
             runCatching {
                 notificationManager.createNotificationChannelGroup(
                     NotificationChannelGroup(
                         GROUP_UPDATES,
-                        appContext.getString(R.string.channel_group_updates)
+                        localized.getString(R.string.channel_group_updates)
                     )
                 )
                 // Importance and sound are fixed when a channel is first created and the system
@@ -467,7 +481,7 @@ class NotificationCoordinator(
                 notificationManager.createNotificationChannels(
                     listOf(
                         channel(
-                            appContext,
+                            localized,
                             CHANNEL_CHECKS,
                             R.string.channel_checks,
                             R.string.channel_checks_description,
@@ -475,7 +489,7 @@ class NotificationCoordinator(
                             silent = true
                         ),
                         channel(
-                            appContext,
+                            localized,
                             CHANNEL_TRANSFERS,
                             R.string.channel_transfers,
                             R.string.channel_transfers_description,
@@ -484,7 +498,7 @@ class NotificationCoordinator(
                         ),
                         // Ready updates are silent by default (IMPORTANCE_LOW, no sound/vibration).
                         channel(
-                            appContext,
+                            localized,
                             CHANNEL_READY,
                             R.string.channel_ready,
                             R.string.channel_ready_description,
@@ -493,7 +507,7 @@ class NotificationCoordinator(
                         ),
                         // Opt-in audible channel used when the user enables update notification sound.
                         channel(
-                            appContext,
+                            localized,
                             CHANNEL_READY_SOUND,
                             R.string.channel_ready_sound,
                             R.string.channel_ready_sound_description,
@@ -503,7 +517,7 @@ class NotificationCoordinator(
                         // Errors are the one thing worth interrupting for, but not with a
                         // full-screen heads-up: DEFAULT rather than HIGH.
                         channel(
-                            appContext,
+                            localized,
                             CHANNEL_ERRORS,
                             R.string.channel_errors,
                             R.string.channel_errors_description,

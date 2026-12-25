@@ -103,7 +103,11 @@ fun SourceFailureDialog(
                     ) { Text(stringResource(R.string.about_install)) }
                 }
                 FilledTonalButton(
-                    onClick = { saveReport.launch(REPORT_FILE_NAME) },
+                    onClick = {
+                        if (runCatching { saveReport.launch(REPORT_FILE_NAME) }.isFailure) {
+                            notice = failedMessage
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 ) { Text(stringResource(R.string.source_failure_save_report)) }
                 FilledTonalButton(

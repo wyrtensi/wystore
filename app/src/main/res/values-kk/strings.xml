@@ -1030,4 +1030,7 @@
     <string name="settings_delta_patching_title">Дельта-жаңартулар (трафикті үнемдеу)</string>
     <string name="settings_delta_patching_hint">Толық файл орнына APK-ның тек өзгерген бөлігін жүктеу. Жаңарту процессор мен батареяны жүктесе немесе жүктеу қателері шықса, өшіріңіз.</string>
     <string name="settings_delta_patching_switch">Дельта-патчтарды қолдану</string>
+    <string name="settings_silent_updates_unavailable">Android 12 және жаңасында қолжетімді</string>
+    <string name="tv_status_ready">Дайын</string>
+    <string name="backup_picker_unavailable">Бұл құрылғыда файл менеджері жоқ. Баптауларда мәтіндік сақтық көшірмені пайдаланыңыз.</string>
 </resources>

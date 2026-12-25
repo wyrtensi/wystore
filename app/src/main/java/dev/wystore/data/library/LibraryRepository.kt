@@ -7,6 +7,7 @@ import dev.wystore.data.HttpClients
 import dev.wystore.data.SourceFormatException
 import java.io.File
 import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import kotlinx.coroutines.CancellationException
@@ -86,7 +87,13 @@ class LibraryRepository(
                     }
                     val temp = File(directory, cache.name + ".tmp")
                     temp.writeText(record.toString())
-                    Files.move(temp.toPath(), cache.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+                    try {
+                        Files.move(temp.toPath(), cache.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+                    } catch (_: AtomicMoveNotSupportedException) {
+                        Files.move(temp.toPath(), cache.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                    } catch (_: UnsupportedOperationException) {
+                        Files.move(temp.toPath(), cache.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                    }
                     memory[path] = next
                     LibraryRead(parsed)
                 }

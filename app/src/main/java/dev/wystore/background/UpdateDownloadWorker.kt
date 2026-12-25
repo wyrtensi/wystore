@@ -261,6 +261,7 @@ class UpdateDownloadWorker(
                                 emptyMap()
                             }
 
+                            val deltaBudget = readDeltaMemoryBudget()
                             var completed = 0L
                             val files = version.artifacts.mapIndexed { index, artifact ->
                                 currentCoroutineContext().ensureActive()
@@ -269,7 +270,9 @@ class UpdateDownloadWorker(
                                         deltas = version.deltas,
                                         targetArtifactSha256 = artifact.sha256,
                                         targetArtifactSize = artifact.size,
-                                        installedByNormSha256 = installedByNormSha256
+                                        installedByNormSha256 = installedByNormSha256,
+                                        maxWindowLog = deltaBudget.maxWindowLog,
+                                        maxBaseApkBytes = deltaBudget.maxBaseApkBytes
                                     )
                                 } else {
                                     null
@@ -338,6 +341,9 @@ class UpdateDownloadWorker(
                                             expectedSourceNormApkSha256 = delta.fromNormSha256,
                                             expectedFinalApkSha256 = artifact.sha256,
                                             windowLog = delta.windowLog,
+                                            maxWindowLog = deltaBudget.maxWindowLog,
+                                            maxBaseApkBytes = deltaBudget.maxBaseApkBytes,
+                                            allowMappedDictionary = deltaBudget.is64Bit,
                                             targetSizeBytes = artifact.size
                                         )
                                         runCatching {
@@ -524,7 +530,10 @@ class UpdateDownloadWorker(
                                 code = dev.wystore.updates.model.QueueErrorCode.INCOMPATIBLE,
                                 detail = "No compatible F-Droid APK for this device"
                             )
-                        val locale = context.resources.configuration.locales[0].toLanguageTag()
+                        val locale = dev.wystore.localization.AppLocaleController.effectiveLocaleTag(
+                            context,
+                            storeRepository.settings().language
+                        )
                         queueRepository.updateLabel(queueId, fdroidPkg.localizedName(locale))
                         runCatching {
                             CatalogRepository.getInstance(context)
@@ -1037,6 +1046,34 @@ class UpdateDownloadWorker(
             runCatching { AutoInstallStore(context).request(packageName) }
         }
 
+        private data class DeltaMemoryBudget(
+            val is64Bit: Boolean,
+            val maxWindowLog: Int,
+            val maxBaseApkBytes: Long
+        )
+
+        private fun readDeltaMemoryBudget(): DeltaMemoryBudget {
+            val is64Bit = android.os.Process.is64Bit()
+            val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+            val isLowRam = activityManager?.isLowRamDevice == true
+            val totalMem = activityManager?.let { am ->
+                android.app.ActivityManager.MemoryInfo().also(am::getMemoryInfo).totalMem
+            } ?: 0L
+            return DeltaMemoryBudget(
+                is64Bit = is64Bit,
+                maxWindowLog = dev.wystore.data.delta.DeltaPatchingPolicy.maxAllowedWindowLog(
+                    is64Bit = is64Bit,
+                    isLowRamDevice = isLowRam,
+                    totalMemBytes = totalMem
+                ),
+                maxBaseApkBytes = dev.wystore.data.delta.DeltaPatchingPolicy.maxAllowedBaseApkBytes(
+                    is64Bit = is64Bit,
+                    isLowRamDevice = isLowRam,
+                    totalMemBytes = totalMem
+                )
+            )
+        }
+
         private suspend fun downloadRuStorePlan(
             plan: dev.wystore.data.delta.RuStoreDownloadPlan,
             storeApp: dev.wystore.data.StoreApp,
@@ -1066,6 +1103,7 @@ class UpdateDownloadWorker(
                 )
             }
 
+            val deltaBudget = readDeltaMemoryBudget()
             val deltaHttpClient = dev.wystore.data.HttpClients.withTimeouts(context, 20, 90)
             val totalOptions = plan.downloads.size
             val resultFiles = mutableListOf<File>()
@@ -1081,7 +1119,12 @@ class UpdateDownloadWorker(
                 val delta = option.deltaInfo
                 val sig = option.signatureBlockInfo
 
-                if (option.hasUsableZstdDelta() && delta != null && sig != null && sourceApk != null) {
+                if (option.hasUsableZstdDelta() &&
+                    delta != null &&
+                    sig != null &&
+                    sourceApk != null &&
+                    sourceApk.length() in 1L..deltaBudget.maxBaseApkBytes
+                ) {
                     val deltaWorkDir = File(tempDir, "delta_$index").apply { mkdirs() }
                     val patchFile = File(deltaWorkDir, "patch.zst")
                     val sigFile = File(deltaWorkDir, "signature.bin")
@@ -1139,6 +1182,10 @@ class UpdateDownloadWorker(
                             expectedSignatureBlockHash = sig.hash,
                             expectedSourceNormApkHash = delta.normApkHash,
                             expectedFinalApkHash = delta.finalApkHash,
+                            windowLog = deltaBudget.maxWindowLog,
+                            maxWindowLog = deltaBudget.maxWindowLog,
+                            maxBaseApkBytes = deltaBudget.maxBaseApkBytes,
+                            allowMappedDictionary = deltaBudget.is64Bit,
                             targetSizeBytes = option.fileInfo.size
                         )
                         runCatching {

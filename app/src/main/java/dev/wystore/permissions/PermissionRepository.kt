@@ -3,7 +3,6 @@ package dev.wystore.permissions
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
@@ -18,11 +17,7 @@ class PermissionRepository(private val context: Context) {
     private val appContext = context.applicationContext
 
     fun snapshot(): PermissionSnapshot {
-        val notificationsGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            NotificationManagerCompat.from(appContext).areNotificationsEnabled()
-        } else {
-            true
-        }
+        val notificationsGranted = NotificationManagerCompat.from(appContext).areNotificationsEnabled()
 
         val canInstallUnknownApps = appContext.packageManager.canRequestPackageInstalls()
 

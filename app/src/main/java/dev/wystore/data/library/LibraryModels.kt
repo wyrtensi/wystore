@@ -28,13 +28,18 @@ data class LibraryDelta(
 ) {
     val totalDownloadBytes: Long get() = patch.size + signatureBlock.size
 
-    fun isUsable(targetArtifactSize: Long): Boolean =
-        algorithm.equals(ALGORITHM_ZSTD, ignoreCase = true) &&
-            windowLog in MIN_WINDOW_LOG..MAX_WINDOW_LOG &&
+    fun isUsable(
+        targetArtifactSize: Long,
+        maxWindowLog: Int = MAX_WINDOW_LOG
+    ): Boolean {
+        val cappedWindowLog = maxWindowLog.coerceAtMost(MAX_WINDOW_LOG)
+        return algorithm.equals(ALGORITHM_ZSTD, ignoreCase = true) &&
+            windowLog in MIN_WINDOW_LOG..cappedWindowLog &&
             patch.size > 0L &&
             signatureBlock.size > 0L &&
             targetArtifactSize > 0L &&
             totalDownloadBytes < targetArtifactSize
+    }
 
     companion object {
         const val ALGORITHM_ZSTD = "ZSTD"

@@ -1030,4 +1030,7 @@
     <string name="settings_delta_patching_title">Delta updates (data saver)</string>
     <string name="settings_delta_patching_hint">Download only the changed part of an APK instead of the full file. Turn off if patching increases CPU or battery load or causes download errors.</string>
     <string name="settings_delta_patching_switch">Use delta patches</string>
+    <string name="settings_silent_updates_unavailable">Available on Android 12 and newer</string>
+    <string name="tv_status_ready">Ready</string>
+    <string name="backup_picker_unavailable">No file picker is available on this device. Use text backup in Settings.</string>
 </resources>

@@ -179,17 +179,26 @@ fun PermissionCenterScreen(
                                 granted = notificationsEnabled,
                                 alreadyAsked = notificationsAsked
                             )
+                            val openSettings = {
+                                val opened = runCatching {
+                                    context.startActivity(permissionRepository.notificationSettingsIntent())
+                                }.isSuccess
+                                if (!opened) {
+                                    runCatching {
+                                        context.startActivity(permissionRepository.applicationDetailsIntent())
+                                    }
+                                }
+                            }
                             if (action == NotificationPermissionAction.ASK_SYSTEM &&
                                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                             ) {
                                 permissionStore.markAsked()
                                 notificationsAsked = true
-                                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            } else {
-                                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                if (runCatching { notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }.isFailure) {
+                                    openSettings()
                                 }
-                                context.startActivity(intent)
+                            } else {
+                                openSettings()
                             }
                         },
                         modifier = Modifier.align(Alignment.End)
@@ -246,8 +255,14 @@ fun PermissionCenterScreen(
                     )
                     FilledTonalButton(
                         onClick = {
-                            val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                            context.startActivity(intent)
+                            val opened = runCatching {
+                                context.startActivity(permissionRepository.batteryOptimizationSettingsIntent())
+                            }.isSuccess
+                            if (!opened) {
+                                runCatching {
+                                    context.startActivity(permissionRepository.applicationDetailsIntent())
+                                }
+                            }
                         },
                         modifier = Modifier.align(Alignment.End)
                     ) {

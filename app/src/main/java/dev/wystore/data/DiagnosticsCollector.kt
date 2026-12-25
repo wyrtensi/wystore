@@ -76,7 +76,8 @@ class DiagnosticsCollector(context: Context) {
                     appContext.packageManager
                         .getInstallSourceInfo(appContext.packageName).installingPackageName
                 } else {
-                    null
+                    @Suppress("DEPRECATION")
+                    appContext.packageManager.getInstallerPackageName(appContext.packageName)
                 }
             }.getOrNull(),
             androidRelease = Build.VERSION.RELEASE ?: "?",

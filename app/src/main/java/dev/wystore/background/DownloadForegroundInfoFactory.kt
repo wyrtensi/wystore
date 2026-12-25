@@ -8,6 +8,8 @@ import androidx.core.content.ContextCompat
 import androidx.work.ForegroundInfo
 import dev.wystore.R
 import dev.wystore.data.DownloadProgress
+import dev.wystore.localization.AppLocaleController
+import dev.wystore.settings.SettingsRepository
 
 object DownloadForegroundInfoFactory {
     /**
@@ -20,13 +22,17 @@ object DownloadForegroundInfoFactory {
         progress: DownloadProgress? = null,
         packageName: String? = null
     ): ForegroundInfo {
+        val localized = AppLocaleController.localizedContext(
+            context,
+            SettingsRepository(context).currentSettings().language
+        )
         val percent = progress?.let { (it.fraction * 100).toInt().coerceIn(0, 100) }
         val contentText = if (progress != null && progress.totalBytes > 0) {
             val mbDownloaded = progress.downloadedBytes / 1_048_576.0
             val mbTotal = progress.totalBytes / 1_048_576.0
-            context.getString(R.string.notif_downloading_progress, mbDownloaded, mbTotal, percent ?: 0)
+            localized.getString(R.string.notif_downloading_progress, mbDownloaded, mbTotal, percent ?: 0)
         } else {
-            context.getString(R.string.notif_downloading_indeterminate)
+            localized.getString(R.string.notif_downloading_indeterminate)
         }
 
         // The channel has to exist before the notification is handed to anyone. Android 15
@@ -45,9 +51,9 @@ object DownloadForegroundInfoFactory {
             .setColor(ContextCompat.getColor(context, R.color.notification_accent))
             .setContentTitle(
                 if (label != null) {
-                    context.getString(R.string.notif_downloading_title, label)
+                    localized.getString(R.string.notif_downloading_title, label)
                 } else {
-                    context.getString(R.string.notif_downloading_title_generic)
+                    localized.getString(R.string.notif_downloading_title_generic)
                 }
             )
             .setContentText(contentText)

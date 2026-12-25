@@ -49,6 +49,7 @@ fun BackupNudge(
     var kept by remember { mutableStateOf(BackupLocation(context).uri != null) }
     val key = if (hasAccepted) KEY_SAVE_DISMISSED else KEY_RESTORE_DISMISSED
     var dismissed by remember(key) { mutableStateOf(prefs.getBoolean(key, false)) }
+    var pickerUnavailable by remember { mutableStateOf(false) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
             onExportUri(uri)
@@ -83,18 +84,27 @@ fun BackupNudge(
                     dismissed = true
                 }) { Text(stringResource(R.string.library_backup_later), maxLines = 1) }
                 Button(onClick = {
-                    if (hasAccepted) {
+                    pickerUnavailable = false
+                    val launched = if (hasAccepted) {
                         // The same single name Settings uses: the file is rewritten from now on.
-                        exportLauncher.launch("wystore_backup.json")
+                        runCatching { exportLauncher.launch("wystore_backup.json") }.isSuccess
                     } else {
-                        importLauncher.launch(arrayOf("application/json", "*/*"))
+                        runCatching { importLauncher.launch(arrayOf("application/json", "*/*")) }.isSuccess
                     }
+                    if (!launched) pickerUnavailable = true
                 }) {
                     Text(
                         stringResource(if (hasAccepted) R.string.library_backup_save else R.string.library_backup_restore),
                         maxLines = 1
                     )
                 }
+            }
+            if (pickerUnavailable) {
+                Text(
+                    stringResource(R.string.backup_picker_unavailable),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
             }
         }
     }

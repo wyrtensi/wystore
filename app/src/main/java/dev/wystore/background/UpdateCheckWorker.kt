@@ -64,6 +64,12 @@ class UpdateCheckWorker(
     private val catalogVersionSkipStore = CatalogVersionSkipStore(appContext)
     private val notFoundCache = StoreNotFoundCache(appContext)
 
+    private fun localizedContext(): Context =
+        dev.wystore.localization.AppLocaleController.localizedContext(
+            applicationContext,
+            repository.settings().language
+        )
+
     override suspend fun doWork(): Result {
         val isManualCheck = inputData.getBoolean(KEY_MANUAL_CHECK, false)
         // One check at a time. The scheduled check and the button run as separate work, and when
@@ -238,7 +244,7 @@ class UpdateCheckWorker(
                                 checked = clamped,
                                 total = candidates.size,
                                 updates = updatesFound,
-                                detail = applicationContext.getString(
+                                detail = localizedContext().getString(
                                     R.string.check_progress_detail, clamped, candidates.size
                                 )
                             )
@@ -260,7 +266,7 @@ class UpdateCheckWorker(
                         checked = index,
                         total = candidates.size,
                         updates = updatesFound,
-                        detail = applicationContext.getString(
+                        detail = localizedContext().getString(
                             R.string.check_progress_detail, index, candidates.size
                         )
                     )
@@ -597,15 +603,17 @@ class UpdateCheckWorker(
     }
 
     /** One line for the snackbar: what was looked at, what was found, what could not be reached. */
-    private fun describe(checked: Int, updates: Int, problems: Int): String =
-        when (UpdateCheckReport.outcome(updates, problems)) {
+    private fun describe(checked: Int, updates: Int, problems: Int): String {
+        val localized = localizedContext()
+        return when (UpdateCheckReport.outcome(updates, problems)) {
             CheckOutcome.UP_TO_DATE ->
-                applicationContext.getString(R.string.check_result_up_to_date, checked)
+                localized.getString(R.string.check_result_up_to_date, checked)
             CheckOutcome.UPDATES_FOUND ->
-                applicationContext.getString(R.string.check_result_updates, checked, updates)
+                localized.getString(R.string.check_result_updates, checked, updates)
             CheckOutcome.PROBLEMS ->
-                applicationContext.getString(R.string.check_result_problems, checked, updates, problems)
+                localized.getString(R.string.check_result_problems, checked, updates, problems)
         }
+    }
 
     private suspend fun checkLibraryUpdate(
         managed: ManagedApp, local: InstalledApp, priority: Int,
@@ -655,7 +663,10 @@ class UpdateCheckWorker(
         ) {
             return null
         }
-        val locale = applicationContext.resources.configuration.locales[0].toLanguageTag()
+        val locale = dev.wystore.localization.AppLocaleController.effectiveLocaleTag(
+            applicationContext,
+            repository.settings().language
+        )
         return queueRepository.enqueueAvailableUpdate(
             packageName = managed.packageName,
             label = candidate.pkg.localizedName(locale).ifBlank { managed.label },

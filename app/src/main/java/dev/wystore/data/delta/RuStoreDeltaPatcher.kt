@@ -14,6 +14,7 @@ import java.security.MessageDigest
 
 enum class DeltaPatchError {
     INSUFFICIENT_SPACE,
+    MEMORY_BUDGET_EXCEEDED,
     MISSING_INPUT,
     PATCH_HASH_MISMATCH,
     SIGNATURE_BLOCK_HASH_MISMATCH,
@@ -61,6 +62,9 @@ object RuStoreDeltaPatcher {
         expectedSourceNormApkSha256: String? = null,
         expectedFinalApkSha256: String? = null,
         windowLog: Int = ZSTD_LONG_WINDOW_LOG,
+        maxWindowLog: Int = ZSTD_LONG_WINDOW_LOG,
+        maxBaseApkBytes: Long = Long.MAX_VALUE,
+        allowMappedDictionary: Boolean = true,
         targetSizeBytes: Long = 0L,
         availableSpaceBytes: Long = workDir.usableSpace
     ): File {
@@ -79,6 +83,29 @@ object RuStoreDeltaPatcher {
         }
         if (!signatureBlockFile.isFile) {
             throw DeltaPatchException(DeltaPatchError.MISSING_INPUT, "Signature block missing: ${signatureBlockFile.name}")
+        }
+
+        val effectiveMaxWindowLog = maxWindowLog.coerceIn(10, ZSTD_LONG_WINDOW_LOG)
+        if (windowLog > effectiveMaxWindowLog) {
+            throw DeltaPatchException(
+                DeltaPatchError.MEMORY_BUDGET_EXCEEDED,
+                "Delta patch windowLog=$windowLog exceeds device budget maxWindowLog=$effectiveMaxWindowLog"
+            )
+        }
+        val baseApkLength = baseApkFile.length()
+        if (baseApkLength > maxBaseApkBytes) {
+            throw DeltaPatchException(
+                DeltaPatchError.MEMORY_BUDGET_EXCEEDED,
+                "Base APK size=$baseApkLength exceeds device delta budget maxBaseApkBytes=$maxBaseApkBytes"
+            )
+        }
+        val frameWindowSize = ZstdFrameHeader.readWindowSize(patchFile)
+        val maxWindowBytes = DeltaPatchingPolicy.maxAllowedWindowBytes(effectiveMaxWindowLog)
+        if (frameWindowSize != null && frameWindowSize > maxWindowBytes) {
+            throw DeltaPatchException(
+                DeltaPatchError.MEMORY_BUDGET_EXCEEDED,
+                "ZSTD frame window size=$frameWindowSize exceeds device budget=$maxWindowBytes"
+            )
         }
 
         workDir.mkdirs()
@@ -154,7 +181,8 @@ object RuStoreDeltaPatcher {
                 normalizedBaseFile = normalizedBaseFile,
                 patchFile = patchFile,
                 patchedOutFile = patchedNormFile,
-                windowLog = windowLog.coerceIn(10, ZSTD_LONG_WINDOW_LOG)
+                windowLog = windowLog.coerceIn(10, effectiveMaxWindowLog),
+                allowMappedDictionary = allowMappedDictionary
             )
 
             reattachSignatureBlock(patchedNormFile, signatureBlockFile)
@@ -220,33 +248,62 @@ object RuStoreDeltaPatcher {
         normalizedBaseFile: File,
         patchFile: File,
         patchedOutFile: File,
-        windowLog: Int = ZSTD_LONG_WINDOW_LOG
+        windowLog: Int = ZSTD_LONG_WINDOW_LOG,
+        allowMappedDictionary: Boolean = true
     ) {
         try {
-            RandomAccessFile(normalizedBaseFile, "r").use { raf ->
-                val length = raf.length()
-                val mapped = raf.channel.map(FileChannel.MapMode.READ_ONLY, 0L, length)
-                ZstdDictDecompress(mapped, true).use { dict ->
-                    ZstdInputStream(FileInputStream(patchFile)).use { zstdIn ->
-                        zstdIn.setDict(dict)
-                        zstdIn.setLongMax(windowLog)
-                        BufferedOutputStream(FileOutputStream(patchedOutFile), STREAM_BUFFER_SIZE).use { out ->
-                            val buffer = ByteArray(STREAM_BUFFER_SIZE)
-                            while (true) {
-                                val read = zstdIn.read(buffer)
-                                if (read < 0) break
-                                out.write(buffer, 0, read)
-                            }
-                        }
+            val length = normalizedBaseFile.length()
+            val useMapped = DeltaPatchingPolicy.shouldUseMappedDictionary(
+                allowMappedDictionary = allowMappedDictionary,
+                normalizedBaseBytes = length
+            )
+            if (useMapped) {
+                RandomAccessFile(normalizedBaseFile, "r").use { raf ->
+                    val mapped = raf.channel.map(FileChannel.MapMode.READ_ONLY, 0L, length)
+                    ZstdDictDecompress(mapped, true).use { dict ->
+                        decompressPatchStream(dict, patchFile, patchedOutFile, windowLog)
                     }
                 }
+            } else {
+                if (length > Int.MAX_VALUE.toLong()) {
+                    throw DeltaPatchException(
+                        DeltaPatchError.MEMORY_BUDGET_EXCEEDED,
+                        "Normalized base APK too large for bounded in-memory dictionary: $length"
+                    )
+                }
+                val dictBytes = normalizedBaseFile.readBytes()
+                ZstdDictDecompress(dictBytes).use { dict ->
+                    decompressPatchStream(dict, patchFile, patchedOutFile, windowLog)
+                }
             }
+        } catch (error: DeltaPatchException) {
+            throw error
         } catch (error: Throwable) {
             throw DeltaPatchException(
                 DeltaPatchError.DECOMPRESSION_FAILED,
                 "ZSTD delta decompression failed: ${error.message}",
                 error
             )
+        }
+    }
+
+    private fun decompressPatchStream(
+        dict: ZstdDictDecompress,
+        patchFile: File,
+        patchedOutFile: File,
+        windowLog: Int
+    ) {
+        ZstdInputStream(FileInputStream(patchFile)).use { zstdIn ->
+            zstdIn.setDict(dict)
+            zstdIn.setLongMax(windowLog)
+            BufferedOutputStream(FileOutputStream(patchedOutFile), STREAM_BUFFER_SIZE).use { out ->
+                val buffer = ByteArray(STREAM_BUFFER_SIZE)
+                while (true) {
+                    val read = zstdIn.read(buffer)
+                    if (read < 0) break
+                    out.write(buffer, 0, read)
+                }
+            }
         }
     }
 

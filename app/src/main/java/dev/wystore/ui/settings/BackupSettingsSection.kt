@@ -89,8 +89,12 @@ fun BackupSettingsSection(
                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                         // One name, not a timestamped snapshot: this file is kept current from
                         // now on, and a name claiming the hour it was written would stop being true
-                        // with the next start.
-                        exportLauncher.launch("wystore_backup.json")
+                        // with the next start. Fall back to the text dialog on TV boxes/ROMs
+                        // without DocumentsUI.
+                        if (runCatching { exportLauncher.launch("wystore_backup.json") }.isFailure) {
+                            textBackupContent = onExportJson()
+                            showTextBackupDialog = true
+                        }
                     },
                     modifier = Modifier.weight(1f)
                 ) {
@@ -99,7 +103,10 @@ fun BackupSettingsSection(
                 FilledTonalButton(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                        importLauncher.launch(arrayOf("application/json", "*/*"))
+                        if (runCatching { importLauncher.launch(arrayOf("application/json", "*/*")) }.isFailure) {
+                            textBackupContent = ""
+                            showTextBackupDialog = true
+                        }
                     },
                     modifier = Modifier.weight(1f)
                 ) {

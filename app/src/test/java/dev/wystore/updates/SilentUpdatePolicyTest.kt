@@ -58,6 +58,9 @@ class SilentUpdatePolicyTest {
 
     @Test
     fun theApiIsNotThereBeforeAndroid12() {
+        assertFalse(SilentUpdatePolicy.supportsStandardSilentUpdates(sdkInt = 28))
+        assertFalse(SilentUpdatePolicy.supportsStandardSilentUpdates(sdkInt = 30))
+        assertTrue(SilentUpdatePolicy.supportsStandardSilentUpdates(sdkInt = 31))
         assertFalse(allows(sdkInt = 30))
         assertTrue(allows(sdkInt = 31))
     }
