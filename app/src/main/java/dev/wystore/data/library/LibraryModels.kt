@@ -88,6 +88,11 @@ data class LibraryLocale(
 )
 enum class LibraryRefreshKind { NETWORK, HTTP, FORMAT }
 data class LibraryRefreshError(val kind: LibraryRefreshKind, val cause: Exception)
-data class LibraryRead<T>(val value: T, val stale: Boolean = false, val error: LibraryRefreshError? = null) {
+data class LibraryRead<T>(
+    val value: T,
+    val stale: Boolean = false,
+    val error: LibraryRefreshError? = null,
+    val checkedAtMillis: Long? = null
+) {
     fun requireFresh(): T { error?.let { throw it.cause }; return value }
 }

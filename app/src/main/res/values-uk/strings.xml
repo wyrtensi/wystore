@@ -1142,4 +1142,11 @@
     <string name="category_genre_word">Словесні</string>
     <string name="category_genre_educational">Навчальні</string>
     <string name="category_genre_family">Сімейні</string>
+    <string name="sources_library_status_updated">У каталозі: %1$d · оновлено %2$s</string>
+    <string name="sources_library_status_count">У каталозі: %1$d</string>
+    <string name="sources_library_status_empty">Каталог ще не завантажено</string>
+    <string name="sources_library_refresh">Оновити каталог</string>
+    <string name="sources_library_refreshing">Оновлюємо…</string>
+    <string name="sources_library_refreshed">Каталог Wy Store оновлено · застосунків: %1$d</string>
+    <string name="sources_library_refresh_failed">Не вдалося оновити каталог Wy Store</string>
 </resources>

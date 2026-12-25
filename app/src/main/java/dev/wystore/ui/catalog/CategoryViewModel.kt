@@ -86,6 +86,13 @@ class CategoryViewModel(
 
     fun retry() = loadPage(_uiState.value.retryPage, forceRefresh = true)
 
+    /** Reloads the currently open section when its backing catalogue was refreshed elsewhere. */
+    fun refreshIfActive(slug: String) {
+        if (_uiState.value.slug == slug) {
+            loadPage(1, forceRefresh = false)
+        }
+    }
+
     private fun loadPage(page: Int, forceRefresh: Boolean = false) {
         // Paging taps arrive faster than a page loads; only the newest request may write state.
         loadJob?.cancel()

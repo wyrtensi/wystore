@@ -1142,4 +1142,11 @@
     <string name="category_genre_word">Сөз ойындары</string>
     <string name="category_genre_educational">Оқыту ойындары</string>
     <string name="category_genre_family">Отбасылық</string>
+    <string name="sources_library_status_updated">Каталогта: %1$d · жаңартылды %2$s</string>
+    <string name="sources_library_status_count">Каталогта: %1$d</string>
+    <string name="sources_library_status_empty">Каталог әлі жүктелмеген</string>
+    <string name="sources_library_refresh">Каталогты жаңарту</string>
+    <string name="sources_library_refreshing">Жаңартылуда…</string>
+    <string name="sources_library_refreshed">Wy Store каталогы жаңартылды · қолданбалар: %1$d</string>
+    <string name="sources_library_refresh_failed">Wy Store каталогын жаңарту мүмкін болмады</string>
 </resources>

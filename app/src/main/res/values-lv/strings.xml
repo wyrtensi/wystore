@@ -1142,4 +1142,11 @@
     <string name="category_genre_word">Vārdu spēles</string>
     <string name="category_genre_educational">Izglītojošās</string>
     <string name="category_genre_family">Ģimenes</string>
+    <string name="sources_library_status_updated">Katalogā: %1$d · atjaunināts %2$s</string>
+    <string name="sources_library_status_count">Katalogā: %1$d</string>
+    <string name="sources_library_status_empty">Katalogs vēl nav ielādēts</string>
+    <string name="sources_library_refresh">Atjaunināt katalogu</string>
+    <string name="sources_library_refreshing">Atjaunina…</string>
+    <string name="sources_library_refreshed">Wy Store katalogs atjaunināts · lietotnes: %1$d</string>
+    <string name="sources_library_refresh_failed">Neizdevās atjaunināt Wy Store katalogu</string>
 </resources>

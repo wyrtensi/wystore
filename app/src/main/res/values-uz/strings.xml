@@ -1142,4 +1142,11 @@
     <string name="category_genre_word">Soʻz oʻyinlari</string>
     <string name="category_genre_educational">Taʼlimiy oʻyinlar</string>
     <string name="category_genre_family">Oilaviy</string>
+    <string name="sources_library_status_updated">Katalogda: %1$d · yangilandi %2$s</string>
+    <string name="sources_library_status_count">Katalogda: %1$d</string>
+    <string name="sources_library_status_empty">Katalog hali yuklanmagan</string>
+    <string name="sources_library_refresh">Katalogni yangilash</string>
+    <string name="sources_library_refreshing">Yangilanmoqda…</string>
+    <string name="sources_library_refreshed">Wy Store katalogi yangilandi · ilovalar: %1$d</string>
+    <string name="sources_library_refresh_failed">Wy Store katalogini yangilab boʻlmadi</string>
 </resources>

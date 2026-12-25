@@ -1142,4 +1142,11 @@
     <string name="category_genre_word">Игре речима</string>
     <string name="category_genre_educational">Образовне игре</string>
     <string name="category_genre_family">Породичне</string>
+    <string name="sources_library_status_updated">У каталогу: %1$d · ажурирано %2$s</string>
+    <string name="sources_library_status_count">У каталогу: %1$d</string>
+    <string name="sources_library_status_empty">Каталог још није учитан</string>
+    <string name="sources_library_refresh">Освежи каталог</string>
+    <string name="sources_library_refreshing">Освежавање…</string>
+    <string name="sources_library_refreshed">Каталог Wy Store је освежен · апликација: %1$d</string>
+    <string name="sources_library_refresh_failed">Није могуће освежити каталог Wy Store</string>
 </resources>

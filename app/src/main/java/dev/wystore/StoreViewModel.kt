@@ -372,6 +372,8 @@ data class StoreUiState(
     /** GitHub catalogue entries matching the current search query. */
     val githubSearchResults: List<GitHubCatalogEntry> = emptyList(),
     val libraryCards: List<dev.wystore.data.library.LibraryCard> = emptyList(),
+    val libraryUpdatedAtMillis: Long? = null,
+    val libraryRefreshing: Boolean = false,
     val libraryError: String? = null,
     val fdroidResults: List<StoreApp> = emptyList(),
     val fdroidPicks: List<StoreApp> = emptyList(),
@@ -1125,6 +1127,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     private var sourceRecoveryJob: Job? = null
     private var sourceRecoveryGeneration = 0L
     private var libraryCatalogLoaded = false
+    private var libraryCatalogRefreshJob: Job? = null
 
     fun openDetails(packageName: String) = openDetailsFromSource(
         packageName,
@@ -1391,9 +1394,25 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         libraryCatalogLoaded = true
         viewModelScope.launch {
             try {
-                val read = dev.wystore.data.library.LibraryRepository.getInstance(getApplication()).catalog(forceRefresh)
-                _state.update { it.copy(libraryCards = read.value.cards, libraryError =
-                    read.error?.let { "Wy Store: " + string(R.string.vm_open_details_failed) }) }
+                val repo = dev.wystore.data.library.LibraryRepository.getInstance(getApplication())
+                val read = repo.catalog(forceRefresh)
+                val indexCheckedAt = if (forceRefresh) {
+                    runCatching { repo.index(forceRefresh = true) }
+                        .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                        .getOrNull()?.checkedAtMillis
+                } else {
+                    null
+                }
+                val checkedAt = listOfNotNull(read.checkedAtMillis, indexCheckedAt).maxOrNull()
+                    ?: repo.lastCheckedAtMillis()
+                _state.update {
+                    it.copy(
+                        libraryCards = read.value.cards,
+                        libraryUpdatedAtMillis = checkedAt,
+                        libraryError = read.error?.let { "Wy Store: " + string(R.string.vm_open_details_failed) }
+                    )
+                }
+                sourceMembershipIndex()
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
             catch (error: Exception) {
                 libraryCatalogLoaded = false
@@ -1403,6 +1422,68 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun retryLibraryCatalog() { loadLibraryCatalog(forceRefresh = true) }
+
+    fun refreshLibraryCatalog() {
+        if (!_state.value.settings.libraryEnabled) return
+        if (_state.value.libraryRefreshing || libraryCatalogRefreshJob?.isActive == true) return
+        _state.update { it.copy(libraryRefreshing = true) }
+        libraryCatalogRefreshJob = viewModelScope.launch {
+            try {
+                val repo = dev.wystore.data.library.LibraryRepository.getInstance(getApplication())
+                val catalogRead = repo.catalog(forceRefresh = true)
+                val indexResult = runCatching { repo.index(forceRefresh = true) }
+                indexResult.exceptionOrNull()?.let {
+                    if (it is kotlinx.coroutines.CancellationException) throw it
+                }
+                val indexRead = indexResult.getOrNull()
+                val updatedAt = listOfNotNull(catalogRead.checkedAtMillis, indexRead?.checkedAtMillis)
+                    .maxOrNull()
+                    ?: repo.lastCheckedAtMillis()
+                val refreshError = catalogRead.error?.cause
+                    ?: indexRead?.error?.cause
+                    ?: indexResult.exceptionOrNull()
+                libraryCatalogLoaded = true
+                if (refreshError == null) {
+                    val count = catalogRead.value.cards.size
+                    _state.update {
+                        it.copy(
+                            libraryCards = catalogRead.value.cards,
+                            libraryUpdatedAtMillis = updatedAt,
+                            libraryRefreshing = false,
+                            libraryError = null,
+                            message = string(R.string.sources_library_refreshed, count)
+                        )
+                    }
+                } else {
+                    val errorText = SourceTextResolver.describe(localizedAppContext(), refreshError)
+                        ?: string(R.string.sources_library_refresh_failed)
+                    _state.update {
+                        it.copy(
+                            libraryCards = catalogRead.value.cards,
+                            libraryUpdatedAtMillis = updatedAt,
+                            libraryRefreshing = false,
+                            libraryError = "Wy Store: $errorText",
+                            message = errorText
+                        )
+                    }
+                }
+                sourceMembershipIndex()
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                _state.update { it.copy(libraryRefreshing = false) }
+                throw cancel
+            } catch (error: Exception) {
+                val errorText = SourceTextResolver.describe(localizedAppContext(), error)
+                    ?: string(R.string.sources_library_refresh_failed)
+                _state.update {
+                    it.copy(
+                        libraryRefreshing = false,
+                        libraryError = "Wy Store: $errorText",
+                        message = errorText
+                    )
+                }
+            }
+        }
+    }
 
     fun quickInstallFromSource(packageName: String, selectedSource: ManagedSource) {
         if (selectedSource == ManagedSource.GITHUB) { openDetailsFromSource(packageName, selectedSource); return }
@@ -1846,6 +1927,9 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
 
     fun checkForUpdates(packageName: String? = null) {
         UpdateScheduler.checkNow(getApplication(), repository.settings(), packageName)
+        if (packageName == null && _state.value.settings.libraryEnabled) {
+            loadLibraryCatalog(forceRefresh = true)
+        }
         _state.update {
             it.copy(
                 updateCheckTask = UpdateCheckTask(

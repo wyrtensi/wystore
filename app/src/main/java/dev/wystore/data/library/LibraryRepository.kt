@@ -28,10 +28,12 @@ class LibraryRepository(
     private val client: OkHttpClient,
     private val directory: File,
     private val root: HttpUrl = LibraryJson.ROOT.toHttpUrl(),
-    private val freshnessMillis: Long = 6 * 60 * 60 * 1000L,
+    private val freshnessMillis: Long = DEFAULT_FRESHNESS_MILLIS,
     private val now: () -> Long = System::currentTimeMillis
 ) {
     companion object {
+        const val DEFAULT_FRESHNESS_MILLIS = 30 * 60 * 1000L
+
         @Volatile private var instance: LibraryRepository? = null
         fun getInstance(context: Context): LibraryRepository = instance ?: synchronized(this) {
             instance ?: LibraryRepository(context.applicationContext).also { instance = it }
@@ -49,6 +51,30 @@ class LibraryRepository(
 
     suspend fun index(forceRefresh: Boolean = false): LibraryRead<LibraryIndex> =
         read("index.json", forceRefresh, LibraryJson::parseIndex)
+
+    /** Latest successful validation timestamp of `catalog.json` or `index.json` from memory or disk cache. */
+    suspend fun lastCheckedAtMillis(): Long? = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            listOf("catalog.json", "index.json")
+                .mapNotNull(::cachedCheckedAtLocked)
+                .maxOrNull()
+        }
+    }
+
+    private fun cachedCheckedAtLocked(path: String): Long? {
+        memory[path]?.checkedAt?.takeIf { it > 0L }?.let { return it }
+        val cache = File(directory, path.replace('/', '_'))
+        if (!cache.exists()) return null
+        return runCatching {
+            JsonParser.parseString(cache.readText()).asJsonObject
+                .get("checkedAt")
+                ?.takeUnless { it.isJsonNull }
+                ?.asLong
+                ?.takeIf { it > 0L }
+        }.onFailure { error ->
+            if (error is CancellationException) throw error
+        }.getOrNull()
+    }
 
     suspend fun details(packageName: String, locale: String): LibraryRead<LibraryMetadata> {
         LibraryJson.requirePackage(packageName)
@@ -80,7 +106,7 @@ class LibraryRepository(
             } else null
             if (existing != null && ((!force && now() - existing.checkedAt < freshnessMillis) ||
                         existing.generation > requestedGeneration)) {
-                return@withLock LibraryRead(parse(existing.json))
+                return@withLock LibraryRead(parse(existing.json), checkedAtMillis = existing.checkedAt)
             }
             try {
                 val request = Request.Builder().url(root.resolve(path) ?: throw IOException("Invalid library root"))
@@ -108,7 +134,7 @@ class LibraryRepository(
                         Files.move(temp.toPath(), cache.toPath(), StandardCopyOption.REPLACE_EXISTING)
                     }
                     memory[path] = next
-                    LibraryRead(parsed)
+                    LibraryRead(parsed, checkedAtMillis = next.checkedAt)
                 }
             } catch (cancel: CancellationException) {
                 throw cancel
@@ -122,6 +148,6 @@ class LibraryRepository(
 
     private fun <T> fallback(snapshot: Snapshot?, error: Exception, kind: LibraryRefreshKind, parse: (String) -> T): LibraryRead<T> {
         if (snapshot == null) throw error
-        return LibraryRead(parse(snapshot.json), stale = true, error = LibraryRefreshError(kind, error))
+        return LibraryRead(parse(snapshot.json), stale = true, error = LibraryRefreshError(kind, error), checkedAtMillis = snapshot.checkedAt)
     }
 }

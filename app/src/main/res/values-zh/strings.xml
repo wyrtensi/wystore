@@ -1142,4 +1142,11 @@
     <string name="category_genre_word">文字</string>
     <string name="category_genre_educational">教育</string>
     <string name="category_genre_family">家庭</string>
+    <string name="sources_library_status_updated">目录中：%1$d · 更新于 %2$s</string>
+    <string name="sources_library_status_count">目录中：%1$d</string>
+    <string name="sources_library_status_empty">目录尚未加载</string>
+    <string name="sources_library_refresh">刷新目录</string>
+    <string name="sources_library_refreshing">正在刷新…</string>
+    <string name="sources_library_refreshed">Wy Store 目录已刷新 · 应用数：%1$d</string>
+    <string name="sources_library_refresh_failed">无法刷新 Wy Store 目录</string>
 </resources>

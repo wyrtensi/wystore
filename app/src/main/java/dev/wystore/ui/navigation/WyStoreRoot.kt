@@ -164,6 +164,11 @@ fun WyStoreRoot(
     val homeState by homeViewModel.uiState.collectAsState()
     val categoryViewModel: CategoryViewModel = viewModel()
     val categoryState by categoryViewModel.uiState.collectAsState()
+    LaunchedEffect(state.libraryUpdatedAtMillis, state.libraryCards) {
+        if (state.libraryUpdatedAtMillis != null) {
+            categoryViewModel.refreshIfActive("wy-foreign")
+        }
+    }
     val openCategory: (StoreCategory) -> Unit = { category ->
         categoryViewModel.open(category)
         destination = WyStoreDestination.Category(category.slug)
@@ -897,6 +902,10 @@ fun WyStoreRoot(
                         onRefreshShizuku = viewModel::refreshShizukuStatus,
                         onRequestShizukuPermission = viewModel::requestShizukuPermission,
                         onSetPreferredInstallMethod = viewModel::setPreferredInstallMethod,
+                        libraryAppsCount = state.libraryCards.size,
+                        libraryUpdatedAtMillis = state.libraryUpdatedAtMillis,
+                        libraryRefreshing = state.libraryRefreshing,
+                        onRefreshLibraryCatalog = viewModel::refreshLibraryCatalog,
                         githubRepositories = state.githubRepositories,
                         onAddGitHubRepository = viewModel::addCustomGitHubRepository,
                         onRemoveGitHubRepository = viewModel::removeGitHubRepository,

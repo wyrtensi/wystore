@@ -1142,4 +1142,11 @@
     <string name="category_genre_word">Слоўныя</string>
     <string name="category_genre_educational">Навучальныя</string>
     <string name="category_genre_family">Сямейныя</string>
+    <string name="sources_library_status_updated">У каталогу: %1$d · абноўлена %2$s</string>
+    <string name="sources_library_status_count">У каталогу: %1$d</string>
+    <string name="sources_library_status_empty">Каталог яшчэ не загружаны</string>
+    <string name="sources_library_refresh">Абнавіць каталог</string>
+    <string name="sources_library_refreshing">Абнаўляем…</string>
+    <string name="sources_library_refreshed">Каталог Wy Store абноўлены · праграм: %1$d</string>
+    <string name="sources_library_refresh_failed">Не ўдалося абнавіць каталог Wy Store</string>
 </resources>

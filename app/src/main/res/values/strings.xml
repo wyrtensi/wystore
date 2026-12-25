@@ -1142,4 +1142,11 @@
     <string name="category_genre_word">Word</string>
     <string name="category_genre_educational">Educational</string>
     <string name="category_genre_family">Family</string>
+    <string name="sources_library_status_updated">In catalogue: %1$d · updated %2$s</string>
+    <string name="sources_library_status_count">In catalogue: %1$d</string>
+    <string name="sources_library_status_empty">Catalogue not loaded yet</string>
+    <string name="sources_library_refresh">Refresh catalogue</string>
+    <string name="sources_library_refreshing">Refreshing…</string>
+    <string name="sources_library_refreshed">Wy Store catalogue refreshed · apps: %1$d</string>
+    <string name="sources_library_refresh_failed">Could not refresh the Wy Store catalogue</string>
 </resources>

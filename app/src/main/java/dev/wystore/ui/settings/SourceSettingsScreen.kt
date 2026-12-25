@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -14,7 +15,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -27,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,9 +54,11 @@ import dev.wystore.ui.components.WyCard
 import dev.wystore.ui.components.WyDivider
 import dev.wystore.ui.components.WyIconButton
 import dev.wystore.ui.components.HubHeaderLayoutPolicy
+import dev.wystore.ui.components.activeLocale
 import dev.wystore.ui.components.fadingTopEdge
 import dev.wystore.ui.components.sourceTint
 import dev.wystore.ui.components.switchRow
+import dev.wystore.ui.library.LibraryDateFormatting
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,6 +68,10 @@ fun SourceSettingsScreen(
     onUpdateSettings: (StoreSettings) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    libraryAppsCount: Int = 0,
+    libraryUpdatedAtMillis: Long? = null,
+    libraryRefreshing: Boolean = false,
+    onRefreshLibraryCatalog: (() -> Unit)? = null,
     githubRepositories: List<GitHubRepository> = emptyList(),
     onAddGitHubRepository: ((String) -> Unit)? = null,
     onRemoveGitHubRepository: ((GitHubRepository) -> Unit)? = null,
@@ -165,7 +175,7 @@ fun SourceSettingsScreen(
 
             // 2. Wy Store Library
             WyCard(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     HubTag("Wy Store", tint = sourceTint("Wy Store"))
                     Row(
                         Modifier
@@ -183,6 +193,65 @@ fun SourceSettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (settings.libraryEnabled) {
+                        WyDivider()
+                        val locale = activeLocale()
+                        val updatedLabel = remember(libraryUpdatedAtMillis, locale) {
+                            libraryUpdatedAtMillis?.let { millis ->
+                                LibraryDateFormatting.formatCompactDate(timeMillis = millis, locale = locale)
+                            }
+                        }
+                        val statusText = when {
+                            libraryAppsCount <= 0 -> stringResource(R.string.sources_library_status_empty)
+                            updatedLabel != null -> stringResource(
+                                R.string.sources_library_status_updated,
+                                libraryAppsCount,
+                                updatedLabel
+                            )
+                            else -> stringResource(R.string.sources_library_status_count, libraryAppsCount)
+                        }
+                        Text(
+                            text = statusText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (onRefreshLibraryCatalog != null) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                FilledTonalButton(
+                                    onClick = onRefreshLibraryCatalog,
+                                    enabled = !libraryRefreshing
+                                ) {
+                                    if (libraryRefreshing) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(16.dp),
+                                            strokeWidth = 2.dp
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            stringResource(R.string.sources_library_refreshing),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Refresh,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            stringResource(R.string.sources_library_refresh),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 

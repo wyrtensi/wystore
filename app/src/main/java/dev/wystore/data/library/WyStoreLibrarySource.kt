@@ -23,7 +23,12 @@ class WyStoreLibrarySource(private val context: Context) {
 
     suspend fun foreign(forceRefresh: Boolean = false): LibraryRead<List<StoreApp>> {
         val read = repository.catalog(forceRefresh)
-        return LibraryRead(LibraryCatalogPolicy.foreign(read.value).map { LibraryCatalogPolicy.cardToApp(it, locale()) }, read.stale, read.error)
+        return LibraryRead(
+            value = LibraryCatalogPolicy.foreign(read.value).map { LibraryCatalogPolicy.cardToApp(it, locale()) },
+            stale = read.stale,
+            error = read.error,
+            checkedAtMillis = read.checkedAtMillis
+        )
     }
 
     suspend fun details(packageName: String): LibraryRead<StoreApp> {
