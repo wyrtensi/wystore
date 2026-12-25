@@ -1024,4 +1024,10 @@
     <string name="appearance_seasonal_theme_subtitle">Баптаулар батырмасындағы жаңа жылдық гирлянда мен Аяз ата қалпағы</string>
     <string name="details_version_history">Нұсқалар тарихы</string>
     <string name="search_suggestions_cd">Іздеу ұсыныстары</string>
+    <string name="details_loading_card">Қолданба карточкасы жүктелуде…</string>
+    <string name="details_loading_card_hint">Дереккөзден сипаттама, нұсқа және скриншоттар алынуда.</string>
+    <string name="details_load_failed_title">Карточканы жүктеу мүмкін болмады</string>
+    <string name="settings_delta_patching_title">Дельта-жаңартулар (трафикті үнемдеу)</string>
+    <string name="settings_delta_patching_hint">Толық файл орнына APK-ның тек өзгерген бөлігін жүктеу. Жаңарту процессор мен батареяны жүктесе немесе жүктеу қателері шықса, өшіріңіз.</string>
+    <string name="settings_delta_patching_switch">Дельта-патчтарды қолдану</string>
 </resources>

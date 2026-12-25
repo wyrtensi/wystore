@@ -98,6 +98,62 @@ class LibraryJsonTest {
         assertThrows(SourceFormatException::class.java) { LibraryJson.parseIndex(invalid.toString()) }
     }
 
+    @Test fun `optional static deltas are parsed validated and round-tripped through request codec`() {
+        val targetSha = "a".repeat(64)
+        val patchSha = "1".repeat(64)
+        val sigSha = "2".repeat(64)
+        val normSha = "3".repeat(64)
+        val baseDownload = "https://github.com/wyrtensi/wystore-library/releases/download/org.example.library-library/"
+        val deltaJson = """
+            [{
+              "algorithm": "ZSTD",
+              "window_log": 30,
+              "from_version_code": 90,
+              "from_norm_sha256": "$normSha",
+              "to_artifact": "$targetSha",
+              "patch": { "name": "delta-$patchSha.zst", "sha256": "$patchSha", "size": 20, "url": "${baseDownload}delta-$patchSha.zst" },
+              "signature_block": { "name": "sigblock-$sigSha.bin", "sha256": "$sigSha", "size": 10, "url": "${baseDownload}sigblock-$sigSha.bin" }
+            }]
+        """.trimIndent()
+
+        val valid = JsonParser.parseString(fixture("index")).asJsonObject
+        app(valid).add("deltas", JsonParser.parseString(deltaJson))
+        val parsed = LibraryJson.parseIndex(valid.toString()).applications.getValue("org.example.library")
+        assertEquals(1, parsed.deltas.size)
+        val delta = parsed.deltas.single()
+        assertEquals("ZSTD", delta.algorithm)
+        assertEquals(30, delta.windowLog)
+        assertEquals(90L, delta.fromVersionCode)
+        assertEquals(normSha, delta.fromNormSha256)
+        assertEquals(targetSha, delta.toArtifact)
+        assertTrue(delta.isUsable(targetArtifactSize = 100L))
+        assertFalse(delta.isUsable(targetArtifactSize = 30L))
+
+        val resolved = LibraryVariantPolicy.resolve(parsed, parsed.variants.single())
+        assertEquals(1, resolved.deltas.size)
+
+        val encoded = LibraryRequestCodec.encode(parsed, "modern", 2)
+        val decoded = LibraryRequestCodec.decode(encoded)
+        assertEquals(parsed.deltas, decoded.application.deltas)
+
+        // Reject invalid delta mutations (bad target, bad algorithm, bad window_log, bad asset prefix)
+        val mutations: List<(com.google.gson.JsonObject) -> Unit> = listOf(
+            { it.addProperty("to_artifact", "f".repeat(64)) },
+            { it.addProperty("algorithm", "BSDIFF") },
+            { it.addProperty("window_log", 31) },
+            { it.getAsJsonObject("patch").addProperty("name", "$patchSha.apk") }
+        )
+        mutations.forEachIndexed { idx, mutate ->
+            val bad = JsonParser.parseString(fixture("index")).asJsonObject
+            val arr = JsonParser.parseString(deltaJson).asJsonArray
+            mutate(arr[0].asJsonObject)
+            bad.getAsJsonArray("applications")[0].asJsonObject.add("deltas", arr)
+            assertThrows("delta mutation $idx", SourceFormatException::class.java) {
+                LibraryJson.parseIndex(bad.toString())
+            }
+        }
+    }
+
     private fun app(json: com.google.gson.JsonObject) = json.getAsJsonArray("applications")[0].asJsonObject
     private fun variant(json: com.google.gson.JsonObject) = app(json).getAsJsonArray("variants")[0].asJsonObject
     private fun artifact(json: com.google.gson.JsonObject) = app(json).getAsJsonArray("artifacts")[0].asJsonObject

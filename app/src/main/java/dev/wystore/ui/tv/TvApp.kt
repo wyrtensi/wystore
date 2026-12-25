@@ -208,17 +208,53 @@ fun TvApp(
     var focusTabPending by remember { mutableStateOf(false) }
     // The app whose page was last opened, so Back lands on its card rather than on the first one.
     var lastOpened by rememberSaveable { mutableStateOf<String?>(null) }
+    // Immediate preview captured when clicking an app card so TV transitions straight to a loading
+    // card with the known icon and title instead of hanging silently while metadata fetches.
+    var openingPreview by remember { mutableStateOf<TvCardOpeningPreview?>(null) }
     val openApp: (String) -> Unit = { packageName ->
         lastOpened = packageName
         viewModel.openDetails(packageName)
+    }
+    val openAppCard: (dev.wystore.data.StoreApp, Boolean) -> Unit = { app, forPhone ->
+        lastOpened = app.packageName
+        openingPreview = TvCardOpeningPolicy.fromStoreApp(app, forPhone = forPhone)
+        val preferredSource = state.managed.firstOrNull { it.packageName == app.packageName }?.source ?: app.source
+        viewModel.openDetailsFromSource(
+            packageName = app.packageName,
+            preferred = preferredSource,
+            label = app.name,
+            iconUrl = app.iconUrl
+        )
     }
     val openLibrary: (String) -> Unit = { packageName ->
         lastOpened = packageName
         viewModel.openDetailsFromSource(packageName, dev.wystore.data.ManagedSource.WY_STORE)
     }
+    val openLibraryCard: (dev.wystore.data.StoreApp) -> Unit = { app ->
+        lastOpened = app.packageName
+        openingPreview = TvCardOpeningPolicy.fromStoreApp(app, forPhone = true)
+            .copy(source = dev.wystore.data.ManagedSource.WY_STORE)
+        viewModel.openDetailsFromSource(
+            packageName = app.packageName,
+            preferred = dev.wystore.data.ManagedSource.WY_STORE,
+            label = app.name,
+            iconUrl = app.iconUrl
+        )
+    }
     val openFDroid: (String) -> Unit = { packageName ->
         lastOpened = packageName
         viewModel.openDetailsFromSource(packageName, dev.wystore.data.ManagedSource.FDROID)
+    }
+    val openFDroidCard: (dev.wystore.data.StoreApp) -> Unit = { app ->
+        lastOpened = app.packageName
+        openingPreview = TvCardOpeningPolicy.fromStoreApp(app, forPhone = false)
+            .copy(source = dev.wystore.data.ManagedSource.FDROID)
+        viewModel.openDetailsFromSource(
+            packageName = app.packageName,
+            preferred = dev.wystore.data.ManagedSource.FDROID,
+            label = app.name,
+            iconUrl = app.iconUrl
+        )
     }
     val libraryLanguage = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
     val sourceIndex = viewModel.sourceMembershipIndex(state)
@@ -283,9 +319,52 @@ fun TvApp(
     val homeRowStates = remember { mutableMapOf<String, androidx.compose.foundation.lazy.LazyListState>() }
     var fullScreen by remember { mutableStateOf(false) }
     val closePages = {
+        openingPreview = null
         viewModel.clearDetails()
         viewModel.closeGitHubApp()
     }
+    val selected = state.selected
+    LaunchedEffect(state.detailsLoading, selected, githubPage) {
+        openingPreview = TvCardOpeningPolicy.resolveRetainedPreview(
+            current = openingPreview,
+            detailsLoading = state.detailsLoading,
+            hasSelectedApp = selected != null,
+            hasGitHubPage = githubPage != null
+        )
+    }
+    val vmDetailsPreview = state.detailsPreview
+    val activeLoadingPreview: TvCardOpeningPreview? = remember(
+        openingPreview,
+        vmDetailsPreview,
+        state.detailsLoading,
+        selected,
+        githubPage
+    ) {
+        when {
+            selected != null || githubPage != null -> null
+            TvCardOpeningPolicy.shouldShowLoadingCard(
+                preview = openingPreview,
+                detailsLoading = state.detailsLoading,
+                hasSelectedApp = false,
+                hasGitHubPage = false
+            ) -> openingPreview
+            vmDetailsPreview != null -> {
+                if (openingPreview != null && openingPreview?.packageName == vmDetailsPreview.packageName) {
+                    openingPreview
+                } else {
+                    TvCardOpeningPreview(
+                        packageName = vmDetailsPreview.packageName,
+                        name = vmDetailsPreview.label.ifBlank { vmDetailsPreview.packageName },
+                        iconUrl = vmDetailsPreview.iconUrl,
+                        source = vmDetailsPreview.source
+                    )
+                }
+            }
+            else -> null
+        }
+    }
+    val activeLoadingError = vmDetailsPreview?.error
+    val hasDetailOverlay = selected != null || githubPage != null || activeLoadingPreview != null
     LaunchedEffect(catalogMode) {
         if (catalogMode != TvCatalog.TV) catalogViewModel.requirePhoneCatalog()
     }
@@ -312,7 +391,6 @@ fun TvApp(
                     it.status == InstallQueueStatus.FAILED
             }
     }
-    val selected = state.selected
     val actions = TvPackageActions(
         onEnqueue = { packageName ->
             // On the app page the page's own flow runs, which asks before taking over an app that
@@ -385,12 +463,17 @@ fun TvApp(
             }
         }
 
-        BackHandler(enabled = selected != null || githubPage != null) {
-            if (githubPage != null) viewModel.closeGitHubApp() else viewModel.clearDetails()
+        BackHandler(enabled = hasDetailOverlay) {
+            if (githubPage != null) {
+                viewModel.closeGitHubApp()
+            } else {
+                openingPreview = null
+                viewModel.clearDetails()
+            }
         }
         // Registered after the app page's handler would be, but that page replaces the menu, so
         // the two are never enabled together. A settings page keeps its own, registered later.
-        BackHandler(enabled = selected == null && githubPage == null && (!tabsFocused || destination != TvDestination.HOME)) {
+        BackHandler(enabled = !hasDetailOverlay && (!tabsFocused || destination != TvDestination.HOME)) {
             if (!tabsFocused) {
                 runCatching { tabFocus.getValue(destination).requestFocus() }
             } else {
@@ -422,8 +505,7 @@ fun TvApp(
                 .onPreviewKeyEvent { event ->
                     val isSearchKey = event.key == Key.Search || event.key == Key.VoiceAssist
                     if (!isSearchKey || event.type != KeyEventType.KeyUp) return@onPreviewKeyEvent isSearchKey
-                    viewModel.clearDetails()
-                    viewModel.closeGitHubApp()
+                    closePages()
                     destination = TvDestination.SEARCH
                     voiceRequested = true
                     true
@@ -448,97 +530,132 @@ fun TvApp(
                         TvBrand(accent = state.settings.accent)
                         val m3Colors = androidx.compose.material3.MaterialTheme.colorScheme
                         val isDarkNav = m3Colors.surface.luminance() < 0.5f
-                        TvGlassNavCapsule(
-                            Modifier
+                        val primaryDestinations = remember {
+                            TvDestination.entries.filter { TvNavBarPolicy.isPrimaryTab(it.ordinal) }
+                        }
+                        val selectedPrimaryIndex = TvNavBarPolicy.selectedPrimaryIndex(destination.ordinal)
+                        // 3+1 Wy Hub floating chrome: three primary tabs inside the frosted pill
+                        // capsule paired with a separate circular Settings button inside one shared
+                        // focus group so Left/Right/Down/Back D-pad traversal stays seamless.
+                        Row(
+                            modifier = Modifier
                                 // Coming up from a screen lands on that screen's own tab; landing
                                 // on whichever tab is nearest would switch to another screen.
                                 .focusProperties { onEnter = { tabFocus.getValue(destination).requestFocus() } }
                                 .focusGroup()
-                                .onFocusChanged { tabsFocused = it.hasFocus }
+                                .onFocusChanged { tabsFocused = it.hasFocus },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
                         ) {
-                            TabRow(
-                                selectedTabIndex = destination.ordinal,
-                                containerColor = Color.Transparent,
-                                indicator = { tabPositions, doesTabRowHaveFocus ->
-                                    tabPositions.getOrNull(destination.ordinal)?.let { currentTabPosition ->
-                                        TabRowDefaults.PillIndicator(
-                                            currentTabPosition = currentTabPosition,
-                                            doesTabRowHaveFocus = doesTabRowHaveFocus,
-                                            activeColor = m3Colors.primary,
-                                            inactiveColor = m3Colors.primary.copy(
-                                                alpha = if (isDarkNav) 0.26f else 0.18f
-                                            )
-                                        )
-                                    }
-                                }
-                            ) {
-                                TvDestination.entries.forEach { item ->
-                                    val badgeText = if (item == TvDestination.MY_APPS) {
-                                        TvUpdateSummaryPolicy.formatBadgeCount(updateSummary.totalBadgeCount)
-                                    } else {
-                                        null
-                                    }
-                                    val focusedOnAccent = tabsFocused && destination == item
-                                    Tab(
-                                        selected = destination == item,
-                                        colors = TabDefaults.pillIndicatorTabColors(
-                                            contentColor = m3Colors.onSurfaceVariant,
-                                            selectedContentColor = m3Colors.onSurface,
-                                            focusedContentColor = m3Colors.onPrimary,
-                                            focusedSelectedContentColor = m3Colors.onPrimary
-                                        ),
-                                        onFocus = {
-                                            // Moving onto another tab leaves an open page for that
-                                            // tab's screen; coming up onto this one keeps it.
-                                            if (destination != item) {
-                                                closePages()
-                                                settingsGooglePlayEntry = false
-                                                settingsEntry = null
-                                                destination = item
-                                            }
-                                        },
-                                        onClick = { focusManager.moveFocus(FocusDirection.Down) },
-                                        modifier = Modifier
-                                            .focusRequester(tabFocus.getValue(item))
-                                            .tvPointerClick {
-                                                closePages()
-                                                settingsGooglePlayEntry = false
-                                                settingsEntry = null
-                                                destination = item
-                                                focusManager.moveFocus(FocusDirection.Down)
-                                            }
-                                    ) {
-                                        Row(
-                                            Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Icon(item.icon, contentDescription = null, modifier = Modifier.size(22.dp))
-                                            Spacer(Modifier.width(10.dp))
-                                            Text(stringResource(item.labelRes), style = MaterialTheme.typography.titleSmall)
-                                            if (badgeText != null) {
-                                                Spacer(Modifier.width(8.dp))
-                                                Box(
-                                                    modifier = Modifier
-                                                        .clip(CircleShape)
-                                                        .background(
-                                                            if (focusedOnAccent) m3Colors.onPrimary.copy(alpha = 0.24f)
-                                                            else m3Colors.primary
-                                                        )
-                                                        .padding(horizontal = 7.dp, vertical = 2.dp),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Text(
-                                                        text = badgeText,
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = m3Colors.onPrimary,
-                                                        maxLines = 1
+                            TvGlassNavCapsule {
+                                TabRow(
+                                    selectedTabIndex = selectedPrimaryIndex ?: 0,
+                                    containerColor = Color.Transparent,
+                                    indicator = { tabPositions, doesTabRowHaveFocus ->
+                                        selectedPrimaryIndex?.let { index ->
+                                            tabPositions.getOrNull(index)?.let { currentTabPosition ->
+                                                TabRowDefaults.PillIndicator(
+                                                    currentTabPosition = currentTabPosition,
+                                                    doesTabRowHaveFocus = doesTabRowHaveFocus,
+                                                    activeColor = m3Colors.primary,
+                                                    inactiveColor = m3Colors.primary.copy(
+                                                        alpha = if (isDarkNav) 0.26f else 0.18f
                                                     )
+                                                )
+                                            }
+                                        }
+                                    }
+                                ) {
+                                    primaryDestinations.forEach { item ->
+                                        val isSelected = destination == item
+                                        val badgeText = if (item == TvDestination.MY_APPS) {
+                                            TvUpdateSummaryPolicy.formatBadgeCount(updateSummary.totalBadgeCount)
+                                        } else {
+                                            null
+                                        }
+                                        val focusedOnAccent = tabsFocused && isSelected
+                                        Tab(
+                                            selected = isSelected,
+                                            colors = TabDefaults.pillIndicatorTabColors(
+                                                contentColor = m3Colors.onSurfaceVariant,
+                                                selectedContentColor = m3Colors.onSurface,
+                                                focusedContentColor = m3Colors.onPrimary,
+                                                focusedSelectedContentColor = m3Colors.onPrimary
+                                            ),
+                                            onFocus = {
+                                                // Moving onto another tab leaves an open page for that
+                                                // tab's screen; coming up onto this one keeps it.
+                                                if (destination != item) {
+                                                    closePages()
+                                                    settingsGooglePlayEntry = false
+                                                    settingsEntry = null
+                                                    destination = item
+                                                }
+                                            },
+                                            onClick = { focusManager.moveFocus(FocusDirection.Down) },
+                                            modifier = Modifier
+                                                .focusRequester(tabFocus.getValue(item))
+                                                .tvPointerClick {
+                                                    closePages()
+                                                    settingsGooglePlayEntry = false
+                                                    settingsEntry = null
+                                                    destination = item
+                                                    focusManager.moveFocus(FocusDirection.Down)
+                                                }
+                                        ) {
+                                            Row(
+                                                Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(item.icon, contentDescription = null, modifier = Modifier.size(21.dp))
+                                                Spacer(Modifier.width(10.dp))
+                                                Text(stringResource(item.labelRes), style = MaterialTheme.typography.titleSmall)
+                                                if (badgeText != null) {
+                                                    Spacer(Modifier.width(8.dp))
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .clip(CircleShape)
+                                                            .background(
+                                                                if (focusedOnAccent) m3Colors.onPrimary.copy(alpha = 0.24f)
+                                                                else m3Colors.primary
+                                                            )
+                                                            .padding(horizontal = 7.dp, vertical = 2.dp),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Text(
+                                                            text = badgeText,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = m3Colors.onPrimary,
+                                                            maxLines = 1
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
                                     }
                                 }
                             }
+                            TvNavSettingsButton(
+                                selected = TvNavBarPolicy.isSettingsSelected(destination.ordinal),
+                                onFocus = {
+                                    if (destination != TvDestination.SETTINGS) {
+                                        closePages()
+                                        settingsGooglePlayEntry = false
+                                        settingsEntry = null
+                                        destination = TvDestination.SETTINGS
+                                    }
+                                },
+                                onClick = {
+                                    if (destination != TvDestination.SETTINGS) {
+                                        closePages()
+                                        settingsGooglePlayEntry = false
+                                        settingsEntry = null
+                                        destination = TvDestination.SETTINGS
+                                    }
+                                    focusManager.moveFocus(FocusDirection.Down)
+                                },
+                                modifier = Modifier.focusRequester(tabFocus.getValue(TvDestination.SETTINGS))
+                            )
                         }
                     }
 
@@ -604,11 +721,37 @@ fun TvApp(
                                 onUninstall = viewModel::uninstall,
                                 onFullScreenChange = { fullScreen = it }
                             )
+                        } else if (activeLoadingPreview != null) {
+                            TvDetailsLoadingScreen(
+                                preview = activeLoadingPreview,
+                                error = activeLoadingError,
+                                onRetry = if (!activeLoadingError.isNullOrBlank()) {
+                                    {
+                                        if (vmDetailsPreview != null) {
+                                            viewModel.retryDetailsLoading()
+                                        } else {
+                                            val source = activeLoadingPreview.source ?: dev.wystore.data.ManagedSource.RUSTORE
+                                            viewModel.openDetailsFromSource(
+                                                packageName = activeLoadingPreview.packageName,
+                                                preferred = source,
+                                                label = activeLoadingPreview.name,
+                                                iconUrl = activeLoadingPreview.iconUrl
+                                            )
+                                        }
+                                    }
+                                } else null,
+                                onCancel = {
+                                    openingPreview = null
+                                    viewModel.clearDetails()
+                                }
+                            )
                         } else when (destination) {
                             TvDestination.HOME -> TvHomeScreen(
                                 catalog = decoratedCatalog,
                                 libraryApps = foreignLibraryApps,
                                 onOpenLibrary = openLibrary,
+                                onOpenAppCard = openAppCard,
+                                onOpenLibraryCard = openLibraryCard,
                                 catalogMode = catalogMode,
                                 packages = packages,
                                 firstFocus = contentFocus,
@@ -635,6 +778,9 @@ fun TvApp(
                                 libraryError = if (state.settings.libraryEnabled) state.libraryError else null,
                                 onRetryLibrary = viewModel::retryLibraryCatalog,
                                 onOpenLibrary = openLibrary,
+                                onOpenAppCard = openAppCard,
+                                onOpenLibraryCard = openLibraryCard,
+                                onOpenFDroidCard = openFDroidCard,
                                 fdroidEnabled = state.settings.fdroidEnabled,
                                 fdroidResults = decoratedFDroid,
                                 fdroidLoading = state.fdroidLoading,
@@ -672,6 +818,10 @@ fun TvApp(
                                 onCancel = viewModel::queueCancel,
                                 onOpenManaged = { app ->
                                     lastOpened = app.packageName
+                                    openingPreview = TvCardOpeningPolicy.fromManagedApp(
+                                        app = app,
+                                        iconUrl = state.packageIcons[app.packageName]
+                                    )
                                     // The GitHub page, as from Home, or the catalogue page.
                                     viewModel.openAppPage(app.packageName, app.label)
                                 },
@@ -679,53 +829,67 @@ fun TvApp(
                             )
                             // The phone's settings, as they are: every option stays reachable on a
                             // TV, including the device type for anyone the detection got wrong.
-                            TvDestination.SETTINGS -> CompositionLocalProvider(
-                                LocalBottomBarInset provides TvOverscanVertical,
-                                // The phone widgets show focus as a faint state layer, made for a
-                                // keyboard on a phone; across a room it did not show where the
-                                // remote was. The same layer in the accent colour, several times stronger.
-                                LocalRippleConfiguration provides RippleConfiguration(
-                                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-                                    rippleAlpha = TvSettingsFocusAlpha
-                                )
-                            ) {
-                                // The phone's settings keep a phone's margin; a TV crops its edges,
-                                // so the rest of the overscan margin is added around them.
-                                androidx.compose.runtime.key(settingsRequestId) { SettingsScreen(
-                                    modifier = Modifier.padding(horizontal = TvOverscanHorizontal - ScreenPadding),
-                                    settings = state.settings,
-                                    openGooglePlayUpdates = settingsGooglePlayEntry,
-                                    initialEntry = settingsEntry,
-                                    rootAvailable = state.rootAvailable,
-                                    managedCount = state.managed.size,
-                                    githubCount = state.githubRepositories.size,
-                                    onSave = viewModel::saveSettings,
-                                    onCheckRoot = viewModel::checkRoot,
-                                    onExportUri = viewModel::exportBackupToUri,
-                                    onImportUri = { uri, merge -> viewModel.importBackupFromUri(uri, merge) },
-                                    onExportJson = viewModel::exportBackupJson,
-                                    onRestoreJson = viewModel::restoreBackupJson,
-                                    selfUpdate = state.selfUpdate,
-                                    selfUpdateQueueItem = state.installQueue.rowFor(dev.wystore.BuildConfig.APPLICATION_ID),
-                                    selfUpdatePending = state.pendingUpdates.firstOrNull { it.packageName == dev.wystore.BuildConfig.APPLICATION_ID },
-                                    onCheckSelfUpdate = viewModel::checkSelfUpdate,
-                                    onInstallSelfUpdate = viewModel::installSelfUpdate,
-                                    onInstallDownloadedSelfUpdate = { onInstallPending(dev.wystore.BuildConfig.APPLICATION_ID) },
-                                    onCancelSelfUpdateDownload = viewModel::queueCancel,
-                                    shizukuStatus = state.shizukuStatus,
-                                    onRefreshShizuku = viewModel::refreshShizukuStatus,
-                                    onRequestShizukuPermission = viewModel::requestShizukuPermission,
-                                    onSetPreferredInstallMethod = viewModel::setPreferredInstallMethod,
-                                    githubRepositories = state.githubRepositories,
-                                    onAddGitHubRepository = viewModel::addCustomGitHubRepository,
-                                    onRemoveGitHubRepository = viewModel::removeGitHubRepository,
-                                    onSetFDroidEnabled = viewModel::setFDroidEnabled,
-                                    onSetFDroidIzzyEnabled = viewModel::setFDroidIzzyEnabled,
-                                    onAddFDroidRepository = viewModel::addFDroidRepository,
-                                    onRemoveFDroidRepository = viewModel::removeFDroidRepository,
-                                    onToggleFDroidRepository = viewModel::toggleFDroidRepository,
-                                    onSetUpdateNotificationSoundEnabled = viewModel::setUpdateNotificationSoundEnabled
-                                ) }
+                            TvDestination.SETTINGS -> {
+                                val settingsColors = androidx.compose.material3.MaterialTheme.colorScheme
+                                val settingsPrimary = settingsColors.primary
+                                val isDarkSettings = settingsColors.surface.luminance() < 0.5f
+                                val settingsIndication = remember(isDarkSettings, settingsPrimary) {
+                                    dev.wystore.ui.components.wyTactileIndication(
+                                        isDark = isDarkSettings,
+                                        color = settingsPrimary,
+                                        spec = TvFocusMotionPolicy.settingsTactileVeilSpec()
+                                    )
+                                }
+                                CompositionLocalProvider(
+                                    LocalBottomBarInset provides TvOverscanVertical,
+                                    // Phone Settings rows use LocalIndication (wyTactileIndication),
+                                    // while Material controls read LocalRippleConfiguration. Override
+                                    // both with a TV-legible primary focus veil readable from a sofa.
+                                    androidx.compose.foundation.LocalIndication provides settingsIndication,
+                                    LocalRippleConfiguration provides RippleConfiguration(
+                                        color = settingsPrimary,
+                                        rippleAlpha = TvSettingsFocusAlpha
+                                    )
+                                ) {
+                                    // The phone's settings keep a phone's margin; a TV crops its edges,
+                                    // so the rest of the overscan margin is added around them.
+                                    androidx.compose.runtime.key(settingsRequestId) { SettingsScreen(
+                                        modifier = Modifier.padding(horizontal = TvOverscanHorizontal - ScreenPadding),
+                                        settings = state.settings,
+                                        openGooglePlayUpdates = settingsGooglePlayEntry,
+                                        initialEntry = settingsEntry,
+                                        rootAvailable = state.rootAvailable,
+                                        managedCount = state.managed.size,
+                                        githubCount = state.githubRepositories.size,
+                                        onSave = viewModel::saveSettings,
+                                        onCheckRoot = viewModel::checkRoot,
+                                        onExportUri = viewModel::exportBackupToUri,
+                                        onImportUri = { uri, merge -> viewModel.importBackupFromUri(uri, merge) },
+                                        onExportJson = viewModel::exportBackupJson,
+                                        onRestoreJson = viewModel::restoreBackupJson,
+                                        selfUpdate = state.selfUpdate,
+                                        selfUpdateQueueItem = state.installQueue.rowFor(dev.wystore.BuildConfig.APPLICATION_ID),
+                                        selfUpdatePending = state.pendingUpdates.firstOrNull { it.packageName == dev.wystore.BuildConfig.APPLICATION_ID },
+                                        onCheckSelfUpdate = viewModel::checkSelfUpdate,
+                                        onInstallSelfUpdate = viewModel::installSelfUpdate,
+                                        onInstallDownloadedSelfUpdate = { onInstallPending(dev.wystore.BuildConfig.APPLICATION_ID) },
+                                        onCancelSelfUpdateDownload = viewModel::queueCancel,
+                                        shizukuStatus = state.shizukuStatus,
+                                        onRefreshShizuku = viewModel::refreshShizukuStatus,
+                                        onRequestShizukuPermission = viewModel::requestShizukuPermission,
+                                        onSetPreferredInstallMethod = viewModel::setPreferredInstallMethod,
+                                        githubRepositories = state.githubRepositories,
+                                        onAddGitHubRepository = viewModel::addCustomGitHubRepository,
+                                        onRemoveGitHubRepository = viewModel::removeGitHubRepository,
+                                        onSetFDroidEnabled = viewModel::setFDroidEnabled,
+                                        onSetFDroidIzzyEnabled = viewModel::setFDroidIzzyEnabled,
+                                        onAddFDroidRepository = viewModel::addFDroidRepository,
+                                        onRemoveFDroidRepository = viewModel::removeFDroidRepository,
+                                        onToggleFDroidRepository = viewModel::toggleFDroidRepository,
+                                        onSetUpdateNotificationSoundEnabled = viewModel::setUpdateNotificationSoundEnabled,
+                                        onSetDeltaPatchingEnabled = viewModel::setDeltaPatchingEnabled
+                                    ) }
+                                }
                             }
                         }
                     }
@@ -746,7 +910,13 @@ fun TvApp(
                     githubInstallDialog = null
                     githubTransferPackage = null
                 }
-                androidx.compose.material3.AlertDialog(
+                val showConfirm = transferPackage == null || handover == OwnershipHandover.REINSTALL
+                val dialogPrimaryFocus = remember { FocusRequester() }
+                LaunchedEffect(asset.id) {
+                    androidx.compose.runtime.withFrameNanos { }
+                    runCatching { dialogPrimaryFocus.requestFocus() }
+                }
+                dev.wystore.ui.components.HubAlertDialog(
                     onDismissRequest = closeDialog,
                     title = {
                         androidx.compose.material3.Text(stringResource(
@@ -765,26 +935,36 @@ fun TvApp(
                         }
                     },
                     confirmButton = {
-                        if (transferPackage == null || handover == OwnershipHandover.REINSTALL) {
-                            androidx.compose.material3.TextButton(onClick = {
-                                closeDialog()
-                                if (transferPackage != null) {
-                                    if (viewModel.confirmGitHubTransfer(asset, transferPackage)) {
-                                        viewModel.uninstall(transferPackage)
+                        if (showConfirm) {
+                            Box(Modifier.focusRequester(dialogPrimaryFocus).focusGroup()) {
+                                dev.wystore.ui.components.DialogButton(
+                                    primary = true,
+                                    onClick = {
+                                        closeDialog()
+                                        if (transferPackage != null) {
+                                            if (viewModel.confirmGitHubTransfer(asset, transferPackage)) {
+                                                viewModel.uninstall(transferPackage)
+                                            }
+                                        } else {
+                                            viewModel.installGitHubAsset(asset)
+                                        }
                                     }
-                                } else {
-                                    viewModel.installGitHubAsset(asset)
+                                ) {
+                                    androidx.compose.material3.Text(stringResource(
+                                        if (transferPackage != null) R.string.dialog_replace_confirm else R.string.common_install
+                                    ))
                                 }
-                            }) {
-                                androidx.compose.material3.Text(stringResource(
-                                    if (transferPackage != null) R.string.dialog_replace_confirm else R.string.common_install
-                                ))
                             }
                         }
                     },
                     dismissButton = {
-                        androidx.compose.material3.TextButton(onClick = closeDialog) {
-                            androidx.compose.material3.Text(stringResource(R.string.common_cancel))
+                        Box(
+                            if (!showConfirm) Modifier.focusRequester(dialogPrimaryFocus).focusGroup()
+                            else Modifier
+                        ) {
+                            dev.wystore.ui.components.DialogButton(onClick = closeDialog) {
+                                androidx.compose.material3.Text(stringResource(R.string.common_cancel))
+                            }
                         }
                     }
                 )
@@ -827,8 +1007,8 @@ private fun TvBrand(accent: dev.wystore.settings.AccentPreset) {
 }
 
 private val TvSettingsFocusAlpha = RippleAlpha(
-    draggedAlpha = 0.16f,
-    focusedAlpha = 0.36f,
-    hoveredAlpha = 0.16f,
-    pressedAlpha = 0.24f
+    draggedAlpha = TvFocusMotionPolicy.SETTINGS_DRAGGED_ALPHA,
+    focusedAlpha = TvFocusMotionPolicy.SETTINGS_FOCUSED_ALPHA,
+    hoveredAlpha = TvFocusMotionPolicy.SETTINGS_HOVERED_ALPHA,
+    pressedAlpha = TvFocusMotionPolicy.SETTINGS_PRESSED_ALPHA
 )

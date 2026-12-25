@@ -11,7 +11,8 @@ data class ResolvedLibraryVersion(
     val packageName: String, val label: String, val variantId: String,
     val versionCode: Long, val versionName: String, val publicationHash: String,
     val certificates: Set<String>, val certificateScopeSdk: Int?,
-    val members: List<LibraryMember>, val artifacts: List<LibraryArtifact>
+    val members: List<LibraryMember>, val artifacts: List<LibraryArtifact>,
+    val deltas: List<LibraryDelta> = emptyList()
 ) {
     val totalBytes: Long get() = artifacts.fold(0L) { total, item -> Math.addExact(total, item.size) }
     fun preliminaryCertificates(sdk: Int): Set<String> =
@@ -53,10 +54,13 @@ object LibraryVariantPolicy {
     fun resolve(app: LibraryApplication, selected: LibraryVariant): ResolvedLibraryVersion {
         require(selected in app.variants) { "Variant does not belong to application" }
         val members = selected.files.sortedBy { if (it.role == "base") 0 else 1 }
+        val artifactHashes = members.mapTo(hashSetOf()) { it.artifact }
+        val relevantDeltas = app.deltas.filter { it.toArtifact in artifactHashes }
         return ResolvedLibraryVersion(app.packageName, app.name, selected.id,
             selected.versionCode, selected.versionName, app.publication.catalog.sha256,
             selected.certificates, selected.certificateScopeSdk, members,
-            members.map { app.artifacts.getValue(it.artifact) })
+            members.map { app.artifacts.getValue(it.artifact) },
+            deltas = relevantDeltas)
     }
 
     private fun incompatibilityReasons(

@@ -188,6 +188,35 @@ class ShizukuInstallerPolicyTest {
         assertEquals(ShizukuFailure.INCOMPATIBLE, abi.failure)
         assertEquals(QueueErrorCode.INCOMPATIBLE, abi.errorCode)
         assertFalse(abi.shouldFallbackToStandardInstaller)
+
+        for (restrictedOutput in listOf(
+            "Failure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]",
+            "Failure [INSTALL_FAILED_ABORTED: User rejected permissions]",
+            "java.lang.SecurityException: Shell does not have permission to access user 0",
+            "Permission denied"
+        )) {
+            val restricted = ShizukuInstallPolicy.classifyCommitOutput(1, restrictedOutput)
+            assertFalse(restricted.success)
+            assertEquals(ShizukuFailure.USER_RESTRICTED, restricted.failure)
+            assertTrue("Expected fallback for: $restrictedOutput", restricted.shouldFallbackToStandardInstaller)
+        }
+    }
+
+    @Test
+    fun updateOwnershipRetryPolicyRecognizesRomRefusalsAndOmitsFlagOnRetry() {
+        assertEquals(
+            listOf("pm", "install-create", "--user", "0", "-i", "app.wystore", "-r"),
+            ShizukuInstallPolicy.createSessionArgs(
+                update = true,
+                installerPackageName = "app.wystore",
+                sdkInt = 35,
+                requestUpdateOwnership = false
+            )
+        )
+        assertTrue(ShizukuInstallPolicy.shouldRetryCreateWithoutUpdateOwnership("Error: Unknown option: --update-ownership"))
+        assertTrue(ShizukuInstallPolicy.shouldRetryCreateWithoutUpdateOwnership("java.lang.SecurityException: update-ownership denied"))
+        assertFalse(ShizukuInstallPolicy.shouldRetryCreateWithoutUpdateOwnership("Failure [INSTALL_FAILED_INSUFFICIENT_STORAGE]"))
+        assertFalse(ShizukuInstallPolicy.shouldRetryCreateWithoutUpdateOwnership(""))
     }
 
     @Test

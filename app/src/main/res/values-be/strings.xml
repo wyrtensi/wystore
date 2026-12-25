@@ -1024,4 +1024,10 @@
     <string name="appearance_seasonal_theme_subtitle">Навагодняя гірлянда і шапка Дзеда Мароза на кнопцы налад</string>
     <string name="details_version_history">Гісторыя версій</string>
     <string name="search_suggestions_cd">Падказкі пошуку</string>
+    <string name="details_loading_card">Загрузка карткі праграмы…</string>
+    <string name="details_loading_card_hint">Атрымліваем апісанне, версію і скрыншоты з крыніцы.</string>
+    <string name="details_load_failed_title">Не ўдалося загрузіць картку</string>
+    <string name="settings_delta_patching_title">Дэльта-абнаўленні (эканомія трафіку)</string>
+    <string name="settings_delta_patching_hint">Спампоўваць толькі змененую частку APK замест поўнага файла. Адключыце, калі абнаўленне нагружае працэсар і батарэю або ўзнікаюць памылкі загрузкі.</string>
+    <string name="settings_delta_patching_switch">Выкарыстоўваць дэльта-патчы</string>
 </resources>

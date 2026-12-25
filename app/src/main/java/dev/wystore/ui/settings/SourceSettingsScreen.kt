@@ -48,6 +48,7 @@ import dev.wystore.ui.components.LocalBottomBarInset
 import dev.wystore.ui.components.ScreenPadding
 import dev.wystore.ui.components.WyCard
 import dev.wystore.ui.components.WyDivider
+import dev.wystore.ui.components.WyIconButton
 import dev.wystore.ui.components.fadingTopEdge
 import dev.wystore.ui.components.sourceTint
 import dev.wystore.ui.components.switchRow
@@ -280,7 +281,7 @@ fun SourceSettingsScreen(
                                         )
                                     }
                                     if (onRemoveGitHubRepository != null) {
-                                        IconButton(onClick = { onRemoveGitHubRepository(repo) }) {
+                                        WyIconButton(onClick = { onRemoveGitHubRepository(repo) }) {
                                             Icon(
                                                 imageVector = Icons.Outlined.Delete,
                                                 contentDescription = stringResource(R.string.settings_v2_fdroid_remove),
@@ -398,7 +399,7 @@ fun SourceSettingsScreen(
                                             }
                                         }
                                     )
-                                    IconButton(
+                                    WyIconButton(
                                         onClick = {
                                             if (onRemoveFDroidRepository != null) {
                                                 onRemoveFDroidRepository(repo.id)

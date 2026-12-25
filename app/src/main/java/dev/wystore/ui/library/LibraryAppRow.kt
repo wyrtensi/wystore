@@ -6,6 +6,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -144,12 +145,18 @@ fun LibraryAppRow(
                     // badge bottom.
                     val iconSize = 44.dp
                     val iconShape = RoundedCornerShape(iconSize * 0.27f)
+                    val iconInteraction = remember { MutableInteractionSource() }
                     InstalledAppIcon(
                         app = app,
                         size = iconSize,
                         modifier = Modifier
+                            .wyPressableScale(iconInteraction, pressedScale = 0.93f)
                             .clip(iconShape)
-                            .clickable { onOpenStorePage(app.packageName) }
+                            .clickable(
+                                interactionSource = iconInteraction,
+                                indication = LocalIndication.current,
+                                onClick = { onOpenStorePage(app.packageName) }
+                            )
                     )
                     Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -404,11 +411,17 @@ fun LibraryAppRow(
 private fun RowAction(text: String, accent: Boolean = false, destructive: Boolean = false, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(percent = 50)
     Surface(
-        onClick = onClick,
-        interactionSource = interactionSource,
-        modifier = Modifier.wyPressableScale(interactionSource, pressedScale = 0.96f),
-        shape = RoundedCornerShape(percent = 50),
+        modifier = Modifier
+            .wyPressableScale(interactionSource, pressedScale = 0.96f)
+            .clip(shape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick
+            ),
+        shape = shape,
         color = if (accent) colors.primary else colors.secondaryContainer,
         contentColor = when {
             accent -> colors.onPrimary

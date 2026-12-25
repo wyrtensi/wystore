@@ -14,6 +14,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -74,6 +75,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.wystore.R
+import dev.wystore.ui.components.wyPressableScale
 import dev.wystore.ui.theme.LocalHubStyle
 import dev.wystore.ui.theme.Manrope
 import dev.wystore.ui.theme.SantaHatBadge
@@ -402,15 +404,17 @@ fun FloatingNavigationBar(
                                 label = "navTabTint_$index"
                             )
 
+                            val tabInteraction = remember { MutableInteractionSource() }
                             Box(
                                 modifier = Modifier
                                     .width(slotWidth)
                                     .fillMaxHeight()
+                                    .wyPressableScale(tabInteraction, pressedScale = 0.95f)
                                     .clip(CircleShape)
                                     .selectable(
                                         selected = selected,
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
+                                        interactionSource = tabInteraction,
+                                        indication = LocalIndication.current,
                                         role = Role.Tab,
                                         onClick = { onNavigate(item.destination) }
                                     )
@@ -491,9 +495,12 @@ fun FloatingNavigationBar(
                 label = "navSettingsScale"
             )
 
+            val settingsInteraction = remember { MutableInteractionSource() }
             Box(contentAlignment = Alignment.Center) {
                 Surface(
-                    modifier = Modifier.size(spec.settingsButtonSizeDp.dp),
+                    modifier = Modifier
+                        .size(spec.settingsButtonSizeDp.dp)
+                        .wyPressableScale(settingsInteraction, pressedScale = 0.94f),
                     shape = CircleShape,
                     color = barSurfaceColor,
                     shadowElevation = barShadowElevation,
@@ -506,8 +513,8 @@ fun FloatingNavigationBar(
                             .clip(CircleShape)
                             .selectable(
                                 selected = spec.settingsSelected,
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
+                                interactionSource = settingsInteraction,
+                                indication = LocalIndication.current,
                                 role = Role.Tab,
                                 onClick = { onNavigate(WyStoreDestination.Settings) }
                             )

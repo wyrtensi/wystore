@@ -16,6 +16,7 @@ import androidx.compose.foundation.background
 import dev.wystore.ui.components.HubChoiceChip
 import dev.wystore.ui.components.HubPageHeader
 import dev.wystore.ui.components.switchRow
+import dev.wystore.ui.components.wyPressableScale
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -317,15 +318,22 @@ private fun AccentSwatches(selected: AccentPreset, enabled: Boolean, onSelect: (
             val colour = androidx.compose.ui.graphics.Color(preset.argb)
             val chosen = preset == selected
             val circle = androidx.compose.foundation.shape.CircleShape
+            val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             Box(
                 modifier = Modifier
                     .size(44.dp)
+                    .wyPressableScale(interactionSource, pressedScale = 0.92f, enabled = enabled)
                     .clip(circle)
                     .then(if (chosen) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, circle) else Modifier)
                     .padding(if (chosen) 4.dp else 0.dp)
                     .clip(circle)
                     .background(if (enabled) colour else colour.copy(alpha = 0.35f))
-                    .clickable(enabled = enabled, role = androidx.compose.ui.semantics.Role.RadioButton) { onSelect(preset) }
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = androidx.compose.foundation.LocalIndication.current,
+                        enabled = enabled,
+                        role = androidx.compose.ui.semantics.Role.RadioButton
+                    ) { onSelect(preset) }
                     .semantics { contentDescription = preset.name.lowercase() },
                 contentAlignment = Alignment.Center
             ) {

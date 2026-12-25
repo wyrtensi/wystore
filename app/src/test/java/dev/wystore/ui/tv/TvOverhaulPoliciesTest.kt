@@ -7,6 +7,7 @@ import dev.wystore.data.InstalledApp
 import dev.wystore.data.ManagedApp
 import dev.wystore.data.ManagedSource
 import dev.wystore.data.PendingUpdate
+import dev.wystore.data.StoreApp
 import dev.wystore.ui.library.LibraryInstallerFilter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -177,6 +178,132 @@ class TvOverhaulPoliciesTest {
             "12.0 MB / 48.0 MB",
             TvTransferMetaPolicy.format("12.0 MB", "48.0 MB", null, " ")
         )
+    }
+
+    @Test
+    fun `focus motion policy stays restrained and non-blinking across roles`() {
+        TvFocusRole.entries.forEach { role ->
+            assertEquals(1f, TvFocusMotionPolicy.scaleFor(role, focused = false), 0.0001f)
+            val focusedScale = TvFocusMotionPolicy.scaleFor(role, focused = true)
+            assertTrue("Scale for $role must stay in [1.0, 1.05]", focusedScale in 1.0f..1.05f)
+        }
+        assertEquals(1f, TvFocusMotionPolicy.scaleFor(TvFocusRole.GROUP_ROW, focused = true), 0.0001f)
+        assertEquals(TvFocusMotionPolicy.REST_BORDER_DP, TvFocusMotionPolicy.borderWidthDp(focused = false), 0.0001f)
+        assertEquals(0f, TvFocusMotionPolicy.borderWidthDp(focused = false, hasRestBorder = false), 0.0001f)
+        assertEquals(TvFocusMotionPolicy.FOCUSED_BORDER_DP, TvFocusMotionPolicy.borderWidthDp(focused = true), 0.0001f)
+        assertEquals(0f, TvFocusMotionPolicy.veilAlpha(isDark = true, focused = false, pressed = false), 0.0001f)
+        assertTrue(TvFocusMotionPolicy.veilAlpha(isDark = true, focused = true, pressed = false) in 0.01f..0.12f)
+        assertTrue(TvFocusMotionPolicy.SETTINGS_FOCUSED_ALPHA <= 0.22f)
+        val settingsVeil = TvFocusMotionPolicy.settingsTactileVeilSpec()
+        assertEquals(TvFocusMotionPolicy.SETTINGS_FOCUSED_ALPHA, settingsVeil.focusedAlpha, 0.0001f)
+        assertEquals(TvFocusMotionPolicy.SETTINGS_PRESSED_ALPHA, settingsVeil.pressedAlpha, 0.0001f)
+        assertTrue(TvFocusMotionPolicy.glowAlpha(isDark = true) <= 0.20f)
+        assertTrue(TvFocusMotionPolicy.glowAlpha(isDark = false) <= 0.15f)
+    }
+
+    @Test
+    fun `card opening policy captures preview and clears cleanly once details load or fail`() {
+        val storeApp = StoreApp(
+            appId = 1L,
+            packageName = "app.example.tv",
+            name = "  ",
+            publisher = "Example Dev",
+            categories = listOf("entertainment·tools"),
+            shortDescription = "",
+            fullDescription = "",
+            iconUrl = "https://example.com/icon.png",
+            screenshots = emptyList(),
+            rating = 4.8,
+            ratingCount = 120,
+            downloadsText = null,
+            versionName = "1.0",
+            versionCode = 1L,
+            updatedAt = null,
+            sizeBytes = 1024L,
+            minAndroidVersion = "8.0",
+            signatureHint = null,
+            sourceVersionId = null,
+            source = ManagedSource.RUSTORE
+        )
+        val fromStore = TvCardOpeningPolicy.fromStoreApp(storeApp, forPhone = true)
+        assertEquals("app.example.tv", fromStore.packageName)
+        assertEquals("app.example.tv", fromStore.name)
+        assertEquals("entertainment", fromStore.category)
+        assertTrue(fromStore.forPhone)
+
+        val managed = ManagedApp(
+            packageName = "app.example.managed",
+            label = "Managed TV",
+            pinnedDigests = emptySet(),
+            source = ManagedSource.WY_STORE
+        )
+        val fromManaged = TvCardOpeningPolicy.fromManagedApp(managed, iconUrl = "https://example.com/m.png")
+        assertEquals("Managed TV", fromManaged.name)
+        assertEquals(ManagedSource.WY_STORE, fromManaged.source)
+        assertEquals("https://example.com/m.png", fromManaged.iconUrl)
+
+        assertTrue(
+            TvCardOpeningPolicy.shouldShowLoadingCard(
+                preview = fromStore,
+                detailsLoading = true,
+                hasSelectedApp = false,
+                hasGitHubPage = false
+            )
+        )
+        assertFalse(
+            TvCardOpeningPolicy.shouldShowLoadingCard(
+                preview = fromStore,
+                detailsLoading = true,
+                hasSelectedApp = true,
+                hasGitHubPage = false
+            )
+        )
+        assertFalse(
+            TvCardOpeningPolicy.shouldShowLoadingCard(
+                preview = fromStore,
+                detailsLoading = false,
+                hasSelectedApp = false,
+                hasGitHubPage = false
+            )
+        )
+        assertEquals(
+            fromStore,
+            TvCardOpeningPolicy.resolveRetainedPreview(
+                current = fromStore,
+                detailsLoading = true,
+                hasSelectedApp = false,
+                hasGitHubPage = false
+            )
+        )
+        assertNull(
+            TvCardOpeningPolicy.resolveRetainedPreview(
+                current = fromStore,
+                detailsLoading = true,
+                hasSelectedApp = true,
+                hasGitHubPage = false
+            )
+        )
+        assertNull(
+            TvCardOpeningPolicy.resolveRetainedPreview(
+                current = fromStore,
+                detailsLoading = false,
+                hasSelectedApp = false,
+                hasGitHubPage = false
+            )
+        )
+    }
+
+    @Test
+    fun `nav bar policy separates three primary capsule tabs from circular settings button`() {
+        assertTrue(TvNavBarPolicy.isPrimaryTab(0))
+        assertTrue(TvNavBarPolicy.isPrimaryTab(1))
+        assertTrue(TvNavBarPolicy.isPrimaryTab(2))
+        assertFalse(TvNavBarPolicy.isPrimaryTab(3))
+        assertEquals(0, TvNavBarPolicy.selectedPrimaryIndex(0))
+        assertEquals(2, TvNavBarPolicy.selectedPrimaryIndex(2))
+        assertNull(TvNavBarPolicy.selectedPrimaryIndex(TvNavBarPolicy.SETTINGS_ORDINAL))
+        assertTrue(TvNavBarPolicy.isSettingsSelected(TvNavBarPolicy.SETTINGS_ORDINAL))
+        assertFalse(TvNavBarPolicy.isSettingsSelected(1))
     }
 
     private fun installedApp(

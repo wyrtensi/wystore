@@ -108,10 +108,27 @@ object LibraryJson {
             check(variants.any { it.id == default }, "Missing default variant")
             val publication = item.objectValue("publication")
             check(publication.text("tag") == tag && publication.text("release_url") == RELEASES + "tag/$tag", "Wrong release")
+            val deltas = if (item.has("deltas") && !item.get("deltas").isJsonNull) {
+                item.array("deltas").map { value ->
+                    val entry = value.obj()
+                    val algorithm = entry.text("algorithm")
+                    check(algorithm == LibraryDelta.ALGORITHM_ZSTD, "Unsupported library delta algorithm")
+                    val windowLog = entry.boundedInt("window_log", LibraryDelta.MIN_WINDOW_LOG.toLong())
+                    check(windowLog <= LibraryDelta.MAX_WINDOW_LOG, "Unsupported library delta window_log")
+                    val fromVersionCode = entry.integer("from_version_code", 1)
+                    val fromNormSha256 = digest(entry.text("from_norm_sha256"))
+                    val toArtifact = digest(entry.text("to_artifact"))
+                    check(toArtifact in byHash, "Delta references missing artifact")
+                    val patch = descriptor(entry.objectValue("patch"), pkg, "delta")
+                    val sigBlock = descriptor(entry.objectValue("signature_block"), pkg, "sigblock")
+                    LibraryDelta(algorithm, windowLog, fromVersionCode, fromNormSha256, toArtifact, patch, sigBlock)
+                }
+            } else emptyList()
             LibraryApplication(pkg, item.text("name"), default, variants, byHash,
                 LibraryPublication(tag, publication.text("release_url"),
                     descriptor(publication.objectValue("catalog"), pkg, "catalog"),
-                    descriptor(publication.objectValue("compat_manifest"), pkg, "manifest")))
+                    descriptor(publication.objectValue("compat_manifest"), pkg, "manifest")),
+                deltas = deltas)
         }
         check(apps.map { it.packageName }.distinct().size == apps.size, "Duplicate package")
         LibraryIndex(apps.associateBy { it.packageName })
@@ -139,7 +156,12 @@ object LibraryJson {
 
     private fun descriptor(item: JsonObject, pkg: String, kind: String): LibraryArtifact {
         val hash = digest(item.text("sha256"))
-        val name = if (kind == "apk") "$hash.apk" else "$kind-$hash.json"
+        val name = when (kind) {
+            "apk" -> "$hash.apk"
+            "delta" -> "delta-$hash.zst"
+            "sigblock" -> "sigblock-$hash.bin"
+            else -> "$kind-$hash.json"
+        }
         check(item.text("name") == name, "Nonimmutable filename")
         val url = RELEASES + "download/$pkg-library/$name"
         check(item.text("url") == url, "Wrong artifact URL")

@@ -1024,4 +1024,10 @@
     <string name="appearance_seasonal_theme_subtitle">Sozlamalar tugmasida bayramona girlyanda va Qorbobo qalpogʻi</string>
     <string name="details_version_history">Versiyalar tarixi</string>
     <string name="search_suggestions_cd">Qidiruv takliflari</string>
+    <string name="details_loading_card">Ilova kartochkasi yuklanmoqda…</string>
+    <string name="details_loading_card_hint">Manbadan tavsif, versiya va skrinshotlar olinmoqda.</string>
+    <string name="details_load_failed_title">Kartochkani yuklab boʻlmadi</string>
+    <string name="settings_delta_patching_title">Delta yangilanishlar (trafikni tejash)</string>
+    <string name="settings_delta_patching_hint">Toʻliq fayl oʻrniga APK ning faqat oʻzgargan qismini yuklab olish. Yangilash protsessor va batareyani zoʻriqtirsa yoki yuklab olishda xatolar yuzaga kelsa, oʻchirib qoʻying.</string>
+    <string name="settings_delta_patching_switch">Delta patchlardan foydalanish</string>
 </resources>

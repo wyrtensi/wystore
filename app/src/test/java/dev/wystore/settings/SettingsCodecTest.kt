@@ -191,6 +191,24 @@ class SettingsCodecTest {
     }
 
     @Test
+    fun deltaPatchingDefaultsToEnabledAndPersistsOnlyWhenChanged() {
+        val prefs = mutablePreferencesOf()
+        val initial = SettingsCodec.read(prefs)
+        assertTrue(initial.deltaPatchingEnabled)
+        assertFalse(prefs.contains(SettingsCodec.KEY_DELTA_PATCHING_ENABLED))
+
+        SettingsCodec.write(prefs, initial, initial.copy(deltaPatchingEnabled = false))
+        assertEquals(setOf(SettingsCodec.KEY_DELTA_PATCHING_ENABLED), prefs.asMap().keys)
+        val disabled = SettingsCodec.read(prefs)
+        assertFalse(disabled.deltaPatchingEnabled)
+        assertFalse(disabled.toStoreSettings().toAppSettings().deltaPatchingEnabled)
+
+        SettingsCodec.write(prefs, disabled, disabled.copy(deltaPatchingEnabled = true))
+        assertEquals(true, prefs[SettingsCodec.KEY_DELTA_PATCHING_ENABLED])
+        assertTrue(SettingsCodec.read(prefs).deltaPatchingEnabled)
+    }
+
+    @Test
     fun preferredInstallMethodMigratesLegacyRootFlagAndRoundTrips() {
         val legacyPrefs = mutablePreferencesOf(SettingsCodec.KEY_ROOT_SILENT_INSTALL to true)
         val migrated = SettingsCodec.read(legacyPrefs)

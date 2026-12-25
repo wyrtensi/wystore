@@ -95,7 +95,17 @@ class FDroidRepositoryConfigTest {
             "https://f-droid.org/repo/icons/org.example.png",
             FDroidRepositoryUrlPolicy.resolveRelativeUrl("https://f-droid.org/repo", "icons/org.example.png")
         )
-        listOf("", "../secret.apk", "/a/../b.apk", "https://evil.test/a.apk", "a\\b.apk", "a.apk?x=1").forEach { bad ->
+        listOf(
+            "",
+            "../secret.apk",
+            "/a/../b.apk",
+            "https://evil.test/a.apk",
+            "a\\b.apk",
+            "a.apk?x=1",
+            "icons/%2e%2e/secret.png",
+            "icons/%2Fsecret.png",
+            "icons/%5csecret.png"
+        ).forEach { bad ->
             assertThrows(FDroidInvalidRepoUrlException::class.java) {
                 FDroidRepositoryUrlPolicy.resolveRelativeUrl("https://f-droid.org/repo", bad)
             }

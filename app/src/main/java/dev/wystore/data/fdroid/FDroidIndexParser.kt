@@ -271,6 +271,7 @@ object FDroidIndexParser {
         var maxSdk: Int? = null
         var nativeCode: List<String> = emptyList()
         var signers: Set<String> = emptySet()
+        var hasMultipleSigners = false
         var antiFeatures: Set<String> = emptySet()
         var whatsNew = FDroidLocalizedText.EMPTY
 
@@ -319,7 +320,11 @@ object FDroidIndexParser {
                                     }
                                 }
                                 "nativecode" -> nativeCode = readStringList(json)
-                                "signer" -> signers = readSignerSha256(json)
+                                "signer" -> {
+                                    val signerInfo = readSignerInfo(json)
+                                    signers = signerInfo.first
+                                    hasMultipleSigners = signerInfo.second
+                                }
                                 else -> json.skipValue()
                             }
                         }
@@ -349,6 +354,7 @@ object FDroidIndexParser {
             maxSdk = maxSdk,
             nativeCode = nativeCode,
             signerSha256 = signers,
+            hasMultipleSigners = hasMultipleSigners,
             addedMillis = added,
             antiFeatures = antiFeatures,
             whatsNew = whatsNew
@@ -412,12 +418,13 @@ object FDroidIndexParser {
         return map
     }
 
-    private fun readSignerSha256(json: JsonReader): Set<String> {
+    private fun readSignerInfo(json: JsonReader): Pair<Set<String>, Boolean> {
         if (json.peek() != JsonToken.BEGIN_OBJECT) {
             json.skipValue()
-            return emptySet()
+            return emptySet<String>() to false
         }
         val digests = LinkedHashSet<String>()
+        var hasMultipleSigners = false
         json.beginObject()
         while (json.hasNext()) {
             when (json.nextName()) {
@@ -427,11 +434,20 @@ object FDroidIndexParser {
                         if (FDroidVersionPolicy.isValidSha256(normalized)) digests += normalized
                     }
                 }
+                "hasMultipleSigners" -> {
+                    hasMultipleSigners = when (json.peek()) {
+                        JsonToken.BOOLEAN -> json.nextBoolean()
+                        else -> {
+                            json.skipValue()
+                            false
+                        }
+                    }
+                }
                 else -> json.skipValue()
             }
         }
         json.endObject()
-        return digests
+        return digests to hasMultipleSigners
     }
 
     private fun readAntiFeatures(json: JsonReader): Set<String> = when (json.peek()) {

@@ -5,10 +5,15 @@ import dev.wystore.data.InstallSource
 import dev.wystore.data.InstalledApp
 import dev.wystore.data.SourceError
 import dev.wystore.data.SourceFormatException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,6 +24,9 @@ import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import java.security.MessageDigest
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.GZIPOutputStream
 
 class FDroidSourceTest {
@@ -290,5 +298,97 @@ class FDroidSourceTest {
         assertTrue(FDroidSource.isInFailureBackoff(failedAtMillis = 1_000L, nowMillis = 1_499L, backoffMillis = 500L))
         assertFalse(FDroidSource.isInFailureBackoff(failedAtMillis = 1_000L, nowMillis = 1_500L, backoffMillis = 500L))
         assertFalse(FDroidSource.isInFailureBackoff(failedAtMillis = 2_000L, nowMillis = 1_000L, backoffMillis = 500L))
+    }
+
+    @Test
+    fun corruptDiskCacheIsPurgedAndRefetchedWithoutStaleConditionalHeaders() = runTest {
+        MockWebServer().use { server ->
+            server.start()
+            val cacheDir = Files.createTempDirectory("fdroid-corrupt").toFile()
+            try {
+                val sha = "c".repeat(64)
+                val validBody = indexJson("org.test.heal", "Heal App", "Лечение", "Tools", 8, "h_8.apk", sha, 100)
+                val config = FDroidRepositoryConfig("heal-repo", "Heal", server.url("/repo").toString().trimEnd('/'))
+                var clock = 10_000L
+                val source = FDroidSource(OkHttpClient(), cacheDir, freshnessMillis = 5_000L, now = { clock })
+
+                server.enqueue(MockResponse().setBody(validBody).setHeader("ETag", "\"etag-1\""))
+                assertEquals(1, source.syncRepository(config).packages.size)
+                server.takeRequest()
+
+                // Corrupt the cached disk file and open a fresh source instance within TTL.
+                cacheDir.resolve("heal-repo.index-v2.json").writeText("{not-valid-json")
+                server.enqueue(MockResponse().setBody(validBody).setHeader("ETag", "\"etag-2\""))
+                val restarted = FDroidSource(OkHttpClient(), cacheDir, freshnessMillis = 5_000L, now = { clock + 100L })
+                val healed = restarted.syncRepository(config)
+                assertNotNull(healed.packages["org.test.heal"])
+                val refetchReq = server.takeRequest()
+                assertEquals(null, refetchReq.getHeader("If-None-Match"))
+            } finally {
+                cacheDir.deleteRecursively()
+            }
+        }
+    }
+
+    @Test
+    fun cancelledSyncPropagatesCancellationWithoutTriggeringFailureBackoff() = runTest {
+        MockWebServer().use { server ->
+            val sha = "d".repeat(64)
+            val validBody = indexJson("org.test.cancel", "Cancel App", "Отмена", "Tools", 4, "c_4.apk", sha, 100)
+            val secondRequestArrived = CountDownLatch(1)
+            val releaseSecondRequest = CountDownLatch(1)
+            val requestCounter = AtomicInteger(0)
+
+            server.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    return when (requestCounter.incrementAndGet()) {
+                        1 -> MockResponse().setBody(validBody).setHeader("ETag", "\"etag-c1\"")
+                        2 -> {
+                            secondRequestArrived.countDown()
+                            releaseSecondRequest.await(5, TimeUnit.SECONDS)
+                            MockResponse().setResponseCode(304)
+                        }
+                        else -> MockResponse().setResponseCode(304)
+                    }
+                }
+            }
+            server.start()
+            val cacheDir = Files.createTempDirectory("fdroid-cancel").toFile()
+            try {
+                val config = FDroidRepositoryConfig("cancel-repo", "Cancel", server.url("/repo").toString().trimEnd('/'))
+                var clock = 10_000L
+                val source = FDroidSource(
+                    client = OkHttpClient(),
+                    cacheDirectory = cacheDir,
+                    freshnessMillis = 1_000L,
+                    failureBackoffMillis = 60_000L,
+                    now = { clock }
+                )
+
+                // 1. Populate cache.
+                assertEquals(1, source.syncRepository(config).packages.size)
+                assertEquals(1, requestCounter.get())
+
+                // 2. Expire TTL and cancel an in-flight refresh once the HTTP call reaches the server.
+                clock += 2_000L
+                val deferred = async(Dispatchers.IO) {
+                    source.syncRepository(config, forceRefresh = false)
+                }
+                assertTrue(secondRequestArrived.await(5, TimeUnit.SECONDS))
+                deferred.cancel()
+                val thrown = runCatching { deferred.await() }.exceptionOrNull()
+                assertTrue("Expected CancellationException, got $thrown", thrown is CancellationException)
+                releaseSecondRequest.countDown()
+
+                // 3. Cancellation must NOT have set lastFailureAt / 60s failure backoff, so the
+                // next non-forced sync hits the server immediately instead of staying poisoned.
+                clock += 100L
+                assertNotNull(source.syncRepository(config, forceRefresh = false).packages["org.test.cancel"])
+                assertEquals(3, requestCounter.get())
+            } finally {
+                releaseSecondRequest.countDown()
+                cacheDir.deleteRecursively()
+            }
+        }
     }
 }

@@ -1024,4 +1024,10 @@
     <string name="appearance_seasonal_theme_subtitle">Новогодишња гирланда и капа Деда Мраза на дугмету подешавања</string>
     <string name="details_version_history">Историја верзија</string>
     <string name="search_suggestions_cd">Предлози претраге</string>
+    <string name="details_loading_card">Учитавање картице апликације…</string>
+    <string name="details_loading_card_hint">Преузимање описа, верзије и снимака екрана из извора.</string>
+    <string name="details_load_failed_title">Учитавање картице није успело</string>
+    <string name="settings_delta_patching_title">Делта ажурирања (уштеда саобраћаја)</string>
+    <string name="settings_delta_patching_hint">Преузимај само измењени део APK фајла уместо целог фајла. Искључи ако ажурирање оптерећује процесор и батерију или долази до грешака при преузимању.</string>
+    <string name="settings_delta_patching_switch">Користи делта закрпе</string>
 </resources>

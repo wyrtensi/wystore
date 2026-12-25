@@ -5,6 +5,7 @@ import dev.wystore.ui.components.color
 import dev.wystore.rowFor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -35,6 +37,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import dev.wystore.InstallQueueItem
 import dev.wystore.InstallQueueStatus
@@ -47,6 +51,8 @@ import dev.wystore.data.GitHubCatalogEntry
 import dev.wystore.settings.TvCatalog
 import dev.wystore.ui.components.PackageUiState
 import dev.wystore.ui.components.PackageUiStateReducer
+import dev.wystore.ui.components.WySpinner
+import androidx.compose.material3.MaterialTheme as M3Theme
 
 /** Everything a TV screen needs to know about what is installed and moving. */
 data class TvPackageContext(
@@ -126,7 +132,10 @@ fun TvHomeScreen(
     rowStates: MutableMap<String, LazyListState>,
     modifier: Modifier = Modifier,
     libraryApps: List<StoreApp> = emptyList(),
-    onOpenLibrary: (String) -> Unit = onOpenApp
+    onOpenLibrary: (String) -> Unit = onOpenApp,
+    /** Rich card callback capturing icon/title immediately so TV shows a loading card on click. */
+    onOpenAppCard: ((StoreApp, Boolean) -> Unit)? = null,
+    onOpenLibraryCard: ((StoreApp) -> Unit)? = null
 ) {
     val popularTitle = stringResource(R.string.tv_row_popular)
     val popularPhoneTitle = stringResource(R.string.tv_row_popular_phone)
@@ -229,19 +238,43 @@ fun TvHomeScreen(
 
         if (empty) {
             item(key = "empty") {
-                TvEmptyState(
-                    message = if (loading) stringResource(R.string.home_catalog_loading)
-                    else catalog.error ?: stringResource(R.string.tv_catalog_empty),
-                    actionLabel = if (loading) null else stringResource(R.string.common_retry),
-                    onAction = if (loading) null else onRetry
-                )
+                if (loading) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = M3Theme.shapes.large,
+                        colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = tvPanelBorder()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 22.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            WySpinner(size = 22.dp, strokeWidth = 2.5.dp)
+                            Text(
+                                text = stringResource(R.string.home_catalog_loading),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                } else {
+                    TvEmptyState(
+                        message = catalog.error ?: stringResource(R.string.tv_catalog_empty),
+                        actionLabel = stringResource(R.string.common_retry),
+                        onAction = onRetry
+                    )
+                }
             }
             return@LazyColumn
         }
 
         if (showCategories) {
             item(key = "categories") {
-                TvSectionTitle(stringResource(R.string.home_categories_title))
+                TvSectionTitle(
+                    stringResource(R.string.home_categories_title),
+                    meta = categoryRows.size.toString()
+                )
                 LazyRow(
                     state = rowStates.getOrPut("categories") { LazyListState() },
                     modifier = Modifier.tvBleed().tvRowEdges(),
@@ -279,12 +312,20 @@ fun TvHomeScreen(
         // scrolled away and lost the focus.
         rows.forEachIndexed { index, row ->
             item(key = row.key) {
-                row.shownTitle()?.let { TvSectionTitle(it) }
+                row.shownTitle()?.let { title ->
+                    TvSectionTitle(title, meta = row.apps.size.toString())
+                }
                 TvAppRow(
                     state = rowStates.getOrPut(row.key) { LazyListState() },
                     apps = row.apps,
                     packages = packages,
-                    onOpenApp = if (row.key == "wy-foreign") onOpenLibrary else onOpenApp,
+                    onOpenApp = { app ->
+                        if (row.key == "wy-foreign") {
+                            onOpenLibraryCard?.invoke(app) ?: onOpenLibrary(app.packageName)
+                        } else {
+                            onOpenAppCard?.invoke(app, row.forPhone) ?: onOpenApp(app.packageName)
+                        }
+                    },
                     forPhone = row.forPhone,
                     firstCardFocus = rowFocus.getValue(row.key),
                     restore = restoreFocusTo to restoreFocus
@@ -294,7 +335,8 @@ fun TvHomeScreen(
                 item(key = "github") {
                     TvSectionTitle(
                         stringResource(R.string.home_github_title),
-                        subtitle = stringResource(R.string.home_github_hint)
+                        subtitle = stringResource(R.string.home_github_hint),
+                        meta = githubEntries.size.toString()
                     )
                     LazyRow(
                         state = rowStates.getOrPut("github") { LazyListState() },
@@ -383,7 +425,7 @@ private fun TvAppRow(
     state: LazyListState,
     apps: List<StoreApp>,
     packages: TvPackageContext,
-    onOpenApp: (String) -> Unit,
+    onOpenApp: (StoreApp) -> Unit,
     forPhone: Boolean,
     firstCardFocus: FocusRequester,
     restore: Pair<String?, FocusRequester>? = null
@@ -405,7 +447,7 @@ private fun TvAppRow(
             TvAppCard(
                 app = app,
                 state = rememberPackageState(app, packages),
-                onClick = { onOpenApp(app.packageName) },
+                onClick = { onOpenApp(app) },
                 modifier = cardModifier,
                 forPhone = forPhone
             )

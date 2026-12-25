@@ -1,13 +1,20 @@
 package dev.wystore.ui.tv
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme as TvMaterialTheme
 import androidx.tv.material3.Typography as TvTypography
 import androidx.tv.material3.darkColorScheme
 import androidx.tv.material3.lightColorScheme
+import dev.wystore.ui.components.wyRippleConfiguration
+import dev.wystore.ui.components.wyTactileIndication
 
 /** Distance from the screen edges a TV may cut off: 48dp at the sides, 27dp top and bottom. */
 val TvOverscanHorizontal = 48.dp
@@ -23,7 +30,7 @@ val TvOverscanVertical = 27.dp
  * seen from further away, not a different one. The user's theme choice and dynamic colours reach it
  * too, and the phone components reused on TV - dialogs, settings - match the TV ones around them.
  */
-@OptIn(ExperimentalTvMaterial3Api::class)
+@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalMaterial3Api::class)
 @Composable
 fun TvTheme(dark: Boolean, content: @Composable () -> Unit) {
     val m3 = MaterialTheme.colorScheme
@@ -73,5 +80,15 @@ fun TvTheme(dark: Boolean, content: @Composable () -> Unit) {
         labelMedium = type.labelMedium,
         labelSmall = type.labelSmall
     )
-    TvMaterialTheme(colorScheme = colors, typography = typography, content = content)
+    // Keep any Material3 controls hosted inside TV screens using the same soft, non-blinking
+    // shape-clipped tactile veil and ripple configuration as the phone Wy Hub theme.
+    val tactileIndication = remember(dark) { wyTactileIndication(isDark = dark) }
+    val rippleConfiguration = remember(dark) { wyRippleConfiguration(isDark = dark) }
+    TvMaterialTheme(colorScheme = colors, typography = typography) {
+        CompositionLocalProvider(
+            LocalIndication provides tactileIndication,
+            LocalRippleConfiguration provides rippleConfiguration,
+            content = content
+        )
+    }
 }

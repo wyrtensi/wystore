@@ -192,7 +192,32 @@ class BackgroundInstaller(context: Context) {
                 update = isInstalled(packageName),
                 installerPackageName = appContext.packageName,
                 onSessionCreated = journal::sessionCreated,
-                beforeCommit = journal::beforeCommit
+                beforeCommit = { sessionId ->
+                    if (!explicitRequest) {
+                        val liveSettings = storeRepository.settings()
+                        val shizukuStillPreferred = liveSettings.preferredInstallMethod == PreferredInstallMethod.SHIZUKU ||
+                            liveSettings.preferredInstallMethod == PreferredInstallMethod.ROOT
+                        val liveInstalled = storeRepository.installedAppFresh(packageName)
+                        val liveManaged = storeRepository.observeGooglePlayUpdates(listOfNotNull(liveInstalled))
+                            .firstOrNull { it.packageName == packageName }
+                        val liveItem = queueRepository.getEntityById(queueId)
+                        if (!shizukuStillPreferred ||
+                            liveItem == null ||
+                            !AutomaticInstallPolicy.mayInstallSilently(
+                                managed = liveManaged,
+                                installed = liveInstalled,
+                                settings = liveSettings,
+                                userRequested = QueueOrigin.isUserRequested(liveItem.priority),
+                                installMode = InstallMode.SILENT_SHIZUKU,
+                                requiresUpdateOwnership = liveItem.requiresUpdateOwnership,
+                                requiresUserConfirmation = liveItem.requiresUserConfirmation
+                            )
+                        ) {
+                            throw IllegalStateException("Silent Shizuku install no longer permitted before commit")
+                        }
+                    }
+                    journal.beforeCommit(sessionId)
+                }
             )
         } catch (c: CancellationException) {
             withContext(NonCancellable) {

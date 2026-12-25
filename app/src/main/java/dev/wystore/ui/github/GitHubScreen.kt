@@ -506,7 +506,7 @@ private fun SavedRepositoryRow(
             ) {
                 Text(stringResource(R.string.common_open), maxLines = 1)
             }
-            IconButton(onClick = onRemove) {
+            dev.wystore.ui.components.WyIconButton(onClick = onRemove) {
                 Icon(
                     imageVector = Icons.Outlined.Delete,
                     contentDescription = stringResource(R.string.github_remove_repo, repository.displayName),

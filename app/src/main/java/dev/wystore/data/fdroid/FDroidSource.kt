@@ -10,15 +10,25 @@ import dev.wystore.data.InstalledApp
 import dev.wystore.data.SourceError
 import dev.wystore.data.SourceFormatException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
+import kotlin.coroutines.resumeWithException
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -87,7 +97,7 @@ class FDroidSource(
                 return@withLock inMemory.index
             }
 
-            val diskMeta = readMeta(config.id)?.takeIf { it.baseUrl == normalizedBase }
+            var diskMeta = readMeta(config.id)?.takeIf { it.baseUrl == normalizedBase }
             val diskFile = indexFile(config.id)
             if (!forceRefresh && inMemory == null && diskMeta != null && diskFile.isFile &&
                 isFresh(diskMeta.checkedAt, nowMillis, freshnessMillis)
@@ -97,10 +107,16 @@ class FDroidSource(
                     memory[config.id] = CachedIndex(parsed, normalizedBase, diskMeta.etag, diskMeta.lastModified, diskMeta.checkedAt)
                     return@withLock parsed
                 }
+                // Corrupt disk cache: remove both data and meta so we do not send stale conditional
+                // headers and fail if the server answers 304 Not Modified.
+                diskFile.delete()
+                metaFile(config.id).delete()
+                diskMeta = null
             }
 
-            val etag = inMemory?.etag ?: diskMeta?.etag
-            val lastModified = inMemory?.lastModified ?: diskMeta?.lastModified
+            val hasLocalCopy = inMemory != null || diskFile.isFile
+            val etag = if (hasLocalCopy) inMemory?.etag ?: diskMeta?.etag else null
+            val lastModified = if (hasLocalCopy) inMemory?.lastModified ?: diskMeta?.lastModified else null
             val request = Request.Builder()
                 .url(config.indexV2Url)
                 .header("User-Agent", "WyStore/${BuildConfig.VERSION_NAME}")
@@ -111,8 +127,10 @@ class FDroidSource(
                 }
                 .build()
 
+            val call = client.newCall(request)
             try {
-                client.newCall(request).execute().use { response ->
+                withCancellableCall(call) { response ->
+                    currentCoroutineContext().ensureActive()
                     when {
                         response.code == 304 -> {
                             val existingIndex = inMemory?.index
@@ -127,11 +145,31 @@ class FDroidSource(
                         }
                         response.isSuccessful -> {
                             val body = response.body ?: throw IOException("Empty F-Droid index response")
+                            if (body.contentLength() > MAX_INDEX_BYTES) {
+                                throw SourceFormatException(
+                                    SourceError.ARTIFACT_TOO_LARGE,
+                                    "F-Droid index exceeds $MAX_INDEX_BYTES bytes"
+                                )
+                            }
                             val tempFile = File(cacheDirectory, "${safeFileId(config.id)}.index-v2.json.tmp")
                             try {
                                 body.byteStream().use { input ->
                                     FileOutputStream(tempFile).use { output ->
-                                        input.copyTo(output, bufferSize = 32 * 1024)
+                                        val buffer = ByteArray(32 * 1024)
+                                        var total = 0L
+                                        while (true) {
+                                            currentCoroutineContext().ensureActive()
+                                            val count = input.read(buffer)
+                                            if (count < 0) break
+                                            total += count
+                                            if (total > MAX_INDEX_BYTES) {
+                                                throw SourceFormatException(
+                                                    SourceError.ARTIFACT_TOO_LARGE,
+                                                    "F-Droid index exceeded $MAX_INDEX_BYTES bytes"
+                                                )
+                                            }
+                                            output.write(buffer, 0, count)
+                                        }
                                     }
                                 }
                                 val parsed = parseFile(tempFile, config)
@@ -153,6 +191,10 @@ class FDroidSource(
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (error: Throwable) {
+                // OkHttp turns an aborted call into IOException("Canceled"); rethrow the active
+                // coroutine's CancellationException instead of returning stale data and poisoning
+                // the repository with a 15-minute failure backoff.
+                currentCoroutineContext().ensureActive()
                 val fallback = inMemory?.index
                     ?: diskFile.takeIf { it.isFile && diskMeta != null }?.let { runCatching { parseFile(it, config) }.getOrNull() }
                 if (fallback != null) {
@@ -177,21 +219,30 @@ class FDroidSource(
     }
 
     /**
-     * Loads and merges packages across all enabled repositories. When the same package exists in
-     * multiple repositories, keeps the copy offering the higher latest `versionCode` (preferring
-     * official F-Droid on a tie).
+     * Loads packages across all enabled repositories while retaining every repository's copy of a
+     * package. Callers that need signer-aware update resolution (for example when official F-Droid
+     * and IzzyOnDroid carry the same package signed with different keys) must inspect all copies
+     * rather than collapsing them prematurely.
      */
-    suspend fun loadPackages(
+    suspend fun loadAllPackages(
         repositories: List<FDroidRepositoryConfig>,
         forceRefresh: Boolean = false
-    ): Map<String, FDroidPackage> = coroutineScope {
+    ): Map<String, List<FDroidPackage>> = coroutineScope {
         val active = repositories.filter { it.enabled }
         if (active.isEmpty()) return@coroutineScope emptyMap()
         val results = active.map { config ->
-            async { config to runCatching { syncRepository(config, forceRefresh) } }
+            async {
+                config to try {
+                    Result.success(syncRepository(config, forceRefresh))
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (error: Throwable) {
+                    Result.failure(error)
+                }
+            }
         }.awaitAll()
 
-        val merged = LinkedHashMap<String, FDroidPackage>()
+        val grouped = LinkedHashMap<String, MutableList<FDroidPackage>>()
         var firstError: Throwable? = null
         var anySucceeded = false
         for ((_, result) in results) {
@@ -199,17 +250,39 @@ class FDroidSource(
                 onSuccess = { index ->
                     anySucceeded = true
                     for ((pkgName, candidate) in index.packages) {
-                        val existing = merged[pkgName]
-                        if (existing == null || shouldPrefer(candidate, existing)) {
-                            merged[pkgName] = candidate
-                        }
+                        grouped.getOrPut(pkgName) { mutableListOf() }.add(candidate)
                     }
                 },
                 onFailure = { err -> if (firstError == null) firstError = err }
             )
         }
         if (!anySucceeded && firstError != null) throw firstError!!
-        merged
+        grouped
+    }
+
+    /**
+     * Loads and merges packages across all enabled repositories. When the same package exists in
+     * multiple repositories, prefers the repository carrying the highest device-compatible
+     * `versionCode` (falling back to raw versionCode and preferring official F-Droid on a tie).
+     */
+    suspend fun loadPackages(
+        repositories: List<FDroidRepositoryConfig>,
+        forceRefresh: Boolean = false,
+        device: FDroidDeviceProfile? = null
+    ): Map<String, FDroidPackage> {
+        val grouped = loadAllPackages(repositories, forceRefresh)
+        val merged = LinkedHashMap<String, FDroidPackage>(grouped.size)
+        for ((pkgName, candidates) in grouped) {
+            val chosen = if (candidates.size == 1) {
+                candidates.first()
+            } else {
+                device?.let { dev ->
+                    FDroidVersionPolicy.selectBestPackageAndVersion(candidates, dev)?.first
+                } ?: candidates.reduce { best, next -> if (shouldPrefer(next, best)) next else best }
+            }
+            merged[pkgName] = chosen
+        }
+        return merged
     }
 
     suspend fun search(
@@ -266,14 +339,29 @@ class FDroidSource(
         repositories: List<FDroidRepositoryConfig>
     ): FDroidPackage? = loadPackages(repositories)[packageName]
 
+    /**
+     * Resolves the best repository copy and compatible APK version of [packageName] for install or
+     * in-place update, respecting [requiredSigners] when upgrading an already-installed app.
+     */
+    suspend fun detailsForInstall(
+        packageName: String,
+        repositories: List<FDroidRepositoryConfig>,
+        device: FDroidDeviceProfile = FDroidDeviceProfile.current(),
+        requiredSigners: Set<String> = emptySet()
+    ): Pair<FDroidPackage, FDroidVersion>? {
+        val candidates = loadAllPackages(repositories)[packageName].orEmpty()
+        if (candidates.isEmpty()) return null
+        return FDroidVersionPolicy.selectBestPackageAndVersion(candidates, device, requiredSigners)
+    }
+
     suspend fun checkUpdates(
         installed: List<InstalledApp>,
         repositories: List<FDroidRepositoryConfig>,
         device: FDroidDeviceProfile = FDroidDeviceProfile.current()
     ): List<FDroidUpdateCandidate> {
         if (installed.isEmpty()) return emptyList()
-        val packages = loadPackages(repositories)
-        return FDroidVersionPolicy.findUpdates(packages, installed, device)
+        val packagesByName = loadAllPackages(repositories)
+        return FDroidVersionPolicy.findUpdatesAcrossRepos(packagesByName, installed, device)
     }
 
     /**
@@ -307,8 +395,9 @@ class FDroidSource(
             .build()
         val expectedHost = runCatching { URI(pkg.repoBaseUrl).host?.lowercase() }.getOrNull()
 
+        val call = client.newCall(request)
         try {
-            client.newCall(request).execute().use { response ->
+            withCancellableCall(call) { response ->
                 if (!response.isSuccessful) {
                     throw SourceFormatException(SourceError.DOWNLOAD_FAILED, "F-Droid APK HTTP ${response.code}")
                 }
@@ -337,6 +426,7 @@ class FDroidSource(
                     FileOutputStream(temporary).use { output ->
                         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                         while (true) {
+                            currentCoroutineContext().ensureActive()
                             val count = input.read(buffer)
                             if (count < 0) break
                             downloaded += count
@@ -380,6 +470,7 @@ class FDroidSource(
             }
         } catch (error: Throwable) {
             temporary.delete()
+            currentCoroutineContext().ensureActive()
             throw error
         }
     }
@@ -394,6 +485,46 @@ class FDroidSource(
                 indexFile(repoId).delete()
                 metaFile(repoId).delete()
             }
+        }
+    }
+
+    /**
+     * Executes [call] asynchronously so coroutine cancellation aborts the OkHttp socket immediately
+     * (both while awaiting HTTP headers and while streaming the response body).
+     */
+    private suspend fun <T> withCancellableCall(
+        call: Call,
+        block: suspend (Response) -> T
+    ): T = coroutineScope {
+        val response = suspendCancellableCoroutine<Response> { cont ->
+            cont.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    if (cont.isActive) cont.resumeWithException(e)
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    if (cont.isActive) {
+                        cont.resume(response) { response.close() }
+                    } else {
+                        response.close()
+                    }
+                }
+            })
+        }
+        var completed = false
+        val bodyCancelWatcher = launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                awaitCancellation()
+            } finally {
+                if (!completed) call.cancel()
+            }
+        }
+        try {
+            response.use { block(it) }.also { completed = true }
+        } finally {
+            completed = true
+            bodyCancelWatcher.cancel()
         }
     }
 
@@ -488,6 +619,7 @@ class FDroidSource(
         const val CACHE_SUBDIR = "fdroid"
         val DEFAULT_FRESHNESS_MILLIS = TimeUnit.HOURS.toMillis(6)
         val DEFAULT_FAILURE_BACKOFF_MILLIS = TimeUnit.MINUTES.toMillis(15)
+        private const val MAX_INDEX_BYTES = 128L * 1024 * 1024
         private const val MAX_APK_BYTES = 1_073_741_824L
         private const val PROGRESS_INTERVAL_NANOS = 250_000_000L
 

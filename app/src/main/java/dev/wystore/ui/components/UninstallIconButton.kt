@@ -41,7 +41,7 @@ val LocalAppUninstaller = staticCompositionLocalOf<((String) -> Unit)?> { null }
 fun UninstallIconButton(packageName: String) {
     val context = LocalContext.current
     val uninstaller = LocalAppUninstaller.current
-    IconButton(onClick = { uninstaller?.invoke(packageName) ?: launchUninstall(context, packageName) }) {
+    WyIconButton(onClick = { uninstaller?.invoke(packageName) ?: launchUninstall(context, packageName) }) {
         Icon(
             imageVector = Icons.Outlined.Delete,
             contentDescription = stringResource(R.string.details_uninstall),

@@ -218,6 +218,8 @@ data class StoreSettings(
     val selfUpdateEnabled: Boolean = true,
     /** Update an app Wy Store installed without stopping on Android's dialog. */
     val silentUpdatesEnabled: Boolean = true,
+    /** Download compact ZSTD delta patches when the source supports them, falling back to full APKs. */
+    val deltaPatchingEnabled: Boolean = true,
     /** Fetch an update as soon as a check finds it, instead of waiting to be asked. */
     val autoDownloadUpdates: Boolean = true,
     /**

@@ -1,23 +1,41 @@
 package dev.wystore.ui.tv
 
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.rotate
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
@@ -30,7 +48,7 @@ import androidx.compose.material3.MaterialTheme as M3Theme
 /**
  * A category of the TV catalogue, drawn as the phone draws its category tiles: its own tone out of
  * the theme, settling towards the page at the bottom, with the first apps inside it overlapped
- * above the name.
+ * above the name, and a smooth shape-clipped focus highlight instead of a jarring blink.
  *
  * The TV catalogue publishes no sections of its own, so these are the categories its apps carry.
  * Pressing one moves down to that category's row.
@@ -49,26 +67,67 @@ fun TvCategoryTile(
     modifier: Modifier = Modifier
 ) {
     val (container, onContainer) = categoryTone(accent)
-    val scrim = M3Theme.colorScheme.scrim
+    val scheme = M3Theme.colorScheme
     val shape = M3Theme.shapes.large
+    var focused by remember { mutableStateOf(false) }
+
+    val scale by animateFloatAsState(
+        targetValue = TvFocusMotionPolicy.scaleFor(TvFocusRole.CATEGORY_TILE, focused),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "tvCategoryTileScale"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (focused) scheme.primary else scheme.outlineVariant,
+        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+        label = "tvCategoryTileBorderColor"
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = TvFocusMotionPolicy.borderWidthDp(focused).dp,
+        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+        label = "tvCategoryTileBorderWidth"
+    )
+    val veilAlpha by animateFloatAsState(
+        targetValue = if (focused) 0.08f else 0f,
+        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+        label = "tvCategoryTileVeil"
+    )
+
     Surface(
         onClick = onClick,
         modifier = modifier
             .width(TvCategoryTileWidth)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .onFocusChanged { focused = it.isFocused }
             .tvPointerClick(onClick = onClick),
         shape = ClickableSurfaceDefaults.shape(shape),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
-        border = tvCardBorder(shape),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        border = ClickableSurfaceDefaults.border(
+            border = Border(BorderStroke(borderWidth, borderColor), inset = 0.dp, shape = shape),
+            focusedBorder = Border(BorderStroke(borderWidth, borderColor), inset = 0.dp, shape = shape)
+        ),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = container,
+            containerColor = Color.Transparent,
             contentColor = onContainer,
-            focusedContainerColor = container,
+            focusedContainerColor = Color.Transparent,
             focusedContentColor = onContainer
         )
     ) {
-        Box(Modifier.background(Brush.verticalGradient(listOf(container, lerp(container, scrim, 0.14f))))) {
+        Box(
+            Modifier
+                .clip(shape)
+                .background(Brush.verticalGradient(listOf(container, lerp(container, scheme.scrim, 0.14f))))
+        ) {
+            if (veilAlpha > 0.001f) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(Color.White.copy(alpha = veilAlpha), shape)
+                )
+            }
             // The phone's watermark: the section's glyph in the tile's ink, half out of the corner.
-            // The TV tiles were the only ones without it.
             val glyph = Modifier
                 .align(androidx.compose.ui.Alignment.BottomEnd)
                 .offset(x = 16.dp, y = 14.dp)
@@ -101,7 +160,7 @@ fun TvCategoryTile(
                 }
                 Text(
                     title,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
                     color = onContainer,
                     maxLines = 2,
                     minLines = 2,
@@ -112,4 +171,4 @@ fun TvCategoryTile(
     }
 }
 
-val TvCategoryTileWidth = 156.dp
+val TvCategoryTileWidth = 160.dp

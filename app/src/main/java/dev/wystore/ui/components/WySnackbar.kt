@@ -56,7 +56,7 @@ fun WySnackbarHost(hostState: SnackbarHostState, modifier: Modifier = Modifier) 
             },
             dismissAction = if (data.visuals.withDismissAction) {
                 {
-                    androidx.compose.material3.IconButton(onClick = { data.dismiss() }) {
+                    WyIconButton(onClick = { data.dismiss() }, size = 36.dp) {
                         androidx.compose.material3.Icon(
                             androidx.compose.material.icons.Icons.Outlined.Close,
                             contentDescription = stringResource(R.string.common_close)

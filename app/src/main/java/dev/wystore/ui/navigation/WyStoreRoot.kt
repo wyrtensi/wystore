@@ -66,6 +66,7 @@ import dev.wystore.ui.components.LocalBottomBarInset
 import dev.wystore.ui.components.LocalAppUninstaller
 import dev.wystore.ui.library.AdoptionDialog
 import dev.wystore.ui.components.WySnackbarHost
+import dev.wystore.ui.details.AppDetailsLoadingScreen
 import dev.wystore.ui.details.AppDetailsScreen
 import dev.wystore.ui.home.HomeViewModel
 import dev.wystore.ui.github.GitHubAppScreen
@@ -405,6 +406,7 @@ fun WyStoreRoot(
 
     BackHandler(
         enabled = state.selected != null ||
+            state.detailsPreview != null ||
             state.githubSelectedRelease != null ||
             state.githubApp.entry != null ||
             destination != WyStoreDestination.Home
@@ -412,7 +414,7 @@ fun WyStoreRoot(
         when {
             state.githubSelectedRelease != null -> viewModel.closeGitHubRelease()
             state.githubApp.entry != null -> viewModel.closeGitHubApp()
-            state.selected != null -> {
+            state.selected != null || state.detailsPreview != null -> {
                 openedPackage = null
                 viewModel.clearDetails()
             }
@@ -437,6 +439,7 @@ fun WyStoreRoot(
     }
 
     val selected = state.selected
+    val detailsPreview = state.detailsPreview
     val githubSelectedRelease = state.githubSelectedRelease
 
     val githubApp = state.githubApp
@@ -476,7 +479,7 @@ fun WyStoreRoot(
                             // A tab leaves whatever page is open on top of the current one.
                             viewModel.closeGitHubRelease()
                             viewModel.closeGitHubApp()
-                            if (state.selected != null) {
+                            if (state.selected != null || state.detailsPreview != null) {
                                 openedPackage = null
                                 viewModel.clearDetails()
                             }
@@ -586,6 +589,15 @@ fun WyStoreRoot(
                         versionHistoryLoading = state.versionHistoryLoading,
                         onLoadVersionHistory = viewModel::loadVersionHistory
                     )
+                } else if (detailsPreview != null) {
+                    AppDetailsLoadingScreen(
+                        preview = detailsPreview,
+                        onBack = {
+                            openedPackage = null
+                            viewModel.clearDetails()
+                        },
+                        onRetry = viewModel::retryDetailsLoading
+                    )
                 } else when (destination) {
                     WyStoreDestination.Home -> dev.wystore.ui.home.HomeScreen(
                         modifier = screenModifier,
@@ -633,7 +645,7 @@ fun WyStoreRoot(
                         fdroidPicks = state.fdroidPicks,
                         libraryEnabled = state.settings.libraryEnabled,
                         fdroidEnabled = state.settings.fdroidEnabled,
-                        onOpenApp = { app -> viewModel.openDetailsFromSource(app.packageName, app.source) },
+                        onOpenApp = viewModel::openAppDetails,
                         updateCheckRunning = state.updateCheckTask?.running == true,
                         updateCheckDone = state.updateCheckTask?.checked ?: 0,
                         updateCheckTotal = state.updateCheckTask?.total ?: 0
@@ -647,8 +659,15 @@ fun WyStoreRoot(
                         pendingUpdates = state.pendingUpdates,
                         modifier = screenModifier,
                         onBack = { destination = WyStoreDestination.Home },
-                        onAppClick = { packageName -> viewModel.openDetailsFromSource(packageName,
-                            if (categoryState.slug == "wy-foreign") dev.wystore.data.ManagedSource.WY_STORE else dev.wystore.data.ManagedSource.RUSTORE) },
+                        onAppClick = { packageName ->
+                            val categoryApp = categoryState.apps.firstOrNull { it.packageName == packageName }
+                            viewModel.openDetailsFromSource(
+                                packageName = packageName,
+                                preferred = if (categoryState.slug == "wy-foreign") dev.wystore.data.ManagedSource.WY_STORE else dev.wystore.data.ManagedSource.RUSTORE,
+                                label = categoryApp?.name,
+                                iconUrl = categoryApp?.iconUrl
+                            )
+                        },
                         onPreviousPage = categoryViewModel::previousPage,
                         onNextPage = categoryViewModel::nextPage,
                         onRetry = categoryViewModel::retry,
@@ -690,7 +709,7 @@ fun WyStoreRoot(
                             onSearchLocal = viewModel::searchLocal,
                             onSearch = viewModel::search,
                             onLoadMore = viewModel::searchMore,
-                            onOpen = { app -> viewModel.openDetailsFromSource(app.packageName, app.source) },
+                            onOpen = viewModel::openAppDetails,
                             onQuickInstall = viewModel::quickInstall,
                             onConfirmUnverifiedSource = viewModel::askAboutUnverifiedSource,
                             onLaunch = viewModel::launchInstalledApp,
@@ -878,6 +897,7 @@ fun WyStoreRoot(
                         onRemoveFDroidRepository = viewModel::removeFDroidRepository,
                         onToggleFDroidRepository = viewModel::toggleFDroidRepository,
                         onSetUpdateNotificationSoundEnabled = viewModel::setUpdateNotificationSoundEnabled,
+                        onSetDeltaPatchingEnabled = viewModel::setDeltaPatchingEnabled,
                         onRunOnboarding = {
                             onboardingReturnDestination = WyStoreDestination.Settings
                             destination = WyStoreDestination.Onboarding

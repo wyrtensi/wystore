@@ -7,8 +7,10 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.io.RandomAccessFile
 import java.nio.channels.FileChannel
+import java.security.MessageDigest
 
 enum class DeltaPatchError {
     INSUFFICIENT_SPACE,
@@ -54,6 +56,11 @@ object RuStoreDeltaPatcher {
         expectedSignatureBlockHash: String? = null,
         expectedSourceNormApkHash: String? = null,
         expectedFinalApkHash: String? = null,
+        expectedPatchSha256: String? = null,
+        expectedSignatureBlockSha256: String? = null,
+        expectedSourceNormApkSha256: String? = null,
+        expectedFinalApkSha256: String? = null,
+        windowLog: Int = ZSTD_LONG_WINDOW_LOG,
         targetSizeBytes: Long = 0L,
         availableSpaceBytes: Long = workDir.usableSpace
     ): File {
@@ -90,6 +97,15 @@ object RuStoreDeltaPatcher {
                     )
                 }
             }
+            if (!expectedPatchSha256.isNullOrBlank()) {
+                val actualPatchSha = sha256(patchFile)
+                if (!actualPatchSha.equals(expectedPatchSha256, ignoreCase = true)) {
+                    throw DeltaPatchException(
+                        DeltaPatchError.PATCH_HASH_MISMATCH,
+                        "Patch SHA-256 mismatch: expected=$expectedPatchSha256, actual=$actualPatchSha"
+                    )
+                }
+            }
 
             if (!expectedSignatureBlockHash.isNullOrBlank()) {
                 val actualSigHash = XxHash64.hash(signatureBlockFile)
@@ -97,6 +113,15 @@ object RuStoreDeltaPatcher {
                     throw DeltaPatchException(
                         DeltaPatchError.SIGNATURE_BLOCK_HASH_MISMATCH,
                         "Signature block XXH64 mismatch: expected=$expectedSignatureBlockHash, actual=$actualSigHash"
+                    )
+                }
+            }
+            if (!expectedSignatureBlockSha256.isNullOrBlank()) {
+                val actualSigSha = sha256(signatureBlockFile)
+                if (!actualSigSha.equals(expectedSignatureBlockSha256, ignoreCase = true)) {
+                    throw DeltaPatchException(
+                        DeltaPatchError.SIGNATURE_BLOCK_HASH_MISMATCH,
+                        "Signature block SHA-256 mismatch: expected=$expectedSignatureBlockSha256, actual=$actualSigSha"
                     )
                 }
             }
@@ -115,8 +140,22 @@ object RuStoreDeltaPatcher {
                     )
                 }
             }
+            if (!expectedSourceNormApkSha256.isNullOrBlank()) {
+                val actualSourceNormSha = sha256(normalizedBaseFile)
+                if (!actualSourceNormSha.equals(expectedSourceNormApkSha256, ignoreCase = true)) {
+                    throw DeltaPatchException(
+                        DeltaPatchError.SOURCE_NORM_HASH_MISMATCH,
+                        "Source normalized APK SHA-256 mismatch: expected=$expectedSourceNormApkSha256, actual=$actualSourceNormSha"
+                    )
+                }
+            }
 
-            decompressWithDictionary(normalizedBaseFile, patchFile, patchedNormFile)
+            decompressWithDictionary(
+                normalizedBaseFile = normalizedBaseFile,
+                patchFile = patchFile,
+                patchedOutFile = patchedNormFile,
+                windowLog = windowLog.coerceIn(10, ZSTD_LONG_WINDOW_LOG)
+            )
 
             reattachSignatureBlock(patchedNormFile, signatureBlockFile)
 
@@ -126,6 +165,15 @@ object RuStoreDeltaPatcher {
                     throw DeltaPatchException(
                         DeltaPatchError.FINAL_HASH_MISMATCH,
                         "Final APK XXH64 mismatch: expected=$expectedFinalApkHash, actual=$actualFinalHash"
+                    )
+                }
+            }
+            if (!expectedFinalApkSha256.isNullOrBlank()) {
+                val actualFinalSha = sha256(patchedNormFile)
+                if (!actualFinalSha.equals(expectedFinalApkSha256, ignoreCase = true)) {
+                    throw DeltaPatchException(
+                        DeltaPatchError.FINAL_HASH_MISMATCH,
+                        "Final APK SHA-256 mismatch: expected=$expectedFinalApkSha256, actual=$actualFinalSha"
                     )
                 }
             }
@@ -171,7 +219,8 @@ object RuStoreDeltaPatcher {
     private fun decompressWithDictionary(
         normalizedBaseFile: File,
         patchFile: File,
-        patchedOutFile: File
+        patchedOutFile: File,
+        windowLog: Int = ZSTD_LONG_WINDOW_LOG
     ) {
         try {
             RandomAccessFile(normalizedBaseFile, "r").use { raf ->
@@ -180,7 +229,7 @@ object RuStoreDeltaPatcher {
                 ZstdDictDecompress(mapped, true).use { dict ->
                     ZstdInputStream(FileInputStream(patchFile)).use { zstdIn ->
                         zstdIn.setDict(dict)
-                        zstdIn.setLongMax(ZSTD_LONG_WINDOW_LOG)
+                        zstdIn.setLongMax(windowLog)
                         BufferedOutputStream(FileOutputStream(patchedOutFile), STREAM_BUFFER_SIZE).use { out ->
                             val buffer = ByteArray(STREAM_BUFFER_SIZE)
                             while (true) {
@@ -265,5 +314,18 @@ object RuStoreDeltaPatcher {
                 error
             )
         }
+    }
+
+    internal fun sha256(file: File): String = FileInputStream(file).use(::sha256)
+
+    internal fun sha256(input: InputStream): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(STREAM_BUFFER_SIZE)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            if (count > 0) digest.update(buffer, 0, count)
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 }

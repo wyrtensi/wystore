@@ -264,10 +264,17 @@ fun GitHubAppScreen(
 
             when {
                 state.loading -> item {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        WySpinner(size = 18.dp, strokeWidth = 2.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Text(stringResource(R.string.github_loading), style = MaterialTheme.typography.bodySmall)
+                    dev.wystore.ui.components.HubPanel(tint = MaterialTheme.colorScheme.primary) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            WySpinner(size = 18.dp, strokeWidth = 2.dp)
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                stringResource(R.string.details_loading_card),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        dev.wystore.ui.components.WyIndeterminateBar(modifier = Modifier.fillMaxWidth())
                     }
                 }
                 state.error != null -> item {

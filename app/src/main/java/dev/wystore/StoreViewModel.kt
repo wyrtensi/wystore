@@ -324,6 +324,8 @@ data class StoreUiState(
     val search: SearchPage? = null,
     val searchSuggestions: List<RuStoreSuggestion> = emptyList(),
     val selected: StoreApp? = null,
+    /** Immediate loading card preview shown the moment an app icon or row is tapped. */
+    val detailsPreview: dev.wystore.ui.details.DetailsLoadingPreview? = null,
     /** Previous version release notes fetched lazily when expanding "What's new". */
     val versionHistory: List<AppChangelog> = emptyList(),
     val versionHistoryLoading: Boolean = false,
@@ -609,6 +611,10 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setUpdateNotificationSoundEnabled(enabled: Boolean) {
         saveSettings(repository.settings().copy(updateNotificationSoundEnabled = enabled))
+    }
+
+    fun setDeltaPatchingEnabled(enabled: Boolean) {
+        saveSettings(repository.settings().copy(deltaPatchingEnabled = enabled))
     }
 
     fun completeOnboarding() {
@@ -1109,15 +1115,92 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     private var sourceRecoveryGeneration = 0L
     private var libraryCatalogLoaded = false
 
-    fun openDetails(packageName: String) = openDetailsFromSource(packageName,
-        _state.value.managed.firstOrNull { it.packageName == packageName }?.source ?: ManagedSource.RUSTORE)
+    fun openDetails(packageName: String) = openDetailsFromSource(
+        packageName,
+        _state.value.managed.firstOrNull { it.packageName == packageName }?.source ?: ManagedSource.RUSTORE
+    )
 
     fun openDetailsFromSource(packageName: String, preferred: ManagedSource) {
         sourceChoiceJob?.cancel()
-        openDetailsPreview(packageName, preferred)
+        openDetailsPreview(packageName, preferred, hintLabel = null, hintIconUrl = null)
     }
 
-    private fun openDetailsPreview(packageName: String, preferred: ManagedSource) {
+    fun openDetailsFromSource(
+        packageName: String,
+        preferred: ManagedSource,
+        label: String?,
+        iconUrl: String?
+    ) {
+        sourceChoiceJob?.cancel()
+        openDetailsPreview(packageName, preferred, hintLabel = label, hintIconUrl = iconUrl)
+    }
+
+    fun openAppDetails(app: StoreApp) {
+        openDetailsFromSource(
+            packageName = app.packageName,
+            preferred = app.source,
+            label = app.name,
+            iconUrl = app.iconUrl
+        )
+    }
+
+    fun retryDetailsLoading() {
+        val preview = _state.value.detailsPreview ?: return
+        openDetailsFromSource(
+            packageName = preview.packageName,
+            preferred = preview.source,
+            label = preview.label,
+            iconUrl = preview.iconUrl
+        )
+    }
+
+    private fun resolveDetailsPreview(
+        packageName: String,
+        preferred: ManagedSource,
+        hintLabel: String?,
+        hintIconUrl: String?
+    ): dev.wystore.ui.details.DetailsLoadingPreview {
+        val current = _state.value
+        val installedApp = current.installed.firstOrNull { it.packageName == packageName }
+        val managedApp = current.managed.firstOrNull { it.packageName == packageName }
+        val pending = current.pendingUpdates.firstOrNull { it.packageName == packageName }
+        val queued = current.installQueue.rowFor(packageName)
+        val searchApp = current.search?.apps?.firstOrNull { it.packageName == packageName }
+        val fdroidApp = current.fdroidResults.firstOrNull { it.packageName == packageName }
+            ?: current.fdroidPicks.firstOrNull { it.packageName == packageName }
+        val libraryCard = current.libraryCards.firstOrNull { it.packageName == packageName }
+        val label = dev.wystore.ui.details.DetailsLoadingPolicy.resolveLabel(
+            packageName = packageName,
+            hintLabel,
+            searchApp?.name,
+            fdroidApp?.name,
+            libraryCard?.title,
+            installedApp?.label,
+            managedApp?.label,
+            pending?.label,
+            queued?.label
+        )
+        val iconUrl = dev.wystore.ui.details.DetailsLoadingPolicy.resolveIconUrl(
+            hintIconUrl,
+            searchApp?.iconUrl,
+            fdroidApp?.iconUrl,
+            libraryCard?.iconUrl,
+            current.packageIcons[packageName]
+        )
+        return dev.wystore.ui.details.DetailsLoadingPreview(
+            packageName = packageName,
+            label = label,
+            iconUrl = iconUrl,
+            source = preferred
+        )
+    }
+
+    private fun openDetailsPreview(
+        packageName: String,
+        preferred: ManagedSource,
+        hintLabel: String? = null,
+        hintIconUrl: String? = null
+    ) {
         dismissSourceReplacement()
         sourceDetailsJob?.cancel()
         versionHistoryJob?.cancel()
@@ -1130,16 +1213,25 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         closeGitHubApp()
+        val keepSelected = dev.wystore.ui.details.DetailsLoadingPolicy.shouldKeepSelectedWhileSwitching(
+            currentSelectedPackage = _state.value.selected?.packageName,
+            targetPackage = packageName
+        )
+        val preview = if (keepSelected) null else resolveDetailsPreview(packageName, preferred, hintLabel, hintIconUrl)
+        // Publish loading card state synchronously before launching I/O so tapping any app icon
+        // or row responds on the very next frame with explicit loading feedback.
+        _state.update {
+            it.copy(
+                selected = if (keepSelected) it.selected else null,
+                detailsPreview = preview,
+                detailsLoading = true,
+                versionHistory = emptyList(),
+                versionHistoryLoading = false,
+                operation = string(R.string.details_loading_card),
+                message = null
+            )
+        }
         sourceDetailsJob = viewModelScope.launch {
-            _state.update {
-                it.copy(
-                    detailsLoading = true,
-                    versionHistory = emptyList(),
-                    versionHistoryLoading = false,
-                    operation = string(R.string.vm_opening_details),
-                    message = null
-                )
-            }
             try {
                 val libraryRead = if (preferred == ManagedSource.WY_STORE)
                     dev.wystore.data.library.WyStoreLibrarySource(getApplication()).details(packageName) else null
@@ -1158,13 +1250,41 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     else -> catalogRepository.details(packageName)
                 }
-                _state.update { state -> state.copy(selected = decorateSources(app), detailsLoading = false, operation = null,
-                    message = libraryRead?.error?.let { string(R.string.vm_open_details_failed) },
-                    knownRuStorePackages = if (preferred == ManagedSource.RUSTORE) state.knownRuStorePackages + packageName else state.knownRuStorePackages) }
+                ensureActive()
+                _state.update { state ->
+                    if (state.detailsPreview?.packageName != packageName && state.selected?.packageName != packageName) {
+                        state
+                    } else {
+                        state.copy(
+                            selected = decorateSources(app),
+                            detailsPreview = null,
+                            detailsLoading = false,
+                            operation = null,
+                            message = libraryRead?.error?.let { string(R.string.vm_open_details_failed) },
+                            knownRuStorePackages = if (preferred == ManagedSource.RUSTORE) state.knownRuStorePackages + packageName else state.knownRuStorePackages
+                        )
+                    }
+                }
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
             catch (error: Exception) {
-                _state.update { it.copy(detailsLoading = false, operation = null, message =
-                    SourceTextResolver.describe(getApplication(), error) ?: string(R.string.vm_open_details_failed)) }
+                val errorText = SourceTextResolver.describe(getApplication(), error)
+                    ?: string(R.string.vm_open_details_failed)
+                _state.update { state ->
+                    val currentPreview = state.detailsPreview
+                    if (currentPreview != null && currentPreview.packageName == packageName) {
+                        state.copy(
+                            detailsPreview = currentPreview.copy(error = errorText),
+                            detailsLoading = false,
+                            operation = null
+                        )
+                    } else {
+                        state.copy(
+                            detailsLoading = false,
+                            operation = null,
+                            message = errorText
+                        )
+                    }
+                }
             }
         }
     }
@@ -1637,11 +1757,16 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         versionHistoryJob?.cancel()
         versionHistoryJob = null
         versionHistoryLoadedAppId = null
-        _state.value = _state.value.copy(
-            selected = null,
-            versionHistory = emptyList(),
-            versionHistoryLoading = false
-        )
+        _state.update {
+            it.copy(
+                selected = null,
+                detailsPreview = null,
+                detailsLoading = false,
+                operation = null,
+                versionHistory = emptyList(),
+                versionHistoryLoading = false
+            )
+        }
     }
 
     /**
@@ -1774,30 +1899,38 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
      * Opens the store-style page for a catalogue entry: repository metadata and releases are
      * fetched together so the page can show version, size and release notes like a store listing.
      */
+    private var githubAppJob: Job? = null
+
     fun openGitHubApp(entry: GitHubCatalogEntry) {
+        githubAppJob?.cancel()
         _state.update {
             it.copy(githubApp = GitHubAppUiState(entry = entry, loading = true), githubActiveRepository = entry.repository)
         }
-        viewModelScope.launch {
+        githubAppJob = viewModelScope.launch {
             val info = runCatching { githubSource.repositoryInfo(entry.repository) }
             val releases = runCatching { githubSource.releases(entry.repository) }
             // Optional: most projects publish these under fastlane metadata, many do not.
             val screenshots = runCatching { githubSource.screenshots(entry.repository) }
                 .getOrDefault(emptyList())
             val failure = info.exceptionOrNull() ?: releases.exceptionOrNull()
+            ensureActive()
             _state.update {
-                it.copy(
-                    githubApp = it.githubApp.copy(
-                        info = info.getOrNull()?.copy(screenshots = screenshots),
-                        releases = releases.getOrDefault(emptyList()),
-                        loading = false,
-                        // Metadata alone failing is not fatal: releases are what the install needs.
-                        error = if (releases.isFailure) {
-                            failure?.message ?: string(R.string.vm_github_releases_failed)
-                        } else null
-                    ),
-                    githubReleases = releases.getOrDefault(emptyList())
-                )
+                if (it.githubApp.entry?.repository != entry.repository) {
+                    it
+                } else {
+                    it.copy(
+                        githubApp = it.githubApp.copy(
+                            info = info.getOrNull()?.copy(screenshots = screenshots),
+                            releases = releases.getOrDefault(emptyList()),
+                            loading = false,
+                            // Metadata alone failing is not fatal: releases are what the install needs.
+                            error = if (releases.isFailure) {
+                                failure?.message ?: string(R.string.vm_github_releases_failed)
+                            } else null
+                        ),
+                        githubReleases = releases.getOrDefault(emptyList())
+                    )
+                }
             }
         }
     }
@@ -1807,6 +1940,8 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun closeGitHubApp() {
+        githubAppJob?.cancel()
+        githubAppJob = null
         dismissSourceReplacement()
         _state.update { it.copy(githubApp = GitHubAppUiState()) }
     }
@@ -3267,12 +3402,19 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     fun openAppPage(packageName: String, label: String = "", githubRepository: GitHubRepository? = null) {
         val managed = _state.value.managed.firstOrNull { it.packageName == packageName }
         val activeSource = pageSource(packageName)
+        val cachedIcon = _state.value.packageIcons[packageName]
+        val hintLabel = label.takeIf { it.isNotBlank() } ?: managed?.label
         if (githubRepository == null && (activeSource == ManagedSource.WY_STORE || activeSource == ManagedSource.FDROID)) {
-            openDetailsFromSource(packageName, activeSource)
+            openDetailsFromSource(packageName, activeSource, hintLabel, cachedIcon)
             return
         }
         when (val page = AppPages.resolve(packageName, label, githubRepository, managed, _state.value.githubRepositories)) {
-            is AppPage.Store -> openDetails(page.packageName)
+            is AppPage.Store -> openDetailsFromSource(
+                packageName = page.packageName,
+                preferred = managed?.source ?: ManagedSource.RUSTORE,
+                label = hintLabel,
+                iconUrl = cachedIcon
+            )
             is AppPage.GitHub -> openGitHubApp(page.entry)
         }
     }

@@ -104,11 +104,17 @@ fun SectionHeader(
             }
         }
         if (actionLabel != null && onActionClick != null) {
+            val interactionSource = remember { MutableInteractionSource() }
             Spacer(Modifier.width(8.dp))
             Row(
                 modifier = Modifier
+                    .wyPressableScale(interactionSource, pressedScale = 0.96f)
                     .clip(MaterialTheme.shapes.small)
-                    .clickable(onClick = onActionClick)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
+                        onClick = onActionClick
+                    )
                     .padding(horizontal = 8.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

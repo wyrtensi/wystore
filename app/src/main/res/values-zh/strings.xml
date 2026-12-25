@@ -1024,4 +1024,10 @@
     <string name="appearance_seasonal_theme_subtitle">节日彩灯与设置按钮上的圣诞帽</string>
     <string name="details_version_history">版本历史</string>
     <string name="search_suggestions_cd">搜索建议</string>
+    <string name="details_loading_card">正在加载应用详情页…</string>
+    <string name="details_loading_card_hint">正在从来源获取简介、版本和截图。</string>
+    <string name="details_load_failed_title">无法加载应用详情</string>
+    <string name="settings_delta_patching_title">增量更新（节省流量）</string>
+    <string name="settings_delta_patching_hint">仅下载 APK 的变更部分而非完整安装包。如果补丁合成增加处理器或电量消耗，或导致下载出错，请关闭此项。</string>
+    <string name="settings_delta_patching_switch">使用增量补丁</string>
 </resources>

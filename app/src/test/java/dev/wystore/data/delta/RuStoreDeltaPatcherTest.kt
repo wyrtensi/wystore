@@ -310,6 +310,78 @@ class RuStoreDeltaPatcherTest {
         assertEquals(baseFile, UpdateDownloadWorker.matchInstalledApkForOption(optNoHash, 1, baseFile, installedByNormHash))
     }
 
+    @Test
+    fun appliesLibrarySha256VerifiedZstdDeltaPatchAndRespectsDeltaPatchingPolicy() {
+        assertTrue(DeltaPatchingPolicy.shouldAttemptDelta(deltaPatchingEnabled = true, isUpgrade = true))
+        assertFalse(DeltaPatchingPolicy.shouldAttemptDelta(deltaPatchingEnabled = false, isUpgrade = true))
+        assertFalse(DeltaPatchingPolicy.shouldAttemptDelta(deltaPatchingEnabled = true, isUpgrade = false))
+
+        val sharedPayload = ByteArray(16_384) { ((it * 19 + 5) and 0xFF).toByte() }
+        val v1Zip = buildZipBytes(mapOf("AndroidManifest.xml" to "lib-v1".toByteArray(), "classes.dex" to sharedPayload))
+        val v2Payload = sharedPayload.copyOf().apply { for (i in 200 until 400) this[i] = 0x33 }
+        val v2Zip = buildZipBytes(mapOf("AndroidManifest.xml" to "lib-v2".toByteArray(), "classes.dex" to v2Payload))
+
+        val sigV1 = buildApkSigningBlock("lib-sig-v1".toByteArray())
+        val sigV2 = buildApkSigningBlock("lib-sig-v2-updated".toByteArray())
+        val v1ApkBytes = injectSigningBlock(v1Zip, sigV1)
+        val expectedV2Bytes = injectSigningBlock(v2Zip, sigV2)
+
+        val v1File = tempFolder.newFile("lib_v1.apk").apply { writeBytes(v1ApkBytes) }
+        val patchBytes = Zstd.compressUsingDict(v2Zip, v1Zip, 3)
+        val patchFile = tempFolder.newFile("lib.patch.zst").apply { writeBytes(patchBytes) }
+        val sigFile = tempFolder.newFile("lib.sig.bin").apply { writeBytes(sigV2) }
+
+        val fromNormSha = NormalizedApkInputStream(v1File).use { RuStoreDeltaPatcher.sha256(it) }
+        val patchSha = RuStoreDeltaPatcher.sha256(patchFile)
+        val sigSha = RuStoreDeltaPatcher.sha256(sigFile)
+        val targetSha = RuStoreDeltaPatcher.sha256(expectedV2Bytes.inputStream())
+
+        val libDelta = dev.wystore.data.library.LibraryDelta(
+            algorithm = "ZSTD",
+            windowLog = 30,
+            fromVersionCode = 1,
+            fromNormSha256 = fromNormSha,
+            toArtifact = targetSha,
+            patch = dev.wystore.data.library.LibraryArtifact(
+                "delta-$patchSha.zst",
+                patchSha,
+                patchBytes.size.toLong(),
+                "https://github.com/wyrtensi/wystore-library/releases/download/org.example.app-library/delta-$patchSha.zst"
+            ),
+            signatureBlock = dev.wystore.data.library.LibraryArtifact(
+                "sigblock-$sigSha.bin",
+                sigSha,
+                sigV2.size.toLong(),
+                "https://github.com/wyrtensi/wystore-library/releases/download/org.example.app-library/sigblock-$sigSha.bin"
+            )
+        )
+
+        val selected = DeltaPatchingPolicy.selectLibraryDelta(
+            deltas = listOf(libDelta),
+            targetArtifactSha256 = targetSha,
+            targetArtifactSize = expectedV2Bytes.size.toLong(),
+            installedByNormSha256 = mapOf(fromNormSha to v1File)
+        )
+        assertEquals(libDelta to v1File, selected)
+
+        val outputFile = File(tempFolder.root, "lib_patched_v2.apk")
+        RuStoreDeltaPatcher.applyPatch(
+            baseApkFile = v1File,
+            patchFile = patchFile,
+            signatureBlockFile = sigFile,
+            outputApkFile = outputFile,
+            workDir = tempFolder.newFolder("lib_work"),
+            expectedPatchSha256 = patchSha,
+            expectedSignatureBlockSha256 = sigSha,
+            expectedSourceNormApkSha256 = fromNormSha,
+            expectedFinalApkSha256 = targetSha,
+            windowLog = libDelta.windowLog,
+            targetSizeBytes = expectedV2Bytes.size.toLong()
+        )
+        assertArrayEquals(expectedV2Bytes, outputFile.readBytes())
+        assertEquals(targetSha, RuStoreDeltaPatcher.sha256(outputFile))
+    }
+
     private fun buildZipBytes(entries: Map<String, ByteArray>): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { zos ->

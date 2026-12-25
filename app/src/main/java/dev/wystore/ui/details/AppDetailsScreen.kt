@@ -19,10 +19,10 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -46,6 +46,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.core.net.toUri
@@ -119,8 +120,11 @@ import dev.wystore.ui.components.rememberChevronRotation
 import dev.wystore.ui.components.shareLink
 import dev.wystore.ui.components.SourceDisclaimer
 import dev.wystore.ui.components.SourceLabel
+import dev.wystore.ui.components.EmptyState
 import dev.wystore.ui.components.WyCard
 import dev.wystore.ui.components.WyDivider
+import dev.wystore.ui.components.WyIndeterminateBar
+import dev.wystore.ui.components.WyShimmerBox
 import dev.wystore.ui.components.WySpinner
 import dev.wystore.ui.components.wyPressableScale
 import dev.wystore.ui.components.sourceLabel
@@ -235,6 +239,26 @@ fun AppDetailsScreen(
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             item { sourceSelector() }
+            if (busy) {
+                item(key = "details_source_switching") {
+                    HubPanel(tint = MaterialTheme.colorScheme.primary) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            WySpinner(size = 18.dp, strokeWidth = 2.dp)
+                            Text(
+                                text = stringResource(R.string.details_loading_card),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        WyIndeterminateBar(modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
             if (!app.installationAvailable) item { Text(app.installationUnavailableReason ?: stringResource(R.string.library_incompatible)) }
             item {
                 // The concept's detail page: who and what, the one-line pitch and the one button,
@@ -568,18 +592,6 @@ fun AppDetailsScreen(
                     }
                     val chevronRotation = rememberChevronRotation(changelogExpanded)
                     val interactionSource = remember { MutableInteractionSource() }
-                    val pressed by interactionSource.collectIsPressedAsState()
-                    val headerTint by animateColorAsState(
-                        targetValue = if (pressed) {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
-                        } else {
-                            Color.Transparent
-                        },
-                        animationSpec = tween(durationMillis = 120),
-                        label = "changelogHeaderPressTint"
-                    )
-                    // Custom press scale + soft surface tint with indication = null avoids the
-                    // circular Material ripple flash on expandable cards.
                     WyCard(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -589,11 +601,11 @@ fun AppDetailsScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(headerTint)
+                                    .clip(MaterialTheme.shapes.large)
                                     .toggleable(
                                         value = changelogExpanded,
                                         interactionSource = interactionSource,
-                                        indication = null,
+                                        indication = LocalIndication.current,
                                         role = Role.Button,
                                         onValueChange = { changelogExpanded = it }
                                     )
@@ -705,13 +717,18 @@ fun AppDetailsScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(app.screenshots, key = { it }) { url ->
+                                val shotInteraction = remember { MutableInteractionSource() }
                                 AsyncImage(
                                     model = url,
                                     contentDescription = stringResource(R.string.common_screenshot, app.name),
                                     modifier = Modifier
                                         .size(width = 210.dp, height = 374.dp)
+                                        .wyPressableScale(shotInteraction, pressedScale = 0.98f)
                                         .clip(MaterialTheme.shapes.large)
-                                        .clickable { screenshotPreview = url },
+                                        .clickable(
+                                            interactionSource = shotInteraction,
+                                            indication = LocalIndication.current
+                                        ) { screenshotPreview = url },
                                     contentScale = ContentScale.Crop
                                 )
                             }
@@ -1070,4 +1087,176 @@ internal object VersionHistoryPolicy {
         previousVersions: List<AppChangelog>,
         loading: Boolean
     ): Boolean = loading || previousVersions.isNotEmpty()
+}
+
+/**
+ * Immediate loading (or retryable error) app card shown on the very next frame after tapping any
+ * app icon or row so the user never stares at an unresponsive screen while metadata is fetched.
+ */
+@Composable
+fun AppDetailsLoadingScreen(
+    preview: DetailsLoadingPreview,
+    onBack: () -> Unit,
+    onRetry: () -> Unit
+) {
+    Scaffold(
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+        topBar = {
+            HubPageHeader(
+                title = stringResource(R.string.details_title),
+                eyebrow = sourceDisplayName(preview.source.name),
+                onBack = onBack
+            )
+        }
+    ) { contentPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = contentPadding.calculateTopPadding())
+                .fadingTopEdge(),
+            contentPadding = PaddingValues(
+                start = ScreenPadding,
+                end = ScreenPadding,
+                top = 20.dp,
+                bottom = 28.dp + LocalBottomBarInset.current
+            ),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            item(key = "details_loading_hero") {
+                HubPanel(tint = MaterialTheme.colorScheme.primary) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AppIcon(
+                            model = preview.iconUrl,
+                            contentDescription = stringResource(R.string.common_app_icon, preview.label),
+                            size = 76.dp,
+                            fallbackPackageName = preview.packageName
+                        )
+                        Spacer(Modifier.width(14.dp))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = preview.label,
+                                style = MaterialTheme.typography.headlineSmall,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            SourceLabel(preview.source)
+                        }
+                    }
+
+                    if (preview.error == null) {
+                        Spacer(Modifier.height(10.dp))
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.surfaceContainerLow
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    WySpinner(size = 20.dp, strokeWidth = 2.5.dp)
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.details_loading_card),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.details_loading_card_hint),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                WyIndeterminateBar(modifier = Modifier.fillMaxWidth())
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (preview.error != null) {
+                item(key = "details_loading_error") {
+                    HubPanel(tint = MaterialTheme.colorScheme.error) {
+                        EmptyState(
+                            icon = Icons.Outlined.Warning,
+                            title = stringResource(R.string.details_load_failed_title),
+                            message = preview.error,
+                            actionLabel = stringResource(R.string.common_retry),
+                            onActionClick = onRetry
+                        )
+                    }
+                }
+            } else {
+                // Calm, shape-clipped shimmer placeholders matching the real details layout.
+                item(key = "details_loading_facts_skeleton") {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        repeat(2) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                WyShimmerBox(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(66.dp),
+                                    shape = MaterialTheme.shapes.large
+                                )
+                                WyShimmerBox(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(66.dp),
+                                    shape = MaterialTheme.shapes.large
+                                )
+                            }
+                        }
+                    }
+                }
+                item(key = "details_loading_body_skeleton") {
+                    WyCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            WyShimmerBox(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.45f)
+                                    .height(16.dp),
+                                shape = MaterialTheme.shapes.small
+                            )
+                            WyShimmerBox(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(14.dp),
+                                shape = MaterialTheme.shapes.small
+                            )
+                            WyShimmerBox(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.86f)
+                                    .height(14.dp),
+                                shape = MaterialTheme.shapes.small
+                            )
+                            WyShimmerBox(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.62f)
+                                    .height(14.dp),
+                                shape = MaterialTheme.shapes.small
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

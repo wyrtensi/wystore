@@ -1024,4 +1024,10 @@
     <string name="appearance_seasonal_theme_subtitle">Svētku virtene un Ziemassvētku vecīša cepure uz iestatījumu pogas</string>
     <string name="details_version_history">Versiju vēsture</string>
     <string name="search_suggestions_cd">Meklēšanas ieteikumi</string>
+    <string name="details_loading_card">Ielādē lietotnes kartīti…</string>
+    <string name="details_loading_card_hint">Iegūst aprakstu, versiju un ekrānuzņēmumus no avota.</string>
+    <string name="details_load_failed_title">Neizdevās ielādēt kartīti</string>
+    <string name="settings_delta_patching_title">Delta atjauninājumi (datu taupīšana)</string>
+    <string name="settings_delta_patching_hint">Lejupielādēt tikai mainīto APK daļu pilna faila vietā. Izslēdziet, ja atjaunināšana noslogo procesoru un akumulatoru vai rodas lejupielādes kļūdas.</string>
+    <string name="settings_delta_patching_switch">Izmantot delta ielāpus</string>
 </resources>

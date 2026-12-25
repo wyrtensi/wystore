@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -487,14 +488,14 @@ fun SearchScreen(
                                         )
                                     }
                                     if (text.isNotEmpty()) {
-                                        IconButton(
+                                        dev.wystore.ui.components.WyIconButton(
                                             onClick = {
                                                 showSuggestions = false
                                                 onClearSuggestions()
                                                 fieldValue = TextFieldValue("")
                                                 onClear()
                                             },
-                                            modifier = Modifier.size(36.dp)
+                                            size = 36.dp
                                         ) {
                                             Icon(
                                                 Icons.Outlined.Clear,
@@ -504,15 +505,23 @@ fun SearchScreen(
                                         }
                                     }
                                     if (text.isNotBlank() && !busy) {
+                                        val submitInteraction = remember { MutableInteractionSource() }
                                         Surface(
-                                            onClick = {
-                                                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                runSearch()
-                                            },
                                             shape = CircleShape,
                                             color = MaterialTheme.colorScheme.primary,
                                             contentColor = MaterialTheme.colorScheme.onPrimary,
-                                            modifier = Modifier.size(36.dp)
+                                            modifier = Modifier
+                                                .size(36.dp)
+                                                .wyPressableScale(submitInteraction, pressedScale = 0.92f)
+                                                .clip(CircleShape)
+                                                .clickable(
+                                                    interactionSource = submitInteraction,
+                                                    indication = LocalIndication.current,
+                                                    onClick = {
+                                                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                                        runSearch()
+                                                    }
+                                                )
                                         ) {
                                             Box(contentAlignment = Alignment.Center) {
                                                 Icon(
@@ -1225,7 +1234,7 @@ private fun QuickAddGitHubDialog(
                     },
                     trailingIcon = if (rawInput.isNotEmpty()) {
                         {
-                            IconButton(onClick = { rawInput = "" }) {
+                            dev.wystore.ui.components.WyIconButton(onClick = { rawInput = "" }, size = 36.dp) {
                                 Icon(
                                     Icons.Outlined.Clear,
                                     contentDescription = stringResource(R.string.search_clear),
@@ -1397,11 +1406,6 @@ private fun CollapsibleGitHubHeader(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val pressTint by animateColorAsState(
-        targetValue = if (pressed) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f) else Color.Transparent,
-        animationSpec = tween(durationMillis = 140),
-        label = "searchGitHubHeaderPressTint"
-    )
     val chevronRotation = rememberChevronRotation(expanded)
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -1413,10 +1417,9 @@ private fun CollapsibleGitHubHeader(
                 .weight(1f)
                 .wyPressableScale(interactionSource, pressedScale = 0.985f)
                 .clip(RoundedCornerShape(10.dp))
-                .background(pressTint)
                 .clickable(
                     interactionSource = interactionSource,
-                    indication = null,
+                    indication = LocalIndication.current,
                     onClick = onToggle
                 )
                 .padding(horizontal = 4.dp, vertical = 4.dp),

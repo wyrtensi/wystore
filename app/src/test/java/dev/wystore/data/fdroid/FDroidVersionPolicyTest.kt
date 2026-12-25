@@ -102,4 +102,68 @@ class FDroidVersionPolicyTest {
         // Already on 15 -> 20 has a mismatched signer, so no in-place update is offered.
         assertNull(FDroidVersionPolicy.findUpdate(pkg, 15, device, setOf(signerGood)))
     }
+
+    @Test
+    fun multiRepoSelectionRespectsSignerContinuityAndDeviceCompatibilityAcrossOfficialAndIzzy() {
+        val fdroidSigner = "a".repeat(64)
+        val upstreamSigner = "b".repeat(64)
+        val deviceApi28 = FDroidDeviceProfile(sdkInt = 28, supportedAbis = listOf("armeabi-v7a"))
+        val deviceApi34 = FDroidDeviceProfile(sdkInt = 34, supportedAbis = listOf("arm64-v8a"))
+
+        val officialPkg = FDroidPackage(
+            packageName = "org.example.dual",
+            repoId = FDroidRepositories.OFFICIAL_ID,
+            repoName = "F-Droid",
+            repoBaseUrl = FDroidRepositories.OFFICIAL_URL,
+            versions = listOf(
+                version(110, minSdk = 24, nativeCode = emptyList(), signers = setOf(fdroidSigner))
+            )
+        )
+        val izzyPkg = FDroidPackage(
+            packageName = "org.example.dual",
+            repoId = FDroidRepositories.IZZYONDROID_ID,
+            repoName = "IzzyOnDroid",
+            repoBaseUrl = FDroidRepositories.IZZYONDROID_URL,
+            versions = listOf(
+                version(120, minSdk = 33, nativeCode = listOf("arm64-v8a"), signers = setOf(upstreamSigner))
+            )
+        )
+        val candidates = listOf(izzyPkg, officialPkg)
+
+        // Installed from F-Droid (fdroidSigner) on API 34: Izzy's newer v120 has upstreamSigner,
+        // so cross-repo update detection MUST still find Official F-Droid's v110!
+        val fdroidUpdate = FDroidVersionPolicy.findUpdateAcrossRepos(
+            candidates = candidates,
+            installedVersionCode = 100,
+            device = deviceApi34,
+            installedSigners = setOf(fdroidSigner)
+        )
+        assertEquals(FDroidRepositories.OFFICIAL_ID, fdroidUpdate?.pkg?.repoId)
+        assertEquals(110L, fdroidUpdate?.availableVersion?.versionCode)
+
+        // Installed from IzzyOnDroid (upstreamSigner) on API 34: gets Izzy's v120.
+        val izzyUpdate = FDroidVersionPolicy.findUpdateAcrossRepos(
+            candidates = candidates,
+            installedVersionCode = 100,
+            device = deviceApi34,
+            installedSigners = setOf(upstreamSigner)
+        )
+        assertEquals(FDroidRepositories.IZZYONDROID_ID, izzyUpdate?.pkg?.repoId)
+        assertEquals(120L, izzyUpdate?.availableVersion?.versionCode)
+
+        // Fresh install on API 28 arm32: Izzy's v120 is incompatible (minSdk 33 + arm64), so
+        // Official F-Droid's compatible v110 is selected instead of failing!
+        val compatible = FDroidVersionPolicy.selectBestPackageAndVersion(candidates, deviceApi28)
+        assertEquals(FDroidRepositories.OFFICIAL_ID, compatible?.first?.repoId)
+        assertEquals(110L, compatible?.second?.versionCode)
+    }
+
+    @Test
+    fun multipleCoSignersRequireExactSignerSetMatch() {
+        val s1 = "1".repeat(64)
+        val s2 = "2".repeat(64)
+        val coSigned = version(10, signers = setOf(s1, s2)).copy(hasMultipleSigners = true)
+        assertTrue(FDroidVersionPolicy.signerMatches(coSigned, setOf(s1, s2)))
+        assertFalse(FDroidVersionPolicy.signerMatches(coSigned, setOf(s1)))
+    }
 }

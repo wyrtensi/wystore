@@ -63,6 +63,7 @@ enum class ShizukuFailure {
     INCOMPATIBLE,
     STORAGE_FULL,
     INVALID_PACKAGE_NAME,
+    USER_RESTRICTED,
     TIMED_OUT,
     BINDER_ERROR
 }
@@ -82,6 +83,7 @@ data class ShizukuInstallOutcome(
         private val FALLBACK_FAILURES = setOf(
             ShizukuFailure.NOT_AVAILABLE,
             ShizukuFailure.PERMISSION_DENIED,
+            ShizukuFailure.USER_RESTRICTED,
             ShizukuFailure.BINDER_ERROR,
             ShizukuFailure.TIMED_OUT,
             ShizukuFailure.SESSION_NOT_CREATED,
@@ -128,6 +130,12 @@ object ShizukuInstallPolicy {
         "INSTALL_FAILED_NO_MATCHING_ABIS",
         "INSTALL_FAILED_CPU_ABI_INCOMPATIBLE"
     )
+    private val USER_RESTRICTED_TOKENS = listOf(
+        "INSTALL_FAILED_USER_RESTRICTED",
+        "INSTALL_FAILED_ABORTED",
+        "SecurityException",
+        "Permission denied"
+    )
 
     /**
      * Resolves the user-facing status from live signals.
@@ -159,7 +167,8 @@ object ShizukuInstallPolicy {
         update: Boolean,
         installerPackageName: String,
         sdkInt: Int,
-        userId: Int = 0
+        userId: Int = 0,
+        requestUpdateOwnership: Boolean = sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
     ): List<String> {
         require(isValidPackageName(installerPackageName)) {
             "Rejected installer package name: $installerPackageName"
@@ -173,8 +182,24 @@ object ShizukuInstallPolicy {
             add("-i")
             add(installerPackageName)
             if (update) add("-r")
-            if (sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) add("--update-ownership")
+            if (requestUpdateOwnership && sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                add("--update-ownership")
+            }
         }
+    }
+
+    /**
+     * Some Android 14-16 vendor ROMs reject `--update-ownership` from shell uid 2000 even though
+     * the flag is supported on AOSP. When `pm install-create` fails with an option or permission
+     * error, retrying once without `--update-ownership` lets the silent install proceed.
+     */
+    fun shouldRetryCreateWithoutUpdateOwnership(output: String): Boolean {
+        val text = output.trim()
+        if (text.isEmpty()) return false
+        return text.contains("update-ownership", ignoreCase = true) ||
+            text.contains("Unknown option", ignoreCase = true) ||
+            text.contains("IllegalArgumentException", ignoreCase = true) ||
+            text.contains("SecurityException", ignoreCase = true)
     }
 
     fun writeSplitArgs(sizeBytes: Long, sessionId: Int, splitName: String): List<String> {
@@ -227,6 +252,8 @@ object ShizukuInstallPolicy {
                 ShizukuFailure.STORAGE_FULL to QueueErrorCode.STORAGE_FULL
             INCOMPATIBLE_TOKENS.any { trimmed.contains(it) } ->
                 ShizukuFailure.INCOMPATIBLE to QueueErrorCode.INCOMPATIBLE
+            USER_RESTRICTED_TOKENS.any { trimmed.contains(it, ignoreCase = true) } ->
+                ShizukuFailure.USER_RESTRICTED to QueueErrorCode.INSTALL_FAILED
             else -> ShizukuFailure.COMMIT_FAILED to InstallRefusal.codeFor(null, trimmed)
         }
         return ShizukuInstallOutcome(
@@ -453,17 +480,35 @@ class ShizukuInstaller(context: Context) {
         val service = requireReadyService() ?: return@withContext unavailableOutcome()
 
         val userId = ShizukuInstallPolicy.userIdForUid(android.os.Process.myUid())
-        val createArgs = ShizukuInstallPolicy.createSessionArgs(
+        val initialCreateArgs = ShizukuInstallPolicy.createSessionArgs(
             update = update,
             installerPackageName = installerPackageName,
             sdkInt = Build.VERSION.SDK_INT,
             userId = userId
         )
-        val create = runProcess(service, createArgs, timeoutSeconds = CONTROL_TIMEOUT_SECONDS)
+        var create = runProcess(service, initialCreateArgs, timeoutSeconds = CONTROL_TIMEOUT_SECONDS)
         if (!create.finished) {
             return@withContext create.toFailureOutcome(ShizukuFailure.SESSION_NOT_CREATED)
         }
-        val sessionId = ShizukuInstallPolicy.parseSessionId(create.output)
+        var sessionId = ShizukuInstallPolicy.parseSessionId(create.output)
+        if (sessionId == null &&
+            initialCreateArgs.contains("--update-ownership") &&
+            ShizukuInstallPolicy.shouldRetryCreateWithoutUpdateOwnership(create.output)
+        ) {
+            val fallbackArgs = ShizukuInstallPolicy.createSessionArgs(
+                update = update,
+                installerPackageName = installerPackageName,
+                sdkInt = Build.VERSION.SDK_INT,
+                userId = userId,
+                requestUpdateOwnership = false
+            )
+            create = runProcess(service, fallbackArgs, timeoutSeconds = CONTROL_TIMEOUT_SECONDS)
+            if (!create.finished) {
+                return@withContext create.toFailureOutcome(ShizukuFailure.SESSION_NOT_CREATED)
+            }
+            sessionId = ShizukuInstallPolicy.parseSessionId(create.output)
+        }
+        val activeSessionId = sessionId
             ?: return@withContext ShizukuInstallOutcome(
                 success = false,
                 output = create.output,
@@ -471,15 +516,15 @@ class ShizukuInstaller(context: Context) {
                 errorCode = QueueErrorCode.INSTALL_FAILED
             )
 
-        var committed = false
+        var commitStarted = false
         try {
-            onSessionCreated(sessionId)
+            onSessionCreated(activeSessionId)
             for ((index, file) in files.withIndex()) {
                 currentCoroutineContext().ensureActive()
                 val splitName = if (index == 0) "base.apk" else "split_$index.apk"
                 val writeArgs = ShizukuInstallPolicy.writeSplitArgs(
                     sizeBytes = file.length(),
-                    sessionId = sessionId,
+                    sessionId = activeSessionId,
                     splitName = splitName
                 )
                 val write = runProcess(
@@ -500,25 +545,27 @@ class ShizukuInstaller(context: Context) {
                     )
                 }
             }
-            beforeCommit(sessionId)
+            beforeCommit(activeSessionId)
+            commitStarted = true
             val commit = runProcess(
                 service = service,
-                args = ShizukuInstallPolicy.commitSessionArgs(sessionId),
+                args = ShizukuInstallPolicy.commitSessionArgs(activeSessionId),
                 timeoutSeconds = COMMIT_TIMEOUT_SECONDS
             )
             if (!commit.finished) {
                 return@withContext commit.toFailureOutcome(ShizukuFailure.COMMIT_FAILED)
             }
-            val outcome = ShizukuInstallPolicy.classifyCommitOutput(commit.exitCode, commit.output)
-            committed = outcome.success
-            outcome
+            ShizukuInstallPolicy.classifyCommitOutput(commit.exitCode, commit.output)
         } finally {
-            if (!committed) {
+            // Only abandon a session if we failed or were cancelled BEFORE dispatching commit.
+            // Once commit has been handed to PackageInstaller, a timeout or binder drop must NOT
+            // abandon a live installation that Android is still finishing in the background.
+            if (!commitStarted) {
                 withContext(NonCancellable) {
                     runCatching {
                         runProcess(
                             service = service,
-                            args = ShizukuInstallPolicy.abandonSessionArgs(sessionId),
+                            args = ShizukuInstallPolicy.abandonSessionArgs(activeSessionId),
                             timeoutSeconds = CONTROL_TIMEOUT_SECONDS
                         )
                     }
@@ -649,25 +696,7 @@ class ShizukuInstaller(context: Context) {
             stderrReader = stderrPfd?.let { startDrainThread(it, stderrBuffer, "shizuku-stderr") }
 
             val stdinPfd = runCatching { remote.outputStream }.getOrNull()
-            if (stdinPfd != null) {
-                ParcelFileDescriptor.AutoCloseOutputStream(stdinPfd).use { out ->
-                    if (stdinFile != null) {
-                        stdinFile.inputStream().use { input ->
-                            val buffer = ByteArray(STREAM_BUFFER_BYTES)
-                            while (true) {
-                                currentCoroutineContext().ensureActive()
-                                val count = input.read(buffer)
-                                if (count < 0) break
-                                out.write(buffer, 0, count)
-                            }
-                            out.flush()
-                        }
-                    }
-                }
-            }
-
-            val completed = remote.waitForTimeout(timeoutSeconds, TimeUnit.SECONDS.toString())
-            if (!completed) {
+            if (stdinFile != null && stdinPfd == null) {
                 runCatching { remote.destroy() }
                 stdoutReader?.join(DRAIN_JOIN_MILLIS)
                 stderrReader?.join(DRAIN_JOIN_MILLIS)
@@ -675,13 +704,74 @@ class ShizukuInstaller(context: Context) {
                     finished = false,
                     exitCode = -1,
                     output = combineOutput(stdoutBuffer, stderrBuffer)
-                        .ifBlank { "Shizuku command timed out after ${timeoutSeconds}s" },
+                        .ifBlank { "Shizuku remote process has no stdin stream" },
+                    binderError = true
+                )
+            }
+            var stdinWriteError: java.io.IOException? = null
+            if (stdinPfd != null) {
+                try {
+                    ParcelFileDescriptor.AutoCloseOutputStream(stdinPfd).use { out ->
+                        if (stdinFile != null) {
+                            stdinFile.inputStream().use { input ->
+                                val buffer = ByteArray(STREAM_BUFFER_BYTES)
+                                while (true) {
+                                    currentCoroutineContext().ensureActive()
+                                    val count = input.read(buffer)
+                                    if (count < 0) break
+                                    out.write(buffer, 0, count)
+                                }
+                                out.flush()
+                            }
+                        }
+                    }
+                } catch (io: java.io.IOException) {
+                    // When `pm install-write` rejects an APK early (for example storage full or an
+                    // invalid session), it closes stdin and prints the real reason on stderr. Wait
+                    // briefly for the process exit and stderr drain instead of turning EPIPE into a
+                    // generic binder error.
+                    stdinWriteError = io
+                }
+            }
+
+            val waitSeconds = if (stdinWriteError != null) {
+                minOf(timeoutSeconds, EARLY_EXIT_WAIT_SECONDS)
+            } else {
+                timeoutSeconds
+            }
+            val completed = remote.waitForTimeout(waitSeconds, TimeUnit.SECONDS.toString())
+            if (!completed) {
+                runCatching { remote.destroy() }
+                stdoutReader?.join(DRAIN_JOIN_MILLIS)
+                stderrReader?.join(DRAIN_JOIN_MILLIS)
+                val captured = combineOutput(stdoutBuffer, stderrBuffer)
+                if (stdinWriteError != null) {
+                    return ProcessResult(
+                        finished = false,
+                        exitCode = -1,
+                        output = captured.ifBlank { stdinWriteError.message ?: "Stdin write failed" },
+                        binderError = true
+                    )
+                }
+                return ProcessResult(
+                    finished = false,
+                    exitCode = -1,
+                    output = captured.ifBlank { "Shizuku command timed out after ${timeoutSeconds}s" },
                     timedOut = true
                 )
             }
             stdoutReader?.join(DRAIN_JOIN_MILLIS)
             stderrReader?.join(DRAIN_JOIN_MILLIS)
             val exitCode = remote.exitValue()
+            if (stdinWriteError != null && exitCode == 0) {
+                return ProcessResult(
+                    finished = false,
+                    exitCode = -1,
+                    output = combineOutput(stdoutBuffer, stderrBuffer)
+                        .ifBlank { stdinWriteError.message ?: "Stdin stream interrupted" },
+                    binderError = true
+                )
+            }
             ProcessResult(
                 finished = true,
                 exitCode = exitCode,
@@ -744,6 +834,7 @@ class ShizukuInstaller(context: Context) {
 
     private companion object {
         const val CONTROL_TIMEOUT_SECONDS = 30L
+        const val EARLY_EXIT_WAIT_SECONDS = 5L
         const val WRITE_TIMEOUT_SECONDS = 120L
         const val COMMIT_TIMEOUT_SECONDS = 120L
         const val DRAIN_JOIN_MILLIS = 1_500L

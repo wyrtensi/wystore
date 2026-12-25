@@ -50,7 +50,12 @@ object FDroidVersionPolicy {
     fun signerMatches(version: FDroidVersion, installedSigners: Set<String>): Boolean {
         if (installedSigners.isEmpty() || version.signerSha256.isEmpty()) return true
         val normalizedInstalled = installedSigners.mapTo(mutableSetOf()) { it.trim().lowercase() }
-        return version.signerSha256.any { it.trim().lowercase() in normalizedInstalled }
+        val normalizedVersion = version.signerSha256.mapTo(mutableSetOf()) { it.trim().lowercase() }
+        return if (version.hasMultipleSigners) {
+            normalizedVersion == normalizedInstalled
+        } else {
+            normalizedVersion.any { it in normalizedInstalled }
+        }
     }
 
     /**
@@ -76,6 +81,39 @@ object FDroidVersionPolicy {
             .firstOrNull()
     }
 
+    /**
+     * Picks the best (repository package, compatible version) pair across multiple repositories
+     * carrying the same package name (for example official F-Droid and IzzyOnDroid).
+     *
+     * Evaluates device compatibility and [requiredSigners] BEFORE comparing `versionCode`, so a
+     * newer incompatible or differently signed build in one repository never masks a compatible,
+     * signer-matching build in another repository. Ties prefer official F-Droid, then best ABI
+     * match, highest `targetSdk`, newest `addedMillis`, and deterministic SHA-256.
+     */
+    fun selectBestPackageAndVersion(
+        candidates: List<FDroidPackage>,
+        device: FDroidDeviceProfile,
+        requiredSigners: Set<String> = emptySet()
+    ): Pair<FDroidPackage, FDroidVersion>? {
+        if (candidates.isEmpty()) return null
+        val deviceAbis = device.supportedAbis.map { it.lowercase() }
+        return candidates
+            .mapNotNull { pkg ->
+                selectBestVersion(pkg.versions, device, requiredSigners)?.let { version ->
+                    pkg to version
+                }
+            }
+            .sortedWith(
+                compareByDescending<Pair<FDroidPackage, FDroidVersion>> { it.second.versionCode }
+                    .thenBy { if (it.first.repoId == FDroidRepositories.OFFICIAL_ID) 0 else 1 }
+                    .thenBy { abiPreferenceRank(it.second, deviceAbis) }
+                    .thenByDescending { it.second.targetSdk ?: 0 }
+                    .thenByDescending { it.second.addedMillis }
+                    .thenBy { it.second.sha256 }
+            )
+            .firstOrNull()
+    }
+
     fun findUpdate(
         pkg: FDroidPackage,
         installedVersionCode: Long,
@@ -91,6 +129,25 @@ object FDroidVersionPolicy {
         )
     }
 
+    fun findUpdateAcrossRepos(
+        candidates: List<FDroidPackage>,
+        installedVersionCode: Long,
+        device: FDroidDeviceProfile,
+        installedSigners: Set<String> = emptySet()
+    ): FDroidUpdateCandidate? {
+        val (bestPkg, bestVersion) = selectBestPackageAndVersion(
+            candidates = candidates,
+            device = device,
+            requiredSigners = installedSigners
+        ) ?: return null
+        if (bestVersion.versionCode <= installedVersionCode) return null
+        return FDroidUpdateCandidate(
+            pkg = bestPkg,
+            installedVersionCode = installedVersionCode,
+            availableVersion = bestVersion
+        )
+    }
+
     fun findUpdates(
         packages: Map<String, FDroidPackage>,
         installed: List<InstalledApp>,
@@ -98,6 +155,15 @@ object FDroidVersionPolicy {
     ): List<FDroidUpdateCandidate> = installed.mapNotNull { app ->
         val pkg = packages[app.packageName] ?: return@mapNotNull null
         findUpdate(pkg, app.versionCode, device, app.signingDigests)
+    }
+
+    fun findUpdatesAcrossRepos(
+        packagesByName: Map<String, List<FDroidPackage>>,
+        installed: List<InstalledApp>,
+        device: FDroidDeviceProfile
+    ): List<FDroidUpdateCandidate> = installed.mapNotNull { app ->
+        val candidates = packagesByName[app.packageName] ?: return@mapNotNull null
+        findUpdateAcrossRepos(candidates, app.versionCode, device, app.signingDigests)
     }
 
     private fun abiPreferenceRank(version: FDroidVersion, deviceAbis: List<String>): Int {

@@ -203,8 +203,10 @@ object FDroidRepositoryUrlPolicy {
     fun resolveRelativeUrl(baseUrl: String, relativePath: String): String {
         val trimmed = relativePath.trim()
         if (trimmed.isEmpty()) throw FDroidInvalidRepoUrlException("Empty asset path")
+        val lowered = trimmed.lowercase()
         if (trimmed.contains('\\') || trimmed.contains('?') || trimmed.contains('#') ||
-            trimmed.contains("://") || trimmed.any { it.isISOControl() }
+            trimmed.contains("://") || trimmed.any { it.isISOControl() } ||
+            lowered.contains("%2e") || lowered.contains("%2f") || lowered.contains("%5c")
         ) {
             throw FDroidInvalidRepoUrlException("Unsafe asset path: $relativePath")
         }

@@ -2,14 +2,26 @@ package dev.wystore.ui.tv
 
 import dev.wystore.ui.components.bleedToScreenEdges
 import dev.wystore.ui.components.color
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,8 +38,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.runtime.Composable
@@ -35,6 +50,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -43,6 +61,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
@@ -173,13 +192,13 @@ data class TvPackageActions(
 
 /**
  * The focus look every TV control shares: outlined in the primary colour, over the shape the
- * phone uses for the same element. Material's phone highlight is a faint tint nobody sees from a
- * sofa; this is the one signal on the screen that says where the remote is.
+ * phone uses for the same element. Refined 2.5dp ring stays unmistakable from across the room
+ * without jarring visual weight.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun tvFocusBorder(shape: androidx.compose.ui.graphics.Shape = M3Theme.shapes.large): Border = Border(
-    border = BorderStroke(3.dp, MaterialTheme.colorScheme.border),
+    border = BorderStroke(TvFocusMotionPolicy.FOCUSED_BORDER_DP.dp, MaterialTheme.colorScheme.border),
     inset = 0.dp,
     shape = shape
 )
@@ -193,7 +212,7 @@ fun tvFocusBorder(shape: androidx.compose.ui.graphics.Shape = M3Theme.shapes.lar
 fun tvCardBorder(shape: androidx.compose.ui.graphics.Shape = M3Theme.shapes.large) =
     androidx.tv.material3.ClickableSurfaceDefaults.border(
         border = Border(
-            border = BorderStroke(1.dp, M3Theme.colorScheme.outlineVariant),
+            border = BorderStroke(TvFocusMotionPolicy.REST_BORDER_DP.dp, M3Theme.colorScheme.outlineVariant),
             inset = 0.dp,
             shape = shape
         ),
@@ -209,7 +228,7 @@ fun tvCardBorder(shape: androidx.compose.ui.graphics.Shape = M3Theme.shapes.larg
 fun tvCardSurfaceBorder(shape: androidx.compose.ui.graphics.Shape = M3Theme.shapes.large) =
     CardDefaults.border(
         border = Border(
-            border = BorderStroke(1.dp, M3Theme.colorScheme.outlineVariant),
+            border = BorderStroke(TvFocusMotionPolicy.REST_BORDER_DP.dp, M3Theme.colorScheme.outlineVariant),
             inset = 0.dp,
             shape = shape
         ),
@@ -223,31 +242,51 @@ fun tvCardSurfaceBorder(shape: androidx.compose.ui.graphics.Shape = M3Theme.shap
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun tvPanelBorder(shape: androidx.compose.ui.graphics.Shape = M3Theme.shapes.large) =
-    Border(border = BorderStroke(1.dp, M3Theme.colorScheme.outlineVariant), inset = 0.dp, shape = shape)
+    Border(border = BorderStroke(TvFocusMotionPolicy.REST_BORDER_DP.dp, M3Theme.colorScheme.outlineVariant), inset = 0.dp, shape = shape)
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-internal fun tvFocusGlow(): Glow = Glow(
-    elevationColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.40f),
-    elevation = 14.dp
-)
+internal fun tvFocusGlow(): Glow {
+    val isDark = M3Theme.colorScheme.surface.luminance() < 0.5f
+    return Glow(
+        elevationColor = MaterialTheme.colorScheme.primary.copy(alpha = TvFocusMotionPolicy.glowAlpha(isDark)),
+        elevation = TvFocusMotionPolicy.FOCUSED_GLOW_ELEVATION_DP.dp
+    )
+}
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-fun TvSectionTitle(text: String, modifier: Modifier = Modifier, subtitle: String? = null) {
-    Column(modifier.padding(bottom = 8.dp)) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+fun TvSectionTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    meta: String? = null
+) {
+    Column(modifier.fillMaxWidth().padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = text,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            meta?.takeIf { it.isNotBlank() }?.let { note ->
+                HubTag(text = note)
+            }
+        }
         subtitle?.let {
             Text(
                 text = it,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -266,26 +305,29 @@ fun TvBadge(
     content: androidx.compose.ui.graphics.Color? = null
 ) {
     val tint = dev.wystore.ui.components.sourceTint(text)
-    val container = container ?: tint?.copy(alpha = 0.16f) ?: MaterialTheme.colorScheme.secondaryContainer
-    val content = content ?: tint ?: MaterialTheme.colorScheme.onSecondaryContainer
+    val dark = M3Theme.colorScheme.surface.luminance() < 0.5f
+    val resolvedContainer = container
+        ?: tint?.copy(alpha = if (dark) 0.16f else 0.12f)
+        ?: M3Theme.colorScheme.onSurface.copy(alpha = if (dark) 0.08f else 0.06f)
+    val resolvedContent = content ?: tint ?: MaterialTheme.colorScheme.onSurfaceVariant
     Text(
         text = text,
-        color = content,
+        color = resolvedContent,
         style = MaterialTheme.typography.labelMedium,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
-            .clip(M3Theme.shapes.extraSmall)
-            .background(container)
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(resolvedContainer)
+            .padding(horizontal = 9.dp, vertical = 3.dp)
     )
 }
 
 /**
  * One app in a row: icon, name, and either what is happening to it or where it comes from.
  *
- * The same parts as the phone's app row, stacked for a rail instead of laid out for a list, in the
- * same container tone on the same page, so the two interfaces read as one app.
+ * Uses smooth animated focus border + subtle tonal lift + gentle spring scale strictly clipped to
+ * the Wy Hub card geometry so moving across rows feels fluid and calm with zero harsh blinking.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -299,22 +341,59 @@ fun TvAppCard(
 ) {
     val context = LocalContext.current
     val status = state?.status?.takeIf { it.code in CARD_STATES }?.let { tvStatusText(context, it) }
+    val colors = M3Theme.colorScheme
+    val isDark = colors.surface.luminance() < 0.5f
     val shape = M3Theme.shapes.large
+    var focused by remember { mutableStateOf(false) }
+
+    val scale by animateFloatAsState(
+        targetValue = TvFocusMotionPolicy.scaleFor(TvFocusRole.CARD, focused),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "tvAppCardScale"
+    )
+    val containerColor by animateColorAsState(
+        targetValue = if (focused) {
+            lerp(colors.surfaceContainerHigh, colors.primary, if (isDark) 0.08f else 0.05f)
+        } else {
+            colors.surfaceContainerLow
+        },
+        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+        label = "tvAppCardBg"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (focused) colors.primary else colors.outlineVariant,
+        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+        label = "tvAppCardBorderColor"
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = TvFocusMotionPolicy.borderWidthDp(focused).dp,
+        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+        label = "tvAppCardBorderWidth"
+    )
+
     Card(
         onClick = onClick,
         modifier = modifier
             .width(TvCardWidth)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .onFocusChanged { focused = it.isFocused }
             .tvPointerClick(onClick = onClick)
             .semantics { contentDescription = listOfNotNull(app.name, status).joinToString(", ") },
         shape = CardDefaults.shape(shape),
-        scale = CardDefaults.scale(focusedScale = 1.08f),
-        border = tvCardSurfaceBorder(shape),
+        scale = CardDefaults.scale(focusedScale = 1f),
+        border = CardDefaults.border(
+            border = Border(BorderStroke(borderWidth, borderColor), inset = 0.dp, shape = shape),
+            focusedBorder = Border(BorderStroke(borderWidth, borderColor), inset = 0.dp, shape = shape)
+        ),
         glow = CardDefaults.glow(focusedGlow = tvFocusGlow()),
         colors = CardDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            focusedContentColor = MaterialTheme.colorScheme.onSurface
+            containerColor = containerColor,
+            contentColor = colors.onSurface,
+            focusedContainerColor = containerColor,
+            focusedContentColor = colors.onSurface
         )
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -326,7 +405,7 @@ fun TvAppCard(
                 AppIcon(
                     model = app.iconUrl,
                     contentDescription = null,
-                    size = 52.dp,
+                    size = 54.dp,
                     fallbackPackageName = app.packageName
                 )
                 app.rating?.takeIf { it > 0.0 }?.let { rating ->
@@ -336,36 +415,32 @@ fun TvAppCard(
                     )
                 }
             }
-            // Three lines, as the phone's rows have: at two, "Фильмы бесплатно без ..." lost the
-            // words that told one app from the next. Every card keeps room for three so a row's
-            // bottoms line up.
+            // Three lines, as the phone's rows have: every card keeps room for three so row bottoms
+            // line up cleanly across the rail.
             Text(
                 text = app.name.ifBlank { app.packageName },
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                 maxLines = 3,
                 minLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
             if (status != null) {
-                Text(
+                val statusCode = state?.status?.code
+                val statusToneColor = statusCode?.let { StatusTones.of(it).color() }
+                HubTag(
                     text = status,
-                    style = MaterialTheme.typography.labelMedium,
-                    // "Installed" and "Ready to install" were the same accent; the phone's tones
-                    // tell done from waiting.
-                    color = state?.status?.code?.let { dev.wystore.ui.components.StatusTones.of(it).color() }
-                        ?: MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    tint = statusToneColor,
+                    leadingDot = statusCode != null && TransferVisualPolicy.showsStatusDot(statusCode)
                 )
             } else if (forPhone) {
                 TvBadge(
                     stringResource(R.string.tv_badge_phone),
-                    container = MaterialTheme.colorScheme.tertiary,
-                    content = MaterialTheme.colorScheme.onTertiary
+                    container = colors.tertiaryContainer,
+                    content = colors.onTertiaryContainer
                 )
             } else {
-                // A slug since the catalogue's sections were turned into slugs; the badge read
-                // "entertainment" under every card in a Russian interface.
+                // A slug since the catalogue's sections were turned into slugs; translate it to the
+                // active interface language.
                 TvBadge(
                     app.primaryCategory()?.let { slug ->
                         dev.wystore.ui.components.CategoryLabels.stringRes(slug)?.let { stringResource(it) }
@@ -453,19 +528,36 @@ fun TvUpdateHero(
         else -> stringResource(R.string.home_all_up_to_date)
     }
 
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(dev.wystore.ui.components.PanelRadius)
+    val shape = RoundedCornerShape(dev.wystore.ui.components.PanelRadius)
+    var focused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = TvFocusMotionPolicy.scaleFor(TvFocusRole.HERO_PANEL, focused),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "tvUpdateHeroScale"
+    )
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().tvPointerClick(onClick = onClick),
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .onFocusChanged { focused = it.isFocused }
+            .tvPointerClick(onClick = onClick),
         shape = ClickableSurfaceDefaults.shape(shape),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
-        border = ClickableSurfaceDefaults.border(focusedBorder = tvFocusBorder(shape)),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        border = ClickableSurfaceDefaults.border(),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
             focusedContainerColor = Color.Transparent
         )
     ) {
-        TvGlassPanel(tint = heroTint) {
+        TvGlassPanel(
+            tint = heroTint,
+            focused = focused,
+            focusBorderColor = M3Theme.colorScheme.primary
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -474,7 +566,7 @@ fun TvUpdateHero(
                 Box(
                     Modifier
                         .size(52.dp)
-                        .clip(M3Theme.shapes.medium)
+                        .clip(RoundedCornerShape(16.dp))
                         .background(iconColor.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
                 ) {
@@ -492,7 +584,7 @@ fun TvUpdateHero(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         headline,
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium),
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
@@ -510,8 +602,7 @@ fun TvUpdateHero(
                             HubTag(
                                 text = stringResource(R.string.home_status_downloads_active, activeTransferCount),
                                 tint = activeColor,
-                                leadingDot = true,
-                                pulsing = true
+                                leadingDot = true
                             )
                         }
                         if (readyCount > 0) {
@@ -537,14 +628,31 @@ fun TvUpdateHero(
                         }
                     }
                 }
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (focused) M3Theme.colorScheme.primary.copy(alpha = 0.20f)
+                            else M3Theme.colorScheme.secondaryContainer
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                        tint = if (focused) M3Theme.colorScheme.primary else M3Theme.colorScheme.onSecondaryContainer
+                    )
+                }
             }
         }
     }
 }
 
 /**
- * D-pad-focusable pill chip matching Wy Hub's segmented pills for TV search source filters and
- * Apps installer filters.
+ * D-pad-focusable pill chip matching Wy Hub's segmented pills (`HubChoiceChip`) for TV search
+ * source filters, source selection, and Apps installer filters.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -554,29 +662,71 @@ fun TvFilterChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val colors = M3Theme.colorScheme
+    val isDark = colors.surface.luminance() < 0.5f
     val shape = CircleShape
-    val selectedFocusBorder = Border(
-        border = BorderStroke(3.dp, MaterialTheme.colorScheme.onBackground),
-        inset = 0.dp,
-        shape = shape
+    var focused by remember { mutableStateOf(false) }
+
+    val scale by animateFloatAsState(
+        targetValue = TvFocusMotionPolicy.scaleFor(TvFocusRole.PILL, focused),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "tvFilterChipScale"
     )
+    val containerColor by animateColorAsState(
+        targetValue = when {
+            selected -> colors.primary
+            focused -> lerp(colors.surfaceContainerHigh, colors.primary, if (isDark) 0.12f else 0.08f)
+            else -> colors.secondaryContainer
+        },
+        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+        label = "tvFilterChipBg"
+    )
+    val contentColor by animateColorAsState(
+        targetValue = when {
+            selected -> colors.onPrimary
+            focused -> colors.onSurface
+            else -> colors.onSecondaryContainer
+        },
+        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+        label = "tvFilterChipFg"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            focused && selected -> colors.onBackground
+            focused -> colors.primary
+            selected -> Color.Transparent
+            else -> colors.outlineVariant
+        },
+        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+        label = "tvFilterChipBorder"
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = TvFocusMotionPolicy.borderWidthDp(focused, hasRestBorder = !selected).dp,
+        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+        label = "tvFilterChipBorderWidth"
+    )
+
     Surface(
         onClick = onClick,
         modifier = modifier
             .heightIn(min = 40.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .onFocusChanged { focused = it.isFocused }
             .tvPointerClick(onClick = onClick),
         shape = ClickableSurfaceDefaults.shape(shape),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
-        border = if (selected) {
-            ClickableSurfaceDefaults.border(focusedBorder = selectedFocusBorder)
-        } else {
-            tvCardBorder(shape)
-        },
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        border = ClickableSurfaceDefaults.border(
+            border = if (borderWidth > 0.dp) Border(BorderStroke(borderWidth, borderColor), inset = 0.dp, shape = shape) else Border.None,
+            focusedBorder = Border(BorderStroke(TvFocusMotionPolicy.FOCUSED_BORDER_DP.dp, borderColor), inset = 0.dp, shape = shape)
+        ),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
-            focusedContainerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-            focusedContentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+            containerColor = containerColor,
+            contentColor = contentColor,
+            focusedContainerColor = containerColor,
+            focusedContentColor = contentColor
         )
     ) {
         Box(
@@ -736,7 +886,7 @@ fun tvPrimaryLabel(action: PrimaryAction): String? = when (action) {
     PrimaryAction.None -> null
 }
 
-/** The filled button for the step the user is expected to take. */
+/** The filled pill button for the step the user is expected to take. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun TvPrimaryButton(
@@ -746,27 +896,50 @@ fun TvPrimaryButton(
     enabled: Boolean = true,
     icon: Painter? = null
 ) {
-    val shape = M3Theme.shapes.extraLarge
+    val colors = M3Theme.colorScheme
+    val shape = CircleShape
+    var focused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = TvFocusMotionPolicy.scaleFor(TvFocusRole.BUTTON, focused && enabled),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "tvPrimaryButtonScale"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (focused && enabled) colors.onBackground else Color.Transparent,
+        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+        label = "tvPrimaryButtonBorder"
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = if (focused && enabled) TvFocusMotionPolicy.FOCUSED_BORDER_DP.dp else 0.dp,
+        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+        label = "tvPrimaryButtonBorderWidth"
+    )
     Button(
         onClick = onClick,
-        // As wide as the phone's main button reads: a short word like "Install" made a small pill
-        // that was easy to miss on a wide screen.
-        modifier = modifier.tvPointerClick(enabled, onClick),
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .onFocusChanged { focused = it.isFocused }
+            .tvPointerClick(enabled, onClick),
         enabled = enabled,
         shape = ButtonDefaults.shape(shape),
+        scale = ButtonDefaults.scale(focusedScale = 1f),
         colors = ButtonDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            focusedContainerColor = MaterialTheme.colorScheme.primary,
-            focusedContentColor = MaterialTheme.colorScheme.onPrimary
+            containerColor = colors.primary,
+            contentColor = colors.onPrimary,
+            focusedContainerColor = colors.primary,
+            focusedContentColor = colors.onPrimary
         ),
-        border = ButtonDefaults.border(focusedBorder = tvFocusBorder(shape).copy(
-            border = BorderStroke(3.dp, MaterialTheme.colorScheme.onBackground)
-        )),
+        border = ButtonDefaults.border(
+            border = if (borderWidth > 0.dp) Border(BorderStroke(borderWidth, borderColor), inset = 0.dp, shape = shape) else Border.None,
+            focusedBorder = Border(BorderStroke(TvFocusMotionPolicy.FOCUSED_BORDER_DP.dp, borderColor), inset = 0.dp, shape = shape)
+        ),
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp)
     ) {
         Row(
-            Modifier.widthIn(min = 112.dp),
+            Modifier.widthIn(min = 104.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -775,7 +948,7 @@ fun TvPrimaryButton(
     }
 }
 
-/** The tonal button for everything beside the main step, as on the phone. */
+/** The tonal pill button for everything beside the main step, matching the phone's Hub pills. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun TvSecondaryButton(
@@ -785,19 +958,56 @@ fun TvSecondaryButton(
     enabled: Boolean = true,
     icon: Painter? = null
 ) {
-    val shape = M3Theme.shapes.extraLarge
+    val colors = M3Theme.colorScheme
+    val isDark = colors.surface.luminance() < 0.5f
+    val shape = CircleShape
+    var focused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = TvFocusMotionPolicy.scaleFor(TvFocusRole.BUTTON, focused && enabled),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "tvSecondaryButtonScale"
+    )
+    val containerColor by animateColorAsState(
+        targetValue = if (focused && enabled) {
+            lerp(colors.surfaceContainerHigh, colors.primary, if (isDark) 0.12f else 0.08f)
+        } else {
+            colors.secondaryContainer
+        },
+        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+        label = "tvSecondaryButtonBg"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (focused && enabled) colors.primary else colors.outlineVariant,
+        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+        label = "tvSecondaryButtonBorder"
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = TvFocusMotionPolicy.borderWidthDp(focused && enabled).dp,
+        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+        label = "tvSecondaryButtonBorderWidth"
+    )
     Button(
         onClick = onClick,
-        modifier = modifier.tvPointerClick(enabled, onClick),
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .onFocusChanged { focused = it.isFocused }
+            .tvPointerClick(enabled, onClick),
         enabled = enabled,
         shape = ButtonDefaults.shape(shape),
+        scale = ButtonDefaults.scale(focusedScale = 1f),
         colors = ButtonDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            focusedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            focusedContentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            containerColor = containerColor,
+            contentColor = colors.onSecondaryContainer,
+            focusedContainerColor = containerColor,
+            focusedContentColor = colors.onSurface
         ),
-        border = ButtonDefaults.border(focusedBorder = tvFocusBorder(shape)),
+        border = ButtonDefaults.border(
+            border = Border(BorderStroke(borderWidth, borderColor), inset = 0.dp, shape = shape),
+            focusedBorder = Border(BorderStroke(borderWidth, borderColor), inset = 0.dp, shape = shape)
+        ),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
     ) {
         ButtonContent(text, icon)
@@ -805,11 +1015,8 @@ fun TvSecondaryButton(
 }
 
 /**
- * A round button that is only an icon, for an action every TV user recognises by its picture -
- * the microphone. [label] is still read out by TalkBack.
- *
- * A clickable surface rather than a Button: a Button lays its content out in a row with its own
- * minimum size and padding, which pushed the icon off the centre of the circle.
+ * A round button that is only an icon, matching the phone's `HubRoundIconButton` with smooth
+ * shape-clipped focus color and scale animation.
  */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
@@ -819,21 +1026,56 @@ fun TvIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val shape = androidx.compose.foundation.shape.CircleShape
+    val colors = M3Theme.colorScheme
+    val shape = CircleShape
+    var focused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = TvFocusMotionPolicy.scaleFor(TvFocusRole.PILL, focused),
+        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
+        label = "tvIconButtonScale"
+    )
+    val containerColor by animateColorAsState(
+        targetValue = if (focused) colors.primary else colors.secondaryContainer,
+        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+        label = "tvIconButtonBg"
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (focused) colors.onPrimary else colors.onSecondaryContainer,
+        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+        label = "tvIconButtonFg"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (focused) colors.onBackground else colors.outlineVariant,
+        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+        label = "tvIconButtonBorder"
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = TvFocusMotionPolicy.borderWidthDp(focused).dp,
+        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+        label = "tvIconButtonBorderWidth"
+    )
     Surface(
         onClick = onClick,
         modifier = modifier
             .size(56.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .onFocusChanged { focused = it.isFocused }
             .tvPointerClick(onClick = onClick)
             .semantics { contentDescription = label },
         shape = ClickableSurfaceDefaults.shape(shape),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
-        border = tvCardBorder(shape),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+        border = ClickableSurfaceDefaults.border(
+            border = Border(BorderStroke(borderWidth, borderColor), inset = 0.dp, shape = shape),
+            focusedBorder = Border(BorderStroke(borderWidth, borderColor), inset = 0.dp, shape = shape)
+        ),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            focusedContainerColor = MaterialTheme.colorScheme.primary,
-            focusedContentColor = MaterialTheme.colorScheme.onPrimary
+            containerColor = containerColor,
+            contentColor = contentColor,
+            focusedContainerColor = containerColor,
+            focusedContentColor = contentColor
         )
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -848,20 +1090,28 @@ private fun ButtonContent(text: String, icon: Painter?) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
     }
-    Text(text, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis
+    )
 }
 
 @Composable
 fun rememberIconPainter(vector: ImageVector): Painter = rememberVectorPainter(vector)
 
-/** What a screen shows instead of an empty list, laid out like the phone's empty state. */
+/** What a screen shows instead of an empty list, laid out like the phone's Hub empty state. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun TvEmptyState(
     message: String,
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
-    onAction: (() -> Unit)? = null
+    onAction: (() -> Unit)? = null,
+    icon: ImageVector = Icons.Outlined.Info
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -869,7 +1119,25 @@ fun TvEmptyState(
         colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
         border = tvPanelBorder()
     ) {
-        Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(M3Theme.colorScheme.surfaceContainerHigh),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Text(
                 message,
                 style = MaterialTheme.typography.bodyLarge,
@@ -877,7 +1145,6 @@ fun TvEmptyState(
                 modifier = Modifier.weight(1f)
             )
             if (actionLabel != null && onAction != null) {
-                Spacer(Modifier.width(24.dp))
                 TvSecondaryButton(actionLabel, onAction)
             }
         }
@@ -889,13 +1156,20 @@ fun TvEmptyState(
 fun TvMessageBanner(text: String, modifier: Modifier = Modifier) {
     Box(modifier.padding(32.dp)) {
         Surface(
-            shape = M3Theme.shapes.large,
+            shape = CircleShape,
             colors = SurfaceDefaults.colors(
                 containerColor = M3Theme.colorScheme.surfaceContainerHighest,
                 contentColor = MaterialTheme.colorScheme.onSurface
-            )
+            ),
+            border = tvPanelBorder(CircleShape)
         ) {
-            Text(text, modifier = Modifier.padding(horizontal = 28.dp, vertical = 16.dp), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = text,
+                modifier = Modifier.padding(horizontal = 28.dp, vertical = 14.dp),
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

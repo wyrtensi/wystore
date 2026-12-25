@@ -8,6 +8,8 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -42,33 +45,248 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Card
 import androidx.tv.material3.CardDefaults
+import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
-import androidx.tv.material3.ClickableSurfaceDefaults
-import dev.wystore.ui.components.ReviewCard
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import dev.wystore.InstallQueueItem
 import dev.wystore.InstallQueueStatus
 import dev.wystore.R
 import dev.wystore.data.InstalledApp
-import dev.wystore.data.StoreApp
 import dev.wystore.data.ManagedSource
+import dev.wystore.data.StoreApp
 import dev.wystore.isInFlight
 import dev.wystore.ui.components.AppIcon
-import dev.wystore.ui.components.formatDownloads
-import dev.wystore.ui.components.formatCountInFull
-import dev.wystore.ui.components.formatStoreDate
+import dev.wystore.ui.components.CategoryPill
+import dev.wystore.ui.components.HubTag
 import dev.wystore.ui.components.PackageUiState
 import dev.wystore.ui.components.PrimaryAction
+import dev.wystore.ui.components.ReviewCard
 import dev.wystore.ui.components.StatusCode
+import dev.wystore.ui.components.StatusTone
+import dev.wystore.ui.components.StatusTones
+import dev.wystore.ui.components.WyDivider
+import dev.wystore.ui.components.WyIndeterminateBar
+import dev.wystore.ui.components.WySpinner
+import dev.wystore.ui.components.formatCountInFull
+import dev.wystore.ui.components.formatDownloads
 import dev.wystore.ui.components.formatSize
+import dev.wystore.ui.components.formatStoreDate
 import dev.wystore.ui.components.sourceDisplayName
+import dev.wystore.ui.components.sourceTint
+import androidx.compose.material3.MaterialTheme as M3Theme
+
+/**
+ * Immediate loading surface shown the instant a user clicks an app card on TV so the screen never
+ * freezes silently while metadata is being fetched over the network.
+ *
+ * Uses the exact same two-column Wy Hub layout as [TvDetailsScreen] with the already-known icon,
+ * title, and source badge paired with calm diagonal-sheen placeholders and Back focus support.
+ */
+@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun TvDetailsLoadingScreen(
+    preview: TvCardOpeningPreview,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+    error: String? = null,
+    onRetry: (() -> Unit)? = null
+) {
+    val actionFocus = remember { FocusRequester() }
+    LaunchedEffect(preview.packageName, error != null) {
+        runCatching { actionFocus.requestFocus() }
+    }
+    val sourceTintColor = preview.source?.let { sourceTint(sourceDisplayName(it.name)) }
+        ?: M3Theme.colorScheme.primary
+    val hasError = !error.isNullOrBlank()
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize().fadingTopEdge(TvTopFade),
+        contentPadding = PaddingValues(
+            start = TvOverscanHorizontal,
+            end = TvOverscanHorizontal,
+            top = TvTopFade,
+            bottom = TvOverscanVertical + 48.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(24.dp)
+    ) {
+        item(key = "loading-header") {
+            Row(horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.Top) {
+                TvGlassPanel(
+                    modifier = Modifier.weight(1.3f),
+                    tint = if (hasError) M3Theme.colorScheme.error else sourceTintColor
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AppIcon(
+                            model = preview.iconUrl,
+                            contentDescription = null,
+                            size = 112.dp,
+                            fallbackPackageName = preview.packageName
+                        )
+                        Column(
+                            Modifier.padding(start = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = preview.name.ifBlank { preview.packageName },
+                                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Medium),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (preview.publisher.isNotBlank()) {
+                                Text(
+                                    text = preview.publisher,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                preview.category?.let { CategoryPill(it) }
+                                preview.source?.let { source ->
+                                    val name = sourceDisplayName(source.name)
+                                    HubTag(name, tint = sourceTint(name))
+                                }
+                                if (preview.forPhone) {
+                                    TvBadge(
+                                        stringResource(R.string.tv_badge_phone),
+                                        container = M3Theme.colorScheme.tertiaryContainer,
+                                        content = M3Theme.colorScheme.onTertiaryContainer
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (hasError) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.padding(top = 6.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.details_load_failed_title),
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            Text(
+                                text = error.orEmpty(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.padding(top = 6.dp)
+                        ) {
+                            WySpinner(size = 20.dp, strokeWidth = 2.5.dp, color = sourceTintColor)
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = stringResource(R.string.details_loading_card),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = stringResource(R.string.details_loading_card_hint),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        WyIndeterminateBar(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            height = 5.dp,
+                            color = sourceTintColor
+                        )
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (hasError && onRetry != null) {
+                            TvPrimaryButton(
+                                text = stringResource(R.string.common_retry),
+                                onClick = onRetry,
+                                modifier = Modifier.focusRequester(actionFocus)
+                            )
+                            TvSecondaryButton(
+                                text = stringResource(R.string.common_back),
+                                onClick = onCancel
+                            )
+                        } else {
+                            TvSecondaryButton(
+                                text = stringResource(R.string.common_back),
+                                onClick = onCancel,
+                                modifier = Modifier.focusRequester(actionFocus)
+                            )
+                        }
+                    }
+                }
+
+                if (!hasError) {
+                    Surface(
+                        modifier = Modifier.weight(1f),
+                        shape = M3Theme.shapes.large,
+                        colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = tvPanelBorder()
+                    ) {
+                        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            repeat(5) { idx ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
+                                    TvCalmShimmerBar(
+                                        modifier = Modifier.width(120.dp),
+                                        height = 14.dp
+                                    )
+                                    TvCalmShimmerBar(
+                                        modifier = Modifier.weight(1f),
+                                        height = 14.dp
+                                    )
+                                }
+                                if (idx < 4) WyDivider()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (!hasError) {
+            item(key = "loading-body") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = M3Theme.shapes.large,
+                    colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+                    border = tvPanelBorder()
+                ) {
+                    Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TvCalmShimmerBar(modifier = Modifier.width(200.dp), height = 18.dp)
+                        TvCalmShimmerBar(modifier = Modifier.fillMaxWidth(), height = 14.dp)
+                        TvCalmShimmerBar(modifier = Modifier.fillMaxWidth(0.86f), height = 14.dp)
+                        TvCalmShimmerBar(modifier = Modifier.fillMaxWidth(0.64f), height = 14.dp)
+                    }
+                }
+            }
+        }
+    }
+}
 
 /**
  * An app's page on a TV.
@@ -77,7 +295,7 @@ import dev.wystore.ui.components.sourceDisplayName
  * the common path from Home is two presses of OK. Everything below it is reachable by pressing down:
  * collapsible release notes above screenshots, description, collapsible technical info, and reviews.
  */
-@OptIn(ExperimentalTvMaterial3Api::class)
+@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TvDetailsScreen(
     app: StoreApp,
@@ -110,6 +328,7 @@ fun TvDetailsScreen(
     }
     val canCancelQueue = activeTransfer != null &&
         (activeTransfer.status != InstallQueueStatus.INSTALLING || activeTransfer.awaitingConfirmation)
+    val heroTint = sourceTint(sourceDisplayName(app.source.name)) ?: M3Theme.colorScheme.primary
 
     LaunchedEffect(app.packageName, primaryLabel != null) {
         runCatching { primaryFocus.requestFocus() }
@@ -150,45 +369,67 @@ fun TvDetailsScreen(
                 // the one button, the facts in a card on the right.
                 Row(horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.Top) {
                     // The phone's hero: who and what, the state and the one step, in a glass panel
-                    // washed with the accent. Loose on the page it read as a form.
-                    TvGlassPanel(Modifier.weight(1.3f)) {
+                    // washed with the source/accent colour.
+                    TvGlassPanel(Modifier.weight(1.3f), tint = heroTint) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             AppIcon(model = app.iconUrl, contentDescription = null, size = 112.dp, fallbackPackageName = app.packageName)
                             Column(Modifier.padding(start = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
                                     app.name.ifBlank { app.packageName },
-                                    style = MaterialTheme.typography.headlineMedium,
+                                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Medium),
                                     maxLines = 2,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 if (app.publisher.isNotBlank()) {
-                                    Text(app.publisher, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        app.publisher,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    // The phone's faint tags: rating in yellow, the section, the source
-                                    // in its own colour.
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
                                     app.rating?.let { rating ->
-                                        dev.wystore.ui.components.HubTag(
+                                        HubTag(
                                             "★ " + String.format(java.util.Locale.getDefault(), "%.1f", rating),
-                                            tint = dev.wystore.ui.components.StatusTone.PAUSED.color()
+                                            tint = StatusTone.PAUSED.color()
                                         )
                                     }
-                                    app.primaryCategory()?.let { dev.wystore.ui.components.CategoryPill(it) }
-                                    dev.wystore.ui.components.HubTag(
-                                        sourceDisplayName(app.source.name),
-                                        tint = dev.wystore.ui.components.sourceTint(app.source.name)
-                                    )
+                                    app.primaryCategory()?.let { CategoryPill(it) }
+                                    val srcName = sourceDisplayName(app.source.name)
+                                    HubTag(srcName, tint = sourceTint(srcName))
                                     if (forPhone) {
                                         TvBadge(
                                             stringResource(R.string.tv_badge_phone),
-                                            container = MaterialTheme.colorScheme.tertiary,
-                                            content = MaterialTheme.colorScheme.onTertiary
+                                            container = M3Theme.colorScheme.tertiaryContainer,
+                                            content = M3Theme.colorScheme.onTertiaryContainer
                                         )
                                     }
                                 }
                             }
                         }
-                        if (activeTransfer != null ||
+                        if (loading) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                WySpinner(size = 18.dp, strokeWidth = 2.dp, color = heroTint)
+                                Text(
+                                    text = stringResource(R.string.details_loading_card),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            WyIndeterminateBar(
+                                modifier = Modifier.fillMaxWidth(),
+                                height = 4.dp,
+                                color = heroTint
+                            )
+                        } else if (activeTransfer != null ||
                             state.status.code == StatusCode.DOWNLOADING ||
                             state.status.code == StatusCode.PAUSED ||
                             state.status.code == StatusCode.VERIFYING ||
@@ -205,9 +446,7 @@ fun TvDetailsScreen(
                             Text(
                                 tvStatusText(context, state.status),
                                 style = MaterialTheme.typography.titleSmall,
-                                // Every state was in the accent, so "Not installed" looked like the
-                                // thing to act on; it is told in the tone the phone uses for it.
-                                color = dev.wystore.ui.components.StatusTones.of(state.status.code).color()
+                                color = StatusTones.of(state.status.code).color()
                                     ?: MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -247,7 +486,7 @@ fun TvDetailsScreen(
                             managedApp, installed, continueChecksAfterGooglePlayUpdate, onOpenUpdateSettings,
                             action = { label, onClick -> TvSecondaryButton(label, onClick) }
                         )
-                        if (installed != null && app.source == dev.wystore.data.ManagedSource.WY_STORE &&
+                        if (installed != null && app.source == ManagedSource.WY_STORE &&
                             dev.wystore.data.SignatureCompatibilityPolicy.shouldBlockUpdateForCatalogueFingerprint() &&
                             dev.wystore.data.SignatureCompatibilityPolicy.evaluate(installed.signingDigests, app.signatureHint, null) ==
                                 dev.wystore.data.SignatureCompatibility.MISMATCH) {
@@ -256,32 +495,40 @@ fun TvDetailsScreen(
                     }
                     Surface(
                         modifier = Modifier.weight(1f),
-                        shape = androidx.compose.material3.MaterialTheme.shapes.large,
+                        shape = M3Theme.shapes.large,
                         colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
                         border = tvPanelBorder()
                     ) {
-                        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            TvFact(stringResource(R.string.details_label_version), app.versionName)
+                        val facts = buildList {
+                            if (app.versionName.isNotBlank()) add(stringResource(R.string.details_label_version) to app.versionName)
                             installed?.let {
-                                TvFact(stringResource(R.string.tv_details_installed), it.versionName)
-                                TvFact(
-                                    stringResource(if (it.updateOwnerPackageName.isNullOrBlank()) R.string.github_fact_owner else R.string.github_fact_update_owner),
-                                    dev.wystore.ui.components.installerLabel(it)
+                                add(stringResource(R.string.tv_details_installed) to it.versionName)
+                                add(
+                                    stringResource(if (it.updateOwnerPackageName.isNullOrBlank()) R.string.github_fact_owner else R.string.github_fact_update_owner) to
+                                        dev.wystore.ui.components.installerLabel(it)
                                 )
                             }
-                            app.sizeBytes.takeIf { it > 0 }?.let { TvFact(stringResource(R.string.details_label_size), formatSize(context.resources, it)) }
+                            app.sizeBytes.takeIf { it > 0 }?.let {
+                                add(stringResource(R.string.details_label_size) to formatSize(context.resources, it))
+                            }
                             app.rating?.let { rating ->
-                                TvFact(
-                                    stringResource(R.string.details_label_rating),
-                                    String.format(java.util.Locale.getDefault(), "%.1f", rating) +
-                                        (app.ratingCount?.let { " (" + formatCountInFull(it) + ")" } ?: "")
+                                add(
+                                    stringResource(R.string.details_label_rating) to
+                                        (String.format(java.util.Locale.getDefault(), "%.1f", rating) +
+                                            (app.ratingCount?.let { " (" + formatCountInFull(it) + ")" } ?: ""))
                                 )
                             }
-                            formatStoreDate(app.updatedAt)?.let { TvFact(stringResource(R.string.details_label_updated), it) }
+                            formatStoreDate(app.updatedAt)?.let { add(stringResource(R.string.details_label_updated) to it) }
                             if (app.minSdkVersion != null) {
-                                TvFact(stringResource(R.string.details_label_min_android), dev.wystore.data.AndroidSdkCompatibility.label(app.minSdkVersion))
+                                add(stringResource(R.string.details_label_min_android) to dev.wystore.data.AndroidSdkCompatibility.label(app.minSdkVersion))
                             } else app.minAndroidVersion?.let {
-                                TvFact(stringResource(R.string.details_label_min_android), stringResource(R.string.details_min_android_value, it))
+                                add(stringResource(R.string.details_label_min_android) to stringResource(R.string.details_min_android_value, it))
+                            }
+                        }
+                        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            facts.forEachIndexed { idx, (label, value) ->
+                                TvFact(label, value)
+                                if (idx < facts.lastIndex) WyDivider()
                             }
                         }
                     }
@@ -290,7 +537,19 @@ fun TvDetailsScreen(
 
             item(key = "sources") { sourceSelector() }
             if (!app.installationAvailable) item(key = "incompatible") {
-                Text(app.installationUnavailableReason ?: stringResource(R.string.library_incompatible), color = MaterialTheme.colorScheme.error)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = M3Theme.shapes.large,
+                    colors = SurfaceDefaults.colors(containerColor = M3Theme.colorScheme.errorContainer.copy(alpha = 0.4f)),
+                    border = tvPanelBorder()
+                ) {
+                    Text(
+                        app.installationUnavailableReason ?: stringResource(R.string.library_incompatible),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
+                    )
+                }
             }
 
             // What's new sits ABOVE screenshots and starts collapsed with version + release date
@@ -320,24 +579,29 @@ fun TvDetailsScreen(
 
             if (app.screenshots.isNotEmpty()) {
                 item(key = "screenshots") {
-                    TvSectionTitle(stringResource(R.string.details_screenshots))
+                    TvSectionTitle(
+                        stringResource(R.string.details_screenshots),
+                        meta = app.screenshots.size.toString()
+                    )
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(20.dp),
                         contentPadding = TvRowContentPadding,
                         modifier = Modifier.height(300.dp).tvBleed().tvRowEdges()
                     ) {
                         itemsIndexed(app.screenshots, key = { index, url -> "$index-$url" }) { index, url ->
+                            val shotShape = M3Theme.shapes.large
                             Card(
                                 onClick = { viewerIndex = index },
                                 modifier = Modifier.height(260.dp).tvPointerClick { viewerIndex = index },
-                                scale = CardDefaults.scale(focusedScale = 1.05f),
-                                border = tvCardSurfaceBorder()
+                                shape = CardDefaults.shape(shotShape),
+                                scale = CardDefaults.scale(focusedScale = TvFocusMotionPolicy.SCREENSHOT_FOCUSED_SCALE),
+                                border = tvCardSurfaceBorder(shotShape)
                             ) {
                                 AsyncImage(
                                     model = url,
                                     contentDescription = stringResource(R.string.common_screenshot, app.name),
                                     contentScale = ContentScale.Fit,
-                                    modifier = Modifier.height(260.dp)
+                                    modifier = Modifier.height(260.dp).clip(shotShape)
                                 )
                             }
                         }
@@ -353,7 +617,7 @@ fun TvDetailsScreen(
                     // is otherwise out of reach of a remote.
                     Surface(
                         modifier = Modifier.fillMaxWidth().focusable(),
-                        shape = androidx.compose.material3.MaterialTheme.shapes.large,
+                        shape = M3Theme.shapes.large,
                         colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
                         border = tvPanelBorder()
                     ) {
@@ -361,6 +625,7 @@ fun TvDetailsScreen(
                             description,
                             style = MaterialTheme.typography.bodyLarge,
                             maxLines = 12,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(24.dp)
                         )
                     }
@@ -418,7 +683,10 @@ fun TvDetailsScreen(
             // them and a long one is brought fully into view.
             if (app.source == ManagedSource.RUSTORE && app.reviews.isNotEmpty()) {
                 item(key = "reviews") {
-                    TvSectionTitle(stringResource(R.string.details_reviews))
+                    TvSectionTitle(
+                        stringResource(R.string.details_reviews),
+                        meta = app.reviews.size.toString()
+                    )
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(20.dp),
                         contentPadding = TvRowContentPadding,
@@ -426,12 +694,12 @@ fun TvDetailsScreen(
                         modifier = Modifier.tvBleed().tvRowEdges()
                     ) {
                         itemsIndexed(app.reviews, key = { index, review -> "$index-${review.author}" }) { _, review ->
-                            val shape = androidx.compose.material3.MaterialTheme.shapes.large
+                            val shape = M3Theme.shapes.large
                             Surface(
                                 onClick = {},
                                 modifier = Modifier.width(TvReviewWidth),
                                 shape = ClickableSurfaceDefaults.shape(shape),
-                                scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
+                                scale = ClickableSurfaceDefaults.scale(focusedScale = TvFocusMotionPolicy.REVIEW_FOCUSED_SCALE),
                                 border = tvCardBorder(shape),
                                 colors = ClickableSurfaceDefaults.colors(
                                     containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -510,14 +778,23 @@ private fun TvScreenshotViewer(
             model = screenshots[index],
             contentDescription = stringResource(R.string.common_screenshot, appName),
             contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxSize().padding(TvOverscanVertical).clip(RoundedCornerShape(12.dp))
+            modifier = Modifier.fillMaxSize().padding(TvOverscanVertical).clip(RoundedCornerShape(16.dp))
         )
-        Text(
-            "${index + 1} / ${screenshots.size}",
-            style = MaterialTheme.typography.titleMedium,
-            color = androidx.compose.ui.graphics.Color.White,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(TvOverscanVertical).width(120.dp)
-        )
+        Surface(
+            modifier = Modifier.align(Alignment.BottomCenter).padding(TvOverscanVertical),
+            shape = CircleShape,
+            colors = SurfaceDefaults.colors(
+                containerColor = M3Theme.colorScheme.surfaceContainerHighest.copy(alpha = 0.88f),
+                contentColor = MaterialTheme.colorScheme.onSurface
+            ),
+            border = tvPanelBorder(CircleShape)
+        ) {
+            Text(
+                "${index + 1} / ${screenshots.size}",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
+            )
+        }
     }
 }
 
@@ -525,13 +802,25 @@ private fun TvScreenshotViewer(
 @Composable
 private fun TvFact(label: String, value: String) {
     if (value.isBlank()) return
-    Row {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.Top
+    ) {
         Text(
             label,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(180.dp)
+            modifier = Modifier.width(172.dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
-        Text(value, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+        Text(
+            value,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
     }
 }

@@ -66,4 +66,51 @@ class MotionPolicyTest {
         assertEquals(base.first().start, wrapped.first().start, 0.0001f)
         assertEquals(base.first().end, wrapped.first().end, 0.0001f)
     }
+
+    @Test
+    fun tactileVeilSpecIsSoftAndReleasesMoreSlowlyThanPress() {
+        val dark = WyMotionPolicy.tactileVeilSpec(isDark = true)
+        val light = WyMotionPolicy.tactileVeilSpec(isDark = false)
+
+        assertTrue(dark.pressedAlpha in 0.04f..0.09f)
+        assertTrue(light.pressedAlpha in 0.03f..0.07f)
+        assertTrue(dark.pressedAlpha > light.pressedAlpha)
+        assertTrue(dark.hoveredAlpha < dark.pressedAlpha)
+        assertTrue(light.hoveredAlpha < light.pressedAlpha)
+        assertTrue(dark.enterDurationMs in 80..150)
+        assertTrue(dark.exitDurationMs > dark.enterDurationMs)
+    }
+
+    @Test
+    fun tactileTargetAlphaFollowsInteractionPriority() {
+        val spec = WyMotionPolicy.tactileVeilSpec(isDark = true)
+        assertEquals(0f, WyMotionPolicy.tactileTargetAlpha(spec, false, false, false, false), 0.0001f)
+        assertEquals(spec.hoveredAlpha, WyMotionPolicy.tactileTargetAlpha(spec, false, false, false, true), 0.0001f)
+        assertEquals(spec.focusedAlpha, WyMotionPolicy.tactileTargetAlpha(spec, false, false, true, true), 0.0001f)
+        assertEquals(spec.pressedAlpha, WyMotionPolicy.tactileTargetAlpha(spec, true, false, true, true), 0.0001f)
+        assertEquals(spec.draggedAlpha, WyMotionPolicy.tactileTargetAlpha(spec, true, true, true, true), 0.0001f)
+    }
+
+    @Test
+    fun breatheAlphaRangeStaysCalmRatherThanBlinking() {
+        val range = WyMotionPolicy.breatheAlphaRange()
+        assertTrue("minAlpha should stay subtle (>= 0.6f), got ${range.minAlpha}", range.minAlpha >= 0.6f)
+        assertTrue("maxAlpha should stay <= 1f, got ${range.maxAlpha}", range.maxAlpha <= 1f)
+        assertTrue("maxAlpha must exceed minAlpha", range.maxAlpha > range.minAlpha)
+        assertTrue("duration should be calm (>= 1400ms), got ${range.durationMs}", range.durationMs >= 1400)
+    }
+
+    @Test
+    fun shimmerBandSweepsSmoothlyAndWrapsCleanly() {
+        var previousStart = Float.NEGATIVE_INFINITY
+        for (step in 0 until 20) {
+            val phase = step / 20f
+            val (start, end) = WyMotionPolicy.shimmerBand(phase)
+            assertTrue("band width must stay positive", end > start)
+            assertTrue("band must advance monotonically", start > previousStart)
+            previousStart = start
+        }
+        assertEquals(WyMotionPolicy.shimmerBand(0.2f).first, WyMotionPolicy.shimmerBand(1.2f).first, 0.0001f)
+        assertEquals(WyMotionPolicy.shimmerBand(0.75f).first, WyMotionPolicy.shimmerBand(-0.25f).first, 0.0001f)
+    }
 }

@@ -53,6 +53,7 @@ object DiagnosticsSettingsDump {
         "respectBatterySaver" to settings.respectBatterySaver.toString(),
         "selfUpdateEnabled" to settings.selfUpdateEnabled.toString(),
         "silentUpdatesEnabled" to settings.silentUpdatesEnabled.toString(),
+        "deltaPatchingEnabled" to settings.deltaPatchingEnabled.toString(),
         "autoDownloadUpdates" to settings.autoDownloadUpdates.toString(),
         "sourceCategories" to settings.sourceCategories.toString(),
         "showExcludedUpdates" to settings.showExcludedUpdates.toString(),

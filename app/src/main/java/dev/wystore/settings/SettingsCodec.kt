@@ -64,6 +64,7 @@ internal object SettingsCodec {
     val KEY_RESPECT_BATTERY_SAVER = booleanPreferencesKey("respect_battery_saver")
     val KEY_SELF_UPDATE_ENABLED = booleanPreferencesKey("self_update_enabled")
     val KEY_SILENT_UPDATES = booleanPreferencesKey("silent_updates")
+    val KEY_DELTA_PATCHING_ENABLED = booleanPreferencesKey("delta_patching_enabled")
     val KEY_AUTO_DOWNLOAD_UPDATES = booleanPreferencesKey("auto_download_updates")
     val KEY_AUTO_INSTALL_UPDATES = booleanPreferencesKey("auto_install_updates")
     val KEY_AUTO_INSTALL_NEW_APPS = booleanPreferencesKey("auto_install_new_apps")
@@ -147,6 +148,7 @@ internal object SettingsCodec {
             respectBatterySaver = prefs[KEY_RESPECT_BATTERY_SAVER] ?: defaults.respectBatterySaver,
             selfUpdateEnabled = prefs[KEY_SELF_UPDATE_ENABLED] ?: defaults.selfUpdateEnabled,
             silentUpdatesEnabled = prefs[KEY_SILENT_UPDATES] ?: defaults.silentUpdatesEnabled,
+            deltaPatchingEnabled = prefs[KEY_DELTA_PATCHING_ENABLED] ?: defaults.deltaPatchingEnabled,
             autoDownloadUpdates = prefs[KEY_AUTO_DOWNLOAD_UPDATES] ?: defaults.autoDownloadUpdates,
             autoInstallUpdates = prefs[KEY_AUTO_INSTALL_UPDATES] ?: defaults.autoInstallUpdates,
             autoInstallNewApps = prefs[KEY_AUTO_INSTALL_NEW_APPS] ?: defaults.autoInstallNewApps,
@@ -241,6 +243,7 @@ internal object SettingsCodec {
         prefs.put(KEY_RESPECT_BATTERY_SAVER, updated.respectBatterySaver, current.respectBatterySaver)
         prefs.put(KEY_SELF_UPDATE_ENABLED, updated.selfUpdateEnabled, current.selfUpdateEnabled)
         prefs.put(KEY_SILENT_UPDATES, updated.silentUpdatesEnabled, current.silentUpdatesEnabled)
+        prefs.put(KEY_DELTA_PATCHING_ENABLED, updated.deltaPatchingEnabled, current.deltaPatchingEnabled)
         prefs.put(KEY_AUTO_DOWNLOAD_UPDATES, updated.autoDownloadUpdates, current.autoDownloadUpdates)
         prefs.put(KEY_AUTO_INSTALL_UPDATES, updated.autoInstallUpdates, current.autoInstallUpdates)
         prefs.put(KEY_AUTO_INSTALL_NEW_APPS, updated.autoInstallNewApps, current.autoInstallNewApps)

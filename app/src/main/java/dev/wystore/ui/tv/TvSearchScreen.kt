@@ -1,10 +1,19 @@
 package dev.wystore.ui.tv
 
 import dev.wystore.ui.components.fadingTopEdge
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -30,8 +39,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.delay
@@ -56,6 +67,8 @@ import androidx.tv.material3.Text
 import dev.wystore.R
 import dev.wystore.data.StoreApp
 import dev.wystore.data.GitHubCatalogEntry
+import dev.wystore.ui.components.WySpinner
+import androidx.compose.material3.MaterialTheme as M3Theme
 
 /**
  * Search on a TV shows results as the user types or speaks.
@@ -108,7 +121,11 @@ fun TvSearchScreen(
     fdroidLoading: Boolean = false,
     fdroidError: String? = null,
     onSearchFDroid: (String) -> Unit = {},
-    onOpenFDroid: (String) -> Unit = onOpenApp
+    onOpenFDroid: (String) -> Unit = onOpenApp,
+    /** Optional rich app-card callbacks capturing known icon/title for instant loading cards. */
+    onOpenAppCard: ((StoreApp, Boolean) -> Unit)? = null,
+    onOpenLibraryCard: ((StoreApp) -> Unit)? = null,
+    onOpenFDroidCard: ((StoreApp) -> Unit)? = null
 ) {
     val focusManager = LocalFocusManager.current
     val trimmed = query.trim()
@@ -301,6 +318,18 @@ fun TvSearchScreen(
                         .weight(1f)
                         .height(56.dp)
                 ) {
+                    val m3Colors = M3Theme.colorScheme
+                    var fieldFocused by remember { mutableStateOf(false) }
+                    val standInBorderColor by animateColorAsState(
+                        targetValue = if (fieldFocused) m3Colors.primary else m3Colors.outlineVariant,
+                        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+                        label = "tvSearchFieldBorderColor"
+                    )
+                    val standInBorderWidth by animateDpAsState(
+                        targetValue = TvFocusMotionPolicy.borderWidthDp(fieldFocused).dp,
+                        animationSpec = tween(durationMillis = TvFocusMotionPolicy.COLOR_ANIM_MS, easing = FastOutSlowInEasing),
+                        label = "tvSearchFieldBorderWidth"
+                    )
                     OutlinedTextField(
                         value = query,
                         onValueChange = onQueryChange,
@@ -308,14 +337,30 @@ fun TvSearchScreen(
                         // A placeholder, not a floating label: the label adds a strip on top of the
                         // field that pushed it out of line with the microphone beside it.
                         placeholder = { androidx.compose.material3.Text(stringResource(R.string.search_field_placeholder)) },
-                        leadingIcon = { androidx.compose.material3.Icon(Icons.Outlined.Search, contentDescription = null) },
-                        shape = androidx.compose.material3.MaterialTheme.shapes.extraLarge,
-                        // Filled like the phone's search bar, with no outline until it has the focus.
+                        leadingIcon = {
+                            Box(
+                                modifier = Modifier
+                                    .padding(start = 6.dp)
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(m3Colors.primary.copy(alpha = 0.14f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                androidx.compose.material3.Icon(
+                                    Icons.Outlined.Search,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                    tint = m3Colors.primary
+                                )
+                            }
+                        },
+                        shape = CircleShape,
+                        // Filled like the phone's PersistentSearchBar pill, with smooth focus border.
                         colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                            unfocusedContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
-                            focusedContainerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
+                            unfocusedContainerColor = m3Colors.surfaceContainerHigh,
+                            focusedContainerColor = m3Colors.surfaceContainerHigh,
                             unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
-                            focusedBorderColor = MaterialTheme.colorScheme.border
+                            focusedBorderColor = m3Colors.primary
                         ),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         // The keyboard's own "search" moves on to the results instead of leaving the
@@ -361,12 +406,13 @@ fun TvSearchScreen(
                             }
                     )
                     if (!editing) {
-                        val fieldShape = androidx.compose.material3.MaterialTheme.shapes.extraLarge
+                        val fieldShape = CircleShape
                         Surface(
                             onClick = startEditing,
                             modifier = Modifier
                                 .matchParentSize()
                                 .focusRequester(fieldFocus)
+                                .onFocusChanged { fieldFocused = it.isFocused }
                                 .onPreviewKeyEvent { event ->
                                     if (event.key != Key.DirectionDown) return@onPreviewKeyEvent false
                                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent true
@@ -375,7 +421,10 @@ fun TvSearchScreen(
                                 .tvPointerClick(onClick = startEditing),
                             shape = ClickableSurfaceDefaults.shape(fieldShape),
                             scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
-                            border = tvCardBorder(fieldShape),
+                            border = ClickableSurfaceDefaults.border(
+                                border = Border(BorderStroke(standInBorderWidth, standInBorderColor), inset = 0.dp, shape = fieldShape),
+                                focusedBorder = Border(BorderStroke(standInBorderWidth, standInBorderColor), inset = 0.dp, shape = fieldShape)
+                            ),
                             colors = ClickableSurfaceDefaults.colors(
                                 containerColor = androidx.compose.ui.graphics.Color.Transparent,
                                 focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -430,22 +479,36 @@ fun TvSearchScreen(
 
         if (trimmed.isNotEmpty() && showsTv) {
             item(key = "tv") {
-                TvSectionTitle(stringResource(R.string.tv_search_in_tv))
+                TvSectionTitle(
+                    stringResource(R.string.tv_search_in_tv),
+                    meta = tvMatches.size.takeIf { it > 0 }?.toString()
+                )
                 if (tvMatches.isEmpty()) {
-                    Text(stringResource(R.string.search_empty_title), style = MaterialTheme.typography.bodyLarge)
+                    TvSearchInlineNote(stringResource(R.string.search_empty_title))
                 } else {
-                    TvResultRow(tvMatches, packages, onOpenApp, markPhone = { false }, restore = restoreFocusTo to restoreFocus, state = tvRow, firstFocus = tvFirst)
+                    TvResultRow(
+                        apps = tvMatches,
+                        packages = packages,
+                        onOpenApp = { app, isPhone -> onOpenAppCard?.invoke(app, isPhone) ?: onOpenApp(app.packageName) },
+                        markPhone = { false },
+                        restore = restoreFocusTo to restoreFocus,
+                        state = tvRow,
+                        firstFocus = tvFirst
+                    )
                 }
             }
         }
         if (trimmed.isNotEmpty() && showsRustore) {
             item(key = "rustore") {
-                TvSectionTitle(stringResource(R.string.tv_search_in_rustore))
+                TvSectionTitle(
+                    stringResource(R.string.tv_search_in_rustore),
+                    meta = rustoreMatches.size.takeIf { it > 0 }?.toString()
+                )
                 when {
                     rustoreMatches.isNotEmpty() -> TvResultRow(
-                        rustoreMatches,
-                        packages,
-                        onOpenApp,
+                        apps = rustoreMatches,
+                        packages = packages,
+                        onOpenApp = { app, isPhone -> onOpenAppCard?.invoke(app, isPhone) ?: onOpenApp(app.packageName) },
                         // Among TV results a phone app is marked; with the phone catalogue alone
                         // there is nothing to tell apart.
                         markPhone = { app -> catalogMode == TvCatalog.BOTH && app.packageName !in tvPackages },
@@ -454,13 +517,12 @@ fun TvSearchScreen(
                         firstFocus = rustoreFirst
                     )
                     rustoreSearching || trimmed.length >= MIN_SOURCE_QUERY && !rustoreQuery.equals(trimmed, ignoreCase = true) ->
-                        Text(stringResource(R.string.vm_searching), style = MaterialTheme.typography.bodyLarge)
-                    rustoreError != null && rustoreQuery.equals(trimmed, ignoreCase = true) -> Text(
-                        stringResource(R.string.search_failed_title) + ". " + rustoreError,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.error
+                        TvSearchLoadingRow(stringResource(R.string.vm_searching))
+                    rustoreError != null && rustoreQuery.equals(trimmed, ignoreCase = true) -> TvSearchInlineNote(
+                        text = stringResource(R.string.search_failed_title) + ". " + rustoreError,
+                        isError = true
                     )
-                    else -> Text(stringResource(R.string.search_empty_title), style = MaterialTheme.typography.bodyLarge)
+                    else -> TvSearchInlineNote(stringResource(R.string.search_empty_title))
                 }
             }
         }
@@ -468,19 +530,26 @@ fun TvSearchScreen(
             (libraryResults.isNotEmpty() || libraryError != null || activeFilter == TvSearchSourceFilter.WY_STORE)
         ) {
             item(key = "library") {
-                TvSectionTitle("Wy Store")
+                TvSectionTitle(
+                    "Wy Store",
+                    meta = libraryResults.size.takeIf { it > 0 }?.toString()
+                )
                 when {
-                    libraryError != null -> TvSecondaryButton(stringResource(R.string.common_retry), onRetryLibrary)
+                    libraryError != null -> TvEmptyState(
+                        message = libraryError,
+                        actionLabel = stringResource(R.string.common_retry),
+                        onAction = onRetryLibrary
+                    )
                     libraryResults.isNotEmpty() -> TvResultRow(
-                        libraryResults,
-                        packages,
-                        onOpenLibrary,
+                        apps = libraryResults,
+                        packages = packages,
+                        onOpenApp = { app, _ -> onOpenLibraryCard?.invoke(app) ?: onOpenLibrary(app.packageName) },
                         markPhone = { true },
                         restore = restoreFocusTo to restoreFocus,
                         state = libraryRow,
                         firstFocus = libraryFirst
                     )
-                    else -> Text(stringResource(R.string.search_empty_title), style = MaterialTheme.typography.bodyLarge)
+                    else -> TvSearchInlineNote(stringResource(R.string.search_empty_title))
                 }
             }
         }
@@ -488,11 +557,14 @@ fun TvSearchScreen(
             (githubResults.isNotEmpty() || activeFilter == TvSearchSourceFilter.GITHUB)
         ) {
             item(key = "github") {
-                TvSectionTitle(stringResource(R.string.search_sources_github))
+                TvSectionTitle(
+                    stringResource(R.string.search_sources_github),
+                    meta = githubResults.size.takeIf { it > 0 }?.toString()
+                )
                 if (githubResults.isNotEmpty()) {
                     TvGitHubResultRow(githubResults, onOpenGitHub, restore = restoreFocusTo to restoreFocus, state = githubRow, firstFocus = githubFirst)
                 } else {
-                    Text(stringResource(R.string.search_empty_title), style = MaterialTheme.typography.bodyLarge)
+                    TvSearchInlineNote(stringResource(R.string.search_empty_title))
                 }
             }
         }
@@ -501,43 +573,76 @@ fun TvSearchScreen(
                 activeFilter == TvSearchSourceFilter.FDROID)
         ) {
             item(key = "fdroid") {
-                TvSectionTitle(stringResource(R.string.search_sources_fdroid))
+                TvSectionTitle(
+                    stringResource(R.string.search_sources_fdroid),
+                    meta = fdroidMatches.size.takeIf { it > 0 }?.toString()
+                )
                 when {
                     fdroidMatches.isNotEmpty() -> TvResultRow(
-                        fdroidMatches,
-                        packages,
-                        onOpenFDroid,
+                        apps = fdroidMatches,
+                        packages = packages,
+                        onOpenApp = { app, _ -> onOpenFDroidCard?.invoke(app) ?: onOpenFDroid(app.packageName) },
                         markPhone = { false },
                         restore = restoreFocusTo to restoreFocus,
                         state = fdroidRow,
                         firstFocus = fdroidFirst
                     )
                     fdroidLoading || (trimmed.length >= MIN_SOURCE_QUERY && !fdroidSearchedQuery.equals(trimmed, ignoreCase = true)) ->
-                        Text(stringResource(R.string.vm_searching), style = MaterialTheme.typography.bodyLarge)
-                    fdroidError != null -> {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            Text(
-                                fdroidError,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                            TvSecondaryButton(
-                                text = stringResource(R.string.common_retry),
-                                onClick = {
-                                    fdroidSearchedQuery = trimmed
-                                    onSearchFDroid(trimmed)
-                                }
-                            )
+                        TvSearchLoadingRow(stringResource(R.string.vm_searching))
+                    fdroidError != null -> TvEmptyState(
+                        message = fdroidError,
+                        actionLabel = stringResource(R.string.common_retry),
+                        onAction = {
+                            fdroidSearchedQuery = trimmed
+                            onSearchFDroid(trimmed)
                         }
-                    }
-                    else -> Text(stringResource(R.string.search_empty_title), style = MaterialTheme.typography.bodyLarge)
+                    )
+                    else -> TvSearchInlineNote(stringResource(R.string.search_empty_title))
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun TvSearchLoadingRow(text: String) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = M3Theme.shapes.large,
+        colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+        border = tvPanelBorder()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            WySpinner(size = 20.dp, strokeWidth = 2.5.dp)
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun TvSearchInlineNote(text: String, isError: Boolean = false) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = M3Theme.shapes.large,
+        colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+        border = tvPanelBorder()
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)
+        )
     }
 }
 
@@ -584,7 +689,7 @@ private fun TvGitHubResultRow(
 private fun TvResultRow(
     apps: List<StoreApp>,
     packages: TvPackageContext,
-    onOpenApp: (String) -> Unit,
+    onOpenApp: (StoreApp, Boolean) -> Unit,
     markPhone: (StoreApp) -> Boolean,
     restore: Pair<String?, FocusRequester>,
     state: LazyListState,
@@ -597,14 +702,15 @@ private fun TvResultRow(
         contentPadding = TvRowContentPadding
     ) {
         itemsIndexed(apps, key = { _, app -> app.packageName }) { index, app ->
+            val isPhone = markPhone(app)
             TvAppCard(
                 app = app,
                 state = rememberPackageState(app, packages),
-                onClick = { onOpenApp(app.packageName) },
+                onClick = { onOpenApp(app, isPhone) },
                 modifier = Modifier
                     .then(if (index == 0) Modifier.focusRequester(firstFocus) else Modifier)
                     .then(if (app.packageName == restore.first) Modifier.focusRequester(restore.second) else Modifier),
-                forPhone = markPhone(app)
+                forPhone = isPhone
             )
         }
     }

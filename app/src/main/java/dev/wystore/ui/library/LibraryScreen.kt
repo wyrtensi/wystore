@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -88,6 +89,7 @@ import dev.wystore.ui.components.HubTextAction
 import dev.wystore.ui.components.HubWideButton
 import dev.wystore.ui.components.LocalBottomBarInset
 import dev.wystore.ui.components.ScreenPadding
+import dev.wystore.ui.components.WyIconButton
 import dev.wystore.ui.components.bleedToScreenEdges
 import dev.wystore.ui.components.fadingTopEdge
 import dev.wystore.ui.components.groupPosition
@@ -261,7 +263,7 @@ fun LibraryScreen(
         if (selecting) {
             TopAppBar(
                 navigationIcon = {
-                    IconButton(onClick = ::stopSelecting) {
+                    WyIconButton(onClick = ::stopSelecting) {
                         Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.common_cancel))
                     }
                 },
@@ -376,7 +378,7 @@ fun LibraryScreen(
                     leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                     trailingIcon = {
                         if (query.isNotEmpty()) {
-                            IconButton(onClick = { query = "" }) {
+                            WyIconButton(onClick = { query = "" }, size = 36.dp) {
                                 Icon(
                                     Icons.Outlined.Close,
                                     contentDescription = stringResource(R.string.library_search_clear)
@@ -384,14 +386,15 @@ fun LibraryScreen(
                             }
                         } else if (visibleInstalled.isNotEmpty() && !selecting) {
                             val expandAllRotation = rememberChevronRotation(allExpanded)
-                            IconButton(
+                            WyIconButton(
                                 onClick = {
                                     expandedPackages = if (allExpanded) {
                                         emptySet()
                                     } else {
                                         visibleInstalled.map { it.packageName }.toSet()
                                     }
-                                }
+                                },
+                                size = 36.dp
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.KeyboardArrowDown,
@@ -766,28 +769,21 @@ private fun LibraryGroupHeader(
     action: Pair<String, () -> Unit>?
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val pressTint by animateColorAsState(
-        targetValue = if (pressed) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f) else Color.Transparent,
-        animationSpec = tween(durationMillis = 140),
-        label = "libraryGroupHeaderPressTint"
-    )
     val chevronRotation = rememberChevronRotation(expanded = !collapsed)
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Custom rounded press tint + gentle press scale instead of Material's circular ripple,
-        // which clipped to a bright flashing sphere inside this narrow header row.
+        // Shape-clipped wyTactileIndication + gentle press scale instead of Material's circular
+        // ripple, which flashed outside this narrow header row.
         Row(
             modifier = Modifier
                 .weight(1f)
                 .wyPressableScale(interactionSource, pressedScale = 0.985f)
                 .clip(RoundedCornerShape(12.dp))
-                .background(pressTint)
                 .clickable(
                     interactionSource = interactionSource,
-                    indication = null,
+                    indication = LocalIndication.current,
                     onClick = onToggle
                 )
                 .padding(horizontal = 4.dp, vertical = 8.dp),

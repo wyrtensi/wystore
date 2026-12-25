@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -144,12 +145,19 @@ fun HubHeader(
 @Composable
 fun HubHeaderPill(text: String, onClick: () -> Unit, enabled: Boolean = true) {
     val interactionSource = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(50)
     Surface(
-        onClick = onClick,
-        enabled = enabled,
-        interactionSource = interactionSource,
-        modifier = Modifier.wyPressableScale(interactionSource, pressedScale = 0.96f, enabled = enabled),
-        shape = RoundedCornerShape(50),
+        modifier = Modifier
+            .wyPressableScale(interactionSource, pressedScale = 0.96f, enabled = enabled)
+            .clip(shape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick
+            ),
+        shape = shape,
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = if (enabled) MaterialTheme.colorScheme.onSecondaryContainer
         else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -248,12 +256,20 @@ fun HubGroupTitle(
             overflow = TextOverflow.Ellipsis
         )
         meta?.let {
+            val metaInteraction = remember { MutableInteractionSource() }
+            val metaShape = RoundedCornerShape(50)
             Text(
                 it,
                 modifier = if (onMetaClick != null) {
                     Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onMetaClick)
+                        .wyPressableScale(metaInteraction, pressedScale = 0.96f)
+                        .clip(metaShape)
+                        .clickable(
+                            interactionSource = metaInteraction,
+                            indication = LocalIndication.current,
+                            role = Role.Button,
+                            onClick = onMetaClick
+                        )
                         .padding(horizontal = 8.dp, vertical = 6.dp)
                 } else Modifier,
                 style = MaterialTheme.typography.labelLarge,
@@ -390,14 +406,20 @@ fun HubWideButton(
 ) {
     val colors = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(50)
     Surface(
-        onClick = onClick,
-        interactionSource = interactionSource,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .wyPressableScale(interactionSource, pressedScale = 0.98f),
-        shape = RoundedCornerShape(50),
+            .wyPressableScale(interactionSource, pressedScale = 0.98f)
+            .clip(shape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = onClick
+            ),
+        shape = shape,
         color = if (primary) colors.primary else colors.secondaryContainer,
         contentColor = if (primary) colors.onPrimary else colors.onSecondaryContainer
     ) {
@@ -517,11 +539,27 @@ fun DialogButton(
     enabled: Boolean = true,
     content: @Composable RowScope.() -> Unit
 ) {
-    val wide = Modifier.fillMaxWidth().heightIn(min = 46.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val wide = Modifier
+        .fillMaxWidth()
+        .heightIn(min = 46.dp)
+        .wyPressableScale(interactionSource, pressedScale = 0.98f, enabled = enabled)
     if (primary) {
-        androidx.compose.material3.Button(onClick = onClick, modifier = wide, enabled = enabled, content = content)
+        androidx.compose.material3.Button(
+            onClick = onClick,
+            modifier = wide,
+            enabled = enabled,
+            interactionSource = interactionSource,
+            content = content
+        )
     } else {
-        androidx.compose.material3.FilledTonalButton(onClick = onClick, modifier = wide, enabled = enabled, content = content)
+        androidx.compose.material3.FilledTonalButton(
+            onClick = onClick,
+            modifier = wide,
+            enabled = enabled,
+            interactionSource = interactionSource,
+            content = content
+        )
     }
 }
 
@@ -539,10 +577,14 @@ fun HubTextAction(
     @Suppress("UNUSED_PARAMETER") contentPadding: androidx.compose.foundation.layout.PaddingValues? = null,
     content: @Composable RowScope.() -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     androidx.compose.material3.FilledTonalButton(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 36.dp),
+        modifier = modifier
+            .heightIn(min = 36.dp)
+            .wyPressableScale(interactionSource, pressedScale = 0.96f, enabled = enabled),
         enabled = enabled,
+        interactionSource = interactionSource,
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp),
         content = content
     )
@@ -602,19 +644,29 @@ fun HubRoundIconButton(
     onClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    Surface(
-        onClick = onClick,
-        interactionSource = interactionSource,
-        shape = androidx.compose.foundation.shape.CircleShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        border = hairline(),
+    Box(
         modifier = minimumTouchTarget()
-            .size(44.dp)
-            .wyPressableScale(interactionSource, pressedScale = 0.94f)
+            .wyPressableScale(interactionSource, pressedScale = 0.94f),
+        contentAlignment = Alignment.Center
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(22.dp))
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            border = hairline(),
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                    onClick = onClick
+                )
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(22.dp))
+            }
         }
     }
 }
@@ -647,19 +699,25 @@ fun HubChoiceChip(
         animationSpec = tween(durationMillis = 180),
         label = "hubChoiceChipContent"
     )
+    val shape = RoundedCornerShape(percent = 50)
     val chipSurface: @Composable () -> Unit = {
         Surface(
-            onClick = onClick,
-            enabled = enabled,
-            interactionSource = interactionSource,
             modifier = modifier
                 .heightIn(min = if (compact) 30.dp else 38.dp)
                 .wyPressableScale(
                     interactionSource,
                     pressedScale = if (compact) 0.95f else 0.96f,
                     enabled = enabled
+                )
+                .clip(shape)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick
                 ),
-            shape = RoundedCornerShape(percent = 50),
+            shape = shape,
             color = containerColor,
             contentColor = contentColor,
             border = if (selected) null else hairline()
@@ -746,13 +804,14 @@ fun HubTag(
 
     if (leadingDot || pulsing) {
         val isLifecycleStarted = rememberIsLifecycleStarted()
+        val breathe = remember { WyMotionPolicy.breatheAlphaRange() }
         val dotAlpha = if (pulsing && isLifecycleStarted) {
             val transition = rememberInfiniteTransition(label = "hubTagPulse")
             val animated by transition.animateFloat(
-                initialValue = 0.38f,
-                targetValue = 1f,
+                initialValue = breathe.minAlpha,
+                targetValue = breathe.maxAlpha,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 1050, easing = FastOutSlowInEasing),
+                    animation = tween(durationMillis = breathe.durationMs, easing = FastOutSlowInEasing),
                     repeatMode = RepeatMode.Reverse
                 ),
                 label = "hubTagPulseAlpha"

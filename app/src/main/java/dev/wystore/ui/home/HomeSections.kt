@@ -2,6 +2,7 @@ package dev.wystore.ui.home
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -70,6 +71,7 @@ import dev.wystore.ui.components.HubWideButton
 import dev.wystore.ui.components.SectionHeader
 import dev.wystore.ui.components.WySpinner
 import dev.wystore.ui.components.fontScaledWidth
+import dev.wystore.ui.components.wyPressableScale
 import dev.wystore.ui.theme.LocalHubStyle
 
 @Composable
@@ -79,10 +81,13 @@ fun PersistentSearchBar(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(percent = 50)
     Surface(
-        onClick = onSearchClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(percent = 50),
+        modifier = modifier
+            .fillMaxWidth()
+            .wyPressableScale(interactionSource, pressedScale = 0.985f),
+        shape = shape,
         color = colors.surfaceContainerHigh,
         shadowElevation = 3.dp,
         border = BorderStroke(
@@ -93,6 +98,12 @@ fun PersistentSearchBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .clip(shape)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    onClick = onSearchClick
+                )
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -429,16 +440,17 @@ internal fun CategoryTile(
     val scheme = MaterialTheme.colorScheme
     val (container, onContainer) = categoryTone(accent)
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.96f else 1f, label = "categoryTile")
+    val shape = MaterialTheme.shapes.large
     Surface(
         modifier = modifier
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
-        shape = MaterialTheme.shapes.large,
+            .wyPressableScale(interaction, pressedScale = 0.96f)
+            .clip(shape)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                onClick = onClick
+            ),
+        shape = shape,
         color = Color.Transparent,
         border = if (LocalHubStyle.current) BorderStroke(1.dp, scheme.outlineVariant) else null
     ) {
@@ -594,10 +606,19 @@ internal fun GitHubPickTile(
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
+    val shape = MaterialTheme.shapes.large
     Surface(
-        modifier = Modifier.width(fontScaledWidth(176.dp)),
-        onClick = onClick,
-        shape = MaterialTheme.shapes.large,
+        modifier = Modifier
+            .width(fontScaledWidth(176.dp))
+            .wyPressableScale(interactionSource, pressedScale = 0.975f)
+            .clip(shape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick
+            ),
+        shape = shape,
         color = colors.surfaceContainerLow,
         border = BorderStroke(
             1.dp,

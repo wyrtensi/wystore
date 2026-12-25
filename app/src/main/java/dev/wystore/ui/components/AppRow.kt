@@ -17,6 +17,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -376,7 +378,7 @@ private fun AppGroupRowContent(
             // Quiet: an icon in the grey of the text beside it, the way the concept keeps
             // secondary actions out of the row's way.
             onWhatsNew?.let { showNotes ->
-                IconButton(onClick = showNotes, modifier = minimumTouchTarget()) {
+                WyIconButton(onClick = showNotes) {
                     Icon(
                         Icons.Outlined.Info,
                         contentDescription = stringResource(R.string.details_changelog),
@@ -485,9 +487,17 @@ fun listingLine(rating: Double?, categorySlug: String?): String {
 private fun PrimaryActionButton(action: PrimaryAction, onClick: () -> Unit) {
     val contentPadding = rowButtonPadding()
     val narrow = isNarrowScreen()
-    val sizing = Modifier.defaultMinSize(minWidth = if (narrow) 68.dp else 76.dp, minHeight = 40.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val sizing = Modifier
+        .defaultMinSize(minWidth = if (narrow) 68.dp else 76.dp, minHeight = 40.dp)
+        .wyPressableScale(interactionSource, pressedScale = 0.96f, enabled = action != PrimaryAction.Installing)
     when (action) {
-        PrimaryAction.Install -> OutlinedButton(onClick, sizing, contentPadding = contentPadding) {
+        PrimaryAction.Install -> OutlinedButton(
+            onClick = onClick,
+            modifier = sizing,
+            interactionSource = interactionSource,
+            contentPadding = contentPadding
+        ) {
             Text(
                 stringResource(R.string.common_install),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -496,7 +506,12 @@ private fun PrimaryActionButton(action: PrimaryAction, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis
             )
         }
-        PrimaryAction.Update -> Button(onClick, sizing, contentPadding = contentPadding) {
+        PrimaryAction.Update -> Button(
+            onClick = onClick,
+            modifier = sizing,
+            interactionSource = interactionSource,
+            contentPadding = contentPadding
+        ) {
             Text(
                 stringResource(R.string.common_update),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -505,7 +520,12 @@ private fun PrimaryActionButton(action: PrimaryAction, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis
             )
         }
-        PrimaryAction.Resume -> Button(onClick, sizing, contentPadding = contentPadding) {
+        PrimaryAction.Resume -> Button(
+            onClick = onClick,
+            modifier = sizing,
+            interactionSource = interactionSource,
+            contentPadding = contentPadding
+        ) {
             Text(
                 stringResource(R.string.common_resume),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -514,7 +534,12 @@ private fun PrimaryActionButton(action: PrimaryAction, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis
             )
         }
-        PrimaryAction.Retry -> Button(onClick, sizing, contentPadding = contentPadding) {
+        PrimaryAction.Retry -> Button(
+            onClick = onClick,
+            modifier = sizing,
+            interactionSource = interactionSource,
+            contentPadding = contentPadding
+        ) {
             Text(
                 stringResource(R.string.common_retry),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -523,7 +548,12 @@ private fun PrimaryActionButton(action: PrimaryAction, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis
             )
         }
-        PrimaryAction.ConfirmSource -> Button(onClick, sizing, contentPadding = contentPadding) {
+        PrimaryAction.ConfirmSource -> Button(
+            onClick = onClick,
+            modifier = sizing,
+            interactionSource = interactionSource,
+            contentPadding = contentPadding
+        ) {
             Text(
                 stringResource(R.string.unverified_source_confirm),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -531,7 +561,12 @@ private fun PrimaryActionButton(action: PrimaryAction, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis
             )
         }
-        PrimaryAction.DownloadNow -> Button(onClick, sizing, contentPadding = contentPadding) {
+        PrimaryAction.DownloadNow -> Button(
+            onClick = onClick,
+            modifier = sizing,
+            interactionSource = interactionSource,
+            contentPadding = contentPadding
+        ) {
             Text(
                 stringResource(R.string.queue_download_now),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -540,7 +575,12 @@ private fun PrimaryActionButton(action: PrimaryAction, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis
             )
         }
-        PrimaryAction.Open -> FilledTonalButton(onClick, sizing, contentPadding = contentPadding) {
+        PrimaryAction.Open -> FilledTonalButton(
+            onClick = onClick,
+            modifier = sizing,
+            interactionSource = interactionSource,
+            contentPadding = contentPadding
+        ) {
             Text(
                 stringResource(R.string.common_open),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -549,7 +589,12 @@ private fun PrimaryActionButton(action: PrimaryAction, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis
             )
         }
-        PrimaryAction.Pause -> FilledTonalButton(onClick, sizing, contentPadding = contentPadding) {
+        PrimaryAction.Pause -> FilledTonalButton(
+            onClick = onClick,
+            modifier = sizing,
+            interactionSource = interactionSource,
+            contentPadding = contentPadding
+        ) {
             Text(
                 stringResource(R.string.common_pause),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -595,13 +640,14 @@ private fun AnimatedPrimaryActionButton(action: PrimaryAction, onClick: () -> Un
 @Composable
 private fun StatusIndicatorDot(color: Color, pulsing: Boolean) {
     val isLifecycleStarted = rememberIsLifecycleStarted()
+    val breathe = remember { WyMotionPolicy.breatheAlphaRange() }
     val alpha = if (pulsing && isLifecycleStarted) {
         val transition = rememberInfiniteTransition(label = "statusDotPulse")
         val animated by transition.animateFloat(
-            initialValue = 0.38f,
-            targetValue = 1f,
+            initialValue = breathe.minAlpha,
+            targetValue = breathe.maxAlpha,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1050, easing = FastOutSlowInEasing),
+                animation = tween(durationMillis = breathe.durationMs, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "statusDotPulseAlpha"

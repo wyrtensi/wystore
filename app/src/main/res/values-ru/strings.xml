@@ -1024,4 +1024,10 @@
     <string name="appearance_seasonal_theme_subtitle">Новогодняя гирлянда и шапка Деда Мороза на кнопке настроек</string>
     <string name="details_version_history">История версий</string>
     <string name="search_suggestions_cd">Подсказки поиска</string>
+    <string name="details_loading_card">Загрузка карточки приложения…</string>
+    <string name="details_loading_card_hint">Получаем описание, версию и скриншоты из источника.</string>
+    <string name="details_load_failed_title">Не удалось загрузить карточку</string>
+    <string name="settings_delta_patching_title">Дельта-обновления (экономия трафика)</string>
+    <string name="settings_delta_patching_hint">Скачивать только изменённую часть APK вместо полного файла. Отключите, если обновление нагружает процессор и батарею или возникают ошибки загрузки.</string>
+    <string name="settings_delta_patching_switch">Использовать дельта-патчи</string>
 </resources>

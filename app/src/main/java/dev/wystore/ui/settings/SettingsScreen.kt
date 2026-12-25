@@ -2,11 +2,15 @@ package dev.wystore.ui.settings
 
 import android.content.Intent
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -97,6 +101,7 @@ import dev.wystore.ui.components.WyDivider
 import dev.wystore.ui.components.color
 import dev.wystore.ui.components.fadingTopEdge
 import dev.wystore.ui.components.glyphTint
+import dev.wystore.ui.components.wyPressableScale
 import dev.wystore.updates.PreferredInstallMethod
 import dev.wystore.updates.ShizukuSnapshot
 import dev.wystore.updates.ShizukuStatus
@@ -165,6 +170,7 @@ fun SettingsScreen(
     onRemoveFDroidRepository: ((String) -> Unit)? = null,
     onToggleFDroidRepository: ((String, Boolean) -> Unit)? = null,
     onSetUpdateNotificationSoundEnabled: ((Boolean) -> Unit)? = null,
+    onSetDeltaPatchingEnabled: ((Boolean) -> Unit)? = null,
     onRunOnboarding: () -> Unit = {}
 ) {
     var subScreen by rememberSaveable {
@@ -357,6 +363,23 @@ fun SettingsScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error
                             )
+                        }
+                    }
+
+                    SettingsGroup(
+                        title = stringResource(R.string.settings_delta_patching_title),
+                        subtitle = stringResource(R.string.settings_delta_patching_hint)
+                    ) {
+                        CompactSettingSwitch(
+                            stringResource(R.string.settings_delta_patching_switch),
+                            editedSettings.deltaPatchingEnabled
+                        ) { enabled ->
+                            editedSettings = editedSettings.copy(deltaPatchingEnabled = enabled)
+                            if (onSetDeltaPatchingEnabled != null) {
+                                onSetDeltaPatchingEnabled(enabled)
+                            } else {
+                                onSave(editedSettings)
+                            }
                         }
                     }
 
@@ -914,17 +937,33 @@ private fun InstallMethodOptionCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(16.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val bgColor by animateColorAsState(
+        targetValue = if (selected) colors.primary.copy(alpha = 0.10f) else colors.surfaceContainerHigh.copy(alpha = 0.6f),
+        animationSpec = tween(durationMillis = 180),
+        label = "installMethodBg"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) colors.primary else colors.outlineVariant,
+        animationSpec = tween(durationMillis = 180),
+        label = "installMethodBorder"
+    )
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .wyPressableScale(interactionSource, pressedScale = 0.985f)
             .clip(shape)
-            .background(if (selected) colors.primary.copy(alpha = 0.10f) else colors.surfaceContainerHigh.copy(alpha = 0.6f))
+            .background(bgColor)
             .border(
                 width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) colors.primary else colors.outlineVariant,
+                color = borderColor,
                 shape = shape
             )
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -978,10 +1017,15 @@ private fun SettingsHubRow(
     tint: Color = MaterialTheme.colorScheme.primary,
     badge: String? = null
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick
+            )
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

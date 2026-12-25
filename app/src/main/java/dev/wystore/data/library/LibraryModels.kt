@@ -13,9 +13,35 @@ class LibraryApplicationMissing(val packageName: String) : IllegalStateException
 data class LibraryApplication(
     val packageName: String, val name: String, val defaultVariant: String,
     val variants: List<LibraryVariant>, val artifacts: Map<String, LibraryArtifact>,
-    val publication: LibraryPublication
+    val publication: LibraryPublication,
+    val deltas: List<LibraryDelta> = emptyList()
 )
 data class LibraryArtifact(val name: String, val sha256: String, val size: Long, val url: String)
+data class LibraryDelta(
+    val algorithm: String,
+    val windowLog: Int,
+    val fromVersionCode: Long,
+    val fromNormSha256: String,
+    val toArtifact: String,
+    val patch: LibraryArtifact,
+    val signatureBlock: LibraryArtifact
+) {
+    val totalDownloadBytes: Long get() = patch.size + signatureBlock.size
+
+    fun isUsable(targetArtifactSize: Long): Boolean =
+        algorithm.equals(ALGORITHM_ZSTD, ignoreCase = true) &&
+            windowLog in MIN_WINDOW_LOG..MAX_WINDOW_LOG &&
+            patch.size > 0L &&
+            signatureBlock.size > 0L &&
+            targetArtifactSize > 0L &&
+            totalDownloadBytes < targetArtifactSize
+
+    companion object {
+        const val ALGORITHM_ZSTD = "ZSTD"
+        const val MIN_WINDOW_LOG = 10
+        const val MAX_WINDOW_LOG = 30
+    }
+}
 data class LibraryPublication(
     val tag: String, val releaseUrl: String,
     val catalog: LibraryArtifact, val compatManifest: LibraryArtifact

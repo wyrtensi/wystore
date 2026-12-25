@@ -193,8 +193,8 @@ class UpdateCheckWorker(
         val fdroidBatch = if (settings.fdroidEnabled && candidates.any { it.source == ManagedSource.FDROID }) {
             val repos = repository.activeFDroidRepositories(settings)
             runCatching {
-                withTimeout(BATCH_LOAD_TIMEOUT_MILLIS) {
-                    fdroidSource.loadPackages(repos, forceRefresh = isManualCheck)
+                withTimeout(FDROID_BATCH_LOAD_TIMEOUT_MILLIS) {
+                    fdroidSource.loadAllPackages(repos, forceRefresh = isManualCheck)
                 }
             }.also {
                 val error = it.exceptionOrNull()
@@ -635,12 +635,13 @@ class UpdateCheckWorker(
         managed: ManagedApp,
         local: InstalledApp,
         priority: Int,
-        packages: Map<String, dev.wystore.data.fdroid.FDroidPackage>
+        packagesByName: Map<String, List<dev.wystore.data.fdroid.FDroidPackage>>
     ): UpdateQueueEntity? {
-        val pkg = packages[managed.packageName]
+        val candidates = packagesByName[managed.packageName]
+            ?.takeIf { it.isNotEmpty() }
             ?: throw FDroidApplicationMissing(managed.packageName)
-        val candidate = dev.wystore.data.fdroid.FDroidVersionPolicy.findUpdate(
-            pkg = pkg,
+        val candidate = dev.wystore.data.fdroid.FDroidVersionPolicy.findUpdateAcrossRepos(
+            candidates = candidates,
             installedVersionCode = local.versionCode,
             device = dev.wystore.data.fdroid.FDroidDeviceProfile.current(),
             installedSigners = local.signingDigests
@@ -657,7 +658,7 @@ class UpdateCheckWorker(
         val locale = applicationContext.resources.configuration.locales[0].toLanguageTag()
         return queueRepository.enqueueAvailableUpdate(
             packageName = managed.packageName,
-            label = pkg.localizedName(locale).ifBlank { managed.label },
+            label = candidate.pkg.localizedName(locale).ifBlank { managed.label },
             versionName = candidate.availableVersion.versionName,
             versionCode = candidate.availableVersion.versionCode,
             source = ManagedSource.FDROID,
@@ -809,6 +810,7 @@ class UpdateCheckWorker(
         private var manualCheckWaiting: Boolean = false
 
         private const val BATCH_LOAD_TIMEOUT_MILLIS = 30_000L
+        private const val FDROID_BATCH_LOAD_TIMEOUT_MILLIS = 60_000L
         private const val PER_APP_CHECK_TIMEOUT_MILLIS = 20_000L
 
         const val KEY_MANUAL_CHECK = "manual_check"

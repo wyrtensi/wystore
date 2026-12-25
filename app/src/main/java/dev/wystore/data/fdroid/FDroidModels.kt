@@ -68,6 +68,7 @@ data class FDroidVersion(
     val maxSdk: Int? = null,
     val nativeCode: List<String> = emptyList(),
     val signerSha256: Set<String> = emptySet(),
+    val hasMultipleSigners: Boolean = false,
     val addedMillis: Long = 0L,
     val antiFeatures: Set<String> = emptySet(),
     val whatsNew: FDroidLocalizedText = FDroidLocalizedText.EMPTY

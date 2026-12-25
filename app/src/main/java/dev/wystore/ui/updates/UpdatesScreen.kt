@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -88,15 +89,16 @@ import dev.wystore.ui.components.TransferProgress
 import dev.wystore.ui.components.TransferProgressText
 import dev.wystore.ui.components.TransferVisualMode
 import dev.wystore.ui.components.WyCard
+import dev.wystore.ui.components.WyIconButton
 import dev.wystore.ui.components.WySpinner
 import dev.wystore.ui.components.color
 import dev.wystore.ui.components.fadingTopEdge
 import dev.wystore.ui.components.groupPosition
 import dev.wystore.ui.components.isNarrowScreen
-import dev.wystore.ui.components.minimumTouchTarget
 import dev.wystore.ui.components.queueStatusLabel
 import dev.wystore.ui.components.rowButtonPadding
 import dev.wystore.ui.components.shortVersionName
+import dev.wystore.ui.components.wyPressableScale
 import dev.wystore.updates.PreferredInstallMethod
 import dev.wystore.updates.QueuePauseReason
 import dev.wystore.updates.ReplaceOfferPolicy
@@ -592,8 +594,10 @@ private fun ProblemLines(summary: UpdateCheckSummary, onOpenApp: (String) -> Uni
 
 /**
  * A downloaded update as one row of the "ready to install" group.
+ *
+ * Metadata badges (version + source) stay strictly separated from utility icon buttons so long
+ * version names never push the info or dismiss button onto a lonely second line on compact phones.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PendingUpdateRow(
     update: PendingUpdate,
@@ -607,73 +611,145 @@ private fun PendingUpdateRow(
 ) {
     val narrow = isNarrowScreen()
     val compact = LocalCompactLayout.current
-    val notes: @Composable () -> Unit = {
-        IconButton(onClick = onWhatsNew, modifier = minimumTouchTarget()) {
+    val layoutMode = PendingUpdateLayoutPolicy.layoutMode(narrow, compact)
+    val installInteraction = remember { MutableInteractionSource() }
+    val utilityBg = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
+
+    val notesButton: @Composable () -> Unit = {
+        WyIconButton(
+            onClick = onWhatsNew,
+            size = 38.dp,
+            containerColor = if (layoutMode == PendingUpdateLayoutPolicy.LayoutMode.TWO_BAND) utilityBg else Color.Transparent
+        ) {
             Icon(
                 Icons.Outlined.Info,
                 contentDescription = stringResource(R.string.details_changelog),
-                modifier = Modifier.size(19.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                modifier = Modifier.size(19.dp)
             )
         }
     }
-    val discard: @Composable () -> Unit = {
-        IconButton(onClick = { onDiscardPending(update.packageName) }, modifier = minimumTouchTarget()) {
+    val discardButton: @Composable () -> Unit = {
+        WyIconButton(
+            onClick = { onDiscardPending(update.packageName) },
+            size = 38.dp,
+            containerColor = if (layoutMode == PendingUpdateLayoutPolicy.LayoutMode.TWO_BAND) utilityBg else Color.Transparent
+        ) {
             Icon(
                 imageVector = Icons.Outlined.Close,
                 contentDescription = stringResource(R.string.updates_discard_pending),
-                modifier = Modifier.size(19.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                modifier = Modifier.size(19.dp)
             )
         }
     }
-    HubGroupRow(position = position, onClick = onOpen) {
-        Row(
-            modifier = Modifier.padding(
-                start = if (compact) 8.dp else 12.dp,
-                end = if (narrow) 10.dp else 4.dp,
-                top = if (compact) 4.dp else 9.dp,
-                bottom = if (compact) 4.dp else 9.dp
-            ),
-            verticalAlignment = Alignment.CenterVertically
+    val installButton: @Composable () -> Unit = {
+        FilledTonalButton(
+            onClick = { onInstallPending(update.packageName) },
+            enabled = !installing,
+            interactionSource = installInteraction,
+            modifier = Modifier.wyPressableScale(installInteraction, pressedScale = 0.96f, enabled = !installing),
+            contentPadding = rowButtonPadding()
         ) {
-            AppIcon(model = iconUrl, contentDescription = null, size = 40.dp, fallbackPackageName = update.packageName)
-            Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    update.label.ifBlank { update.packageName },
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    itemVerticalAlignment = Alignment.CenterVertically
+            Text(
+                stringResource(if (installing) R.string.common_installing else R.string.common_install),
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+    val metadataLine: @Composable () -> Unit = {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            HubTag(
+                text = shortVersionName(update.versionName) ?: update.versionName,
+                modifier = Modifier.weight(1f, fill = false),
+                tint = StatusTone.READY.color()
+            )
+            SourceLabel(update.source)
+        }
+    }
+
+    HubGroupRow(position = position, onClick = onOpen) {
+        if (layoutMode == PendingUpdateLayoutPolicy.LayoutMode.TWO_BAND) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        horizontal = if (compact) 10.dp else 12.dp,
+                        vertical = if (compact) 8.dp else 10.dp
+                    ),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    HubTag(
-                        shortVersionName(update.versionName) ?: update.versionName,
-                        tint = StatusTone.READY.color()
+                    AppIcon(
+                        model = iconUrl,
+                        contentDescription = null,
+                        size = 44.dp,
+                        fallbackPackageName = update.packageName
                     )
-                    SourceLabel(update.source)
-                    if (narrow) {
-                        notes()
-                        discard()
+                    Spacer(Modifier.width(if (compact) 10.dp else 12.dp))
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            update.label.ifBlank { update.packageName },
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        metadataLine()
                     }
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    notesButton()
+                    discardButton()
+                    Spacer(Modifier.weight(1f))
+                    installButton()
+                }
             }
-            if (!narrow) notes()
-            FilledTonalButton(
-                onClick = { onInstallPending(update.packageName) },
-                enabled = !installing,
-                contentPadding = rowButtonPadding()
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 12.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    stringResource(if (installing) R.string.common_installing else R.string.common_install),
-                    maxLines = 1
+                AppIcon(
+                    model = iconUrl,
+                    contentDescription = null,
+                    size = 44.dp,
+                    fallbackPackageName = update.packageName
                 )
+                Spacer(Modifier.width(12.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        update.label.ifBlank { update.packageName },
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    metadataLine()
+                }
+                Spacer(Modifier.width(6.dp))
+                notesButton()
+                Spacer(Modifier.width(4.dp))
+                installButton()
+                Spacer(Modifier.width(2.dp))
+                discardButton()
             }
-            if (!narrow) discard()
         }
     }
 }
@@ -757,20 +833,20 @@ fun QueueItemCard(
                     }
                 }
                 if (onWhatsNew != null && !failed) {
-                    IconButton(onClick = onWhatsNew, modifier = minimumTouchTarget()) {
+                    WyIconButton(onClick = onWhatsNew) {
                         Icon(
                             Icons.Outlined.Info,
                             contentDescription = stringResource(R.string.details_changelog),
-                            modifier = Modifier.size(19.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
                 if (stopped) {
-                    IconButton(onClick = onDiscard) {
+                    WyIconButton(onClick = onDiscard) {
                         Icon(
                             imageVector = Icons.Outlined.Close,
-                            contentDescription = stringResource(R.string.queue_discard)
+                            contentDescription = stringResource(R.string.queue_discard),
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
@@ -790,10 +866,11 @@ fun QueueItemCard(
                     color = MaterialTheme.colorScheme.error
                 )
                 if (unconfirmed) {
-                    IconButton(onClick = onConfirmUnverifiedSource) {
+                    WyIconButton(onClick = onConfirmUnverifiedSource) {
                         Icon(
                             imageVector = Icons.Outlined.Info,
-                            contentDescription = stringResource(R.string.unverified_source_why_open)
+                            contentDescription = stringResource(R.string.unverified_source_why_open),
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }

@@ -223,9 +223,150 @@ class UpdateDownloadWorker(
                                 queueRepository.updateLibraryRequest(queueId, application, version.variantId, entity.sourceRevision)
                             }
                         ) { version ->
+                            val deltaPatchingEnabled = storeRepository.settings().deltaPatchingEnabled
+                            val installedPackage = if (deltaPatchingEnabled && version.deltas.isNotEmpty()) {
+                                dev.wystore.data.InstalledPackageLookup.packageInfo(
+                                    context.packageManager,
+                                    entity.packageName,
+                                    dev.wystore.data.SigningFlags.forSdk(Build.VERSION.SDK_INT)
+                                )
+                            } else {
+                                null
+                            }
+                            val isUpgrade = installedPackage != null && installedPackage.longVersionCode < version.versionCode
+                            val installedByNormSha256 = if (
+                                dev.wystore.data.delta.DeltaPatchingPolicy.shouldAttemptDelta(
+                                    deltaPatchingEnabled = deltaPatchingEnabled,
+                                    isUpgrade = isUpgrade
+                                ) && version.deltas.isNotEmpty()
+                            ) {
+                                buildMap<String, File> {
+                                    val candidateFiles = buildList {
+                                        installedPackage?.applicationInfo?.sourceDir
+                                            ?.takeIf { it.isNotBlank() }?.let(::File)?.let(::add)
+                                        installedPackage?.applicationInfo?.splitSourceDirs
+                                            ?.filter { it.isNotBlank() }?.map(::File)?.let(::addAll)
+                                    }.filter { it.isFile && it.canRead() }
+                                    for (apkFile in candidateFiles) {
+                                        runCatching {
+                                            dev.wystore.data.delta.NormalizedApkInputStream(apkFile).use { stream ->
+                                                dev.wystore.data.delta.RuStoreDeltaPatcher.sha256(stream)
+                                            }
+                                        }.getOrNull()?.let { normSha ->
+                                            put(normSha.lowercase(), apkFile)
+                                        }
+                                    }
+                                }
+                            } else {
+                                emptyMap()
+                            }
+
                             var completed = 0L
                             val files = version.artifacts.mapIndexed { index, artifact ->
-                                val file = downloader.downloadGitHubApk(
+                                currentCoroutineContext().ensureActive()
+                                val matchedDelta = if (installedByNormSha256.isNotEmpty()) {
+                                    dev.wystore.data.delta.DeltaPatchingPolicy.selectLibraryDelta(
+                                        deltas = version.deltas,
+                                        targetArtifactSha256 = artifact.sha256,
+                                        targetArtifactSize = artifact.size,
+                                        installedByNormSha256 = installedByNormSha256
+                                    )
+                                } else {
+                                    null
+                                }
+                                val patchedFile = if (matchedDelta != null) {
+                                    val (delta, sourceApk) = matchedDelta
+                                    val deltaWorkDir = File(tempDir, "${version.publicationHash}/delta_${artifact.sha256}").apply { mkdirs() }
+                                    val patchedOut = File(tempDir, "${version.publicationHash}/${artifact.sha256}/patched.apk")
+                                    try {
+                                        val patchFile = downloader.downloadGitHubApk(
+                                            dev.wystore.data.GitHubAsset(
+                                                0,
+                                                delta.patch.name,
+                                                delta.patch.size,
+                                                delta.patch.url,
+                                                "sha256:${delta.patch.sha256}"
+                                            ),
+                                            File(deltaWorkDir, "patch"),
+                                            requiresExactSelection = true
+                                        ) { progress ->
+                                            currentCoroutineContext().ensureActive()
+                                            reportProgress(
+                                                queueId,
+                                                progress.copy(
+                                                    downloadedBytes = completed + progress.downloadedBytes,
+                                                    totalBytes = version.totalBytes,
+                                                    artifactIndex = index + 1,
+                                                    artifactCount = version.artifacts.size
+                                                ),
+                                                coordinator,
+                                                transferGeneration
+                                            )
+                                        }
+                                        val sigFile = downloader.downloadGitHubApk(
+                                            dev.wystore.data.GitHubAsset(
+                                                0,
+                                                delta.signatureBlock.name,
+                                                delta.signatureBlock.size,
+                                                delta.signatureBlock.url,
+                                                "sha256:${delta.signatureBlock.sha256}"
+                                            ),
+                                            File(deltaWorkDir, "sig"),
+                                            requiresExactSelection = true
+                                        ) { progress ->
+                                            currentCoroutineContext().ensureActive()
+                                            reportProgress(
+                                                queueId,
+                                                progress.copy(
+                                                    downloadedBytes = completed + delta.patch.size + progress.downloadedBytes,
+                                                    totalBytes = version.totalBytes,
+                                                    artifactIndex = index + 1,
+                                                    artifactCount = version.artifacts.size
+                                                ),
+                                                coordinator,
+                                                transferGeneration
+                                            )
+                                        }
+                                        dev.wystore.data.delta.RuStoreDeltaPatcher.applyPatch(
+                                            baseApkFile = sourceApk,
+                                            patchFile = patchFile,
+                                            signatureBlockFile = sigFile,
+                                            outputApkFile = patchedOut,
+                                            workDir = deltaWorkDir,
+                                            expectedPatchSha256 = delta.patch.sha256,
+                                            expectedSignatureBlockSha256 = delta.signatureBlock.sha256,
+                                            expectedSourceNormApkSha256 = delta.fromNormSha256,
+                                            expectedFinalApkSha256 = artifact.sha256,
+                                            windowLog = delta.windowLog,
+                                            targetSizeBytes = artifact.size
+                                        )
+                                        runCatching {
+                                            EventLog(context).record(
+                                                packageName = entity.packageName,
+                                                code = "LIBRARY_DELTA_APPLIED",
+                                                detail = "saved=${(artifact.size - delta.totalDownloadBytes).coerceAtLeast(0L)}"
+                                            )
+                                        }
+                                        deltaWorkDir.deleteRecursively()
+                                        patchedOut
+                                    } catch (cancellation: CancellationException) {
+                                        throw cancellation
+                                    } catch (error: Throwable) {
+                                        runCatching {
+                                            EventLog(context).record(
+                                                packageName = entity.packageName,
+                                                code = "LIBRARY_DELTA_FALLBACK",
+                                                detail = error.message ?: error::class.java.simpleName
+                                            )
+                                        }
+                                        runCatching { patchedOut.delete() }
+                                        runCatching { deltaWorkDir.deleteRecursively() }
+                                        null
+                                    }
+                                } else {
+                                    null
+                                }
+                                val file = patchedFile ?: downloader.downloadGitHubApk(
                                     dev.wystore.data.GitHubAsset(0, artifact.name, artifact.size, artifact.url, "sha256:${artifact.sha256}"),
                                     File(tempDir, "${version.publicationHash}/${artifact.sha256}"), requiresExactSelection = true
                                 ) { progress ->
@@ -262,16 +403,25 @@ class UpdateDownloadWorker(
                         val version = AvailableUpdateVersion.RuStore(storeApp.versionCode)
                         checkedDownload(queueId, version) {
                             val sessionsRefused = dev.wystore.updates.SessionInstallSupport(context).sessionsRefused()
-                            val installedPackage = dev.wystore.data.InstalledPackageLookup.packageInfo(
-                                context.packageManager,
-                                entity.packageName,
-                                dev.wystore.data.SigningFlags.forSdk(Build.VERSION.SDK_INT)
-                            )
+                            val deltaPatchingEnabled = storeRepository.settings().deltaPatchingEnabled
+                            val installedPackage = if (deltaPatchingEnabled) {
+                                dev.wystore.data.InstalledPackageLookup.packageInfo(
+                                    context.packageManager,
+                                    entity.packageName,
+                                    dev.wystore.data.SigningFlags.forSdk(Build.VERSION.SDK_INT)
+                                )
+                            } else {
+                                null
+                            }
                             val existingVersionCode = installedPackage?.longVersionCode
-                            // Only request a delta patch for an actual upgrade; reinstalls and
-                            // ownership transfers of the same or older version need full artifacts.
+                            // Only request a delta patch when enabled in Settings and for an actual
+                            // upgrade; reinstalls and ownership transfers need full artifacts.
                             val isUpgrade = existingVersionCode != null && existingVersionCode < storeApp.versionCode
-                            val baseApkFile = if (isUpgrade) {
+                            val attemptDelta = dev.wystore.data.delta.DeltaPatchingPolicy.shouldAttemptDelta(
+                                deltaPatchingEnabled = deltaPatchingEnabled,
+                                isUpgrade = isUpgrade
+                            )
+                            val baseApkFile = if (attemptDelta) {
                                 installedPackage?.applicationInfo?.sourceDir
                                     ?.takeIf { it.isNotBlank() }
                                     ?.let(::File)
@@ -279,7 +429,7 @@ class UpdateDownloadWorker(
                             } else {
                                 null
                             }
-                            val splitApkFiles = if (isUpgrade) {
+                            val splitApkFiles = if (attemptDelta) {
                                 installedPackage?.applicationInfo?.splitSourceDirs
                                     ?.filter { it.isNotBlank() }
                                     ?.map(::File)
@@ -307,7 +457,7 @@ class UpdateDownloadWorker(
                                     installedByNormHash[hash] = file
                                 }
                             }
-                            val installedFingerprints = if (isUpgrade) {
+                            val installedFingerprints = if (attemptDelta) {
                                 installedPackage?.let {
                                     SigningVerifier.installedDigests(it).toList()
                                 }.orEmpty()
@@ -317,7 +467,7 @@ class UpdateDownloadWorker(
                             val plan = ruStoreSource.resolveDownloadPlan(
                                 app = storeApp,
                                 forceWithoutSplits = false,
-                                existingVersionCode = if (isUpgrade) existingVersionCode else null,
+                                existingVersionCode = if (attemptDelta) existingVersionCode else null,
                                 installedSignatureFingerprints = installedFingerprints,
                                 installedBaseNormHash = installedBaseNormHash,
                                 installedSplitNormHashes = installedSplitNormHashes
@@ -333,6 +483,7 @@ class UpdateDownloadWorker(
                                     packageName = entity.packageName,
                                     tempDir = tempDir,
                                     sessionsRefused = sessionsRefused,
+                                    deltaPatchingEnabled = attemptDelta,
                                     baseApkFile = baseApkFile,
                                     installedByNormHash = installedByNormHash,
                                     queueId = queueId,
@@ -346,20 +497,33 @@ class UpdateDownloadWorker(
                     }
                     ManagedSource.FDROID.name -> {
                         val repos = storeRepository.activeFDroidRepositories()
-                        val fdroidPkg = fdroidSource.details(entity.packageName, repos)
-                            ?: throw dev.wystore.data.TransferFailure(
+                        val device = dev.wystore.data.fdroid.FDroidDeviceProfile.current()
+                        val installedSigners = storeRepository.installedAppFresh(entity.packageName)
+                            ?.signingDigests.orEmpty()
+                        val allCandidates = fdroidSource.loadAllPackages(repos)[entity.packageName].orEmpty()
+                        if (allCandidates.isEmpty()) {
+                            throw dev.wystore.data.TransferFailure(
                                 retryable = false,
                                 code = dev.wystore.updates.model.QueueErrorCode.SOURCE_CHANGED,
                                 detail = "Package not found in enabled F-Droid repositories"
                             )
-                        val version = dev.wystore.data.fdroid.FDroidVersionPolicy.selectBestVersion(
-                            fdroidPkg.versions,
-                            dev.wystore.data.fdroid.FDroidDeviceProfile.current()
-                        ) ?: throw dev.wystore.data.TransferFailure(
-                            retryable = false,
-                            code = dev.wystore.updates.model.QueueErrorCode.INCOMPATIBLE,
-                            detail = "No compatible F-Droid APK for this device"
-                        )
+                        }
+                        val (fdroidPkg, version) = dev.wystore.data.fdroid.FDroidVersionPolicy
+                            .selectBestPackageAndVersion(
+                                candidates = allCandidates,
+                                device = device,
+                                requiredSigners = installedSigners
+                            )
+                            ?: dev.wystore.data.fdroid.FDroidVersionPolicy
+                                .selectBestPackageAndVersion(
+                                    candidates = allCandidates,
+                                    device = device
+                                )
+                            ?: throw dev.wystore.data.TransferFailure(
+                                retryable = false,
+                                code = dev.wystore.updates.model.QueueErrorCode.INCOMPATIBLE,
+                                detail = "No compatible F-Droid APK for this device"
+                            )
                         val locale = context.resources.configuration.locales[0].toLanguageTag()
                         queueRepository.updateLabel(queueId, fdroidPkg.localizedName(locale))
                         runCatching {
@@ -767,10 +931,12 @@ class UpdateDownloadWorker(
                 rootAvailable = rootAvailable
             )
             if (mode == InstallMode.SILENT_SHIZUKU) {
+                // Pass explicitRequest = false so AutomaticInstallPolicy.mayInstallSilently honors
+                // settings.autoInstallNewApps and settings.autoInstallUpdates after a download finishes.
                 val handled = BackgroundInstaller(context).installViaShizuku(
                     queueId = queueId,
                     packageName = entity.packageName,
-                    explicitRequest = QueueOrigin.isUserRequested(entity.priority)
+                    explicitRequest = false
                 )
                 if (handled) {
                     coordinator.publishReady(queueRepository.readyToInstallSnapshots())
@@ -877,13 +1043,15 @@ class UpdateDownloadWorker(
             packageName: String,
             tempDir: File,
             sessionsRefused: Boolean,
+            deltaPatchingEnabled: Boolean,
             baseApkFile: File?,
             installedByNormHash: Map<String, File>,
             queueId: String,
             transferGeneration: Long,
             onFullArtifactsFallback: (List<dev.wystore.data.DownloadArtifact>) -> Unit
         ): List<File> {
-            val hasAnyDelta = (baseApkFile != null || installedByNormHash.isNotEmpty()) &&
+            val hasAnyDelta = deltaPatchingEnabled &&
+                (baseApkFile != null || installedByNormHash.isNotEmpty()) &&
                 plan.downloads.any { it.hasUsableZstdDelta() }
             if (!hasAnyDelta) {
                 return downloadRuStoreFull(

@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.runtime.SideEffect
 import android.app.Activity
 import android.os.Build
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalRippleConfiguration
@@ -91,6 +92,9 @@ fun WyStoreTheme(
     val rippleConfiguration = remember(isDark) {
         dev.wystore.ui.components.wyRippleConfiguration(isDark = isDark)
     }
+    val tactileIndication = remember(isDark) {
+        dev.wystore.ui.components.wyTactileIndication(isDark = isDark)
+    }
     CompositionLocalProvider(
         LocalHubStyle provides hub,
         LocalWyStoreBackground provides backgroundTokens,
@@ -107,6 +111,7 @@ fun WyStoreTheme(
             typography = typography
         ) {
             CompositionLocalProvider(
+                LocalIndication provides tactileIndication,
                 LocalRippleConfiguration provides rippleConfiguration,
                 content = content
             )
