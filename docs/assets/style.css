@@ -314,7 +314,7 @@ code {
 .nav {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 10px;
   font-size: 15px;
   color: var(--dim);
 }
@@ -327,33 +327,83 @@ code {
   color: var(--paper);
 }
 
-/* The GitHub button: a transparent capsule before the language menu (matching rusinternet.com),
-   the mark alone on a phone */
+/* Thematic header capsules (Donate, Feedback) and the transparent GitHub button */
 
+.nav .nav-pill,
 .nav .gh {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   height: 37px;
   padding-inline: 12px;
   border: 1px solid var(--rule);
   border-radius: 11px;
-  background: transparent;
   color: var(--paper);
   font-size: 13px;
   font-weight: 500;
   line-height: 1;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+}
+
+.nav .nav-pill svg,
+.nav .gh svg {
+  flex: none;
+}
+
+.nav .nav-donate {
+  border-color: rgba(246, 108, 63, 0.36);
+  background: linear-gradient(180deg, rgba(246, 108, 63, 0.16), rgba(168, 90, 56, 0.08));
+  color: #f7ece7;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.nav .nav-donate svg {
+  color: #ff8e68;
+}
+
+.nav .nav-donate:hover,
+.nav .nav-donate:focus-visible {
+  border-color: rgba(246, 108, 63, 0.65);
+  background: linear-gradient(180deg, rgba(246, 108, 63, 0.25), rgba(168, 90, 56, 0.14));
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 20px -12px rgba(246, 108, 63, 0.65);
+}
+
+.nav .nav-feedback {
+  border-color: rgba(114, 188, 245, 0.28);
+  background: linear-gradient(180deg, rgba(114, 188, 245, 0.12), rgba(114, 188, 245, 0.05));
+  color: #edf4fb;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.nav .nav-feedback svg {
+  color: #7ec8f8;
+}
+
+.nav .nav-feedback:hover,
+.nav .nav-feedback:focus-visible {
+  border-color: rgba(114, 188, 245, 0.56);
+  background: linear-gradient(180deg, rgba(114, 188, 245, 0.21), rgba(114, 188, 245, 0.10));
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11), 0 8px 20px -12px rgba(114, 188, 245, 0.50);
+}
+
+.nav .gh {
+  gap: 6px;
+  border-color: rgba(255, 255, 255, 0.38);
+  background: transparent;
 }
 
 .nav .gh:hover,
 .nav .gh:focus-visible {
-  border-color: rgba(255, 255, 255, 0.28);
-  background: var(--quiet);
+  border-color: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
 }
 
-.nav .gh svg {
-  flex: none;
+.nav .lang {
+  margin-left: 8px;
 }
 
 /*
@@ -828,6 +878,9 @@ code {
 }
 
 .links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 7px 14px;
   border: 1px solid var(--rule);
   border-radius: 999px;
@@ -836,12 +889,48 @@ code {
   font-weight: 500;
   color: var(--paper);
   text-decoration: none;
-  transition: background-color 0.14s ease, border-color 0.14s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .links a:hover {
   background: #3a3b44;
   border-color: rgba(255, 255, 255, 0.24);
+}
+
+.links a svg {
+  flex: none;
+}
+
+.links a.link-donate {
+  border-color: rgba(246, 108, 63, 0.36);
+  background: linear-gradient(180deg, rgba(246, 108, 63, 0.17), rgba(168, 90, 56, 0.09));
+  color: #f7ece7;
+}
+
+.links a.link-donate svg {
+  color: #ff8e68;
+}
+
+.links a.link-donate:hover {
+  border-color: rgba(246, 108, 63, 0.62);
+  background: linear-gradient(180deg, rgba(246, 108, 63, 0.26), rgba(168, 90, 56, 0.15));
+  color: #ffffff;
+}
+
+.links a.link-feedback {
+  border-color: rgba(114, 188, 245, 0.28);
+  background: linear-gradient(180deg, rgba(114, 188, 245, 0.13), rgba(114, 188, 245, 0.05));
+  color: #edf4fb;
+}
+
+.links a.link-feedback svg {
+  color: #7ec8f8;
+}
+
+.links a.link-feedback:hover {
+  border-color: rgba(114, 188, 245, 0.56);
+  background: linear-gradient(180deg, rgba(114, 188, 245, 0.22), rgba(114, 188, 245, 0.10));
+  color: #ffffff;
 }
 
 #install {
@@ -1491,11 +1580,33 @@ html:not(.js) .masthead {
   position: static;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 720px) {
   .nav {
-    gap: 14px;
+    gap: 8px;
   }
 
+  .nav .lang {
+    margin-left: 4px;
+  }
+
+  .nav .nav-pill {
+    width: 37px;
+    padding-inline: 0;
+    justify-content: center;
+  }
+
+  .nav .nav-pill-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 560px) {
   .nav .gh {
     width: 37px;
     padding-inline: 0;

@@ -1,0 +1,875 @@
+/* Wy Store VirusTotal forwarding page — extends /assets/style.css with Light & Dark
+   theme support, Wy Hub glass surface, warm orange accent (#f66c3f), muted VirusTotal
+   security green (#40835b), and an accessible native <progress> spinner. */
+
+@property --arc-start {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --arc-end {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --progress-dash-animation {
+  syntax: "*";
+  inherits: false;
+  initial-value: , vt-progress-dash 2.6s ease-in-out infinite;
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* Raw palette tokens: Light */
+  --vt-bg-light: #f4f3ef;
+  --vt-surface-hi-light: #ffffff;
+  --vt-surface-lo-light: #faf9f6;
+  --vt-quiet-light: #eae7e0;
+  --vt-quiet-hover-light: #dfdacf;
+  --vt-ink-light: #15161a;
+  --vt-dim-light: #434650;
+  --vt-faint-light: #595c68;
+  --vt-rule-light: rgba(21, 22, 26, 0.13);
+  --vt-border-light: rgba(21, 22, 26, 0.20);
+  --vt-border-hover-light: rgba(21, 22, 26, 0.38);
+  --vt-specular-light: rgba(255, 255, 255, 0.92);
+  --vt-accent-light: #f66c3f;
+  --vt-accent-btn-light: #cb491d;
+  --vt-accent-btn-hover-light: #b84018;
+  --vt-accent-btn-ink-light: #ffffff;
+  --vt-accent-text-light: #b93f18;
+  --vt-accent-wash-light: rgba(246, 108, 63, 0.11);
+  --vt-accent-border-light: rgba(246, 108, 63, 0.38);
+  --vt-glow-a-light: rgba(246, 108, 63, 0.13);
+  --vt-glow-b-light: rgba(64, 131, 91, 0.10);
+  --vt-shield-light: #2b754f;
+  --vt-shield-wash-light: rgba(64, 131, 91, 0.11);
+  --vt-shield-border-light: rgba(43, 117, 79, 0.28);
+  --vt-err-light: #b42318;
+  --vt-err-wash-light: rgba(180, 35, 24, 0.09);
+  --vt-err-border-light: rgba(180, 35, 24, 0.28);
+  --vt-track-light: rgba(21, 22, 26, 0.12);
+  --vt-shadow-light: 0 22px 54px -26px rgba(21, 22, 26, 0.18), 0 6px 18px -10px rgba(21, 22, 26, 0.08);
+  --vt-scroll-thumb-light: #b9b7b0;
+  --vt-scroll-track-light: #eceae4;
+
+  /* Raw palette tokens: Dark (Wy Store graphite glass + #f66c3f + VirusTotal #40835b) */
+  --vt-bg-dark: #15161a;
+  --vt-surface-hi-dark: #272830;
+  --vt-surface-lo-dark: #1c1d23;
+  --vt-quiet-dark: #2d2e36;
+  --vt-quiet-hover-dark: #383a44;
+  --vt-ink-dark: #f3f3f1;
+  --vt-dim-dark: #b6b8c0;
+  --vt-faint-dark: #9ea1ac;
+  --vt-rule-dark: rgba(255, 255, 255, 0.11);
+  --vt-border-dark: rgba(255, 255, 255, 0.16);
+  --vt-border-hover-dark: rgba(255, 255, 255, 0.30);
+  --vt-specular-dark: rgba(255, 255, 255, 0.085);
+  --vt-accent-dark: #f66c3f;
+  --vt-accent-btn-dark: #f66c3f;
+  --vt-accent-btn-hover-dark: #ff8056;
+  --vt-accent-btn-ink-dark: #141210;
+  --vt-accent-text-dark: #ff8e68;
+  --vt-accent-wash-dark: rgba(246, 108, 63, 0.15);
+  --vt-accent-border-dark: rgba(246, 108, 63, 0.42);
+  --vt-glow-a-dark: rgba(246, 108, 63, 0.16);
+  --vt-glow-b-dark: rgba(64, 131, 91, 0.16);
+  --vt-shield-dark: #6ce0a0;
+  --vt-shield-wash-dark: rgba(64, 131, 91, 0.22);
+  --vt-shield-border-dark: rgba(108, 224, 160, 0.34);
+  --vt-err-dark: #fda29b;
+  --vt-err-wash-dark: rgba(240, 68, 56, 0.14);
+  --vt-err-border-dark: rgba(253, 162, 155, 0.32);
+  --vt-track-dark: rgba(255, 255, 255, 0.12);
+  --vt-shadow-dark: 0 28px 68px -28px rgba(0, 0, 0, 0.82), 0 8px 24px -14px rgba(0, 0, 0, 0.50);
+  --vt-scroll-thumb-dark: #454752;
+  --vt-scroll-track-dark: #191a20;
+
+  /* Default semantic tokens (Light fallback for browsers without light-dark()) */
+  --vt-bg: var(--vt-bg-light);
+  --vt-surface-hi: var(--vt-surface-hi-light);
+  --vt-surface-lo: var(--vt-surface-lo-light);
+  --vt-quiet: var(--vt-quiet-light);
+  --vt-quiet-hover: var(--vt-quiet-hover-light);
+  --vt-ink: var(--vt-ink-light);
+  --vt-dim: var(--vt-dim-light);
+  --vt-faint: var(--vt-faint-light);
+  --vt-rule: var(--vt-rule-light);
+  --vt-border: var(--vt-border-light);
+  --vt-border-hover: var(--vt-border-hover-light);
+  --vt-specular: var(--vt-specular-light);
+  --vt-accent: var(--vt-accent-light);
+  --vt-accent-btn: var(--vt-accent-btn-light);
+  --vt-accent-btn-hover: var(--vt-accent-btn-hover-light);
+  --vt-accent-btn-ink: var(--vt-accent-btn-ink-light);
+  --vt-accent-text: var(--vt-accent-text-light);
+  --vt-accent-wash: var(--vt-accent-wash-light);
+  --vt-accent-border: var(--vt-accent-border-light);
+  --vt-glow-a: var(--vt-glow-a-light);
+  --vt-glow-b: var(--vt-glow-b-light);
+  --vt-shield: var(--vt-shield-light);
+  --vt-shield-wash: var(--vt-shield-wash-light);
+  --vt-shield-border: var(--vt-shield-border-light);
+  --vt-err: var(--vt-err-light);
+  --vt-err-wash: var(--vt-err-wash-light);
+  --vt-err-border: var(--vt-err-border-light);
+  --vt-track: var(--vt-track-light);
+  --vt-shadow: var(--vt-shadow-light);
+  --vt-scroll-thumb: var(--vt-scroll-thumb-light);
+  --vt-scroll-track: var(--vt-scroll-track-light);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --vt-bg: var(--vt-bg-dark);
+    --vt-surface-hi: var(--vt-surface-hi-dark);
+    --vt-surface-lo: var(--vt-surface-lo-dark);
+    --vt-quiet: var(--vt-quiet-dark);
+    --vt-quiet-hover: var(--vt-quiet-hover-dark);
+    --vt-ink: var(--vt-ink-dark);
+    --vt-dim: var(--vt-dim-dark);
+    --vt-faint: var(--vt-faint-dark);
+    --vt-rule: var(--vt-rule-dark);
+    --vt-border: var(--vt-border-dark);
+    --vt-border-hover: var(--vt-border-hover-dark);
+    --vt-specular: var(--vt-specular-dark);
+    --vt-accent: var(--vt-accent-dark);
+    --vt-accent-btn: var(--vt-accent-btn-dark);
+    --vt-accent-btn-hover: var(--vt-accent-btn-hover-dark);
+    --vt-accent-btn-ink: var(--vt-accent-btn-ink-dark);
+    --vt-accent-text: var(--vt-accent-text-dark);
+    --vt-accent-wash: var(--vt-accent-wash-dark);
+    --vt-accent-border: var(--vt-accent-border-dark);
+    --vt-glow-a: var(--vt-glow-a-dark);
+    --vt-glow-b: var(--vt-glow-b-dark);
+    --vt-shield: var(--vt-shield-dark);
+    --vt-shield-wash: var(--vt-shield-wash-dark);
+    --vt-shield-border: var(--vt-shield-border-dark);
+    --vt-err: var(--vt-err-dark);
+    --vt-err-wash: var(--vt-err-wash-dark);
+    --vt-err-border: var(--vt-err-border-dark);
+    --vt-track: var(--vt-track-dark);
+    --vt-shadow: var(--vt-shadow-dark);
+    --vt-scroll-thumb: var(--vt-scroll-thumb-dark);
+    --vt-scroll-track: var(--vt-scroll-track-dark);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --vt-bg: var(--vt-bg-dark);
+  --vt-surface-hi: var(--vt-surface-hi-dark);
+  --vt-surface-lo: var(--vt-surface-lo-dark);
+  --vt-quiet: var(--vt-quiet-dark);
+  --vt-quiet-hover: var(--vt-quiet-hover-dark);
+  --vt-ink: var(--vt-ink-dark);
+  --vt-dim: var(--vt-dim-dark);
+  --vt-faint: var(--vt-faint-dark);
+  --vt-rule: var(--vt-rule-dark);
+  --vt-border: var(--vt-border-dark);
+  --vt-border-hover: var(--vt-border-hover-dark);
+  --vt-specular: var(--vt-specular-dark);
+  --vt-accent: var(--vt-accent-dark);
+  --vt-accent-btn: var(--vt-accent-btn-dark);
+  --vt-accent-btn-hover: var(--vt-accent-btn-hover-dark);
+  --vt-accent-btn-ink: var(--vt-accent-btn-ink-dark);
+  --vt-accent-text: var(--vt-accent-text-dark);
+  --vt-accent-wash: var(--vt-accent-wash-dark);
+  --vt-accent-border: var(--vt-accent-border-dark);
+  --vt-glow-a: var(--vt-glow-a-dark);
+  --vt-glow-b: var(--vt-glow-b-dark);
+  --vt-shield: var(--vt-shield-dark);
+  --vt-shield-wash: var(--vt-shield-wash-dark);
+  --vt-shield-border: var(--vt-shield-border-dark);
+  --vt-err: var(--vt-err-dark);
+  --vt-err-wash: var(--vt-err-wash-dark);
+  --vt-err-border: var(--vt-err-border-dark);
+  --vt-track: var(--vt-track-dark);
+  --vt-shadow: var(--vt-shadow-dark);
+  --vt-scroll-thumb: var(--vt-scroll-thumb-dark);
+  --vt-scroll-track: var(--vt-scroll-track-dark);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --vt-shadow: var(--vt-shadow-light);
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --vt-bg: light-dark(var(--vt-bg-light), var(--vt-bg-dark));
+    --vt-surface-hi: light-dark(var(--vt-surface-hi-light), var(--vt-surface-hi-dark));
+    --vt-surface-lo: light-dark(var(--vt-surface-lo-light), var(--vt-surface-lo-dark));
+    --vt-quiet: light-dark(var(--vt-quiet-light), var(--vt-quiet-dark));
+    --vt-quiet-hover: light-dark(var(--vt-quiet-hover-light), var(--vt-quiet-hover-dark));
+    --vt-ink: light-dark(var(--vt-ink-light), var(--vt-ink-dark));
+    --vt-dim: light-dark(var(--vt-dim-light), var(--vt-dim-dark));
+    --vt-faint: light-dark(var(--vt-faint-light), var(--vt-faint-dark));
+    --vt-rule: light-dark(var(--vt-rule-light), var(--vt-rule-dark));
+    --vt-border: light-dark(var(--vt-border-light), var(--vt-border-dark));
+    --vt-border-hover: light-dark(var(--vt-border-hover-light), var(--vt-border-hover-dark));
+    --vt-specular: light-dark(var(--vt-specular-light), var(--vt-specular-dark));
+    --vt-accent: light-dark(var(--vt-accent-light), var(--vt-accent-dark));
+    --vt-accent-btn: light-dark(var(--vt-accent-btn-light), var(--vt-accent-btn-dark));
+    --vt-accent-btn-hover: light-dark(var(--vt-accent-btn-hover-light), var(--vt-accent-btn-hover-dark));
+    --vt-accent-btn-ink: light-dark(var(--vt-accent-btn-ink-light), var(--vt-accent-btn-ink-dark));
+    --vt-accent-text: light-dark(var(--vt-accent-text-light), var(--vt-accent-text-dark));
+    --vt-accent-wash: light-dark(var(--vt-accent-wash-light), var(--vt-accent-wash-dark));
+    --vt-accent-border: light-dark(var(--vt-accent-border-light), var(--vt-accent-border-dark));
+    --vt-glow-a: light-dark(var(--vt-glow-a-light), var(--vt-glow-a-dark));
+    --vt-glow-b: light-dark(var(--vt-glow-b-light), var(--vt-glow-b-dark));
+    --vt-shield: light-dark(var(--vt-shield-light), var(--vt-shield-dark));
+    --vt-shield-wash: light-dark(var(--vt-shield-wash-light), var(--vt-shield-wash-dark));
+    --vt-shield-border: light-dark(var(--vt-shield-border-light), var(--vt-shield-border-dark));
+    --vt-err: light-dark(var(--vt-err-light), var(--vt-err-dark));
+    --vt-err-wash: light-dark(var(--vt-err-wash-light), var(--vt-err-wash-dark));
+    --vt-err-border: light-dark(var(--vt-err-border-light), var(--vt-err-border-dark));
+    --vt-track: light-dark(var(--vt-track-light), var(--vt-track-dark));
+    --vt-scroll-thumb: light-dark(var(--vt-scroll-thumb-light), var(--vt-scroll-thumb-dark));
+    --vt-scroll-track: light-dark(var(--vt-scroll-track-light), var(--vt-scroll-track-dark));
+  }
+}
+
+/* Base overrides over style.css deck defaults */
+html {
+  height: auto;
+  overflow: visible;
+  accent-color: var(--vt-accent);
+  scrollbar-color: var(--vt-scroll-thumb) var(--vt-scroll-track);
+}
+
+body.vt-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  min-height: 100svh;
+  overflow-x: clip;
+  overflow-y: visible;
+  background: var(--vt-bg);
+  color: var(--vt-ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+::selection {
+  background: var(--vt-accent-btn);
+  color: var(--vt-accent-btn-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--vt-accent-text);
+  outline-offset: 3px;
+}
+
+.vt-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(660px 440px at 14% -8%, var(--vt-glow-a), transparent 72%),
+    radial-gradient(600px 440px at 88% 102%, var(--vt-glow-b), transparent 74%);
+}
+
+/* Header */
+.vt-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid var(--vt-rule);
+  background: color-mix(in oklab, var(--vt-bg) 82%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.vt-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 820px;
+  min-height: 62px;
+  margin-inline: auto;
+  padding: 10px clamp(16px, 4vw, 28px);
+}
+
+.vt-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--vt-ink);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  text-decoration: none;
+  border-radius: 11px;
+  padding: 4px 8px 4px 3px;
+  transition: color 140ms ease-out;
+}
+
+.vt-brand:hover {
+  color: var(--vt-accent-text);
+}
+
+.vt-brand img {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid var(--vt-rule);
+  box-shadow: 0 2px 8px -4px rgba(0, 0, 0, 0.32);
+  object-fit: cover;
+  flex: none;
+}
+
+.vt-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vt-gh,
+.vt-theme-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 38px;
+  border: 1px solid var(--vt-rule);
+  border-radius: 11px;
+  background: var(--vt-quiet);
+  color: var(--vt-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 var(--vt-specular);
+  transition: background-color 140ms ease-out, border-color 140ms ease-out, scale 140ms ease-out;
+}
+
+.vt-gh {
+  padding-inline: 12px;
+  border-color: var(--vt-border-hover);
+  border-color: color-mix(in oklab, var(--vt-ink) 38%, transparent);
+  background: transparent;
+  box-shadow: none;
+}
+
+.vt-gh svg {
+  flex: none;
+}
+
+.vt-theme-btn {
+  min-inline-size: 38px;
+  padding: 0;
+}
+
+.vt-gh:hover,
+.vt-gh:focus-visible {
+  background: color-mix(in oklab, var(--vt-ink) 8%, transparent);
+  border-color: color-mix(in oklab, var(--vt-ink) 72%, transparent);
+}
+
+.vt-theme-btn:hover {
+  background: var(--vt-quiet-hover);
+  border-color: var(--vt-border-hover);
+}
+
+.vt-theme-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vt-theme-to-light {
+  display: none;
+}
+
+.vt-theme-to-dark {
+  display: inline-flex;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not(:has(> head > meta[name="color-scheme"][content="light"])) .vt-theme-to-light {
+    display: inline-flex;
+  }
+  :root:not([data-theme="light"]):not(:has(> head > meta[name="color-scheme"][content="light"])) .vt-theme-to-dark {
+    display: none;
+  }
+}
+
+:root[data-theme="dark"] .vt-theme-to-light,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .vt-theme-to-light {
+  display: inline-flex;
+}
+
+:root[data-theme="dark"] .vt-theme-to-dark,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .vt-theme-to-dark {
+  display: none;
+}
+
+:root[data-theme="light"] .vt-theme-to-light,
+:root:has(> head > meta[name="color-scheme"][content="light"]) .vt-theme-to-light {
+  display: none;
+}
+
+:root[data-theme="light"] .vt-theme-to-dark,
+:root:has(> head > meta[name="color-scheme"][content="light"]) .vt-theme-to-dark {
+  display: inline-flex;
+}
+
+/* Language segmented pill */
+.vt-lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 3px;
+  border: 1px solid var(--vt-rule);
+  border-radius: 11px;
+  background: var(--vt-quiet);
+  box-shadow: inset 0 1px 0 var(--vt-specular);
+}
+
+.vt-lang-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 34px;
+  min-block-size: 30px;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--vt-dim);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+
+.vt-lang-btn:hover {
+  color: var(--vt-ink);
+}
+
+.vt-lang-btn[aria-pressed="true"] {
+  background: var(--vt-surface-hi);
+  color: var(--vt-ink);
+  box-shadow: inset 0 1px 0 var(--vt-specular), 0 1px 3px rgba(0, 0, 0, 0.16);
+}
+
+/* Centered main stage */
+.vt-main {
+  position: relative;
+  z-index: 2;
+  flex: 1 0 auto;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  padding: clamp(28px, 6vw, 56px) clamp(16px, 4vw, 28px) clamp(40px, 7vw, 64px);
+}
+
+.vt-card {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  padding: clamp(26px, 5vw, 38px);
+  border: 1px solid var(--vt-border);
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, var(--vt-shield-wash), transparent 62%),
+    radial-gradient(110% 85% at 0% 100%, var(--vt-accent-wash), transparent 64%),
+    linear-gradient(180deg, var(--vt-surface-hi), var(--vt-surface-lo));
+  box-shadow:
+    inset 0 1px 0 var(--vt-specular),
+    var(--vt-shadow);
+  display: grid;
+  gap: 20px;
+}
+
+.vt-card[data-state="error"] {
+  background:
+    radial-gradient(120% 90% at 100% 0%, var(--vt-err-wash), transparent 62%),
+    radial-gradient(110% 85% at 0% 100%, var(--vt-accent-wash), transparent 64%),
+    linear-gradient(180deg, var(--vt-surface-hi), var(--vt-surface-lo));
+}
+
+/* Top visual route: Wy Store -> Shield / VirusTotal */
+.vt-route {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vt-badge-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  border: 1px solid var(--vt-rule);
+  background: var(--vt-quiet);
+  box-shadow: inset 0 1px 0 var(--vt-specular);
+  flex: none;
+  overflow: hidden;
+}
+
+.vt-badge-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vt-badge-icon.vt-shield-box {
+  border-color: var(--vt-shield-border);
+  background: var(--vt-shield-wash);
+  color: var(--vt-shield);
+  transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out;
+}
+
+.vt-card[data-state="error"] .vt-badge-icon.vt-shield-box {
+  border-color: var(--vt-err-border);
+  background: var(--vt-err-wash);
+  color: var(--vt-err);
+}
+
+.vt-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--vt-faint);
+}
+
+.vt-icon-err {
+  display: none;
+}
+
+.vt-card[data-state="error"] .vt-icon-shield {
+  display: none;
+}
+
+.vt-card[data-state="error"] .vt-icon-err {
+  display: block;
+}
+
+/* Typography */
+.vt-copy {
+  display: grid;
+  gap: 10px;
+}
+
+.vt-eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--vt-accent-text);
+}
+
+.vt-title {
+  margin: 0;
+  font-size: clamp(1.55rem, 3.8vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.14;
+  color: var(--vt-ink);
+  text-wrap: balance;
+}
+
+.vt-status-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 36px;
+}
+
+.vt-status {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--vt-dim);
+}
+
+/* Native <progress> indeterminate loading spinner (Modern Web Guidance pattern).
+   Keep each vendor pseudo-element in its own rule so browsers do not drop the whole block. */
+progress.vt-spinner:indeterminate::-webkit-progress-inner-element {
+  display: none;
+  background: none;
+}
+
+progress.vt-spinner:indeterminate::-webkit-progress-bar {
+  display: none;
+  background: none;
+}
+
+progress.vt-spinner:indeterminate::-webkit-progress-value {
+  display: none;
+  background: none;
+}
+
+progress.vt-spinner:indeterminate::-moz-progress-bar {
+  display: none;
+  background: none;
+}
+
+progress.vt-spinner:indeterminate::slider-fill {
+  display: none;
+  background: none;
+}
+
+progress.vt-spinner:indeterminate {
+  --_from: calc(90deg + var(--arc-start, 0deg));
+  --_to: calc(90deg + var(--arc-end, 130deg));
+  --size: 26px;
+  --thickness: 2.75px;
+  --spinner-color: var(--vt-accent);
+  --track-color: var(--vt-track);
+  --spinner-duration: 1.15s;
+  --_used-spinner-duration: var(--spinner-duration);
+
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  appearance: none;
+  -webkit-appearance: none;
+  background: conic-gradient(
+      from var(--_from),
+      var(--spinner-color) calc(var(--_to) - var(--_from)),
+      transparent 0
+    )
+    var(--track-color);
+  animation:
+    vt-progress-spin var(--_used-spinner-duration) linear infinite
+    var(--progress-dash-animation, );
+}
+
+@supports (background-clip: border-area) {
+  progress.vt-spinner:indeterminate {
+    background-clip: border-area;
+    border: var(--thickness) solid transparent;
+    background-origin: border-box;
+  }
+}
+
+@supports not (background-clip: border-area) {
+  progress.vt-spinner:indeterminate {
+    --inner-edge: calc(100% - var(--thickness));
+    mask-image: radial-gradient(
+      farthest-side,
+      transparent calc(var(--inner-edge) - 0.5px),
+      black var(--inner-edge),
+      black calc(100% - 0.5px),
+      transparent 100%
+    );
+    -webkit-mask-image: radial-gradient(
+      farthest-side,
+      transparent calc(var(--inner-edge) - 0.5px),
+      black var(--inner-edge),
+      black calc(100% - 0.5px),
+      transparent 100%
+    );
+    border: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  progress.vt-spinner:indeterminate {
+    forced-color-adjust: none;
+    --spinner-color: CanvasText;
+    --track-color: Canvas;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  progress.vt-spinner:indeterminate {
+    --_used-spinner-duration: 6s;
+    --progress-dash-animation: ;
+    --arc-end: 130deg;
+  }
+}
+
+@keyframes vt-progress-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes vt-progress-dash {
+  from {
+    --arc-start: 0deg;
+    --arc-end: 95deg;
+  }
+  50% {
+    --arc-start: 90deg;
+    --arc-end: 310deg;
+  }
+  to {
+    --arc-start: 360deg;
+    --arc-end: 455deg;
+  }
+}
+
+.vt-card[data-state="error"] .vt-spinner,
+.vt-card[data-state="noscript"] .vt-spinner {
+  display: none;
+}
+
+/* Verified metadata strip (shown once validated report arrives) */
+.vt-meta {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--vt-rule);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--vt-quiet) 58%, transparent);
+}
+
+.vt-meta[hidden] {
+  display: none;
+}
+
+.vt-meta-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13.5px;
+}
+
+.vt-meta-label {
+  color: var(--vt-faint);
+  flex: none;
+}
+
+.vt-meta-value {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--vt-ink);
+  text-align: right;
+  word-break: break-all;
+}
+
+.vt-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--vt-shield-border);
+  background: var(--vt-shield-wash);
+  color: var(--vt-shield);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+/* Actions */
+.vt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.vt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 44px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out, scale 140ms ease-out;
+}
+
+.vt-btn[hidden] {
+  display: none;
+}
+
+.vt-btn:active {
+  scale: 0.985;
+}
+
+.vt-btn-primary {
+  background: var(--vt-accent-btn);
+  color: var(--vt-accent-btn-ink);
+}
+
+.vt-btn-primary:hover {
+  background: var(--vt-accent-btn-hover);
+}
+
+.vt-btn-secondary {
+  border-color: var(--vt-border);
+  background: var(--vt-quiet);
+  color: var(--vt-ink);
+  box-shadow: inset 0 1px 0 var(--vt-specular);
+}
+
+.vt-btn-secondary:hover {
+  background: var(--vt-quiet-hover);
+  border-color: var(--vt-border-hover);
+}
+
+/* Disclaimer footer inside card */
+.vt-note {
+  padding-top: 16px;
+  border-top: 1px solid var(--vt-rule);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--vt-faint);
+}
+
+.vt-host {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--vt-dim);
+}
+
+@media (max-width: 520px) {
+  .vt-gh-text {
+    display: none;
+  }
+
+  .vt-gh {
+    min-inline-size: 38px;
+    padding-inline: 0;
+  }
+
+  .vt-card {
+    border-radius: 20px;
+  }
+
+  .vt-actions .vt-btn {
+    flex: 1 1 auto;
+  }
+}

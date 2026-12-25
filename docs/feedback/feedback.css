@@ -345,6 +345,8 @@ body.fb-page {
 
 .fb-gh {
   padding-inline: 12px;
+  border-color: var(--fb-input-border-hover);
+  border-color: color-mix(in oklab, var(--fb-ink) 38%, transparent);
   background: transparent;
 }
 
@@ -359,8 +361,8 @@ body.fb-page {
 
 .fb-gh:hover,
 .fb-gh:focus-visible {
-  background: var(--fb-quiet);
-  border-color: var(--fb-input-border-hover);
+  background: color-mix(in oklab, var(--fb-ink) 8%, transparent);
+  border-color: color-mix(in oklab, var(--fb-ink) 72%, transparent);
 }
 
 .fb-theme-btn:hover {

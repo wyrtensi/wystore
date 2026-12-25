@@ -400,6 +400,8 @@ body.dn-page {
 
 .dn-gh {
   padding-inline: 12px;
+  border-color: var(--dn-border-hover);
+  border-color: color-mix(in oklab, var(--dn-ink) 38%, transparent);
   background: transparent;
   box-shadow: none;
 }
@@ -415,8 +417,8 @@ body.dn-page {
 
 .dn-gh:hover,
 .dn-gh:focus-visible {
-  background: var(--dn-quiet);
-  border-color: var(--dn-border-hover);
+  background: color-mix(in oklab, var(--dn-ink) 8%, transparent);
+  border-color: color-mix(in oklab, var(--dn-ink) 72%, transparent);
 }
 
 .dn-theme-btn:hover {
