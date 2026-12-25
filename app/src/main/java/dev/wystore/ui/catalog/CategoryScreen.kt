@@ -6,6 +6,7 @@ import dev.wystore.ui.components.StatusTone
 import dev.wystore.ui.components.HubNote
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.foundation.layout.height
+import dev.wystore.ui.components.HubHeaderLayoutPolicy
 import dev.wystore.ui.components.fadingTopEdge
 import dev.wystore.ui.components.HubPageHeader
 import androidx.compose.foundation.layout.Arrangement
@@ -135,7 +136,7 @@ fun CategoryScreen(
             contentPadding = PaddingValues(
                 start = ScreenPadding,
                 end = ScreenPadding,
-                top = 20.dp,
+                top = HubHeaderLayoutPolicy.CONTENT_TOP_SPACING_DP.dp,
                 bottom = 24.dp + LocalBottomBarInset.current
             )
         ) {

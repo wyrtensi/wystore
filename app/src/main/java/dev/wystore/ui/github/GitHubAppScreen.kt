@@ -2,6 +2,7 @@ package dev.wystore.ui.github
 
 import dev.wystore.ui.components.HubPanel
 import dev.wystore.ui.components.FactTiles
+import dev.wystore.ui.components.HubHeaderLayoutPolicy
 import dev.wystore.ui.components.fadingTopEdge
 import dev.wystore.ui.components.HubPageHeader
 import dev.wystore.ui.components.HubRoundIconButton
@@ -183,7 +184,7 @@ fun GitHubAppScreen(
             contentPadding = PaddingValues(
                 start = ScreenPadding,
                 end = ScreenPadding,
-                top = 20.dp,
+                top = HubHeaderLayoutPolicy.CONTENT_TOP_SPACING_DP.dp,
                 bottom = 28.dp + LocalBottomBarInset.current
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp)

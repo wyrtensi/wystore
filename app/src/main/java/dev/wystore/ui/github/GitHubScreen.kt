@@ -79,6 +79,7 @@ import dev.wystore.ui.components.ScreenPadding
 import dev.wystore.ui.components.SectionHeader
 import dev.wystore.ui.components.WyCard
 import dev.wystore.ui.components.bleedToScreenEdges
+import dev.wystore.ui.components.HubHeaderLayoutPolicy
 import dev.wystore.ui.components.fadingTopEdge
 import dev.wystore.ui.components.groupPosition
 import dev.wystore.ui.components.isNarrowScreen
@@ -176,7 +177,7 @@ fun GitHubScreen(
             contentPadding = PaddingValues(
                 start = ScreenPadding,
                 end = ScreenPadding,
-                top = 12.dp,
+                top = HubHeaderLayoutPolicy.CONTENT_TOP_SPACING_DP.dp,
                 bottom = 24.dp + LocalBottomBarInset.current
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)

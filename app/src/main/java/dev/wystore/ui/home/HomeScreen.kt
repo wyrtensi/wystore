@@ -43,6 +43,7 @@ import dev.wystore.ui.components.AppRow
 import dev.wystore.ui.components.EmptyState
 import dev.wystore.ui.components.GroupPosition
 import dev.wystore.ui.components.HubHeader
+import dev.wystore.ui.components.HubHeaderLayoutPolicy
 import dev.wystore.ui.components.HubRoundIconButton
 import dev.wystore.ui.components.LocalBottomBarInset
 import dev.wystore.ui.components.PackageUiStateReducer
@@ -127,11 +128,13 @@ fun HomeScreen(
     // Transparent root so the ambient theme gradient shines through in both Light and Dark themes.
     Column(modifier = modifier.fillMaxSize().statusBarsPadding()) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().fadingTopEdge(12.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .fadingTopEdge(HubHeaderLayoutPolicy.DEFAULT_TOP_FADE_DP.dp),
             contentPadding = PaddingValues(
                 start = ScreenPadding,
                 end = ScreenPadding,
-                top = 6.dp,
+                top = 0.dp,
                 bottom = 24.dp + LocalBottomBarInset.current
             )
         ) {
@@ -156,7 +159,7 @@ fun HomeScreen(
                             )
                         }
                     },
-                    modifier = Modifier.padding(bottom = 12.dp)
+                    modifier = Modifier.padding(bottom = HubHeaderLayoutPolicy.CONTENT_TOP_SPACING_DP.dp)
                 )
             }
 

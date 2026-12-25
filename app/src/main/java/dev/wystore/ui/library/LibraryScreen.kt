@@ -87,6 +87,7 @@ import dev.wystore.ui.components.EmptyState
 import dev.wystore.ui.components.HubAlertDialog
 import dev.wystore.ui.components.HubChoiceChip
 import dev.wystore.ui.components.HubHeader
+import dev.wystore.ui.components.HubHeaderLayoutPolicy
 import dev.wystore.ui.components.HubHeaderPill
 import dev.wystore.ui.components.HubPanel
 import dev.wystore.ui.components.HubProgressPanel
@@ -328,7 +329,7 @@ fun LibraryScreen(
             contentPadding = PaddingValues(
                 start = ScreenPadding,
                 end = ScreenPadding,
-                top = 20.dp,
+                top = HubHeaderLayoutPolicy.CONTENT_TOP_SPACING_DP.dp,
                 bottom = 24.dp + LocalBottomBarInset.current
             )
         ) {

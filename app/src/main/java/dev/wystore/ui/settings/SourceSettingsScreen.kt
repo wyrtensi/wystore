@@ -49,6 +49,7 @@ import dev.wystore.ui.components.ScreenPadding
 import dev.wystore.ui.components.WyCard
 import dev.wystore.ui.components.WyDivider
 import dev.wystore.ui.components.WyIconButton
+import dev.wystore.ui.components.HubHeaderLayoutPolicy
 import dev.wystore.ui.components.fadingTopEdge
 import dev.wystore.ui.components.sourceTint
 import dev.wystore.ui.components.switchRow
@@ -138,7 +139,7 @@ fun SourceSettingsScreen(
                 .padding(
                     start = ScreenPadding,
                     end = ScreenPadding,
-                    top = 20.dp,
+                    top = HubHeaderLayoutPolicy.CONTENT_TOP_SPACING_DP.dp,
                     bottom = 24.dp + LocalBottomBarInset.current
                 ),
             verticalArrangement = Arrangement.spacedBy(16.dp)

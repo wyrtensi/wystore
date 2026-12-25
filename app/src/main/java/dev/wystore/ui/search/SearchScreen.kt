@@ -117,7 +117,8 @@ import dev.wystore.ui.components.GroupPosition
 import dev.wystore.ui.components.HubAlertDialog
 import dev.wystore.ui.components.HubGroupRow
 import dev.wystore.ui.components.HubHeader
-import dev.wystore.ui.components.HubRoundIconButton
+import dev.wystore.ui.components.HubHeaderIconButton
+import dev.wystore.ui.components.HubHeaderLayoutPolicy
 import dev.wystore.ui.components.HubTag
 import dev.wystore.ui.components.HubTextAction
 import dev.wystore.ui.components.HubWideButton
@@ -398,7 +399,7 @@ fun SearchScreen(
             contentPadding = PaddingValues(
                 start = ScreenPadding,
                 end = ScreenPadding,
-                top = 6.dp,
+                top = 0.dp,
                 bottom = 24.dp + LocalBottomBarInset.current
             )
         ) {
@@ -411,14 +412,16 @@ fun SearchScreen(
                     insetStatusBar = false,
                     trailing = if (githubEnabled) {
                         {
-                            HubRoundIconButton(
+                            HubHeaderIconButton(
                                 icon = Icons.Outlined.Add,
                                 contentDescription = stringResource(R.string.search_add_or_search_github),
                                 onClick = { showAddGitHubDialog = true }
                             )
                         }
                     } else null,
-                    modifier = Modifier.padding(bottom = 8.dp)
+                    modifier = Modifier.padding(
+                        bottom = HubHeaderLayoutPolicy.scrollingHeaderBottomGapDp(6f).dp
+                    )
                 )
             }
 

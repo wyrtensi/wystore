@@ -22,6 +22,7 @@ import dev.wystore.data.StoreCategory
 import dev.wystore.ui.components.HubPageHeader
 import dev.wystore.ui.components.LocalBottomBarInset
 import dev.wystore.ui.components.ScreenPadding
+import dev.wystore.ui.components.HubHeaderLayoutPolicy
 import dev.wystore.ui.components.fadingTopEdge
 
 /**
@@ -77,7 +78,7 @@ fun AllCategoriesScreen(
             contentPadding = PaddingValues(
                 start = ScreenPadding,
                 end = ScreenPadding,
-                top = 16.dp,
+                top = HubHeaderLayoutPolicy.CONTENT_TOP_SPACING_DP.dp,
                 bottom = 24.dp + LocalBottomBarInset.current
             ),
             horizontalArrangement = Arrangement.spacedBy(10.dp),

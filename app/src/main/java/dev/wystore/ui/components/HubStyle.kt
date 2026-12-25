@@ -99,41 +99,60 @@ fun HubHeader(
     // The pill shares the eyebrow's line, so the title has the whole width under it. Beside the
     // title, a long pill ("Check and install") left a compact phone "Обновл..." for a title.
     val hasEyebrow = eyebrow != null || eyebrowContent != null
+    val labelLineHeight = MaterialTheme.typography.labelMedium.lineHeight
+    val labelLineHeightDp = with(androidx.compose.ui.platform.LocalDensity.current) {
+        if (labelLineHeight.isSp) labelLineHeight.toDp().value else 16f
+    }
+    val eyebrowRowMinHeight = HubHeaderLayoutPolicy.eyebrowRowMinHeightDp(labelLineHeightDp).dp
     Column(
         modifier = modifier
             .fillMaxWidth()
             .then(if (insetStatusBar) Modifier.statusBarsPadding() else Modifier)
-            .padding(start = horizontalPadding, end = horizontalPadding, top = 8.dp, bottom = 2.dp),
-        verticalArrangement = Arrangement.spacedBy(if (hasEyebrow && trailing != null) 0.dp else 2.dp)
+            .padding(
+                start = horizontalPadding,
+                end = horizontalPadding,
+                top = HubHeaderLayoutPolicy.TOP_PADDING_DP.dp,
+                bottom = HubHeaderLayoutPolicy.BOTTOM_PADDING_DP.dp
+            )
     ) {
-        if (hasEyebrow || trailing != null) Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (trailing != null) Modifier.heightIn(min = 30.dp) else Modifier),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier.weight(1f),
-                contentAlignment = Alignment.CenterStart
+        if (hasEyebrow || trailing != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = eyebrowRowMinHeight),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                when {
-                    eyebrowContent != null -> eyebrowContent()
-                    eyebrow == WyStoreWordmarkSpec.CONTENT_DESCRIPTION -> WyStoreWordmark(
-                        height = 16.dp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    else -> Text(
-                        eyebrow.orEmpty(),
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    when {
+                        eyebrowContent != null -> eyebrowContent()
+                        eyebrow == WyStoreWordmarkSpec.CONTENT_DESCRIPTION -> WyStoreWordmark(
+                            height = HubHeaderLayoutPolicy.WORDMARK_EYEBROW_HEIGHT_DP.dp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        hasEyebrow -> Text(
+                            eyebrow.orEmpty(),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                if (trailing != null) {
+                    Spacer(Modifier.width(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, content = trailing)
                 }
             }
-            if (trailing != null) {
-                Spacer(Modifier.width(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, content = trailing)
+            val afterEyebrowGap = if (hasEyebrow) {
+                HubHeaderLayoutPolicy.EYEBROW_TO_TITLE_SPACING_DP.dp
+            } else {
+                HubHeaderLayoutPolicy.TRAILING_ONLY_TO_TITLE_SPACING_DP.dp
+            }
+            if (afterEyebrowGap > 0.dp) {
+                Spacer(Modifier.height(afterEyebrowGap))
             }
         }
         if (titleContent != null) {
@@ -154,6 +173,7 @@ fun HubHeader(
             )
         }
         subtitle?.let {
+            Spacer(Modifier.height(HubHeaderLayoutPolicy.TITLE_TO_SUBTITLE_SPACING_DP.dp))
             Text(
                 it,
                 style = MaterialTheme.typography.bodyMedium,
@@ -187,10 +207,57 @@ fun HubHeaderPill(text: String, onClick: () -> Unit, enabled: Boolean = true) {
     ) {
         Text(
             text,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(
+                horizontal = 14.dp,
+                vertical = HubHeaderLayoutPolicy.HEADER_PILL_VERTICAL_PADDING_DP.dp
+            ),
+            style = MaterialTheme.typography.labelMedium.copy(
+                platformStyle = PlatformTextStyle(includeFontPadding = false)
+            ),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
+    }
+}
+
+/**
+ * A compact pill-height icon action for [HubHeader]'s eyebrow row (e.g. Search's GitHub `+`),
+ * sized to match [HubHeaderPill] so screens with icon actions and pill actions share identical
+ * header vertical geometry.
+ */
+@Composable
+fun HubHeaderIconButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val shape = RoundedCornerShape(50)
+    Surface(
+        modifier = modifier
+            .size(
+                width = HubHeaderLayoutPolicy.HEADER_ICON_BUTTON_WIDTH_DP.dp,
+                height = HubHeaderLayoutPolicy.HEADER_ICON_BUTTON_HEIGHT_DP.dp
+            )
+            .wyPressableScale(interactionSource, pressedScale = 0.94f, enabled = enabled)
+            .clip(shape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick
+            ),
+        shape = shape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = if (enabled) MaterialTheme.colorScheme.onSecondaryContainer
+        else MaterialTheme.colorScheme.onSurfaceVariant,
+        border = hairline()
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(18.dp))
+        }
     }
 }
 
@@ -497,7 +564,9 @@ fun Modifier.bleedToScreenEdges(margin: androidx.compose.ui.unit.Dp = ScreenPadd
  * Fades the top of a list into the page under a header that stays put, so rows scrolled up under
  * it dissolve rather than end on a hard line across a card.
  */
-fun Modifier.fadingTopEdge(length: androidx.compose.ui.unit.Dp = 20.dp): Modifier =
+fun Modifier.fadingTopEdge(
+    length: androidx.compose.ui.unit.Dp = HubHeaderLayoutPolicy.DEFAULT_TOP_FADE_DP.dp
+): Modifier =
     graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
         .drawWithContent {
             drawContent()
@@ -628,7 +697,12 @@ fun HubPageHeader(
         modifier = modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(start = ScreenPadding, end = ScreenPadding, top = 8.dp, bottom = 6.dp),
+            .padding(
+                start = ScreenPadding,
+                end = ScreenPadding,
+                top = HubHeaderLayoutPolicy.TOP_PADDING_DP.dp,
+                bottom = HubHeaderLayoutPolicy.PAGE_HEADER_BOTTOM_PADDING_DP.dp
+            ),
         verticalAlignment = Alignment.CenterVertically
     ) {
         HubRoundIconButton(

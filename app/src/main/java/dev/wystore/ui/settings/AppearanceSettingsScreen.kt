@@ -1,5 +1,6 @@
 package dev.wystore.ui.settings
 
+import dev.wystore.ui.components.HubHeaderLayoutPolicy
 import dev.wystore.ui.components.fadingTopEdge
 import dev.wystore.ui.components.WyDivider
 import dev.wystore.settings.AccentPreset
@@ -94,7 +95,7 @@ fun AppearanceSettingsScreen(
                 .fillMaxSize()
                 .padding(top = contentPadding.calculateTopPadding()).fadingTopEdge()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 16.dp + LocalBottomBarInset.current),
+                .padding(start = 16.dp, end = 16.dp, top = HubHeaderLayoutPolicy.CONTENT_TOP_SPACING_DP.dp, bottom = 16.dp + LocalBottomBarInset.current),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Live Light / Dark surface & gradient accent preview so theme and accent picks are felt immediately.

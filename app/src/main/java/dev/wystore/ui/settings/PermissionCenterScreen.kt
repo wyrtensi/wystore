@@ -1,5 +1,6 @@
 package dev.wystore.ui.settings
 
+import dev.wystore.ui.components.HubHeaderLayoutPolicy
 import dev.wystore.ui.components.fadingTopEdge
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
@@ -130,7 +131,7 @@ fun PermissionCenterScreen(
                 .fillMaxSize()
                 .padding(top = contentPadding.calculateTopPadding()).fadingTopEdge()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 16.dp + LocalBottomBarInset.current),
+                .padding(start = 16.dp, end = 16.dp, top = HubHeaderLayoutPolicy.CONTENT_TOP_SPACING_DP.dp, bottom = 16.dp + LocalBottomBarInset.current),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // The concept's Permissions screen opens with how many are ready, as a number and a

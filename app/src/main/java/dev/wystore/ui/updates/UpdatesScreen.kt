@@ -72,6 +72,7 @@ import dev.wystore.ui.components.GroupPosition
 import dev.wystore.ui.components.HubGroupRow
 import dev.wystore.ui.components.HubGroupTitle
 import dev.wystore.ui.components.HubHeader
+import dev.wystore.ui.components.HubHeaderLayoutPolicy
 import dev.wystore.ui.components.HubHeaderPill
 import dev.wystore.ui.components.HubNote
 import dev.wystore.ui.components.HubPanel
@@ -222,7 +223,7 @@ fun UpdatesScreen(
             contentPadding = PaddingValues(
                 start = ScreenPadding,
                 end = ScreenPadding,
-                top = 20.dp,
+                top = HubHeaderLayoutPolicy.CONTENT_TOP_SPACING_DP.dp,
                 bottom = 24.dp + LocalBottomBarInset.current
             )
         ) {

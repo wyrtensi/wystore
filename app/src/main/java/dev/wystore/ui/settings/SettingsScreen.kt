@@ -92,6 +92,7 @@ import dev.wystore.ui.components.DialogButton
 import dev.wystore.ui.components.HubAlertDialog
 import dev.wystore.ui.components.HubChoiceChip
 import dev.wystore.ui.components.HubHeader
+import dev.wystore.ui.components.HubHeaderLayoutPolicy
 import dev.wystore.ui.components.HubNote
 import dev.wystore.ui.components.HubPageHeader
 import dev.wystore.ui.components.HubTag
@@ -678,7 +679,7 @@ fun SettingsScreen(
                 .padding(
                     start = ScreenPadding,
                     end = ScreenPadding,
-                    top = 20.dp,
+                    top = HubHeaderLayoutPolicy.CONTENT_TOP_SPACING_DP.dp,
                     bottom = 28.dp + LocalBottomBarInset.current
                 ),
             verticalArrangement = Arrangement.spacedBy(SectionSpacing)
@@ -1215,7 +1216,7 @@ private fun SettingsSubPage(
                 .padding(
                     start = ScreenPadding,
                     end = ScreenPadding,
-                    top = 20.dp,
+                    top = HubHeaderLayoutPolicy.CONTENT_TOP_SPACING_DP.dp,
                     bottom = 28.dp + LocalBottomBarInset.current
                 ),
             verticalArrangement = Arrangement.spacedBy(SectionSpacing),

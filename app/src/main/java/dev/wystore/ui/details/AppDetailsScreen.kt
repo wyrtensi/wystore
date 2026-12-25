@@ -2,6 +2,7 @@ package dev.wystore.ui.details
 
 import dev.wystore.ui.components.color
 import dev.wystore.ui.components.HubChoiceChip
+import dev.wystore.ui.components.HubHeaderLayoutPolicy
 import dev.wystore.ui.components.fadingTopEdge
 import dev.wystore.ui.components.CategoryPill
 import dev.wystore.ui.components.HubPanel
@@ -234,7 +235,7 @@ fun AppDetailsScreen(
             contentPadding = PaddingValues(
                 start = ScreenPadding,
                 end = ScreenPadding,
-                top = 20.dp,
+                top = HubHeaderLayoutPolicy.CONTENT_TOP_SPACING_DP.dp,
                 bottom = 28.dp + LocalBottomBarInset.current
             ),
             verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -1122,7 +1123,7 @@ fun AppDetailsLoadingScreen(
             contentPadding = PaddingValues(
                 start = ScreenPadding,
                 end = ScreenPadding,
-                top = 20.dp,
+                top = HubHeaderLayoutPolicy.CONTENT_TOP_SPACING_DP.dp,
                 bottom = 28.dp + LocalBottomBarInset.current
             ),
             verticalArrangement = Arrangement.spacedBy(18.dp)
