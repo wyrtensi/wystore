@@ -6,7 +6,9 @@ import androidx.lifecycle.viewModelScope
 import dev.wystore.data.CatalogRepository
 import dev.wystore.data.StoreApp
 import dev.wystore.data.StoreCategory
+import dev.wystore.localization.AppLocaleController
 import dev.wystore.localization.SourceTextResolver
+import dev.wystore.settings.SettingsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -115,7 +117,13 @@ class HomeViewModel(
                         ?: current.featuredApps,
                     loading = false,
                     stale = categories.getOrNull()?.stale == true || featured.getOrNull()?.stale == true,
-                    error = SourceTextResolver.describe(getApplication(), failure)
+                    error = SourceTextResolver.describe(
+                        AppLocaleController.localizedContext(
+                            getApplication(),
+                            SettingsRepository(getApplication()).currentSettings().language
+                        ),
+                        failure
+                    )
                 )
             }
         }

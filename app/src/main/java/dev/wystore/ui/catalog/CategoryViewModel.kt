@@ -8,7 +8,9 @@ import dev.wystore.data.CuratedCategories
 import dev.wystore.R
 import dev.wystore.data.StoreApp
 import dev.wystore.data.StoreCategory
+import dev.wystore.localization.AppLocaleController
 import dev.wystore.localization.SourceTextResolver
+import dev.wystore.settings.SettingsRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +21,7 @@ import kotlinx.coroutines.launch
 data class CategoryUiState(
     val slug: String = "",
     val title: String = "",
+    val titleRes: Int? = null,
     val apps: List<StoreApp> = emptyList(),
     val page: Int = 1,
     val lastPage: Int? = null,
@@ -54,13 +57,18 @@ class CategoryViewModel(
 
     private var loadJob: Job? = null
 
+    private fun localizedAppContext(): android.content.Context =
+        AppLocaleController.localizedContext(
+            getApplication(),
+            SettingsRepository(getApplication()).currentSettings().language
+        )
+
     fun open(category: StoreCategory) {
         if (_uiState.value.slug == category.slug && _uiState.value.apps.isNotEmpty()) return
         // Same rule as the tile on Home.
-        val title = dev.wystore.ui.components.CategoryLabels.titleRes(category)
-            ?.let { getApplication<Application>().getString(it) }
-            ?: category.title
-        _uiState.value = CategoryUiState(slug = category.slug, title = title)
+        val titleRes = dev.wystore.ui.components.CategoryLabels.titleRes(category)
+        val title = titleRes?.let { localizedAppContext().getString(it) } ?: category.title
+        _uiState.value = CategoryUiState(slug = category.slug, title = title, titleRes = titleRes)
         loadPage(1)
     }
 
@@ -109,7 +117,10 @@ class CategoryViewModel(
                             lastPage = result.value.lastPage,
                             loading = false,
                             stale = result.stale,
-                            error = result.error?.let { SourceTextResolver.describe(getApplication(), it) ?: getApplication<Application>().getString(R.string.catalog_load_failed) }
+                            error = result.error?.let {
+                                val ctx = localizedAppContext()
+                                SourceTextResolver.describe(ctx, it) ?: ctx.getString(R.string.catalog_load_failed)
+                            }
                         )
                     }
                 }
@@ -119,8 +130,10 @@ class CategoryViewModel(
                         it.copy(
                             loading = false,
                             failedPage = page,
-                            error = SourceTextResolver.describe(getApplication(), error)
-                                ?: getApplication<Application>().getString(R.string.catalog_load_failed)
+                            error = localizedAppContext().let { ctx ->
+                                SourceTextResolver.describe(ctx, error)
+                                    ?: ctx.getString(R.string.catalog_load_failed)
+                            }
                         )
                     }
                 }

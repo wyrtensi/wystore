@@ -1123,4 +1123,23 @@
     <string name="library_sort_reset">Сбросить</string>
     <string name="library_filter_source">Источник</string>
     <string name="library_filter_status">Статус</string>
+    <string name="category_genre_arcade">Аркады</string>
+    <string name="category_genre_puzzle">Головоломки</string>
+    <string name="category_genre_rpg">Ролевые</string>
+    <string name="category_genre_strategy">Стратегии</string>
+    <string name="category_genre_action">Экшен</string>
+    <string name="category_genre_adventure">Приключения</string>
+    <string name="category_genre_casual">Казуальные</string>
+    <string name="category_genre_simulation">Симуляторы</string>
+    <string name="category_genre_shooter">Шутеры</string>
+    <string name="category_genre_racing">Гоночные</string>
+    <string name="category_genre_board_card">Настольные и карточные</string>
+    <string name="category_genre_board">Настольные</string>
+    <string name="category_genre_card">Карточные</string>
+    <string name="category_genre_trivia">Викторины</string>
+    <string name="category_genre_sports">Спортивные</string>
+    <string name="category_genre_music">Музыкальные</string>
+    <string name="category_genre_word">Словесные</string>
+    <string name="category_genre_educational">Обучающие</string>
+    <string name="category_genre_family">Семейные</string>
 </resources>

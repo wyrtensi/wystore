@@ -7,7 +7,9 @@ import dev.wystore.R
 import dev.wystore.data.CatalogRepository
 import dev.wystore.data.CategoryIconIndex
 import dev.wystore.data.StoreApp
+import dev.wystore.localization.AppLocaleController
 import dev.wystore.localization.SourceTextResolver
+import dev.wystore.settings.SettingsRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -114,12 +116,16 @@ class TvCatalogViewModel(
                     // The first page failing means there is nothing to show; a later one failing
                     // still leaves a usable catalogue, so it is kept and marked stale.
                     if (collected.isEmpty()) {
+                        val ctx = AppLocaleController.localizedContext(
+                            getApplication(),
+                            SettingsRepository(getApplication()).currentSettings().language
+                        )
                         _uiState.update {
                             it.copy(
                                 loading = false,
                                 error = result.exceptionOrNull()
-                                    ?.let { error -> SourceTextResolver.describe(getApplication(), error) }
-                                    ?: getApplication<Application>().getString(R.string.tv_catalog_empty)
+                                    ?.let { error -> SourceTextResolver.describe(ctx, error) }
+                                    ?: ctx.getString(R.string.tv_catalog_empty)
                             )
                         }
                         return@launch

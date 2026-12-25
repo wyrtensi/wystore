@@ -1123,4 +1123,23 @@
     <string name="library_sort_reset">Tiklash</string>
     <string name="library_filter_source">Manba</string>
     <string name="library_filter_status">Holat</string>
+    <string name="category_genre_arcade">Arkadalar</string>
+    <string name="category_genre_puzzle">Boshqotirmalar</string>
+    <string name="category_genre_rpg">Rolli oʻyinlar</string>
+    <string name="category_genre_strategy">Strategiyalar</string>
+    <string name="category_genre_action">Ekshn</string>
+    <string name="category_genre_adventure">Sarguzashtlar</string>
+    <string name="category_genre_casual">Kazual</string>
+    <string name="category_genre_simulation">Simulyatorlar</string>
+    <string name="category_genre_shooter">Shuterlar</string>
+    <string name="category_genre_racing">Poygalar</string>
+    <string name="category_genre_board_card">Stol va karta oʻyinlari</string>
+    <string name="category_genre_board">Stol oʻyinlari</string>
+    <string name="category_genre_card">Karta oʻyinlari</string>
+    <string name="category_genre_trivia">Viktorinalar</string>
+    <string name="category_genre_sports">Sport oʻyinlari</string>
+    <string name="category_genre_music">Musiqiy oʻyinlar</string>
+    <string name="category_genre_word">Soʻz oʻyinlari</string>
+    <string name="category_genre_educational">Taʼlimiy oʻyinlar</string>
+    <string name="category_genre_family">Oilaviy</string>
 </resources>

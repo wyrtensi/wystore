@@ -209,7 +209,10 @@ fun LibraryAppRow(
                                 )
                             }
                             if (showLastUpdated && app.lastUpdateTime > 0L) {
-                                LibraryDateFormatting.formatCompactDate(app.lastUpdateTime)?.let { updated ->
+                                LibraryDateFormatting.formatCompactDate(
+                                    app.lastUpdateTime,
+                                    locale = dev.wystore.ui.components.activeLocale()
+                                )?.let { updated ->
                                     HubTag(updated)
                                 }
                             }

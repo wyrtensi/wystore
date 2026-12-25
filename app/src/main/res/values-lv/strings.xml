@@ -1123,4 +1123,23 @@
     <string name="library_sort_reset">Atiestatīt</string>
     <string name="library_filter_source">Avots</string>
     <string name="library_filter_status">Statuss</string>
+    <string name="category_genre_arcade">Arkādes</string>
+    <string name="category_genre_puzzle">Mīklas</string>
+    <string name="category_genre_rpg">Lomu spēles</string>
+    <string name="category_genre_strategy">Stratēģijas</string>
+    <string name="category_genre_action">Asa sižeta</string>
+    <string name="category_genre_adventure">Piedzīvojumi</string>
+    <string name="category_genre_casual">Ikdienas</string>
+    <string name="category_genre_simulation">Simulatori</string>
+    <string name="category_genre_shooter">Šāvēji</string>
+    <string name="category_genre_racing">Sacīkstes</string>
+    <string name="category_genre_board_card">Galda un kāršu</string>
+    <string name="category_genre_board">Galda spēles</string>
+    <string name="category_genre_card">Kāršu spēles</string>
+    <string name="category_genre_trivia">Viktorīnas</string>
+    <string name="category_genre_sports">Sporta spēles</string>
+    <string name="category_genre_music">Mūzikas spēles</string>
+    <string name="category_genre_word">Vārdu spēles</string>
+    <string name="category_genre_educational">Izglītojošās</string>
+    <string name="category_genre_family">Ģimenes</string>
 </resources>

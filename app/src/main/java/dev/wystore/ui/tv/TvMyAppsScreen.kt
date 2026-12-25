@@ -151,13 +151,15 @@ fun TvMyAppsScreen(
         }
     }
 
+    val locale = dev.wystore.ui.components.activeLocale()
     val filteredManaged = remember(
         packages.managed,
         installedByPackage,
         activeInstallerFilter,
         sortField,
         sortDirection,
-        installerLabelResolver
+        installerLabelResolver,
+        locale
     ) {
         packages.managed
             .filter { app ->
@@ -167,7 +169,7 @@ fun TvMyAppsScreen(
                     installerLabelResolver = installerLabelResolver
                 )
             }
-            .let { LibraryGrouping.sortManagedApps(it, installedByPackage, sortField, sortDirection) }
+            .let { LibraryGrouping.sortManagedApps(it, installedByPackage, sortField, sortDirection, locale = locale) }
     }
 
     val active = remember(packages) { packages.activeQueue }
@@ -544,7 +546,10 @@ fun TvMyAppsScreen(
                                     HubTag(installer, tint = sourceTint(installer))
                                 }
                                 if (sortField == LibrarySortField.LAST_UPDATED && inst.lastUpdateTime > 0L) {
-                                    LibraryDateFormatting.formatCompactDate(inst.lastUpdateTime)?.let { updated ->
+                                    LibraryDateFormatting.formatCompactDate(
+                                        inst.lastUpdateTime,
+                                        locale = dev.wystore.ui.components.activeLocale()
+                                    )?.let { updated ->
                                         HubTag(updated)
                                     }
                                 }

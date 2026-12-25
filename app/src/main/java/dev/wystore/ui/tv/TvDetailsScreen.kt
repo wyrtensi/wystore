@@ -76,6 +76,7 @@ import dev.wystore.ui.components.StatusTones
 import dev.wystore.ui.components.WyDivider
 import dev.wystore.ui.components.WyIndeterminateBar
 import dev.wystore.ui.components.WySpinner
+import dev.wystore.ui.components.activeLocale
 import dev.wystore.ui.components.formatCountInFull
 import dev.wystore.ui.components.formatDownloads
 import dev.wystore.ui.components.formatSize
@@ -326,6 +327,7 @@ fun TvDetailsScreen(
     onCancelInstall: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val locale = activeLocale()
     val primaryFocus = remember { FocusRequester() }
     var viewerIndex by rememberSaveable(app.packageName) { mutableStateOf<Int?>(null) }
     var changelogExpanded by rememberSaveable(app.packageName) { mutableStateOf(false) }
@@ -403,7 +405,7 @@ fun TvDetailsScreen(
                                 ) {
                                     app.rating?.let { rating ->
                                         HubTag(
-                                            "★ " + String.format(java.util.Locale.getDefault(), "%.1f", rating),
+                                            "★ " + String.format(locale, "%.1f", rating),
                                             tint = StatusTone.PAUSED.color()
                                         )
                                     }
@@ -522,11 +524,11 @@ fun TvDetailsScreen(
                             app.rating?.let { rating ->
                                 add(
                                     stringResource(R.string.details_label_rating) to
-                                        (String.format(java.util.Locale.getDefault(), "%.1f", rating) +
+                                        (String.format(locale, "%.1f", rating) +
                                             (app.ratingCount?.let { " (" + formatCountInFull(it) + ")" } ?: ""))
                                 )
                             }
-                            formatStoreDate(app.updatedAt)?.let { add(stringResource(R.string.details_label_updated) to it) }
+                            formatStoreDate(app.updatedAt, locale)?.let { add(stringResource(R.string.details_label_updated) to it) }
                             if (app.minSdkVersion != null) {
                                 add(stringResource(R.string.details_label_min_android) to dev.wystore.data.AndroidSdkCompatibility.label(app.minSdkVersion))
                             } else app.minAndroidVersion?.let {
@@ -568,7 +570,8 @@ fun TvDetailsScreen(
                         ?.trim()
                         ?.takeIf { it.isNotEmpty() }
                         ?.let { stringResource(R.string.whats_new_version, it) }
-                    val changelogDate = formatStoreDate(changelog.publishedAt) ?: formatStoreDate(app.updatedAt)
+                    val changelogDate = formatStoreDate(changelog.publishedAt, locale)
+                        ?: formatStoreDate(app.updatedAt, locale)
                     val subtitle = TvChangelogSubtitlePolicy.format(
                         versionName = changelog.versionName,
                         publishedAt = changelogDate,

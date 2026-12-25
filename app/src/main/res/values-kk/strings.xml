@@ -1123,4 +1123,23 @@
     <string name="library_sort_reset">Қалпына келтіру</string>
     <string name="library_filter_source">Дереккөз</string>
     <string name="library_filter_status">Күйі</string>
+    <string name="category_genre_arcade">Аркадалар</string>
+    <string name="category_genre_puzzle">Басқатырғыштар</string>
+    <string name="category_genre_rpg">Рөлдік</string>
+    <string name="category_genre_strategy">Стратегиялар</string>
+    <string name="category_genre_action">Экшен</string>
+    <string name="category_genre_adventure">Шытырман оқиғалар</string>
+    <string name="category_genre_casual">Казуалды</string>
+    <string name="category_genre_simulation">Симуляторлар</string>
+    <string name="category_genre_shooter">Шутерлер</string>
+    <string name="category_genre_racing">Жарыстар</string>
+    <string name="category_genre_board_card">Үстел және карта ойындары</string>
+    <string name="category_genre_board">Үстел ойындары</string>
+    <string name="category_genre_card">Карта ойындары</string>
+    <string name="category_genre_trivia">Викториналар</string>
+    <string name="category_genre_sports">Спорт ойындары</string>
+    <string name="category_genre_music">Музыкалық</string>
+    <string name="category_genre_word">Сөз ойындары</string>
+    <string name="category_genre_educational">Оқыту ойындары</string>
+    <string name="category_genre_family">Отбасылық</string>
 </resources>

@@ -1123,4 +1123,23 @@
     <string name="library_sort_reset">Скинути</string>
     <string name="library_filter_source">Джерело</string>
     <string name="library_filter_status">Статус</string>
+    <string name="category_genre_arcade">Аркади</string>
+    <string name="category_genre_puzzle">Головоломки</string>
+    <string name="category_genre_rpg">Рольові</string>
+    <string name="category_genre_strategy">Стратегії</string>
+    <string name="category_genre_action">Екшн</string>
+    <string name="category_genre_adventure">Пригоди</string>
+    <string name="category_genre_casual">Казуальні</string>
+    <string name="category_genre_simulation">Симулятори</string>
+    <string name="category_genre_shooter">Шутери</string>
+    <string name="category_genre_racing">Перегони</string>
+    <string name="category_genre_board_card">Настільні та карткові</string>
+    <string name="category_genre_board">Настільні</string>
+    <string name="category_genre_card">Карткові</string>
+    <string name="category_genre_trivia">Вікторини</string>
+    <string name="category_genre_sports">Спортивні</string>
+    <string name="category_genre_music">Музичні</string>
+    <string name="category_genre_word">Словесні</string>
+    <string name="category_genre_educational">Навчальні</string>
+    <string name="category_genre_family">Сімейні</string>
 </resources>

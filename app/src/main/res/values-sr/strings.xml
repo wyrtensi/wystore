@@ -1123,4 +1123,23 @@
     <string name="library_sort_reset">Ресетуј</string>
     <string name="library_filter_source">Извор</string>
     <string name="library_filter_status">Статус</string>
+    <string name="category_genre_arcade">Аркаде</string>
+    <string name="category_genre_puzzle">Слагалице</string>
+    <string name="category_genre_rpg">Игре улога</string>
+    <string name="category_genre_strategy">Стратегије</string>
+    <string name="category_genre_action">Акција</string>
+    <string name="category_genre_adventure">Авантуре</string>
+    <string name="category_genre_casual">Лежерне</string>
+    <string name="category_genre_simulation">Симулације</string>
+    <string name="category_genre_shooter">Пуцачине</string>
+    <string name="category_genre_racing">Трке</string>
+    <string name="category_genre_board_card">Друштвене и карташке</string>
+    <string name="category_genre_board">Друштвене игре</string>
+    <string name="category_genre_card">Карташке игре</string>
+    <string name="category_genre_trivia">Квизови</string>
+    <string name="category_genre_sports">Спортске игре</string>
+    <string name="category_genre_music">Музичке игре</string>
+    <string name="category_genre_word">Игре речима</string>
+    <string name="category_genre_educational">Образовне игре</string>
+    <string name="category_genre_family">Породичне</string>
 </resources>

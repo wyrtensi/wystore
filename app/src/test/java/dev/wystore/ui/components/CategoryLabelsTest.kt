@@ -27,7 +27,37 @@ class CategoryLabelsTest {
     @Test
     fun namesASectionByTheWordsRuStorePrints() {
         assertEquals(R.string.category_entertainment, CategoryLabels.stringRes("Развлечения"))
-        assertNull(CategoryLabels.stringRes("Ролевые"))
+    }
+
+    /**
+     * Game cards and TV rows carry RuStore's genre words ("Аркады", "Головоломки") rather than
+     * section slugs; they were printed verbatim, so an English TV home read "Аркады".
+     */
+    @Test
+    fun namesTheGameGenresRuStorePrints() {
+        assertEquals(R.string.category_genre_arcade, CategoryLabels.stringRes("Аркады"))
+        assertEquals(R.string.category_genre_puzzle, CategoryLabels.stringRes("Головоломки"))
+        assertEquals(R.string.category_genre_rpg, CategoryLabels.stringRes(" ролевые "))
+        assertEquals(R.string.category_genre_strategy, CategoryLabels.stringRes("Стратегии"))
+        assertEquals(R.string.category_genre_action, CategoryLabels.stringRes("Экшен"))
+        assertEquals(R.string.category_genre_adventure, CategoryLabels.stringRes("Приключения"))
+        assertEquals(R.string.category_genre_casual, CategoryLabels.stringRes("Казуальные"))
+        assertEquals(R.string.category_genre_simulation, CategoryLabels.stringRes("Симуляторы"))
+        assertEquals(R.string.category_genre_shooter, CategoryLabels.stringRes("Шутеры"))
+        assertEquals(R.string.category_genre_racing, CategoryLabels.stringRes("Гоночные"))
+        assertEquals(R.string.category_genre_board_card, CategoryLabels.stringRes("Настольные и карточные"))
+        assertEquals(R.string.category_genre_board, CategoryLabels.stringRes("Настольные"))
+        assertEquals(R.string.category_genre_board, CategoryLabels.stringRes("Настольные игры"))
+        assertEquals(R.string.category_genre_card, CategoryLabels.stringRes("Карточные"))
+        assertEquals(R.string.category_genre_trivia, CategoryLabels.stringRes("Викторины"))
+        assertEquals(R.string.category_genre_sports, CategoryLabels.stringRes("Спортивные"))
+        assertEquals(R.string.category_genre_music, CategoryLabels.stringRes("Музыкальные"))
+        assertEquals(R.string.category_genre_word, CategoryLabels.stringRes("Словесные"))
+        assertEquals(R.string.category_genre_educational, CategoryLabels.stringRes("Обучающие"))
+        assertEquals(R.string.category_genre_family, CategoryLabels.stringRes("Семейные"))
+        assertEquals(R.string.category_genre_rpg, CategoryLabels.stringRes("rolePlaying"))
+        assertEquals(R.string.category_genre_board_card, CategoryLabels.stringRes("boardAndCard"))
+        assertNull(CategoryLabels.stringRes("Мир за решёткой"))
     }
 
     @Test

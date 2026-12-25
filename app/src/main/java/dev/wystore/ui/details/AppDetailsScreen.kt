@@ -114,6 +114,7 @@ import dev.wystore.ui.components.ReviewCard
 import dev.wystore.ui.components.ScreenPadding
 import dev.wystore.ui.components.SectionHeader
 import dev.wystore.ui.components.TransferProgress
+import dev.wystore.ui.components.activeLocale
 import dev.wystore.ui.components.formatDownloads
 import dev.wystore.ui.components.formatStoreDate
 import dev.wystore.ui.components.rememberChevronRotation
@@ -572,7 +573,9 @@ fun AppDetailsScreen(
                         ?.trim()
                         ?.takeIf { it.isNotEmpty() }
                         ?.let { stringResource(R.string.whats_new_version, it) }
-                    val changelogDate = formatStoreDate(changelog.publishedAt) ?: formatStoreDate(app.updatedAt)
+                    val locale = activeLocale()
+                    val changelogDate = formatStoreDate(changelog.publishedAt, locale)
+                        ?: formatStoreDate(app.updatedAt, locale)
                     val changelogSubtitle = ChangelogSubtitlePolicy.format(
                         versionName = changelog.versionName,
                         publishedAt = changelogDate,
@@ -1017,7 +1020,7 @@ private fun VersionHistoryEntryRow(entry: AppChangelog) {
         ?.trim()
         ?.takeIf { it.isNotEmpty() }
         ?.let { stringResource(R.string.whats_new_version, it) }
-    val formattedDate = formatStoreDate(entry.publishedAt)
+    val formattedDate = formatStoreDate(entry.publishedAt, activeLocale())
     val header = ChangelogSubtitlePolicy.format(
         versionName = entry.versionName,
         publishedAt = formattedDate,

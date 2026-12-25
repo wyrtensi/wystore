@@ -74,6 +74,7 @@ import dev.wystore.ui.components.WyDivider
 import dev.wystore.ui.components.WyIndeterminateBar
 import dev.wystore.ui.components.WySpinner
 import dev.wystore.ui.components.formatSize
+import dev.wystore.ui.components.activeLocale
 import dev.wystore.ui.components.formatStoreDate
 import dev.wystore.ui.components.sourceTint
 import dev.wystore.ui.github.GitHubAppUiState
@@ -427,11 +428,12 @@ fun TvGitHubAppScreen(
                             }
                         } else {
                             val unknown = stringResource(R.string.github_fact_unknown)
+                            val locale = activeLocale()
                             val facts = buildList {
                                 add(stringResource(R.string.github_fact_version) to (state.latestRelease?.tagName ?: unknown))
                                 add(
                                     stringResource(R.string.github_fact_published) to
-                                        (formatStoreDate(state.latestRelease?.publishedAt) ?: state.latestRelease?.publishedAt?.take(10) ?: unknown)
+                                        (formatStoreDate(state.latestRelease?.publishedAt, locale) ?: state.latestRelease?.publishedAt?.take(10) ?: unknown)
                                 )
                                 add(stringResource(R.string.github_fact_size) to (recommended?.let { formatSize(it.sizeBytes) } ?: unknown))
                                 state.info?.stars?.let { add(stringResource(R.string.github_fact_stars) to it.toString()) }
@@ -465,7 +467,8 @@ fun TvGitHubAppScreen(
                         ?.trim()
                         ?.takeIf { it.isNotEmpty() }
                         ?.let { stringResource(R.string.whats_new_version, it) }
-                    val releaseDate = formatStoreDate(release?.publishedAt) ?: release?.publishedAt?.take(10)
+                    val releaseDate = formatStoreDate(release?.publishedAt, activeLocale())
+                        ?: release?.publishedAt?.take(10)
                     val subtitle = TvChangelogSubtitlePolicy.format(
                         versionName = release?.tagName,
                         publishedAt = releaseDate,

@@ -1624,7 +1624,7 @@ fun SearchCard(
                         ) {
                             app.rating?.let {
                                 Text(
-                                    "★ " + String.format(java.util.Locale.getDefault(), "%.1f", it),
+                                    "★ " + String.format(dev.wystore.ui.components.activeLocale(), "%.1f", it),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1

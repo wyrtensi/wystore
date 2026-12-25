@@ -359,7 +359,7 @@ private fun AppGroupRowContent(
                         state.availableSources.filter { it.name != state.sourceProvenance }.forEach { SourceLabel(it) }
                         state.rating?.let {
                             Text(
-                                "★ " + String.format(java.util.Locale.getDefault(), "%.1f", it),
+                                "★ " + String.format(activeLocale(), "%.1f", it),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1
@@ -469,8 +469,9 @@ fun listingLine(rating: Double?, categorySlug: String?): String {
     val category = categorySlug?.let { slug ->
         CategoryLabels.stringRes(slug)?.let { stringResource(it) } ?: CategoryLabels.humanize(slug)
     }
+    val locale = activeLocale()
     return listOfNotNull(
-        rating?.let { "★ " + String.format(java.util.Locale.getDefault(), "%.1f", it) },
+        rating?.let { "★ " + String.format(locale, "%.1f", it) },
         category
     ).joinToString(" · ")
 }

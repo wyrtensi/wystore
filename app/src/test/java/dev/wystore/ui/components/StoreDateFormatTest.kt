@@ -4,6 +4,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 
 /**
  * RuStore returns a full ISO-8601 instant for the publication time. The app page has a "Updated"
@@ -35,6 +39,34 @@ class StoreDateFormatTest {
         assertTrue("must not keep the clock time: $formatted", formatted?.contains(":") != true)
         assertTrue("must not keep milliseconds: $formatted", formatted?.contains("427") != true)
         assertTrue("must mention the year: $formatted", formatted?.contains("2026") == true)
+    }
+
+    /**
+     * The RuStore web page prints the changelog date in Russian ("18 дек 2026"); passed through as
+     * text, an English app page showed a Russian month under "What's new".
+     */
+    @Test
+    fun aRussianWebDateFollowsTheInterfaceLocale() {
+        val previous = Locale.getDefault()
+        try {
+            Locale.setDefault(Locale.ENGLISH)
+            val expected = LocalDate.of(2026, 12, 18)
+                .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+            assertEquals(expected, formatStoreDate("18 дек 2026"))
+            assertEquals(expected, formatStoreDate("18 дек. 2026 г."))
+            assertEquals(expected, formatStoreDate("18 декабря 2026"))
+            assertEquals(expected, formatStoreDate("18\u00A0дек.\u00A02026\u00A0года"))
+            assertEquals(
+                LocalDate.of(2026, 5, 3).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)),
+                formatStoreDate("3 мая 2026")
+            )
+            // Explicit locale overrides JVM default (Android < 13 in-app locale switch).
+            Locale.setDefault(Locale.forLanguageTag("ru"))
+            assertEquals(expected, formatStoreDate("18 дек 2026", Locale.ENGLISH))
+            assertEquals("31 фев 2026", formatStoreDate("31 фев 2026", Locale.ENGLISH))
+        } finally {
+            Locale.setDefault(previous)
+        }
     }
 
     @Test

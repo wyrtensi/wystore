@@ -1123,4 +1123,23 @@
     <string name="library_sort_reset">Скінуць</string>
     <string name="library_filter_source">Крыніца</string>
     <string name="library_filter_status">Статус</string>
+    <string name="category_genre_arcade">Аркады</string>
+    <string name="category_genre_puzzle">Галаваломкі</string>
+    <string name="category_genre_rpg">Ролевыя</string>
+    <string name="category_genre_strategy">Стратэгіі</string>
+    <string name="category_genre_action">Экшэн</string>
+    <string name="category_genre_adventure">Прыгоды</string>
+    <string name="category_genre_casual">Казуальныя</string>
+    <string name="category_genre_simulation">Сімулятары</string>
+    <string name="category_genre_shooter">Шутары</string>
+    <string name="category_genre_racing">Гоначныя</string>
+    <string name="category_genre_board_card">Настольныя і картачныя</string>
+    <string name="category_genre_board">Настольныя</string>
+    <string name="category_genre_card">Картачныя</string>
+    <string name="category_genre_trivia">Віктарыны</string>
+    <string name="category_genre_sports">Спартыўныя</string>
+    <string name="category_genre_music">Музычныя</string>
+    <string name="category_genre_word">Слоўныя</string>
+    <string name="category_genre_educational">Навучальныя</string>
+    <string name="category_genre_family">Сямейныя</string>
 </resources>

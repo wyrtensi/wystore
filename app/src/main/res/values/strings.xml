@@ -1123,4 +1123,23 @@
     <string name="library_sort_reset">Reset</string>
     <string name="library_filter_source">Source</string>
     <string name="library_filter_status">Status</string>
+    <string name="category_genre_arcade">Arcade</string>
+    <string name="category_genre_puzzle">Puzzle</string>
+    <string name="category_genre_rpg">Role-playing</string>
+    <string name="category_genre_strategy">Strategy</string>
+    <string name="category_genre_action">Action</string>
+    <string name="category_genre_adventure">Adventure</string>
+    <string name="category_genre_casual">Casual</string>
+    <string name="category_genre_simulation">Simulation</string>
+    <string name="category_genre_shooter">Shooters</string>
+    <string name="category_genre_racing">Racing</string>
+    <string name="category_genre_board_card">Board &amp; card</string>
+    <string name="category_genre_board">Board</string>
+    <string name="category_genre_card">Card</string>
+    <string name="category_genre_trivia">Trivia</string>
+    <string name="category_genre_sports">Sports</string>
+    <string name="category_genre_music">Music</string>
+    <string name="category_genre_word">Word</string>
+    <string name="category_genre_educational">Educational</string>
+    <string name="category_genre_family">Family</string>
 </resources>

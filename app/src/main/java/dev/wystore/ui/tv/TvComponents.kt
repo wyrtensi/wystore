@@ -428,7 +428,7 @@ fun TvAppCard(
                 )
                 app.rating?.takeIf { it > 0.0 }?.let { rating ->
                     HubTag(
-                        text = "★ " + String.format(java.util.Locale.getDefault(), "%.1f", rating),
+                        text = "★ " + String.format(dev.wystore.ui.components.activeLocale(), "%.1f", rating),
                         tint = StatusTone.PAUSED.color()
                     )
                 }

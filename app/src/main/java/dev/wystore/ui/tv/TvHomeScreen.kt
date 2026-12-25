@@ -467,8 +467,8 @@ private const val MIN_CATEGORY_TILES = 2
 private const val OTHER_CATEGORY = "\u0000other"
 
 /**
- * A category row's name in the interface language. The catalogue's sections arrive as slugs, so
- * the row showed "entertainment" and "tools" as its title; game genres keep the name they came with.
+ * A category row's name in the interface language. Both catalogue slugs ("entertainment", "tools")
+ * and RuStore game genres ("Аркады", "Настольные и карточные") resolve through [CategoryLabels].
  */
 @Composable
 private fun TvHomeRow.shownTitle(): String? =

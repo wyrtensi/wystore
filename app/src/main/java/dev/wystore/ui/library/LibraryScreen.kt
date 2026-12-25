@@ -216,6 +216,7 @@ fun LibraryScreen(
         )
     ) { mutableStateOf(emptySet<String>()) }
 
+    val locale = dev.wystore.ui.components.activeLocale()
     val orderedInstalled = remember(
         installed,
         managedByPackage,
@@ -224,7 +225,8 @@ fun LibraryScreen(
         autoFilter,
         sortField,
         sortDirection,
-        installerLabelResolver
+        installerLabelResolver,
+        locale
     ) {
         installed
             .filter { app ->
@@ -237,7 +239,7 @@ fun LibraryScreen(
                     installerLabelResolver = installerLabelResolver
                 )
             }
-            .let { LibraryGrouping.sortApps(it, sortField, sortDirection) }
+            .let { LibraryGrouping.sortApps(it, sortField, sortDirection, locale = locale) }
     }
     val filteredInstalled = remember(orderedInstalled, query) {
         val normalizedQuery = query.trim().lowercase()

@@ -117,8 +117,11 @@ fun CategoryScreen(
         topBar = {
             // The concept's page header: a round back button, where the page belongs as the
             // accent line, the title in plain weight.
+            val resolvedTitle = state.titleRes?.let { stringResource(it) }
+                ?: dev.wystore.ui.components.CategoryLabels.stringRes(state.slug)?.let { stringResource(it) }
+                ?: state.title
             HubPageHeader(
-                title = state.title,
+                title = resolvedTitle,
                 eyebrow = if (state.slug == "wy-foreign") "Wy Store" else "RuStore",
                 onBack = onBack
             )

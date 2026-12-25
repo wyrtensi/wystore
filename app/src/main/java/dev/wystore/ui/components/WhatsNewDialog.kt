@@ -46,7 +46,7 @@ fun WhatsNewDialog(
                     val meta = listOfNotNull(
                         prompt.versionName?.takeIf { it.isNotBlank() }
                             ?.let { stringResource(R.string.whats_new_version, it) },
-                        prompt.publishedAt?.takeIf { it.isNotBlank() }
+                        formatStoreDate(prompt.publishedAt, activeLocale())
                     ).joinToString(" · ")
                     if (meta.isNotEmpty()) {
                         Text(

@@ -68,15 +68,28 @@ import dev.wystore.data.ManagedSource
 import dev.wystore.data.StoreApp
 import dev.wystore.data.StoreReview
 import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.Locale
+
+/**
+ * The active interface locale for the current composition.
+ *
+ * Below Android 13, [androidx.appcompat.app.AppCompatDelegate.setApplicationLocales] overrides the
+ * Activity's configuration without updating [Locale.getDefault], so date and number formatting in
+ * Compose must read [LocalConfiguration] rather than relying on the JVM default locale.
+ */
+@Composable
+fun activeLocale(): Locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
 
 /** A rating, in the warm accent so it reads as a highlight next to the neutral category pills. */
 @Composable
 fun RatingPill(rating: Double, count: Int?) {
+    val locale = activeLocale()
     Row(
         modifier = Modifier
             .background(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.shapes.extraSmall)
@@ -91,7 +104,8 @@ fun RatingPill(rating: Double, count: Int?) {
             tint = MaterialTheme.colorScheme.onTertiaryContainer
         )
         Text(
-            text = DecimalFormat("0.0").format(rating) + (count?.let { " · " + formatCount(it) }.orEmpty()),
+            text = DecimalFormat("0.0", DecimalFormatSymbols(locale)).format(rating) +
+                (count?.let { " · " + formatCount(it) }.orEmpty()),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onTertiaryContainer,
             maxLines = 1
@@ -126,7 +140,7 @@ fun ReviewCard(review: StoreReview) {
                 )
                 review.rating?.let { RatingPill(it.toDouble(), null) }
             }
-            val date = review.publishedAt?.substringBefore("T")
+            val date = formatStoreDate(review.publishedAt, activeLocale())
             if (date != null || review.likes > 0 || review.dislikes > 0) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -197,11 +211,12 @@ fun DetailFacts(app: StoreApp) {
                 more.forEach { CategoryPill(it) }
             }
         }
+        val locale = activeLocale()
         // Balanced 2x2 tile grid (Version, Updated, Size, Required Android); download count now
         // sits quietly below the primary install/update button in the hero panel.
         val facts = listOf(
             stringResource(R.string.details_label_version) to "${app.versionName} (${app.versionCode})",
-            stringResource(R.string.details_label_updated) to (formatStoreDate(app.updatedAt) ?: noData),
+            stringResource(R.string.details_label_updated) to (formatStoreDate(app.updatedAt, locale) ?: noData),
             stringResource(R.string.details_label_size) to formatSize(app.sizeBytes),
             stringResource(R.string.details_label_min_android) to
                 (app.minSdkVersion?.let(dev.wystore.data.AndroidSdkCompatibility::label)
@@ -653,7 +668,8 @@ fun formatSize(res: Resources?, bytes: Long): String = when {
     bytes <= 0 -> res?.getString(R.string.common_not_specified) ?: "n/a"
     bytes < 1024 * 1024 -> res?.getString(R.string.common_size_kb, bytes / 1024) ?: "${bytes / 1024} KB"
     else -> {
-        val value = DecimalFormat("0.0").format(bytes / 1024.0 / 1024.0)
+        val locale = res?.configuration?.locales?.get(0) ?: Locale.getDefault()
+        val value = DecimalFormat("0.0", DecimalFormatSymbols(locale)).format(bytes / 1024.0 / 1024.0)
         res?.getString(R.string.common_size_mb, value) ?: "$value MB"
     }
 }
@@ -690,7 +706,13 @@ fun formatCountInFull(count: Int): String =
 fun formatSpeed(res: Resources, bytesPerSecond: Long): String = when {
     bytesPerSecond <= 0 -> res.getString(R.string.common_speed_calculating)
     bytesPerSecond < 1024 * 1024 -> res.getString(R.string.common_speed_kb, bytesPerSecond / 1024)
-    else -> res.getString(R.string.common_speed_mb, DecimalFormat("0.0").format(bytesPerSecond / 1024.0 / 1024.0))
+    else -> {
+        val locale = res.configuration.locales[0] ?: Locale.getDefault()
+        res.getString(
+            R.string.common_speed_mb,
+            DecimalFormat("0.0", DecimalFormatSymbols(locale)).format(bytesPerSecond / 1024.0 / 1024.0)
+        )
+    }
 }
 
 @Composable
@@ -706,17 +728,49 @@ fun formatDuration(res: Resources, seconds: Long): String = when {
 fun formatDuration(seconds: Long): String = formatDuration(LocalResources.current, seconds)
 
 /**
- * Renders a source timestamp as a date in the reader's locale.
+ * Renders a source timestamp or RuStore Russian web date as a date in [locale].
  *
- * RuStore hands back a full ISO-8601 instant; printing it verbatim put
- * "2026-08-26T14:58:02.517+00:00" on the app page where a date belongs.
+ * RuStore hands back a full ISO-8601 instant in its API and Russian month strings like
+ * "18 дек 2026" or "18 декабря 2026" on web changelog pages; formatting both via [LocalDate]
+ * keeps dates in the active interface language rather than leaking ISO strings or Russian months.
  */
-fun formatStoreDate(raw: String?): String? {
+fun formatStoreDate(raw: String?, locale: Locale = Locale.getDefault()): String? {
     val value = raw?.trim().orEmpty()
     if (value.isEmpty()) return null
-    val date = runCatching { OffsetDateTime.parse(value).atZoneSameInstant(ZoneId.systemDefault()).toLocalDate() }
+    val date = parseStoreDate(value) ?: return value
+    return date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
+}
+
+private fun parseStoreDate(value: String): LocalDate? =
+    runCatching { OffsetDateTime.parse(value).atZoneSameInstant(ZoneId.systemDefault()).toLocalDate() }
         .recoverCatching { LocalDate.parse(value.substringBefore('T').substringBefore(' ')) }
         .getOrNull()
-        ?: return value
-    return date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+        ?: parseRussianWebDate(value)
+
+private fun parseRussianWebDate(value: String): LocalDate? {
+    val match = RUSSIAN_WEB_DATE.matchEntire(value) ?: return null
+    val day = match.groupValues[1].toIntOrNull() ?: return null
+    val month = RUSSIAN_MONTHS[match.groupValues[2].lowercase(Locale.ROOT)] ?: return null
+    val year = match.groupValues[3].toIntOrNull() ?: return null
+    return runCatching { LocalDate.of(year, month, day) }.getOrNull()
 }
+
+private val RUSSIAN_WEB_DATE = Regex(
+    """^(\d{1,2})[\s\u00A0\u202F]+([а-яё]+)\.?[\s\u00A0\u202F]+(\d{4})(?:[\s\u00A0\u202F]*(?:г\.?|года))?$""",
+    RegexOption.IGNORE_CASE
+)
+
+private val RUSSIAN_MONTHS = mapOf(
+    "янв" to 1, "январь" to 1, "января" to 1,
+    "фев" to 2, "февр" to 2, "февраль" to 2, "февраля" to 2,
+    "мар" to 3, "март" to 3, "марта" to 3,
+    "апр" to 4, "апрель" to 4, "апреля" to 4,
+    "май" to 5, "мая" to 5,
+    "июн" to 6, "июнь" to 6, "июня" to 6,
+    "июл" to 7, "июль" to 7, "июля" to 7,
+    "авг" to 8, "август" to 8, "августа" to 8,
+    "сен" to 9, "сент" to 9, "сентябрь" to 9, "сентября" to 9,
+    "окт" to 10, "октябрь" to 10, "октября" to 10,
+    "ноя" to 11, "нояб" to 11, "ноябрь" to 11, "ноября" to 11,
+    "дек" to 12, "декабрь" to 12, "декабря" to 12
+)

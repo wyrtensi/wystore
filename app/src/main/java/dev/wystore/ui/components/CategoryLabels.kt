@@ -65,16 +65,80 @@ object CategoryLabels {
         "torrents" to R.string.category_torrents,
         "reading" to R.string.category_reading,
         "weather" to R.string.category_weather,
-        "learning" to R.string.category_learning
+        "learning" to R.string.category_learning,
+        // RuStore game genres: HTML cards carry Russian genre words while API responses carry
+        // camelCase slugs (e.g. "rolePlaying", "boardAndCard").
+        "аркады" to R.string.category_genre_arcade,
+        "arcade" to R.string.category_genre_arcade,
+        "arcades" to R.string.category_genre_arcade,
+        "головоломки" to R.string.category_genre_puzzle,
+        "puzzle" to R.string.category_genre_puzzle,
+        "puzzles" to R.string.category_genre_puzzle,
+        "ролевые" to R.string.category_genre_rpg,
+        "ролевые игры" to R.string.category_genre_rpg,
+        "roleplaying" to R.string.category_genre_rpg,
+        "rpg" to R.string.category_genre_rpg,
+        "стратегии" to R.string.category_genre_strategy,
+        "strategy" to R.string.category_genre_strategy,
+        "strategies" to R.string.category_genre_strategy,
+        "экшен" to R.string.category_genre_action,
+        "экшн" to R.string.category_genre_action,
+        "action" to R.string.category_genre_action,
+        "приключения" to R.string.category_genre_adventure,
+        "adventure" to R.string.category_genre_adventure,
+        "adventures" to R.string.category_genre_adventure,
+        "казуальные" to R.string.category_genre_casual,
+        "casual" to R.string.category_genre_casual,
+        "симуляторы" to R.string.category_genre_simulation,
+        "simulator" to R.string.category_genre_simulation,
+        "simulation" to R.string.category_genre_simulation,
+        "simulators" to R.string.category_genre_simulation,
+        "шутеры" to R.string.category_genre_shooter,
+        "shooter" to R.string.category_genre_shooter,
+        "shooters" to R.string.category_genre_shooter,
+        "гоночные" to R.string.category_genre_racing,
+        "гонки" to R.string.category_genre_racing,
+        "racing" to R.string.category_genre_racing,
+        "настольные и карточные" to R.string.category_genre_board_card,
+        "boardandcard" to R.string.category_genre_board_card,
+        "настольные" to R.string.category_genre_board,
+        "настольные игры" to R.string.category_genre_board,
+        "board" to R.string.category_genre_board,
+        "карточные" to R.string.category_genre_card,
+        "карточные игры" to R.string.category_genre_card,
+        "card" to R.string.category_genre_card,
+        "cards" to R.string.category_genre_card,
+        "викторины" to R.string.category_genre_trivia,
+        "trivia" to R.string.category_genre_trivia,
+        "quiz" to R.string.category_genre_trivia,
+        "спортивные" to R.string.category_genre_sports,
+        "спортивные игры" to R.string.category_genre_sports,
+        "sports" to R.string.category_genre_sports,
+        "музыкальные" to R.string.category_genre_music,
+        "музыкальные игры" to R.string.category_genre_music,
+        "musicgames" to R.string.category_genre_music,
+        "musical" to R.string.category_genre_music,
+        "словесные" to R.string.category_genre_word,
+        "словесные игры" to R.string.category_genre_word,
+        "word" to R.string.category_genre_word,
+        "words" to R.string.category_genre_word,
+        "обучающие" to R.string.category_genre_educational,
+        "обучающие игры" to R.string.category_genre_educational,
+        "educational" to R.string.category_genre_educational,
+        "семейные" to R.string.category_genre_family,
+        "семейные игры" to R.string.category_genre_family,
+        "family" to R.string.category_genre_family
     )
 
     /**
      * The string resource naming [slug], or null when the source invented a new one. Also takes a
-     * section name as RuStore's web cards print it, which catalogue pages cached before the cards
-     * were read as slugs still hold.
+     * section name or game genre as RuStore's web cards print it.
      */
-    fun stringRes(slug: String): Int? =
-        known[slug.trim().lowercase()] ?: dev.wystore.data.RuStoreCategoryNames.slugOf(slug)?.let { known[it] }
+    fun stringRes(slug: String): Int? {
+        val normalized = slug.trim().lowercase().replace(WHITESPACE, " ")
+        if (normalized.isEmpty()) return null
+        return known[normalized] ?: dev.wystore.data.RuStoreCategoryNames.slugOf(normalized)?.let { known[it] }
+    }
 
     /**
      * The name to show for a whole section, rather than for a tag under a card.
@@ -85,7 +149,7 @@ object CategoryLabels {
      * nobody has a name for keeps what the catalogue published.
      */
     fun titleRes(category: dev.wystore.data.StoreCategory): Int? =
-        category.titleRes ?: stringRes(category.slug)
+        category.titleRes ?: stringRes(category.slug) ?: stringRes(category.title)
 
     /**
      * "adsAndServices" -> "Ads and services", for a slug this table has never seen.
@@ -108,4 +172,5 @@ object CategoryLabels {
 
     /** Lower-case word, then optional capitalised words joined to it: the shape the source uses. */
     private val SLUG = Regex("[a-z]+([A-Z][a-z0-9]*)*")
+    private val WHITESPACE = Regex("""\s+""")
 }
