@@ -1120,4 +1120,7 @@
     <string name="library_sort_dir_updated_desc">Спачатку новыя</string>
     <string name="library_sort_dir_updated_asc">Спачатку старыя</string>
     <string name="library_sort_reverse">Зваротны парадак</string>
+    <string name="library_sort_reset">Скінуць</string>
+    <string name="library_filter_source">Крыніца</string>
+    <string name="library_filter_status">Статус</string>
 </resources>

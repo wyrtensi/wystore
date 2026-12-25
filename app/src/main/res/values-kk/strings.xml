@@ -1120,4 +1120,7 @@
     <string name="library_sort_dir_updated_desc">Алдымен жаңа</string>
     <string name="library_sort_dir_updated_asc">Алдымен ескі</string>
     <string name="library_sort_reverse">Кері рет</string>
+    <string name="library_sort_reset">Қалпына келтіру</string>
+    <string name="library_filter_source">Дереккөз</string>
+    <string name="library_filter_status">Күйі</string>
 </resources>

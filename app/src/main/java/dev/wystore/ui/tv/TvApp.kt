@@ -2,7 +2,6 @@ package dev.wystore.ui.tv
 
 import dev.wystore.rowFor
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,7 +23,6 @@ import dev.wystore.settings.TvCatalog
 import dev.wystore.ui.theme.WyStoreGradientBackground
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -535,7 +533,7 @@ fun TvApp(
                         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(40.dp),
                         verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
                     ) {
-                        TvBrand(accent = state.settings.accent)
+                        TvBrand()
                         val m3Colors = androidx.compose.material3.MaterialTheme.colorScheme
                         val isDarkNav = m3Colors.surface.luminance() < 0.5f
                         val primaryDestinations = remember {
@@ -1014,24 +1012,11 @@ fun TvApp(
 
 private const val MESSAGE_MILLIS = 4_000L
 
-/** The app's mark, its name and a "TV" label, so a screenshot says which version this is. */
+/** The app's wordmark and a "TV" label, so a screenshot says which version this is. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun TvBrand(accent: dev.wystore.settings.AccentPreset) {
-    val mark = when (accent) {
-        dev.wystore.settings.AccentPreset.ORANGE -> R.drawable.wy_brand_orange
-        dev.wystore.settings.AccentPreset.RED -> R.drawable.wy_brand_red
-        dev.wystore.settings.AccentPreset.PINK -> R.drawable.wy_brand_pink
-        dev.wystore.settings.AccentPreset.VIOLET -> R.drawable.wy_brand_violet
-        dev.wystore.settings.AccentPreset.INDIGO -> R.drawable.wy_brand_indigo
-        dev.wystore.settings.AccentPreset.BLUE -> R.drawable.wy_brand_blue
-        dev.wystore.settings.AccentPreset.TEAL -> R.drawable.wy_brand_teal
-        dev.wystore.settings.AccentPreset.GREEN -> R.drawable.wy_brand_green
-        dev.wystore.settings.AccentPreset.AMBER -> R.drawable.wy_brand_amber
-    }
+private fun TvBrand() {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Image(painterResource(mark), contentDescription = null, modifier = Modifier.size(40.dp))
-        Spacer(Modifier.width(14.dp))
         WyStoreWordmark(
             height = 24.dp,
             color = MaterialTheme.colorScheme.onSurface

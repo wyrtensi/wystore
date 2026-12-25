@@ -1120,4 +1120,7 @@
     <string name="library_sort_dir_updated_desc">Прво новије</string>
     <string name="library_sort_dir_updated_asc">Прво старије</string>
     <string name="library_sort_reverse">Обрнути редослед</string>
+    <string name="library_sort_reset">Ресетуј</string>
+    <string name="library_filter_source">Извор</string>
+    <string name="library_filter_status">Статус</string>
 </resources>

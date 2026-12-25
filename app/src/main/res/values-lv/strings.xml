@@ -1120,4 +1120,7 @@
     <string name="library_sort_dir_updated_desc">Jaunākie vispirms</string>
     <string name="library_sort_dir_updated_asc">Vecākie vispirms</string>
     <string name="library_sort_reverse">Apgrieztā secībā</string>
+    <string name="library_sort_reset">Atiestatīt</string>
+    <string name="library_filter_source">Avots</string>
+    <string name="library_filter_status">Statuss</string>
 </resources>

@@ -1120,4 +1120,7 @@
     <string name="library_sort_dir_updated_desc">Newest</string>
     <string name="library_sort_dir_updated_asc">Oldest</string>
     <string name="library_sort_reverse">Reverse order</string>
+    <string name="library_sort_reset">Reset</string>
+    <string name="library_filter_source">Source</string>
+    <string name="library_filter_status">Status</string>
 </resources>

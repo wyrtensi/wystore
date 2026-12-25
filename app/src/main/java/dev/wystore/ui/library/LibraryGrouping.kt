@@ -167,6 +167,18 @@ object LibraryGrouping {
      * Clicking the active sort field reverses its direction; clicking a different field switches
      * to that field's default direction.
      */
+    fun hasActiveControls(
+        installer: LibraryInstallerFilter,
+        adoption: LibraryAdoptionFilter,
+        autoUpdate: LibraryAutoFilter,
+        sortField: LibrarySortField,
+        sortDirection: LibrarySortDirection
+    ): Boolean = installer != LibraryInstallerFilter.All ||
+        adoption != LibraryAdoptionFilter.ALL ||
+        autoUpdate != LibraryAutoFilter.ALL ||
+        sortField != LibrarySortField.NAME ||
+        sortDirection != LibrarySortField.NAME.defaultDirection()
+
     fun toggleSort(
         currentField: LibrarySortField,
         currentDirection: LibrarySortDirection,

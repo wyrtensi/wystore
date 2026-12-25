@@ -637,4 +637,62 @@ class LibraryGroupingTest {
         }.format(Date(olderYear))
         assertEquals(expectedOlderYear, LibraryDateFormatting.formatCompactDate(olderYear, now, locale, tz))
     }
+
+    @Test
+    fun `hasActiveControls detects any non-default filter or sort setting`() {
+        assertFalse(
+            LibraryGrouping.hasActiveControls(
+                installer = LibraryInstallerFilter.All,
+                adoption = LibraryAdoptionFilter.ALL,
+                autoUpdate = LibraryAutoFilter.ALL,
+                sortField = LibrarySortField.NAME,
+                sortDirection = LibrarySortDirection.ASCENDING
+            )
+        )
+        assertTrue(
+            LibraryGrouping.hasActiveControls(
+                installer = LibraryInstallerFilter.RuStore,
+                adoption = LibraryAdoptionFilter.ALL,
+                autoUpdate = LibraryAutoFilter.ALL,
+                sortField = LibrarySortField.NAME,
+                sortDirection = LibrarySortDirection.ASCENDING
+            )
+        )
+        assertTrue(
+            LibraryGrouping.hasActiveControls(
+                installer = LibraryInstallerFilter.All,
+                adoption = LibraryAdoptionFilter.ACCEPTED,
+                autoUpdate = LibraryAutoFilter.ALL,
+                sortField = LibrarySortField.NAME,
+                sortDirection = LibrarySortDirection.ASCENDING
+            )
+        )
+        assertTrue(
+            LibraryGrouping.hasActiveControls(
+                installer = LibraryInstallerFilter.All,
+                adoption = LibraryAdoptionFilter.ALL,
+                autoUpdate = LibraryAutoFilter.ON,
+                sortField = LibrarySortField.NAME,
+                sortDirection = LibrarySortDirection.ASCENDING
+            )
+        )
+        assertTrue(
+            LibraryGrouping.hasActiveControls(
+                installer = LibraryInstallerFilter.All,
+                adoption = LibraryAdoptionFilter.ALL,
+                autoUpdate = LibraryAutoFilter.ALL,
+                sortField = LibrarySortField.LAST_UPDATED,
+                sortDirection = LibrarySortDirection.DESCENDING
+            )
+        )
+        assertTrue(
+            LibraryGrouping.hasActiveControls(
+                installer = LibraryInstallerFilter.All,
+                adoption = LibraryAdoptionFilter.ALL,
+                autoUpdate = LibraryAutoFilter.ALL,
+                sortField = LibrarySortField.NAME,
+                sortDirection = LibrarySortDirection.DESCENDING
+            )
+        )
+    }
 }

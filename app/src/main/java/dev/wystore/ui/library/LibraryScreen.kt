@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -435,278 +436,448 @@ fun LibraryScreen(
                 )
             }
             item(key = "library_filters") {
+                val hasActiveControls = LibraryGrouping.hasActiveControls(
+                    installer = activeInstallerFilter,
+                    adoption = adoptionFilter,
+                    autoUpdate = autoFilter,
+                    sortField = sortField,
+                    sortDirection = sortDirection
+                )
+                val sortNonDefault = sortField != LibrarySortField.NAME ||
+                    sortDirection != LibrarySortField.NAME.defaultDirection()
+                val sourceActive = activeInstallerFilter != LibraryInstallerFilter.All
+                val statusActive = adoptionFilter != LibraryAdoptionFilter.ALL ||
+                    autoFilter != LibraryAutoFilter.ALL
+
+                var sortMenuOpen by remember { mutableStateOf(false) }
+                var sourceMenuOpen by remember { mutableStateOf(false) }
+                var statusMenuOpen by remember { mutableStateOf(false) }
+                val sortChevronRotation = rememberChevronRotation(sortMenuOpen)
+                val sourceChevronRotation = rememberChevronRotation(sourceMenuOpen)
+                val statusChevronRotation = rememberChevronRotation(statusMenuOpen)
+
+                val currentDirectionLabel = stringResource(
+                    when (sortField) {
+                        LibrarySortField.NAME -> if (sortDirection == LibrarySortDirection.ASCENDING) {
+                            R.string.library_sort_dir_name_asc
+                        } else {
+                            R.string.library_sort_dir_name_desc
+                        }
+                        LibrarySortField.LAST_UPDATED -> if (sortDirection == LibrarySortDirection.DESCENDING) {
+                            R.string.library_sort_dir_updated_desc
+                        } else {
+                            R.string.library_sort_dir_updated_asc
+                        }
+                    }
+                )
+                val sortButtonLabel = when (sortField) {
+                    LibrarySortField.NAME -> if (sortDirection == LibrarySortDirection.ASCENDING) {
+                        stringResource(R.string.library_sort_by_name)
+                    } else {
+                        "${stringResource(R.string.library_sort_by_name)} · ${stringResource(R.string.library_sort_dir_name_desc)}"
+                    }
+                    LibrarySortField.LAST_UPDATED -> if (sortDirection == LibrarySortDirection.DESCENDING) {
+                        stringResource(R.string.library_sort_dir_updated_desc)
+                    } else {
+                        stringResource(R.string.library_sort_dir_updated_asc)
+                    }
+                }
+                val sourceButtonLabel = if (sourceActive) {
+                    installerFilterLabel(activeInstallerFilter)
+                } else {
+                    stringResource(R.string.library_filter_source)
+                }
+                val statusButtonLabel = if (!statusActive) {
+                    stringResource(R.string.library_filter_status)
+                } else {
+                    listOfNotNull(
+                        when (adoptionFilter) {
+                            LibraryAdoptionFilter.ALL -> null
+                            LibraryAdoptionFilter.ACCEPTED -> stringResource(R.string.library_filter_accepted)
+                            LibraryAdoptionFilter.NOT_ACCEPTED -> stringResource(R.string.library_filter_not_adopted)
+                        },
+                        when (autoFilter) {
+                            LibraryAutoFilter.ALL -> null
+                            LibraryAutoFilter.ON -> stringResource(R.string.library_sort_auto_on)
+                            LibraryAutoFilter.OFF -> stringResource(R.string.library_sort_auto_off)
+                        }
+                    ).joinToString(" · ")
+                }
+
                 Column(
                     modifier = Modifier.padding(bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    LazyRow(
-                        modifier = Modifier.bleedToScreenEdges(),
-                        contentPadding = PaddingValues(horizontal = ScreenPadding),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        items(availableInstallers, key = { it.key }) { filter ->
-                            HubChoiceChip(
-                                selected = activeInstallerFilter == filter,
-                                onClick = { installerFilter = filter },
-                                compact = true,
-                                label = {
-                                    Text(
-                                        installerFilterLabel(filter),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            )
-                        }
-                    }
-                    LazyRow(
-                        modifier = Modifier.bleedToScreenEdges(),
-                        contentPadding = PaddingValues(horizontal = ScreenPadding),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        item(key = "adoption_accepted") {
-                            HubChoiceChip(
-                                selected = adoptionFilter == LibraryAdoptionFilter.ACCEPTED,
-                                onClick = {
-                                    adoptionFilter = if (adoptionFilter == LibraryAdoptionFilter.ACCEPTED) {
-                                        LibraryAdoptionFilter.ALL
-                                    } else {
-                                        LibraryAdoptionFilter.ACCEPTED
-                                    }
-                                },
-                                compact = true,
-                                label = {
-                                    Text(
-                                        stringResource(R.string.library_filter_accepted),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            )
-                        }
-                        item(key = "adoption_not_accepted") {
-                            HubChoiceChip(
-                                selected = adoptionFilter == LibraryAdoptionFilter.NOT_ACCEPTED,
-                                onClick = {
-                                    adoptionFilter = if (adoptionFilter == LibraryAdoptionFilter.NOT_ACCEPTED) {
-                                        LibraryAdoptionFilter.ALL
-                                    } else {
-                                        LibraryAdoptionFilter.NOT_ACCEPTED
-                                    }
-                                },
-                                compact = true,
-                                label = {
-                                    Text(
-                                        stringResource(R.string.library_filter_not_adopted),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            )
-                        }
-                        item(key = "auto_label") {
-                            Text(
-                                stringResource(R.string.library_filter_auto_label),
-                                modifier = Modifier.padding(start = 6.dp, end = 2.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
-                            )
-                        }
-                        item(key = "auto_on") {
-                            HubChoiceChip(
-                                selected = autoFilter == LibraryAutoFilter.ON,
-                                onClick = {
-                                    autoFilter = if (autoFilter == LibraryAutoFilter.ON) {
-                                        LibraryAutoFilter.ALL
-                                    } else {
-                                        LibraryAutoFilter.ON
-                                    }
-                                },
-                                compact = true,
-                                label = {
-                                    Text(
-                                        stringResource(R.string.library_filter_auto_on),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            )
-                        }
-                        item(key = "auto_off") {
-                            HubChoiceChip(
-                                selected = autoFilter == LibraryAutoFilter.OFF,
-                                onClick = {
-                                    autoFilter = if (autoFilter == LibraryAutoFilter.OFF) {
-                                        LibraryAutoFilter.ALL
-                                    } else {
-                                        LibraryAutoFilter.OFF
-                                    }
-                                },
-                                compact = true,
-                                label = {
-                                    Text(
-                                        stringResource(R.string.library_filter_auto_off),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            )
-                        }
-                    }
-                    var sortMenuOpen by remember { mutableStateOf(false) }
-                    val sortChevronRotation = rememberChevronRotation(sortMenuOpen)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            stringResource(R.string.library_sort_label),
+                            stringResource(R.string.library_sort_label).trimEnd(':', '：'),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1
                         )
-                        Box {
-                            HubChoiceChip(
-                                selected = true,
-                                onClick = { sortMenuOpen = true },
-                                compact = true,
-                                trailingIcon = {
-                                    Icon(
-                                        imageVector = Icons.Outlined.KeyboardArrowDown,
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .size(16.dp)
-                                            .rotate(sortChevronRotation)
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        stringResource(
-                                            when (sortField) {
-                                                LibrarySortField.NAME -> R.string.library_sort_by_name
-                                                LibrarySortField.LAST_UPDATED -> R.string.library_sort_by_updated
-                                            }
-                                        ),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            )
-                            DropdownMenu(
-                                expanded = sortMenuOpen,
-                                onDismissRequest = { sortMenuOpen = false }
+                        Spacer(Modifier.weight(1f))
+                        if (hasActiveControls) {
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        installerFilter = LibraryInstallerFilter.All
+                                        adoptionFilter = LibraryAdoptionFilter.ALL
+                                        autoFilter = LibraryAutoFilter.ALL
+                                        sortField = LibrarySortField.NAME
+                                        sortDirection = LibrarySortField.NAME.defaultDirection()
+                                    }
+                                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            stringResource(R.string.library_sort_by_name),
-                                            fontWeight = if (sortField == LibrarySortField.NAME) FontWeight.SemiBold else FontWeight.Normal,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    },
-                                    trailingIcon = if (sortField == LibrarySortField.NAME) {
-                                        {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Check,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                    } else null,
-                                    onClick = {
-                                        sortMenuOpen = false
-                                        if (sortField != LibrarySortField.NAME) {
-                                            sortField = LibrarySortField.NAME
-                                            sortDirection = LibrarySortField.NAME.defaultDirection()
-                                        }
-                                    }
+                                Icon(
+                                    imageVector = Icons.Outlined.Close,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(13.dp),
+                                    tint = MaterialTheme.colorScheme.primary
                                 )
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            stringResource(R.string.library_sort_by_updated),
-                                            fontWeight = if (sortField == LibrarySortField.LAST_UPDATED) FontWeight.SemiBold else FontWeight.Normal,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    },
-                                    trailingIcon = if (sortField == LibrarySortField.LAST_UPDATED) {
-                                        {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Check,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                    } else null,
-                                    onClick = {
-                                        sortMenuOpen = false
-                                        if (sortField != LibrarySortField.LAST_UPDATED) {
-                                            sortField = LibrarySortField.LAST_UPDATED
-                                            sortDirection = LibrarySortField.LAST_UPDATED.defaultDirection()
-                                        }
-                                    }
-                                )
-                                HorizontalDivider()
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            stringResource(R.string.library_sort_reverse),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    },
-                                    onClick = {
-                                        sortMenuOpen = false
-                                        sortDirection = sortDirection.reversed()
-                                    }
+                                Text(
+                                    stringResource(R.string.library_sort_reset),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1
                                 )
                             }
                         }
-                        val directionRotation = rememberChevronRotation(
-                            sortDirection == LibrarySortDirection.ASCENDING
-                        )
-                        HubChoiceChip(
-                            selected = false,
-                            onClick = { sortDirection = sortDirection.reversed() },
-                            compact = true,
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.KeyboardArrowDown,
-                                    contentDescription = null,
-                                    modifier = Modifier
-                                        .size(16.dp)
-                                        .rotate(directionRotation)
+                    }
+                    LazyRow(
+                        modifier = Modifier.bleedToScreenEdges(),
+                        contentPadding = PaddingValues(horizontal = ScreenPadding),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        item(key = "sort_dropdown") {
+                            Box {
+                                HubChoiceChip(
+                                    selected = sortNonDefault,
+                                    onClick = { sortMenuOpen = true },
+                                    compact = true,
+                                    trailingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.KeyboardArrowDown,
+                                            contentDescription = null,
+                                            modifier = Modifier
+                                                .size(16.dp)
+                                                .rotate(sortChevronRotation)
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            sortButtonLabel,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 )
-                            },
-                            label = {
-                                Text(
-                                    stringResource(
-                                        when (sortField) {
-                                            LibrarySortField.NAME -> if (sortDirection == LibrarySortDirection.ASCENDING) {
-                                                R.string.library_sort_dir_name_asc
-                                            } else {
-                                                R.string.library_sort_dir_name_desc
+                                DropdownMenu(
+                                    expanded = sortMenuOpen,
+                                    onDismissRequest = { sortMenuOpen = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                stringResource(R.string.library_sort_by_name),
+                                                fontWeight = if (sortField == LibrarySortField.NAME) FontWeight.SemiBold else FontWeight.Normal,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        },
+                                        trailingIcon = if (sortField == LibrarySortField.NAME) {
+                                            {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Check,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
                                             }
-                                            LibrarySortField.LAST_UPDATED -> if (sortDirection == LibrarySortDirection.DESCENDING) {
-                                                R.string.library_sort_dir_updated_desc
-                                            } else {
-                                                R.string.library_sort_dir_updated_asc
+                                        } else null,
+                                        onClick = {
+                                            sortMenuOpen = false
+                                            if (sortField != LibrarySortField.NAME) {
+                                                sortField = LibrarySortField.NAME
+                                                sortDirection = LibrarySortField.NAME.defaultDirection()
                                             }
                                         }
-                                    ),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                stringResource(R.string.library_sort_by_updated),
+                                                fontWeight = if (sortField == LibrarySortField.LAST_UPDATED) FontWeight.SemiBold else FontWeight.Normal,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        },
+                                        trailingIcon = if (sortField == LibrarySortField.LAST_UPDATED) {
+                                            {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Check,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        } else null,
+                                        onClick = {
+                                            sortMenuOpen = false
+                                            if (sortField != LibrarySortField.LAST_UPDATED) {
+                                                sortField = LibrarySortField.LAST_UPDATED
+                                                sortDirection = LibrarySortField.LAST_UPDATED.defaultDirection()
+                                            }
+                                        }
+                                    )
+                                    HorizontalDivider()
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                stringResource(R.string.library_sort_reverse),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        },
+                                        trailingIcon = {
+                                            Text(
+                                                currentDirectionLabel,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1
+                                            )
+                                        },
+                                        onClick = {
+                                            sortMenuOpen = false
+                                            sortDirection = sortDirection.reversed()
+                                        }
+                                    )
+                                }
                             }
-                        )
+                        }
+                        item(key = "source_dropdown") {
+                            Box {
+                                HubChoiceChip(
+                                    selected = sourceActive,
+                                    onClick = { sourceMenuOpen = true },
+                                    compact = true,
+                                    trailingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.KeyboardArrowDown,
+                                            contentDescription = null,
+                                            modifier = Modifier
+                                                .size(16.dp)
+                                                .rotate(sourceChevronRotation)
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            sourceButtonLabel,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                )
+                                DropdownMenu(
+                                    expanded = sourceMenuOpen,
+                                    onDismissRequest = { sourceMenuOpen = false },
+                                    modifier = Modifier.heightIn(max = 360.dp)
+                                ) {
+                                    availableInstallers.forEach { filter ->
+                                        val selected = activeInstallerFilter == filter
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    installerFilterLabel(filter),
+                                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            },
+                                            trailingIcon = if (selected) {
+                                                {
+                                                    Icon(
+                                                        imageVector = Icons.Outlined.Check,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
+                                            } else null,
+                                            onClick = {
+                                                sourceMenuOpen = false
+                                                installerFilter = filter
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        item(key = "status_dropdown") {
+                            Box {
+                                HubChoiceChip(
+                                    selected = statusActive,
+                                    onClick = { statusMenuOpen = true },
+                                    compact = true,
+                                    trailingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Outlined.KeyboardArrowDown,
+                                            contentDescription = null,
+                                            modifier = Modifier
+                                                .size(16.dp)
+                                                .rotate(statusChevronRotation)
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            statusButtonLabel,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                )
+                                DropdownMenu(
+                                    expanded = statusMenuOpen,
+                                    onDismissRequest = { statusMenuOpen = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                stringResource(R.string.library_filter_all),
+                                                fontWeight = if (adoptionFilter == LibraryAdoptionFilter.ALL) FontWeight.SemiBold else FontWeight.Normal,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        },
+                                        trailingIcon = if (adoptionFilter == LibraryAdoptionFilter.ALL) {
+                                            {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Check,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        } else null,
+                                        onClick = {
+                                            statusMenuOpen = false
+                                            adoptionFilter = LibraryAdoptionFilter.ALL
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                stringResource(R.string.library_filter_accepted),
+                                                fontWeight = if (adoptionFilter == LibraryAdoptionFilter.ACCEPTED) FontWeight.SemiBold else FontWeight.Normal,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        },
+                                        trailingIcon = if (adoptionFilter == LibraryAdoptionFilter.ACCEPTED) {
+                                            {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Check,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        } else null,
+                                        onClick = {
+                                            statusMenuOpen = false
+                                            adoptionFilter = LibraryAdoptionFilter.ACCEPTED
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                stringResource(R.string.library_filter_not_adopted),
+                                                fontWeight = if (adoptionFilter == LibraryAdoptionFilter.NOT_ACCEPTED) FontWeight.SemiBold else FontWeight.Normal,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        },
+                                        trailingIcon = if (adoptionFilter == LibraryAdoptionFilter.NOT_ACCEPTED) {
+                                            {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Check,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        } else null,
+                                        onClick = {
+                                            statusMenuOpen = false
+                                            adoptionFilter = LibraryAdoptionFilter.NOT_ACCEPTED
+                                        }
+                                    )
+                                    HorizontalDivider()
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                stringResource(R.string.library_sort_auto_on),
+                                                fontWeight = if (autoFilter == LibraryAutoFilter.ON) FontWeight.SemiBold else FontWeight.Normal,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        },
+                                        trailingIcon = if (autoFilter == LibraryAutoFilter.ON) {
+                                            {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Check,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        } else null,
+                                        onClick = {
+                                            statusMenuOpen = false
+                                            autoFilter = if (autoFilter == LibraryAutoFilter.ON) {
+                                                LibraryAutoFilter.ALL
+                                            } else {
+                                                LibraryAutoFilter.ON
+                                            }
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                stringResource(R.string.library_sort_auto_off),
+                                                fontWeight = if (autoFilter == LibraryAutoFilter.OFF) FontWeight.SemiBold else FontWeight.Normal,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        },
+                                        trailingIcon = if (autoFilter == LibraryAutoFilter.OFF) {
+                                            {
+                                                Icon(
+                                                    imageVector = Icons.Outlined.Check,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        } else null,
+                                        onClick = {
+                                            statusMenuOpen = false
+                                            autoFilter = if (autoFilter == LibraryAutoFilter.OFF) {
+                                                LibraryAutoFilter.ALL
+                                            } else {
+                                                LibraryAutoFilter.OFF
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

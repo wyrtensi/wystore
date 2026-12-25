@@ -1120,4 +1120,7 @@
     <string name="library_sort_dir_updated_desc">Сначала новые</string>
     <string name="library_sort_dir_updated_asc">Сначала старые</string>
     <string name="library_sort_reverse">Обратный порядок</string>
+    <string name="library_sort_reset">Сбросить</string>
+    <string name="library_filter_source">Источник</string>
+    <string name="library_filter_status">Статус</string>
 </resources>

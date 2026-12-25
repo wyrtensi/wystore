@@ -1120,4 +1120,7 @@
     <string name="library_sort_dir_updated_desc">Avval yangilari</string>
     <string name="library_sort_dir_updated_asc">Avval eskilari</string>
     <string name="library_sort_reverse">Teskari tartib</string>
+    <string name="library_sort_reset">Tiklash</string>
+    <string name="library_filter_source">Manba</string>
+    <string name="library_filter_status">Holat</string>
 </resources>
