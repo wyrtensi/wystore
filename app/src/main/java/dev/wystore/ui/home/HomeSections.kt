@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -68,11 +69,15 @@ import dev.wystore.ui.components.CategoryLabels
 import dev.wystore.ui.components.HubPanel
 import dev.wystore.ui.components.HubRing
 import dev.wystore.ui.components.HubWideButton
+import dev.wystore.ui.components.LayoutDensityPolicy
 import dev.wystore.ui.components.SectionHeader
 import dev.wystore.ui.components.WySpinner
 import dev.wystore.ui.components.fontScaledWidth
 import dev.wystore.ui.components.wyPressableScale
 import dev.wystore.ui.theme.LocalHubStyle
+import dev.wystore.ui.theme.LocalSystemDensity
+import dev.wystore.ui.theme.UiDensity
+import kotlin.math.roundToInt
 
 @Composable
 fun PersistentSearchBar(
@@ -336,6 +341,22 @@ fun UpdateHeroSection(
 }
 
 /**
+ * Returns screen width in effective scaled dp so layout breakpoints respond to in-app UI scale
+ * (e.g. 600dp tablets at 120% UI scale resolve to 500dp effective width instead of raw 600dp).
+ */
+@Composable
+internal fun effectiveScreenWidthDp(): Int {
+    val configuration = LocalConfiguration.current
+    val currentDensity = LocalDensity.current
+    val systemDensity = LocalSystemDensity.current ?: UiDensity.unwrap(currentDensity)
+    val uiScaleFactor = (currentDensity.density / systemDensity.density).coerceAtLeast(0.01f)
+    return LayoutDensityPolicy.effectiveWidthDp(
+        widthDp = configuration.screenWidthDp.toFloat(),
+        uiScaleFactor = uiScaleFactor
+    ).roundToInt()
+}
+
+/**
  * Visual multi-column category grid on Home. Tapping any tile routes straight into Search
  * pre-filtered to that category when [onOpenCategoryInSearch] is supplied.
  */
@@ -352,7 +373,7 @@ fun CategoriesSection(
     onGitHubClick: () -> Unit = {},
     onOpenCategoryInSearch: ((String) -> Unit)? = null
 ) {
-    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val screenWidthDp = effectiveScreenWidthDp()
     val columns = HomeLayoutPolicy.categoryColumns(screenWidthDp)
     val previewCount = HomeLayoutPolicy.homeCategoryPreviewCount(screenWidthDp)
 

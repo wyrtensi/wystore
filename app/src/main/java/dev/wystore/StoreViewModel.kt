@@ -2245,10 +2245,14 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
      * that there is nothing to show. Asked once per package per run of the app, and remembered, so
      * this is a single request for a row that would otherwise stay blank for good.
      */
-    private suspend fun fetchIcon(packageName: String): String? = runCatching {
+    private suspend fun fetchIcon(packageName: String): String? = try {
         val app = source.details(packageName, includeReviews = false)
         app.iconUrl?.takeIf { it.isNotBlank() }?.also { catalogRepository.rememberIcons(listOf(app)) }
-    }.getOrNull()
+    } catch (cancel: kotlinx.coroutines.CancellationException) {
+        throw cancel
+    } catch (_: Throwable) {
+        null
+    }
 
     /** Speed per downloading row, from the byte counts it reports; see [TransferRate]. */
     private val transferRates = mutableMapOf<String, TransferRate.Sample>()
@@ -2867,9 +2871,11 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             repository.restoreBackupJson(json, merge)
         }.onSuccess { summary ->
             refreshLibrary()
+            val restoredSettings = repository.settings()
+            UpdateScheduler.schedule(getApplication(), restoredSettings)
             _state.update { it.copy(
                 githubRepositories = repository.githubRepositories(),
-                settings = repository.settings(),
+                settings = restoredSettings,
                 message = SentenceJoin.sentences(summary.message, restoreCaveat())
             ) }
         }.onFailure { error ->
@@ -2896,9 +2902,11 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         runCatching { repository.restoreBackupJson(json, merge) }
             .onSuccess { summary ->
                 refreshLibrary()
+                val restoredSettings = repository.settings()
+                UpdateScheduler.schedule(getApplication(), restoredSettings)
                 _state.update { it.copy(
                     githubRepositories = repository.githubRepositories(),
-                    settings = repository.settings(),
+                    settings = restoredSettings,
                     message = summary.message
                 ) }
             }
@@ -3169,6 +3177,9 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                 _state.update { it.copy(adoptionBatch = AdoptionBatch(index + 1, eligible.size)) }
             }
             refreshLibrary()
+            if (accepted > 0) {
+                UpdateScheduler.schedule(getApplication(), repository.settings())
+            }
             _state.update {
                 it.copy(
                     adoptionBatch = null,
@@ -3449,6 +3460,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         }
         refreshLibrary()
         if (accepted > 0) {
+            UpdateScheduler.schedule(getApplication(), repository.settings())
             _state.update { it.copy(message = string(R.string.adopt_batch_done, accepted)) }
         }
     }
@@ -3481,7 +3493,10 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                 githubRepository = githubRepository
             )
         )
-        if (refresh) refreshLibrary()
+        if (refresh) {
+            refreshLibrary()
+            UpdateScheduler.schedule(getApplication(), repository.settings())
+        }
         return true
     }
 
@@ -4073,6 +4088,9 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         refreshLibrary()
         _state.update { it.copy(githubRepositories = repository.githubRepositories()) }
         UpdateScheduler.schedule(application, repository.settings())
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { UpdateScheduler.scheduleCatchUpIfOverdue(application, repository.settings()) }
+        }
         manualCheckWorkInfos.observeForever(updateCheckObserver)
         // Root switches read as unavailable until su has answered, so it is asked only when one
         // of them is on; a root manager answers every probe with a prompt.

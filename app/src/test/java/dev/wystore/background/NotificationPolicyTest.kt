@@ -222,4 +222,50 @@ class NotificationPolicyTest {
         assertTrue(repeatedOptIn.post)
         assertFalse(repeatedOptIn.alert)
     }
+
+    @Test
+    fun availableUpdateCategoryAndNotificationIdAreDistinct() {
+        val categories = setOf(
+            NotificationState.CATEGORY_READY,
+            NotificationState.CATEGORY_AVAILABLE,
+            NotificationState.CATEGORY_ERRORS,
+            NotificationState.CATEGORY_GOOGLE_PLAY_PAUSE
+        )
+        assertEquals(4, categories.size)
+        assertEquals("available", NotificationState.CATEGORY_AVAILABLE)
+
+        val ids = setOf(
+            NotificationCoordinator.NOTIFICATION_ID_TRANSFER,
+            NotificationCoordinator.NOTIFICATION_ID_READY_SUMMARY,
+            NotificationCoordinator.NOTIFICATION_ID_ERRORS,
+            NotificationCoordinator.NOTIFICATION_ID_CHECK_SUMMARY,
+            NotificationCoordinator.NOTIFICATION_ID_GOOGLE_PLAY_PAUSE,
+            NotificationCoordinator.NOTIFICATION_ID_AVAILABLE_SUMMARY
+        )
+        assertEquals(6, ids.size)
+        assertEquals(7007, NotificationCoordinator.NOTIFICATION_ID_AVAILABLE_SUMMARY)
+    }
+
+    @Test
+    fun availableUpdateNotificationSuppressesWhenEmptyOrDisabled() {
+        val emptyDecision = NotificationPolicy.decideReady(
+            categoryEnabled = true,
+            digest = NotificationPolicy.digestOf(emptyList()),
+            lastPublishedDigest = "pkg@2.0",
+            quietHours = false,
+            soundEnabled = true
+        )
+        assertFalse(emptyDecision.post)
+        assertFalse(emptyDecision.alert)
+
+        val disabledDecision = NotificationPolicy.decideReady(
+            categoryEnabled = false,
+            digest = NotificationPolicy.digestOf(listOf("pkg@2.0")),
+            lastPublishedDigest = null,
+            quietHours = false,
+            soundEnabled = true
+        )
+        assertFalse(disabledDecision.post)
+        assertFalse(disabledDecision.alert)
+    }
 }

@@ -15,6 +15,7 @@ import dev.wystore.background.TransferDispatcher
 import dev.wystore.background.UpdateWorkScheduler
 import dev.wystore.permissions.PermissionRepository
 import dev.wystore.permissions.VendorBackgroundSettings
+import dev.wystore.permissions.WorkProfileEnvironment
 import dev.wystore.root.RootInstaller
 import dev.wystore.updates.QueueRepository
 import dev.wystore.updates.SessionInstallSupport
@@ -62,7 +63,8 @@ class DiagnosticsCollector(context: Context) {
         val workStates = readWorkStates(
             queue.map { TransferDispatcher.downloadWorkName(it.id) } + listOf(
                 UpdateWorkScheduler.MANUAL_CHECK_WORK,
-                UpdateWorkScheduler.PERIODIC_CHECK_WORK
+                UpdateWorkScheduler.PERIODIC_CHECK_WORK,
+                UpdateWorkScheduler.CATCHUP_CHECK_WORK
             )
         )
 
@@ -115,6 +117,7 @@ class DiagnosticsCollector(context: Context) {
             notificationChannels = describeNotificationChannels(),
             canInstallUnknownApps = permissions.canInstallUnknownApps,
             batteryOptimizationsIgnored = permissions.batteryOptimizationsIgnored,
+            isManagedProfile = WorkProfileEnvironment.isManagedProfile(appContext),
             powerSaveMode = runCatching {
                 appContext.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
             }.getOrDefault(false),
@@ -159,12 +162,20 @@ class DiagnosticsCollector(context: Context) {
                     "файлов ${update.filePaths.size}, " +
                     "скачано ${DateFormat.getDateTimeInstance().format(Date(update.downloadedAt))}"
             },
-            backgroundWork = listOf(
-                "проверка (по кнопке)" to
-                    (workStates[UpdateWorkScheduler.MANUAL_CHECK_WORK] ?: "нет"),
-                "проверка (по расписанию)" to
-                    (workStates[UpdateWorkScheduler.PERIODIC_CHECK_WORK] ?: "нет")
-            ),
+            backgroundWork = buildList {
+                add(
+                    "проверка (по кнопке)" to
+                        (workStates[UpdateWorkScheduler.MANUAL_CHECK_WORK] ?: "нет")
+                )
+                add(
+                    "проверка (по расписанию)" to
+                        (workStates[UpdateWorkScheduler.PERIODIC_CHECK_WORK] ?: "нет")
+                )
+                val catchUpState = workStates[UpdateWorkScheduler.CATCHUP_CHECK_WORK]
+                if (!catchUpState.isNullOrBlank() && catchUpState != "нет") {
+                    add("проверка (догоняющая)" to catchUpState)
+                }
+            },
             lastCheck = storeRepository.lastUpdateCheck()?.let { summary ->
                 "${DateFormat.getDateTimeInstance().format(Date(summary.finishedAt))} — " +
                     (if (summary.manual) "по кнопке" else "по расписанию") + ", " +
@@ -210,6 +221,12 @@ class DiagnosticsCollector(context: Context) {
         append(info.state.name)
         append(", попыток ")
         append(info.runAttemptCount)
+        if (info.state == WorkInfo.State.ENQUEUED &&
+            info.nextScheduleTimeMillis in 1L until Long.MAX_VALUE
+        ) {
+            append(", следующий запуск: ")
+            append(DateFormat.getDateTimeInstance().format(Date(info.nextScheduleTimeMillis)))
+        }
         if (info.state == WorkInfo.State.ENQUEUED &&
             info.stopReason != WorkInfo.STOP_REASON_NOT_STOPPED
         ) {

@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -199,7 +200,7 @@ fun ScalingSettingsSection(
                     draftUiPercent = UiScalePolicy.normalizeUiScalePercent(raw, settings.uiScale)
                 },
                 onCommit = {
-                    if (draftUiPercent != committedUiPercent || settings.uiScalePercent != draftUiPercent) {
+                    if (draftUiPercent != committedUiPercent) {
                         commitScaling(uiPercent = draftUiPercent, uiScaleChanged = true)
                     }
                 },
@@ -301,71 +302,108 @@ private fun ScalingPreviewBox(
                 LocalDensity provides previewDensity,
                 LocalCompactLayout provides previewCompact
             ) {
-                WyCard(modifier = Modifier.fillMaxWidth()) {
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                     val compact = LocalCompactLayout.current
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(if (compact) 9.dp else 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.primary),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_wy_store_monochrome),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(40.dp)
-                            )
-                        }
-                        Spacer(Modifier.width(if (compact) 10.dp else 12.dp))
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Text(
-                                text = "Wy Store",
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    platformStyle = PlatformTextStyle(includeFontPadding = false)
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = stringResource(R.string.appearance_scaling_preview_app_subtitle),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    val stackAction = maxWidth.value / textScaleFactor.coerceAtLeast(1f) < 250f
+                    WyCard(modifier = Modifier.fillMaxWidth()) {
+                        val previewIcon: @Composable () -> Unit = {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.primary),
+                                contentAlignment = Alignment.Center
                             ) {
-                                HubTag(text = "v1.9.4")
-                                HubTag(text = "RuStore", tint = MaterialTheme.colorScheme.primary)
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_wy_store_monochrome),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(40.dp)
+                                )
                             }
                         }
-                        Spacer(Modifier.width(8.dp))
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        ) {
-                            Text(
-                                text = stringResource(R.string.common_update),
-                                modifier = Modifier.padding(
-                                    horizontal = if (compact) 10.dp else 12.dp,
-                                    vertical = if (compact) 6.dp else 7.dp
-                                ),
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1
-                            )
+                        val previewMeta: @Composable (Modifier) -> Unit = { metaModifier ->
+                            Column(
+                                modifier = metaModifier,
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = "Wy Store",
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = stringResource(R.string.appearance_scaling_preview_app_subtitle),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    HubTag(text = "v1.9.4")
+                                    HubTag(text = "RuStore", tint = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+                        val previewAction: @Composable () -> Unit = {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.common_update),
+                                    modifier = Modifier.padding(
+                                        horizontal = if (compact) 10.dp else 12.dp,
+                                        vertical = if (compact) 6.dp else 7.dp
+                                    ),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        if (stackAction) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(if (compact) 9.dp else 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    previewIcon()
+                                    Spacer(Modifier.width(if (compact) 10.dp else 12.dp))
+                                    previewMeta(Modifier.weight(1f))
+                                }
+                                Box(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    contentAlignment = Alignment.CenterEnd
+                                ) {
+                                    previewAction()
+                                }
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(if (compact) 9.dp else 14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                previewIcon()
+                                Spacer(Modifier.width(if (compact) 10.dp else 12.dp))
+                                previewMeta(Modifier.weight(1f))
+                                Spacer(Modifier.width(8.dp))
+                                previewAction()
+                            }
                         }
                     }
                 }

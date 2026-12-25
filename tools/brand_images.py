@@ -49,6 +49,56 @@ MARK = (
     "C56.4,71.6 60.4,70.3 61.6,67.9L72.67,44.64L67.23,44.85L61.57,57.7L56.83,49.92L59.06,40.77"
     "L54.0,40.77L50.24,53.56L46.32,40.94L41.92,40.72L37.67,53.56L32.88,36.85z"
 )
+# Bespoke geometric wordmark ("Wy Store") sharing MARK's exact 108-unit coordinate system.
+# Must stay byte-for-byte in sync with WyStoreWordmarkSpec.kt.
+WORDMARK_VIEWBOX = "27.05 36.25 146.45 35.20"
+WORDMARK_ASPECT = 146.45 / 35.20
+WORDMARK_PATHS = [
+    MARK,
+    (
+        "M100.2,43.0C99.3,38.45 95.85,36.3 91.3,36.3C86.05,36.3 82.55,39.3 82.55,43.9"
+        "C82.55,48.35 85.45,50.5 91.15,51.7C95.35,52.6 96.45,53.75 96.45,55.9"
+        "C96.45,58.3 94.55,59.75 91.55,59.75C88.5,59.75 86.7,58.35 86.25,55.7"
+        "L81.5,56.55C82.25,61.55 85.85,64.05 91.6,64.05C97.45,64.05 101.4,60.75 101.4,55.65"
+        "C101.4,51.1 98.45,48.75 92.55,47.5C88.55,46.65 87.45,45.55 87.45,43.65"
+        "C87.45,41.65 89.1,40.55 91.45,40.55C93.85,40.55 95.2,41.65 95.6,43.9Z"
+    ),
+    (
+        "M106.7,39.1L111.8,39.1L111.8,44.64L115.75,44.64L115.75,48.7L111.8,48.7"
+        "L111.8,56.75C111.8,58.95 112.85,59.85 115.0,59.55L116.25,59.35L116.75,63.35"
+        "C115.35,63.85 113.9,64.05 112.55,64.05C108.3,64.05 106.7,61.9 106.7,57.45"
+        "L106.7,48.7L103.55,48.7L103.55,44.64L106.7,44.64Z"
+    ),
+    (
+        "M128.05,44.1C133.45,44.1 137.6,48.44 137.6,54.08C137.6,59.71 133.45,64.05 128.05,64.05"
+        "C122.65,64.05 118.5,59.71 118.5,54.08C118.5,48.44 122.65,44.1 128.05,44.1Z"
+        "M128.05,48.5C125.56,48.5 123.6,50.95 123.6,54.08C123.6,57.2 125.56,59.65 128.05,59.65"
+        "C130.54,59.65 132.5,57.2 132.5,54.08C132.5,50.95 130.54,48.5 128.05,48.5Z"
+    ),
+    (
+        "M141.0,44.64L146.1,44.64L146.1,47.8C147.1,45.45 148.9,44.15 151.35,44.15"
+        "C152.0,44.15 152.55,44.23 153.1,44.4L152.0,49.0C151.45,48.85 150.9,48.78 150.3,48.78"
+        "C147.5,48.78 146.1,50.55 146.1,53.95L146.1,63.53L141.0,63.53Z"
+    ),
+    (
+        "M159.45,55.95L173.35,55.95C173.45,55.25 173.45,54.65 173.45,54.08"
+        "C173.45,48.44 169.32,44.1 163.95,44.1C158.58,44.1 154.45,48.44 154.45,54.08"
+        "C154.45,59.71 158.58,64.05 164.2,64.05C168.4,64.05 171.4,62.35 172.7,59.5"
+        "L168.3,57.75C167.45,59.15 166.05,59.85 164.25,59.85C161.2,59.85 159.65,58.4 159.45,55.95Z"
+        "M159.45,52.35C159.65,49.8 161.3,48.35 163.95,48.35C166.6,48.35 168.25,49.8 168.45,52.35Z"
+    ),
+]
+
+
+def wordmark_svg(color, height_px):
+    """Inline bespoke vector wordmark for 'Wy Store' matching WyStoreWordmark.kt."""
+    width_px = height_px * WORDMARK_ASPECT
+    paths = "".join(f'<path d="{d}"/>' for d in WORDMARK_PATHS)
+    return (
+        f'<svg class="wordmark" xmlns="http://www.w3.org/2000/svg" viewBox="{WORDMARK_VIEWBOX}" '
+        f'width="{width_px:.2f}" height="{height_px:.2f}" role="img" aria-label="Wy Store">'
+        f'<g fill="{color}">{paths}</g></svg>'
+    )
 TILES = [(69.9, 58.6), (76.05, 58.6), (69.9, 64.8), (76.05, 64.8)]
 TILE_DIM = "rgba(255,255,255,0.28)"
 TILE_LIT = "#F66C3F"
@@ -163,6 +213,7 @@ def banner_html(w, h, light=False, lang=None, rounded=False):
     ghost_h = h * 1.5
     ghost_scale = ghost_h / 35
     eyebrow_size = h * (0.046 if w <= 640 else 0.056)
+    wordmark_h = h * (0.192 if w <= 640 else 0.198)
     return f"""<!doctype html><html><head><meta charset="utf-8"><style>
 @font-face {{ font-family: Manrope; font-weight: 500; src: url("{FONT}") format("woff"); }}
 html, body {{ margin: 0; width: {w}px; height: {h}px; overflow: hidden; background: transparent; }}
@@ -177,9 +228,10 @@ html, body {{ margin: 0; width: {w}px; height: {h}px; overflow: hidden; backgrou
 .icon {{ flex: none; width: {icon}px; height: {icon}px; border-radius: {icon * 17 / 72}px;
   box-shadow: 0 {h * 0.06}px {h * 0.14}px rgba(0,0,0,{0.18 if light else 0.55}); }}
 .text {{ min-width: 0; font-family: Manrope; font-weight: 500; color: {fg}; }}
-.eyebrow {{ font-size: {eyebrow_size:.2f}px; color: {eyebrow}; letter-spacing: 0.005em; margin-bottom: {h * 0.012}px; white-space: nowrap; }}
-.name {{ font-size: {h * 0.205}px; line-height: 1; letter-spacing: -0.025em; white-space: nowrap; }}
-.badges {{ display: flex; gap: {h * 0.022}px; margin-top: {h * 0.06}px; }}
+.eyebrow {{ font-size: {eyebrow_size:.2f}px; color: {eyebrow}; letter-spacing: 0.005em; margin-bottom: {h * 0.032:.2f}px; white-space: nowrap; }}
+.name {{ line-height: 0; }}
+.wordmark {{ display: block; max-width: 100%; height: auto; }}
+.badges {{ display: flex; gap: {h * 0.022}px; margin-top: {h * 0.044:.2f}px; }}
 .badge {{ display: flex; align-items: center; gap: {h * 0.016}px; height: {h * 0.09}px;
   padding: 0 {h * 0.034}px 0 {h * 0.026}px; border-radius: 999px; font-size: {h * 0.043}px;
   white-space: nowrap; color: {"#3A3B40" if light else "#D9DADD"};
@@ -193,7 +245,7 @@ html, body {{ margin: 0; width: {w}px; height: {h}px; overflow: hidden; backgrou
 <svg class="ghost" viewBox="0 0 {w} {h}"><g transform="translate({w - ghost_h * 1.05:.1f} {h * 0.5 - ghost_h * 0.5:.1f}) scale({ghost_scale:.3f}) translate(-27 -36.7)">
   <path d="{MARK}" fill="none" stroke="{ghost}" stroke-width="{1.4 / ghost_scale:.3f}"/></g></svg>
 <div class="row"><div class="icon">{icon_svg("b")}</div>
-  <div class="text"><div class="eyebrow">RuStore · Wy Store · GitHub · F-Droid</div><div class="name">Wy Store</div>{badges}</div></div>
+  <div class="text"><div class="eyebrow">RuStore · Wy Store · GitHub · F-Droid</div><div class="name">{wordmark_svg(fg, wordmark_h)}</div>{badges}</div></div>
 {frame}
 </div></body></html>"""
 
@@ -224,6 +276,7 @@ def rusinternet_banner_html(w, h, light=False, lang="ru"):
     icon_glow = "rgba(207,74,26,0.10)" if light else "rgba(207,74,26,0.18)"
     ghost_h = h * 1.5
     ghost_scale = ghost_h / 35
+    wordmark_h = h * 0.198
     badges = (
         f'<div class="badges"><span class="badge">{ANDROID}Android 9+</span>'
         f'<span class="badge">{TV}Android TV</span>'
@@ -235,14 +288,15 @@ html, body {{ margin: 0; width: {w}px; height: {h}px; overflow: hidden; backgrou
 .ghost, .glow {{ position: absolute; inset: 0; width: 100%; height: 100%; }}
 .glow {{ background:
   radial-gradient({h * 1.0}px {h * 0.85}px at {left + icon / 2}px 50%, {icon_glow}, transparent 70%); }}
-.row {{ position: absolute; left: {left}px; top: 0; bottom: 0; display: flex; align-items: center;
+.row {{ position: absolute; left: {left}px; right: {round(left * 0.5)}px; top: 0; bottom: 0; display: flex; align-items: center;
   gap: {round(h * 0.075)}px; }}
-.icon {{ width: {icon}px; height: {icon}px; border-radius: {icon * 17 / 72}px;
+.icon {{ flex: none; width: {icon}px; height: {icon}px; border-radius: {icon * 17 / 72}px;
   box-shadow: {shadow}; }}
-.text {{ font-family: Manrope, Inter, "Segoe UI", sans-serif; font-weight: 500; color: {fg}; }}
-.eyebrow {{ font-size: {h * 0.056:.2f}px; color: {eyebrow}; letter-spacing: 0.005em; margin-bottom: {h * 0.012}px; white-space: nowrap; }}
-.name {{ font-size: {h * 0.205}px; line-height: 1; letter-spacing: -0.025em; white-space: nowrap; }}
-.badges {{ display: flex; gap: {h * 0.022}px; margin-top: {h * 0.06}px; }}
+.text {{ min-width: 0; font-family: Manrope, Inter, "Segoe UI", sans-serif; font-weight: 500; color: {fg}; }}
+.eyebrow {{ font-size: {h * 0.056:.2f}px; color: {eyebrow}; letter-spacing: 0.005em; margin-bottom: {h * 0.032:.2f}px; white-space: nowrap; }}
+.name {{ line-height: 0; }}
+.wordmark {{ display: block; max-width: 100%; height: auto; }}
+.badges {{ display: flex; gap: {h * 0.022}px; margin-top: {h * 0.044:.2f}px; }}
 .badge {{ display: flex; align-items: center; gap: {h * 0.016}px; height: {h * 0.09}px;
   padding: 0 {h * 0.034}px 0 {h * 0.026}px; border-radius: 999px; font-size: {h * 0.043}px;
   white-space: nowrap; color: {badge_fg};
@@ -259,7 +313,7 @@ html, body {{ margin: 0; width: {w}px; height: {h}px; overflow: hidden; backgrou
   </g>
 </svg>
 <div class="row"><div class="icon">{icon_svg("b")}</div>
-  <div class="text"><div class="eyebrow">RuStore · Wy Store · GitHub · F-Droid</div><div class="name">Wy Store</div>{badges}</div></div>
+  <div class="text"><div class="eyebrow">RuStore · Wy Store · GitHub · F-Droid</div><div class="name">{wordmark_svg(fg, wordmark_h)}</div>{badges}</div></div>
 </body></html>"""
 
 

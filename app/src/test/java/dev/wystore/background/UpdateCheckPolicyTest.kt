@@ -404,4 +404,178 @@ class UpdateCheckPolicyTest {
             )
         )
     }
+
+    @Test
+    fun periodicWorkPolicyRecreatesMissingWorkEvenWhenFingerprintMatches() {
+        val fingerprint = UpdateCheckPolicy.periodicScheduleFingerprint(
+            enabled = true,
+            intervalHours = 6,
+            flexMinutes = BackgroundPolicy.flexMinutesFor(6),
+            unmeteredOnly = true,
+            requiresCharging = false,
+            requiresBatteryNotLow = true
+        )
+
+        assertEquals(
+            ExistingPeriodicWorkPolicy.KEEP,
+            UpdateCheckPolicy.periodicWorkPolicy(
+                previousFingerprint = fingerprint,
+                currentFingerprint = fingerprint,
+                hasActiveWork = true
+            )
+        )
+        assertEquals(
+            ExistingPeriodicWorkPolicy.UPDATE,
+            UpdateCheckPolicy.periodicWorkPolicy(
+                previousFingerprint = fingerprint,
+                currentFingerprint = fingerprint,
+                hasActiveWork = false
+            )
+        )
+    }
+
+    @Test
+    fun periodicScheduleFingerprintReflectsBatteryNotLowConstraint() {
+        val strict = UpdateCheckPolicy.periodicScheduleFingerprint(
+            enabled = true,
+            intervalHours = 6,
+            flexMinutes = BackgroundPolicy.flexMinutesFor(6),
+            unmeteredOnly = true,
+            requiresCharging = false,
+            requiresBatteryNotLow = true
+        )
+        val relaxed = UpdateCheckPolicy.periodicScheduleFingerprint(
+            enabled = true,
+            intervalHours = 6,
+            flexMinutes = BackgroundPolicy.flexMinutesFor(6),
+            unmeteredOnly = true,
+            requiresCharging = false,
+            requiresBatteryNotLow = false
+        )
+
+        assertNotEquals(strict, relaxed)
+        assertEquals(
+            ExistingPeriodicWorkPolicy.UPDATE,
+            UpdateCheckPolicy.periodicWorkPolicy(
+                previousFingerprint = strict,
+                currentFingerprint = relaxed,
+                hasActiveWork = true
+            )
+        )
+    }
+
+    @Test
+    fun catchUpWorkNameIsDistinctFromPeriodicAndManual() {
+        assertEquals("wystore:updates:catchup", UpdateWorkScheduler.CATCHUP_CHECK_WORK)
+        assertNotEquals(UpdateWorkScheduler.CATCHUP_CHECK_WORK, UpdateWorkScheduler.PERIODIC_CHECK_WORK)
+        assertNotEquals(UpdateWorkScheduler.CATCHUP_CHECK_WORK, UpdateWorkScheduler.MANUAL_CHECK_WORK)
+    }
+
+    @Test
+    fun shouldScheduleCatchUpHandlesEligibilityCooldownAndOverdueIntervals() {
+        val hour = 60L * 60L * 1000L
+        val now = 100L * hour
+
+        // Nothing to check at all -> never schedule catch-up.
+        assertFalse(
+            UpdateCheckPolicy.shouldScheduleCatchUp(
+                managedAppCount = 0,
+                selfUpdateEnabled = false,
+                intervalHours = 6,
+                lastCheckFinishedAtMillis = null,
+                lastCatchUpEnqueuedAtMillis = null,
+                nowMillis = now
+            )
+        )
+
+        // Never checked yet: only catch up when managed apps exist (not for self-update alone).
+        assertFalse(
+            UpdateCheckPolicy.shouldScheduleCatchUp(
+                managedAppCount = 0,
+                selfUpdateEnabled = true,
+                intervalHours = 6,
+                lastCheckFinishedAtMillis = null,
+                lastCatchUpEnqueuedAtMillis = null,
+                nowMillis = now
+            )
+        )
+        assertTrue(
+            UpdateCheckPolicy.shouldScheduleCatchUp(
+                managedAppCount = 3,
+                selfUpdateEnabled = false,
+                intervalHours = 6,
+                lastCheckFinishedAtMillis = null,
+                lastCatchUpEnqueuedAtMillis = null,
+                nowMillis = now
+            )
+        )
+
+        // Within interval -> not overdue.
+        assertFalse(
+            UpdateCheckPolicy.shouldScheduleCatchUp(
+                managedAppCount = 3,
+                selfUpdateEnabled = true,
+                intervalHours = 6,
+                lastCheckFinishedAtMillis = now - 6 * hour + 1_000L,
+                lastCatchUpEnqueuedAtMillis = null,
+                nowMillis = now
+            )
+        )
+
+        // Exactly at or past interval -> overdue.
+        assertTrue(
+            UpdateCheckPolicy.shouldScheduleCatchUp(
+                managedAppCount = 3,
+                selfUpdateEnabled = true,
+                intervalHours = 6,
+                lastCheckFinishedAtMillis = now - 6 * hour,
+                lastCatchUpEnqueuedAtMillis = null,
+                nowMillis = now
+            )
+        )
+
+        // Cooldown prevents repeated catch-up enqueues within 30 minutes.
+        assertFalse(
+            UpdateCheckPolicy.shouldScheduleCatchUp(
+                managedAppCount = 3,
+                selfUpdateEnabled = true,
+                intervalHours = 6,
+                lastCheckFinishedAtMillis = now - 12 * hour,
+                lastCatchUpEnqueuedAtMillis = now - UpdateCheckPolicy.CATCHUP_COOLDOWN_MILLIS + 1L,
+                nowMillis = now
+            )
+        )
+        assertTrue(
+            UpdateCheckPolicy.shouldScheduleCatchUp(
+                managedAppCount = 3,
+                selfUpdateEnabled = true,
+                intervalHours = 6,
+                lastCheckFinishedAtMillis = now - 12 * hour,
+                lastCatchUpEnqueuedAtMillis = now - UpdateCheckPolicy.CATCHUP_COOLDOWN_MILLIS,
+                nowMillis = now
+            )
+        )
+
+        // Non-positive intervalHours is clamped to 1 hour.
+        assertFalse(
+            UpdateCheckPolicy.shouldScheduleCatchUp(
+                managedAppCount = 1,
+                selfUpdateEnabled = false,
+                intervalHours = 0,
+                lastCheckFinishedAtMillis = now - 30L * 60L * 1000L,
+                lastCatchUpEnqueuedAtMillis = null,
+                nowMillis = now
+            )
+        )
+        assertTrue(
+            UpdateCheckPolicy.shouldScheduleCatchUp(
+                managedAppCount = 1,
+                selfUpdateEnabled = false,
+                intervalHours = 0,
+                lastCheckFinishedAtMillis = now - hour,
+                lastCatchUpEnqueuedAtMillis = null,
+                nowMillis = now
+            )
+        )
+    }
 }

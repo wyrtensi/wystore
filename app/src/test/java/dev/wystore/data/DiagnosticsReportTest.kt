@@ -16,6 +16,8 @@ class DiagnosticsReportTest {
         dataSaver: String = "выкл",
         transferMechanism: String = "USER_INITIATED_JOB",
         notificationChannels: List<Pair<String, String>> = emptyList(),
+        batteryOptimizationsIgnored: Boolean = true,
+        isManagedProfile: Boolean = false,
         standbyBucket: String = "ACTIVE",
         vendorBackgroundSettings: String = "нет",
         sessionsRefusedByFirmware: Boolean = false,
@@ -54,7 +56,8 @@ class DiagnosticsReportTest {
         notificationsGranted = true,
         notificationChannels = notificationChannels,
         canInstallUnknownApps = true,
-        batteryOptimizationsIgnored = true,
+        batteryOptimizationsIgnored = batteryOptimizationsIgnored,
+        isManagedProfile = isManagedProfile,
         powerSaveMode = false,
         deviceIdleMode = false,
         standbyBucket = standbyBucket,
@@ -303,5 +306,34 @@ class DiagnosticsReportTest {
         )
 
         assertTrue(text.contains("скачано заново одним APK вместо частей (1)"))
+    }
+
+    @Test
+    fun workProfileAndStandbyRestrictionsAppearInReportAndFindings() {
+        val restricted = diagnostics(
+            batteryOptimizationsIgnored = false,
+            isManagedProfile = true,
+            standbyBucket = "RARE",
+            backgroundWork = listOf(
+                "проверка (по расписанию)" to "ENQUEUED, попыток 0",
+                "проверка (догоняющая)" to "ENQUEUED, попыток 0"
+            )
+        )
+        val text = DiagnosticsReport.render(restricted, now = 0L)
+        val findings = DiagnosticsReport.findings(restricted)
+
+        assertTrue(text.contains("Рабочий профиль (managed profile): да"))
+        assertTrue(text.contains("проверка (догоняющая) = ENQUEUED, попыток 0"))
+        assertTrue(findings.any { it.contains("рабочем профиле (managed profile)") })
+        assertTrue(findings.any { it.contains("категория активности RARE") })
+
+        val exempt = diagnostics(
+            batteryOptimizationsIgnored = true,
+            isManagedProfile = true,
+            standbyBucket = "RESTRICTED"
+        )
+        val exemptFindings = DiagnosticsReport.findings(exempt)
+        assertFalse(exemptFindings.any { it.contains("рабочем профиле (managed profile)") })
+        assertFalse(exemptFindings.any { it.contains("категория активности") })
     }
 }

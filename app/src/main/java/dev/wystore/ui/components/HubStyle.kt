@@ -91,7 +91,9 @@ fun HubHeader(
     horizontalPadding: androidx.compose.ui.unit.Dp = ScreenPadding,
     /** False when the screen already stands clear of the status bar, as a scrolling one must. */
     insetStatusBar: Boolean = true,
-    trailing: (@Composable RowScope.() -> Unit)? = null
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+    titleContent: (@Composable () -> Unit)? = null,
+    eyebrowContent: (@Composable () -> Unit)? = null
 ) {
     // The pill shares the eyebrow's line, so the title has the whole width under it. Beside the
     // title, a long pill ("Check and install") left a compact phone "Обновл..." for a title.
@@ -102,35 +104,50 @@ fun HubHeader(
             .padding(start = horizontalPadding, end = horizontalPadding, top = 8.dp, bottom = 2.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        if (eyebrow != null || trailing != null) Row(
+        if (eyebrow != null || eyebrowContent != null || trailing != null) Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                eyebrow.orEmpty(),
+            Box(
                 modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
-                color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+                contentAlignment = Alignment.CenterStart
+            ) {
+                when {
+                    eyebrowContent != null -> eyebrowContent()
+                    eyebrow == WyStoreWordmarkSpec.CONTENT_DESCRIPTION -> WyStoreWordmark(
+                        height = 16.dp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    else -> Text(
+                        eyebrow.orEmpty(),
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
             if (trailing != null) {
                 Spacer(Modifier.width(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, content = trailing)
             }
         }
-        Text(
-            title,
-            style = MaterialTheme.typography.headlineLarge.copy(
-                fontWeight = FontWeight.Medium,
-                fontSize = 31.sp,
-                lineHeight = 37.sp,
-                letterSpacing = (-0.5).sp
-            ),
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        if (titleContent != null) {
+            titleContent()
+        } else {
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 31.sp,
+                    lineHeight = 37.sp,
+                    letterSpacing = (-0.5).sp
+                ),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
         subtitle?.let {
             Text(
                 it,

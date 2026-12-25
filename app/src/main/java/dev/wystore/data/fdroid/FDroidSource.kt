@@ -9,26 +9,19 @@ import dev.wystore.data.HttpClients
 import dev.wystore.data.InstalledApp
 import dev.wystore.data.SourceError
 import dev.wystore.data.SourceFormatException
+import dev.wystore.data.withCancellableCall
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import okhttp3.Call
-import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.Response
-import kotlin.coroutines.resumeWithException
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -36,6 +29,7 @@ import java.net.URI
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /**
@@ -76,7 +70,7 @@ class FDroidSource(
 
     private val mapMutex = Mutex()
     private val repoMutexes = mutableMapOf<String, Mutex>()
-    private val memory = mutableMapOf<String, CachedIndex>()
+    private val memory = ConcurrentHashMap<String, CachedIndex>()
 
     private suspend fun mutexFor(repoId: String): Mutex =
         mapMutex.withLock { repoMutexes.getOrPut(repoId) { Mutex() } }
@@ -117,31 +111,58 @@ class FDroidSource(
             val hasLocalCopy = inMemory != null || diskFile.isFile
             val etag = if (hasLocalCopy) inMemory?.etag ?: diskMeta?.etag else null
             val lastModified = if (hasLocalCopy) inMemory?.lastModified ?: diskMeta?.lastModified else null
-            val request = Request.Builder()
-                .url(config.indexV2Url)
-                .header("User-Agent", "WyStore/${BuildConfig.VERSION_NAME}")
-                .header("Accept", "application/json")
-                .apply {
-                    if (!etag.isNullOrBlank()) header("If-None-Match", etag)
-                    if (!lastModified.isNullOrBlank()) header("If-Modified-Since", lastModified)
-                }
-                .build()
 
-            val call = client.newCall(request)
-            try {
-                withCancellableCall(call) { response ->
+            suspend fun fetchFromNetwork(
+                condEtag: String?,
+                condLastModified: String?,
+                allow304Retry: Boolean
+            ): FDroidIndex {
+                val request = Request.Builder()
+                    .url(config.indexV2Url)
+                    .header("User-Agent", "WyStore/${BuildConfig.VERSION_NAME}")
+                    .header("Accept", "application/json")
+                    .apply {
+                        if (!condEtag.isNullOrBlank()) header("If-None-Match", condEtag)
+                        if (!condLastModified.isNullOrBlank()) header("If-Modified-Since", condLastModified)
+                    }
+                    .build()
+
+                val call = client.newCall(request)
+                var retryUnconditionally = false
+                val fetched = withCancellableCall(call) { response ->
                     currentCoroutineContext().ensureActive()
                     when {
                         response.code == 304 -> {
                             val existingIndex = inMemory?.index
-                                ?: diskFile.takeIf { it.isFile }?.let { parseFile(it, config) }
-                                ?: throw IOException("304 Not Modified without cached F-Droid index")
-                            val refreshedAt = now()
-                            val newEtag = response.header("ETag") ?: etag
-                            val newLastModified = response.header("Last-Modified") ?: lastModified
-                            writeMeta(config.id, CacheMeta(normalizedBase, newEtag, newLastModified, refreshedAt))
-                            memory[config.id] = CachedIndex(existingIndex, normalizedBase, newEtag, newLastModified, refreshedAt)
-                            existingIndex
+                                ?: diskFile.takeIf { it.isFile }?.let { file ->
+                                    try {
+                                        parseFile(file, config)
+                                    } catch (cancel: CancellationException) {
+                                        throw cancel
+                                    } catch (_: Throwable) {
+                                        null
+                                    }
+                                }
+                            if (existingIndex == null) {
+                                // Disk cache is missing or corrupt while server returned 304:
+                                // purge both files and retry unconditionally without conditional headers.
+                                diskFile.delete()
+                                metaFile(config.id).delete()
+                                diskMeta = null
+                                if (allow304Retry) {
+                                    retryUnconditionally = true
+                                    null
+                                } else {
+                                    throw IOException("304 Not Modified without cached F-Droid index")
+                                }
+                            } else {
+                                val refreshedAt = now()
+                                val newEtag = response.header("ETag") ?: condEtag
+                                val newLastModified = response.header("Last-Modified") ?: condLastModified
+                                writeMeta(config.id, CacheMeta(normalizedBase, newEtag, newLastModified, refreshedAt))
+                                memory[config.id] = CachedIndex(existingIndex, normalizedBase, newEtag, newLastModified, refreshedAt)
+                                existingIndex
+                            }
                         }
                         response.isSuccessful -> {
                             val body = response.body ?: throw IOException("Empty F-Droid index response")
@@ -188,6 +209,22 @@ class FDroidSource(
                         else -> throw IOException("F-Droid HTTP ${response.code}")
                     }
                 }
+                if (retryUnconditionally) {
+                    return fetchFromNetwork(
+                        condEtag = null,
+                        condLastModified = null,
+                        allow304Retry = false
+                    )
+                }
+                return fetched ?: throw IOException("Empty F-Droid index response")
+            }
+
+            try {
+                fetchFromNetwork(
+                    condEtag = etag,
+                    condLastModified = lastModified,
+                    allow304Retry = true
+                )
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (error: Throwable) {
@@ -477,7 +514,7 @@ class FDroidSource(
 
     suspend fun clearCache(repoId: String? = null) = withContext(Dispatchers.IO) {
         if (repoId == null) {
-            mapMutex.withLock { memory.clear() }
+            memory.clear()
             cacheDirectory.listFiles()?.forEach { it.delete() }
         } else {
             mutexFor(repoId).withLock {
@@ -485,46 +522,6 @@ class FDroidSource(
                 indexFile(repoId).delete()
                 metaFile(repoId).delete()
             }
-        }
-    }
-
-    /**
-     * Executes [call] asynchronously so coroutine cancellation aborts the OkHttp socket immediately
-     * (both while awaiting HTTP headers and while streaming the response body).
-     */
-    private suspend fun <T> withCancellableCall(
-        call: Call,
-        block: suspend (Response) -> T
-    ): T = coroutineScope {
-        val response = suspendCancellableCoroutine<Response> { cont ->
-            cont.invokeOnCancellation { call.cancel() }
-            call.enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    if (cont.isActive) cont.resumeWithException(e)
-                }
-
-                override fun onResponse(call: Call, response: Response) {
-                    if (cont.isActive) {
-                        cont.resume(response) { response.close() }
-                    } else {
-                        response.close()
-                    }
-                }
-            })
-        }
-        var completed = false
-        val bodyCancelWatcher = launch(start = CoroutineStart.UNDISPATCHED) {
-            try {
-                awaitCancellation()
-            } finally {
-                if (!completed) call.cancel()
-            }
-        }
-        try {
-            response.use { block(it) }.also { completed = true }
-        } finally {
-            completed = true
-            bodyCancelWatcher.cancel()
         }
     }
 

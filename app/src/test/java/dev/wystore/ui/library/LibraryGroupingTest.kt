@@ -6,8 +6,15 @@ import dev.wystore.data.ManagedApp
 import dev.wystore.data.ManagedSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.text.DateFormat
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 class LibraryGroupingTest {
 
@@ -429,10 +436,205 @@ class LibraryGroupingTest {
             InstalledApp("com.beta", "", "1", 1, 800L, InstallSource.OTHER, emptySet()),
             InstalledApp("com.alpha.dup", "alpha", "1", 1, 50L, InstallSource.OTHER, emptySet())
         )
-        val sortedRu = LibraryGrouping.sortAlphabetically(mixed, java.util.Locale.forLanguageTag("ru-RU"))
+        val sortedRu = LibraryGrouping.sortAlphabetically(mixed, Locale.forLanguageTag("ru-RU"))
         assertEquals(
             listOf("com.alpha", "com.alpha.dup", "com.beta", "com.zebra", "ru.avito", "ru.yandex"),
             sortedRu.map { it.packageName }
         )
+    }
+
+    @Test
+    fun `sortApps by NAME supports ascending and descending order`() {
+        val ru = Locale.forLanguageTag("ru-RU")
+        val mixed = listOf(
+            InstalledApp("com.zebra", "zebra", "1", 1, 999L, InstallSource.OTHER, emptySet()),
+            InstalledApp("ru.yandex", "Яндекс", "1", 1, 500L, InstallSource.OTHER, emptySet()),
+            InstalledApp("com.alpha", "Alpha", "1", 1, 100L, InstallSource.OTHER, emptySet()),
+            InstalledApp("ru.avito", "авито", "1", 1, 900L, InstallSource.OTHER, emptySet()),
+            InstalledApp("com.beta", "", "1", 1, 800L, InstallSource.OTHER, emptySet()),
+            InstalledApp("com.alpha.dup", "alpha", "1", 1, 50L, InstallSource.OTHER, emptySet())
+        )
+
+        val asc = LibraryGrouping.sortApps(mixed, LibrarySortField.NAME, LibrarySortDirection.ASCENDING, ru)
+        assertEquals(
+            listOf("com.alpha", "com.alpha.dup", "com.beta", "com.zebra", "ru.avito", "ru.yandex"),
+            asc.map { it.packageName }
+        )
+
+        val desc = LibraryGrouping.sortApps(mixed, LibrarySortField.NAME, LibrarySortDirection.DESCENDING, ru)
+        assertEquals(
+            listOf("ru.yandex", "ru.avito", "com.zebra", "com.beta", "com.alpha.dup", "com.alpha"),
+            desc.map { it.packageName }
+        )
+    }
+
+    @Test
+    fun `sortApps by LAST_UPDATED keeps unknown timestamps last in both directions with A-Z tie-breaks`() {
+        val en = Locale.US
+        val sample = listOf(
+            InstalledApp("com.zero.b", "Bravo", "1", 1, 0L, InstallSource.OTHER, emptySet()),
+            InstalledApp("com.neg.a", "Alpha", "1", 1, -5L, InstallSource.OTHER, emptySet()),
+            InstalledApp("com.old", "Old", "1", 1, 1_000L, InstallSource.OTHER, emptySet()),
+            InstalledApp("com.tie.b", "Tie B", "1", 1, 2_000L, InstallSource.OTHER, emptySet()),
+            InstalledApp("com.tie.a", "Tie A", "1", 1, 2_000L, InstallSource.OTHER, emptySet()),
+            InstalledApp("com.new", "New", "1", 1, 3_000L, InstallSource.OTHER, emptySet())
+        )
+
+        val desc = LibraryGrouping.sortApps(
+            sample,
+            LibrarySortField.LAST_UPDATED,
+            LibrarySortDirection.DESCENDING,
+            en
+        )
+        assertEquals(
+            listOf("com.new", "com.tie.a", "com.tie.b", "com.old", "com.neg.a", "com.zero.b"),
+            desc.map { it.packageName }
+        )
+
+        val asc = LibraryGrouping.sortApps(
+            sample,
+            LibrarySortField.LAST_UPDATED,
+            LibrarySortDirection.ASCENDING,
+            en
+        )
+        assertEquals(
+            listOf("com.old", "com.tie.a", "com.tie.b", "com.new", "com.neg.a", "com.zero.b"),
+            asc.map { it.packageName }
+        )
+    }
+
+    @Test
+    fun `toggleSort reverses same field and resets to default direction on field switch`() {
+        assertEquals(
+            LibrarySortField.NAME to LibrarySortDirection.DESCENDING,
+            LibraryGrouping.toggleSort(
+                LibrarySortField.NAME,
+                LibrarySortDirection.ASCENDING,
+                LibrarySortField.NAME
+            )
+        )
+        assertEquals(
+            LibrarySortField.NAME to LibrarySortDirection.ASCENDING,
+            LibraryGrouping.toggleSort(
+                LibrarySortField.NAME,
+                LibrarySortDirection.DESCENDING,
+                LibrarySortField.NAME
+            )
+        )
+        assertEquals(
+            LibrarySortField.LAST_UPDATED to LibrarySortDirection.DESCENDING,
+            LibraryGrouping.toggleSort(
+                LibrarySortField.NAME,
+                LibrarySortDirection.ASCENDING,
+                LibrarySortField.LAST_UPDATED
+            )
+        )
+        assertEquals(
+            LibrarySortField.LAST_UPDATED to LibrarySortDirection.ASCENDING,
+            LibraryGrouping.toggleSort(
+                LibrarySortField.LAST_UPDATED,
+                LibrarySortDirection.DESCENDING,
+                LibrarySortField.LAST_UPDATED
+            )
+        )
+        assertEquals(
+            LibrarySortField.NAME to LibrarySortDirection.ASCENDING,
+            LibraryGrouping.toggleSort(
+                LibrarySortField.LAST_UPDATED,
+                LibrarySortDirection.DESCENDING,
+                LibrarySortField.NAME
+            )
+        )
+    }
+
+    @Test
+    fun `sortManagedApps uses installed timestamps and keeps uninstalled or unknown last`() {
+        val en = Locale.US
+        val managed = listOf(
+            ManagedApp("com.missing.b", "Missing B", emptySet()),
+            ManagedApp("com.missing.a", "Missing A", emptySet()),
+            ManagedApp("com.old", "Old", emptySet()),
+            ManagedApp("com.tie.b", "Tie B", emptySet()),
+            ManagedApp("com.tie.a", "Tie A", emptySet()),
+            ManagedApp("com.new", "New", emptySet())
+        )
+        val installedByPackage = mapOf(
+            "com.old" to InstalledApp("com.old", "Old", "1", 1, 100L, InstallSource.OTHER, emptySet()),
+            "com.tie.b" to InstalledApp("com.tie.b", "Tie B", "1", 1, 200L, InstallSource.OTHER, emptySet()),
+            "com.tie.a" to InstalledApp("com.tie.a", "Tie A", "1", 1, 200L, InstallSource.OTHER, emptySet()),
+            "com.new" to InstalledApp("com.new", "New", "1", 1, 300L, InstallSource.OTHER, emptySet()),
+            "com.missing.b" to InstalledApp("com.missing.b", "Missing B", "1", 1, 0L, InstallSource.OTHER, emptySet())
+        )
+
+        val byDateDesc = LibraryGrouping.sortManagedApps(
+            managed,
+            installedByPackage,
+            LibrarySortField.LAST_UPDATED,
+            LibrarySortDirection.DESCENDING,
+            en
+        )
+        assertEquals(
+            listOf("com.new", "com.tie.a", "com.tie.b", "com.old", "com.missing.a", "com.missing.b"),
+            byDateDesc.map { it.packageName }
+        )
+
+        val byDateAsc = LibraryGrouping.sortManagedApps(
+            managed,
+            installedByPackage,
+            LibrarySortField.LAST_UPDATED,
+            LibrarySortDirection.ASCENDING,
+            en
+        )
+        assertEquals(
+            listOf("com.old", "com.tie.a", "com.tie.b", "com.new", "com.missing.a", "com.missing.b"),
+            byDateAsc.map { it.packageName }
+        )
+
+        val byNameDesc = LibraryGrouping.sortManagedApps(
+            managed,
+            installedByPackage,
+            LibrarySortField.NAME,
+            LibrarySortDirection.DESCENDING,
+            en
+        )
+        assertEquals(
+            listOf("com.tie.b", "com.tie.a", "com.old", "com.new", "com.missing.b", "com.missing.a"),
+            byNameDesc.map { it.packageName }
+        )
+    }
+
+    @Test
+    fun `LibraryDateFormatting formats today as time, same year as day and month, older year with year, and invalid as null`() {
+        val tz = TimeZone.getTimeZone("UTC")
+        val locale = Locale.US
+
+        fun utcMillis(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =
+            Calendar.getInstance(tz, locale).apply {
+                clear()
+                set(year, month, day, hour, minute, 0)
+            }.timeInMillis
+
+        val now = utcMillis(2026, Calendar.MAY, 15, 18, 30)
+        val sameDay = utcMillis(2026, Calendar.MAY, 15, 9, 15)
+        val sameYear = utcMillis(2026, Calendar.MARCH, 4, 12, 0)
+        val olderYear = utcMillis(2024, Calendar.NOVEMBER, 20, 8, 0)
+
+        assertNull(LibraryDateFormatting.formatCompactDate(0L, now, locale, tz))
+        assertNull(LibraryDateFormatting.formatCompactDate(-1_000L, now, locale, tz))
+
+        val expectedToday = DateFormat.getTimeInstance(DateFormat.SHORT, locale).apply {
+            calendar.timeZone = tz
+        }.format(Date(sameDay))
+        assertEquals(expectedToday, LibraryDateFormatting.formatCompactDate(sameDay, now, locale, tz))
+
+        val expectedSameYear = SimpleDateFormat("d MMM", locale).apply {
+            timeZone = tz
+        }.format(Date(sameYear))
+        assertEquals(expectedSameYear, LibraryDateFormatting.formatCompactDate(sameYear, now, locale, tz))
+
+        val expectedOlderYear = SimpleDateFormat("d MMM yyyy", locale).apply {
+            timeZone = tz
+        }.format(Date(olderYear))
+        assertEquals(expectedOlderYear, LibraryDateFormatting.formatCompactDate(olderYear, now, locale, tz))
     }
 }

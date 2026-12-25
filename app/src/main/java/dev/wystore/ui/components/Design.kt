@@ -6,6 +6,7 @@ import android.graphics.Rect
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.util.LruCache
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
@@ -59,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
@@ -178,9 +180,17 @@ fun AppIcon(
     // AdaptiveIconDrawable.draw() clips to the device launcher mask (typically a circle), leaving
     // visible gaps inside our rounded-square tile. Render its background and foreground layers
     // directly with expanded bounds so the 72dp safe viewport fills the tile edge-to-edge.
-    val adaptiveBitmap = remember(resolvedModel, sizePx, fallbackBgArgb) {
+    val adaptiveBitmap = remember(resolvedModel, fallbackPackageName, sizePx, fallbackBgArgb) {
         (resolvedModel as? AdaptiveIconDrawable)?.let { adaptive ->
-            runCatching { renderFullBleedAdaptiveIcon(adaptive, sizePx, fallbackBgArgb) }.getOrNull()
+            val cacheKey = if (primaryModel == null && !fallbackPackageName.isNullOrBlank()) {
+                AppIconFallbackCache.key(fallbackPackageName, sizePx, fallbackBgArgb)
+            } else {
+                null
+            }
+            cacheKey?.let(AppIconFallbackCache::get)
+                ?: runCatching { renderFullBleedAdaptiveIcon(adaptive, sizePx, fallbackBgArgb) }
+                    .getOrNull()
+                    ?.also { rendered -> cacheKey?.let { AppIconFallbackCache.put(it, rendered) } }
         }
     }
     // When a remote URL is cold or fails for an already-installed app, show the installed launcher
@@ -189,16 +199,40 @@ fun AppIcon(
         primaryModel !is Drawable &&
         !fallbackPackageName.isNullOrBlank()
     var remoteLoaded by remember(primaryModel) { mutableStateOf(false) }
-    var fallbackBitmap by remember(fallbackPackageName, sizePx, fallbackBgArgb) {
+    var remoteFailed by remember(primaryModel) { mutableStateOf(false) }
+    var fallbackBitmap by remember(primaryModel, fallbackPackageName, sizePx, fallbackBgArgb) {
         mutableStateOf<ImageBitmap?>(null)
     }
-    LaunchedEffect(needsRemoteFallback, primaryModel, fallbackPackageName, sizePx, fallbackBgArgb) {
+    LaunchedEffect(
+        needsRemoteFallback,
+        remoteLoaded,
+        remoteFailed,
+        primaryModel,
+        fallbackPackageName,
+        sizePx,
+        fallbackBgArgb
+    ) {
         if (!needsRemoteFallback || remoteLoaded || fallbackBitmap != null) return@LaunchedEffect
         val pkg = fallbackPackageName ?: return@LaunchedEffect
-        fallbackBitmap = withContext(Dispatchers.IO) {
+        // Gate fallback behind a short window on non-error loads so warm Coil memory-cache hits
+        // never trigger PackageManager IPC or flash the launcher icon underneath.
+        if (!remoteFailed) {
+            delay(REMOTE_FALLBACK_DELAY_MS)
+            if (remoteLoaded) return@LaunchedEffect
+        }
+        val cacheKey = AppIconFallbackCache.key(pkg, sizePx, fallbackBgArgb)
+        AppIconFallbackCache.get(cacheKey)?.let { cached ->
+            fallbackBitmap = cached
+            return@LaunchedEffect
+        }
+        val rendered = withContext(Dispatchers.IO) {
             val drawable = dev.wystore.data.InstalledPackageLookup.icon(context.packageManager, pkg)
                 ?: return@withContext null
-            renderDrawableToImageBitmap(drawable, sizePx, fallbackBgArgb)
+            renderDrawableSafely(drawable, sizePx, fallbackBgArgb)
+        }
+        if (rendered != null) {
+            AppIconFallbackCache.put(cacheKey, rendered)
+            fallbackBitmap = rendered
         }
     }
     val asyncModel = remember(context, resolvedModel, needsRemoteFallback) {
@@ -242,11 +276,67 @@ fun AppIcon(
                 model = asyncModel,
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
-                onLoading = { if (needsRemoteFallback) remoteLoaded = false },
-                onSuccess = { if (needsRemoteFallback) remoteLoaded = true },
-                onError = { if (needsRemoteFallback) remoteLoaded = false },
+                onLoading = {
+                    if (needsRemoteFallback) {
+                        remoteLoaded = false
+                        remoteFailed = false
+                    }
+                },
+                onSuccess = {
+                    if (needsRemoteFallback) {
+                        remoteLoaded = true
+                        remoteFailed = false
+                    }
+                },
+                onError = {
+                    if (needsRemoteFallback) {
+                        remoteLoaded = false
+                        remoteFailed = true
+                    }
+                },
                 modifier = Modifier.fillMaxSize()
             )
+        }
+    }
+}
+
+private const val REMOTE_FALLBACK_DELAY_MS = 80L
+private const val FALLBACK_ICON_CACHE_MAX_KB = 4 * 1024
+
+private object AppIconFallbackCache {
+    private val cache = object : LruCache<String, ImageBitmap>(FALLBACK_ICON_CACHE_MAX_KB) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int =
+            ((value.width.toLong() * value.height.toLong() * 4L) / 1024L).toInt().coerceAtLeast(1)
+    }
+
+    fun key(packageName: String, sizePx: Int, fallbackBackgroundArgb: Int): String =
+        "$packageName@$sizePx#$fallbackBackgroundArgb"
+
+    fun get(key: String): ImageBitmap? = cache.get(key)
+
+    fun put(key: String, bitmap: ImageBitmap) {
+        cache.put(key, bitmap)
+    }
+}
+
+private suspend fun renderDrawableSafely(
+    drawable: Drawable,
+    sizePx: Int,
+    fallbackBackgroundArgb: Int
+): ImageBitmap? {
+    if (drawable is BitmapDrawable) {
+        val existing = drawable.bitmap
+        if (existing != null && !existing.isRecycled) {
+            return existing.asImageBitmap()
+        }
+    }
+    val cloned = drawable.constantState?.newDrawable()?.mutate()
+    return if (cloned != null) {
+        renderDrawableToImageBitmap(cloned, sizePx, fallbackBackgroundArgb, cloneIfPossible = false)
+    } else {
+        // Avoid mutating a shared uncloneable PackageManager drawable's bounds off the main thread.
+        withContext(Dispatchers.Main.immediate) {
+            renderDrawableToImageBitmap(drawable, sizePx, fallbackBackgroundArgb, cloneIfPossible = false)
         }
     }
 }
@@ -254,30 +344,41 @@ fun AppIcon(
 private fun renderDrawableToImageBitmap(
     drawable: Drawable,
     sizePx: Int,
-    fallbackBackgroundArgb: Int
+    fallbackBackgroundArgb: Int,
+    cloneIfPossible: Boolean = true
 ): ImageBitmap? = runCatching {
     when (drawable) {
-        is AdaptiveIconDrawable -> renderFullBleedAdaptiveIcon(drawable, sizePx, fallbackBackgroundArgb)
+        is AdaptiveIconDrawable -> renderFullBleedAdaptiveIcon(
+            drawable = drawable,
+            sizePx = sizePx,
+            fallbackBackgroundArgb = fallbackBackgroundArgb,
+            cloneIfPossible = cloneIfPossible
+        )
         is BitmapDrawable -> {
             val existing = drawable.bitmap
             if (existing != null && !existing.isRecycled) {
                 existing.asImageBitmap()
             } else {
-                renderNonAdaptiveDrawable(drawable, sizePx)
+                renderNonAdaptiveDrawable(drawable, sizePx, cloneIfPossible = cloneIfPossible)
             }
         }
-        else -> renderNonAdaptiveDrawable(drawable, sizePx)
+        else -> renderNonAdaptiveDrawable(drawable, sizePx, cloneIfPossible = cloneIfPossible)
     }
 }.getOrNull()
 
 private fun renderNonAdaptiveDrawable(
     drawable: Drawable,
-    sizePx: Int
+    sizePx: Int,
+    cloneIfPossible: Boolean = true
 ): ImageBitmap {
     val side = sizePx.coerceAtLeast(1)
     val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
-    val source = drawable.constantState?.newDrawable()?.mutate() ?: drawable
+    val source = if (cloneIfPossible) {
+        drawable.constantState?.newDrawable()?.mutate() ?: drawable
+    } else {
+        drawable
+    }
     drawLayerPreservingBounds(source, canvas, IconLayerBounds(0, 0, side, side))
     return bitmap.asImageBitmap()
 }
@@ -285,7 +386,8 @@ private fun renderNonAdaptiveDrawable(
 private fun renderFullBleedAdaptiveIcon(
     drawable: AdaptiveIconDrawable,
     sizePx: Int,
-    fallbackBackgroundArgb: Int
+    fallbackBackgroundArgb: Int,
+    cloneIfPossible: Boolean = true
 ): ImageBitmap {
     val side = sizePx.coerceAtLeast(1)
     val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
@@ -297,7 +399,11 @@ private fun renderFullBleedAdaptiveIcon(
     )
     // Clone when possible and always restore layer bounds so the shared PackageManager drawable
     // is never mutated across rows or screens.
-    val source = (drawable.constantState?.newDrawable()?.mutate() as? AdaptiveIconDrawable) ?: drawable
+    val source = if (cloneIfPossible) {
+        (drawable.constantState?.newDrawable()?.mutate() as? AdaptiveIconDrawable) ?: drawable
+    } else {
+        drawable
+    }
     val background = source.background
     if (background != null) {
         drawLayerPreservingBounds(background, canvas, bounds)

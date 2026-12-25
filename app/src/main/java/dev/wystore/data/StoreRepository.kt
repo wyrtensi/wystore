@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import dev.wystore.settings.OnboardingMigrationPolicy
 import dev.wystore.settings.SettingsRepository
 import dev.wystore.settings.toAppSettings
 import dev.wystore.settings.toStoreSettings
@@ -168,18 +169,18 @@ class StoreRepository(private val context: Context) {
     }.getOrDefault(false)
 
     /**
-     * Whether this installation already has persisted history from an earlier run (any stored
-     * preference, managed apps, saved GitHub repos, an update check, or stored RuStore
-     * compatibility metadata). Used on first launch after upgrade so existing users are not forced
-     * through the onboarding wizard.
+     * Whether this installation already has persisted user history from an earlier run (managed
+     * apps, saved GitHub repos, a completed update check, or non-automatic `wy_store` preference
+     * keys). Excludes automatic RuStore API version-sync keys written during passive catalog/icon
+     * fetches so first-run onboarding cannot be skipped after a process restart.
      */
     fun hasExistingUserHistory(): Boolean =
-        preferences.all.isNotEmpty() ||
-            managedApps().isNotEmpty() ||
-            githubRepositories().isNotEmpty() ||
-            lastUpdateCheck() != null ||
-            preferences.contains("rustore_api_version_code") ||
-            preferences.contains("rustore_version_code")
+        OnboardingMigrationPolicy.hasExistingUserHistory(
+            storedPreferenceKeys = preferences.all.keys,
+            hasManagedApps = managedApps().isNotEmpty(),
+            hasGithubRepositories = githubRepositories().isNotEmpty(),
+            hasLastUpdateCheck = lastUpdateCheck() != null
+        )
 
     fun activeFDroidRepositories(settings: StoreSettings = settings()): List<dev.wystore.data.fdroid.FDroidRepositoryConfig> =
         if (!settings.fdroidEnabled) {
@@ -439,9 +440,16 @@ class StoreRepository(private val context: Context) {
 
     fun restoreBackup(backup: WyStoreBackup, merge: Boolean = false): BackupRestoreSummary {
         ReservedGitHubRepository.requireAllowedManaged(backup.managedApps, context.packageName)
-        // The interface choice describes this device, not the one the backup came from: a phone
-        // restoring a TV's backup must not come up in the TV interface.
-        saveSettings(backup.settings.withKnownChoices().copy(deviceType = settings().deviceType))
+        // The interface choice and onboarding completion describe this device, not the backup's
+        // origin: restoring a TV backup or an older backup without `onboardingCompleted` must not
+        // switch the UI mode or re-trigger the first-run wizard.
+        val currentSettings = settings()
+        saveSettings(
+            backup.settings.withKnownChoices().copy(
+                deviceType = currentSettings.deviceType,
+                onboardingCompleted = currentSettings.onboardingCompleted
+            )
+        )
         if (backup.ruStoreCompatibility.apiVersionCode > 0L) {
             saveRuStoreCompatibility(
                 backup.ruStoreCompatibility.copy(

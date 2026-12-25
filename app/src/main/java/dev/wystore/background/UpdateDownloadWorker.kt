@@ -358,6 +358,7 @@ class UpdateDownloadWorker(
                                     } catch (cancellation: CancellationException) {
                                         throw cancellation
                                     } catch (error: Throwable) {
+                                        currentCoroutineContext().ensureActive()
                                         runCatching {
                                             EventLog(context).record(
                                                 packageName = entity.packageName,
@@ -408,8 +409,12 @@ class UpdateDownloadWorker(
                         }
                         val version = AvailableUpdateVersion.RuStore(storeApp.versionCode)
                         checkedDownload(queueId, version) {
-                            val sessionsRefused = dev.wystore.updates.SessionInstallSupport(context).sessionsRefused()
-                            val deltaPatchingEnabled = storeRepository.settings().deltaPatchingEnabled
+                            val settings = storeRepository.settings()
+                            val sessionsRefused = effectiveSessionsRefused(
+                                sessionsRefused = dev.wystore.updates.SessionInstallSupport(context).sessionsRefused(),
+                                settings = settings
+                            )
+                            val deltaPatchingEnabled = settings.deltaPatchingEnabled
                             val installedPackage = if (deltaPatchingEnabled) {
                                 dev.wystore.data.InstalledPackageLookup.packageInfo(
                                     context.packageManager,
@@ -739,10 +744,18 @@ class UpdateDownloadWorker(
 
                 // The identity read during verification is the only record install time can
                 // re-check against, so it has to be stored with the files, not discarded.
+                // Persist non-library artifacts in verified base-APK-first order; library
+                // artifacts are already sorted base-first by LibraryVariantPolicy and remain
+                // aligned with sourceHashes.
+                val persistedFiles = if (libraryVersion != null) {
+                    downloadedFiles
+                } else {
+                    verification.plan?.files ?: downloadedFiles
+                }
                 queueRepository.saveVerifiedArtifacts(
                     queueId = queueId,
                     identity = verification.identity,
-                    files = downloadedFiles,
+                    files = persistedFiles,
                     sourceHash = sourceArtifactHash,
                     sourceHashes = libraryVersion?.artifacts?.map { it.sha256 },
                     expectedSourceRevision = entity.sourceRevision
@@ -955,10 +968,26 @@ class UpdateDownloadWorker(
             }
             if (mode != InstallMode.SILENT_ROOT) return false
 
+            val installedApp = storeRepository.installedAppFresh(entity.packageName)
+            val managedApp = storeRepository.observeGooglePlayUpdates(listOfNotNull(installedApp))
+                .firstOrNull { it.packageName == entity.packageName }
+            val userRequested = QueueOrigin.isUserRequested(entity.priority)
+            if (!mayInstallSilentlyViaRoot(
+                    managed = managedApp,
+                    installed = installedApp,
+                    settings = settings,
+                    userRequested = userRequested,
+                    requiresUpdateOwnership = entity.requiresUpdateOwnership,
+                    requiresUserConfirmation = entity.requiresUserConfirmation,
+                    sourceReplacement = entity.sourceReplacement
+                )
+            ) {
+                return false
+            }
+
             val files = queueRepository.verifiedArtifactFilesFor(queueId)
             if (files.isEmpty()) return false
 
-            val installedApp = storeRepository.installedAppFresh(entity.packageName)
             if (isUnattendedBlocked(queueId, installedApp)) return false
             val recheck = SigningVerifier.verifyArtifacts(
                 packageManager = context.packageManager,
@@ -968,7 +997,7 @@ class UpdateDownloadWorker(
                 // Same reason as the two dialog paths: a reinstall the user asked for is not a
                 // downgrade. Without this the root route quietly produced no plan and handed the
                 // handover back to a confirmation flow that refused it too.
-                allowReinstall = QueueOrigin.isUserRequested(entity.priority)
+                allowReinstall = userRequested
             )
             val plan = recheck.plan ?: return false
 
@@ -990,8 +1019,21 @@ class UpdateDownloadWorker(
             }
             try {
                 val beforeInstall = queueRepository.getEntityById(queueId)
-                if (beforeInstall == null || beforeInstall.requiresUpdateOwnership || beforeInstall.requiresUserConfirmation ||
-                    isUnattendedBlocked(queueId, storeRepository.installedAppFresh(entity.packageName))) {
+                val beforeInstalled = storeRepository.installedAppFresh(entity.packageName)
+                val beforeManaged = storeRepository.observeGooglePlayUpdates(listOfNotNull(beforeInstalled))
+                    .firstOrNull { it.packageName == entity.packageName }
+                if (beforeInstall == null ||
+                    !mayInstallSilentlyViaRoot(
+                        managed = beforeManaged,
+                        installed = beforeInstalled,
+                        settings = storeRepository.settings(),
+                        userRequested = QueueOrigin.isUserRequested(beforeInstall.priority),
+                        requiresUpdateOwnership = beforeInstall.requiresUpdateOwnership,
+                        requiresUserConfirmation = beforeInstall.requiresUserConfirmation,
+                        sourceReplacement = beforeInstall.sourceReplacement
+                    ) ||
+                    isUnattendedBlocked(queueId, beforeInstalled)
+                ) {
                     queueRepository.resetReadyToInstall(queueId)
                     return false
                 }
@@ -1001,9 +1043,25 @@ class UpdateDownloadWorker(
                         val liveSettings = storeRepository.settings()
                         val stillRoot = liveSettings.rootSilentInstallEnabled ||
                             liveSettings.preferredInstallMethod == dev.wystore.updates.PreferredInstallMethod.ROOT
+                        val liveInstalled = storeRepository.installedAppFresh(entity.packageName)
+                        val liveManaged = storeRepository.observeGooglePlayUpdates(listOfNotNull(liveInstalled))
+                            .firstOrNull { it.packageName == entity.packageName }
+                        val liveItem = queueRepository.getEntityById(queueId)
                         if (!stillRoot ||
-                            isUnattendedBlocked(queueId, storeRepository.installedAppFresh(entity.packageName)))
-                            throw dev.wystore.data.TransferFailure(false, dev.wystore.updates.model.QueueErrorCode.SOURCE_CHANGED)
+                            liveItem == null ||
+                            !mayInstallSilentlyViaRoot(
+                                managed = liveManaged,
+                                installed = liveInstalled,
+                                settings = liveSettings,
+                                userRequested = QueueOrigin.isUserRequested(liveItem.priority),
+                                requiresUpdateOwnership = liveItem.requiresUpdateOwnership,
+                                requiresUserConfirmation = liveItem.requiresUserConfirmation,
+                                sourceReplacement = liveItem.sourceReplacement
+                            ) ||
+                            isUnattendedBlocked(queueId, liveInstalled)
+                        ) {
+                            throw SilentRootInstallAbortedException()
+                        }
                         rootClaim.beforeCommit(id)
                     })
                 return if (result.success) {
@@ -1030,6 +1088,8 @@ class UpdateDownloadWorker(
                     dev.wystore.updates.InstallSessionRecovery.recover(context, queueId)
                     queueRepository.getEntityById(queueId)?.state == QueueState.INSTALLING.name
                 }
+            } catch (_: SilentRootInstallAbortedException) {
+                return false
             } finally {
                 rootClaim.close()
                 withContext(NonCancellable) { dev.wystore.updates.InstallSessionRecovery.recover(context, queueId) }
@@ -1201,6 +1261,7 @@ class UpdateDownloadWorker(
                     } catch (cancellation: CancellationException) {
                         throw cancellation
                     } catch (error: Throwable) {
+                        currentCoroutineContext().ensureActive()
                         runCatching {
                             EventLog(context).record(
                                 packageName = packageName,
@@ -1336,6 +1397,7 @@ class UpdateDownloadWorker(
                 if (cause != null) call.cancel()
             }
             try {
+                currentCoroutineContext().ensureActive()
                 call.execute().use { response ->
                     if (!response.isSuccessful) {
                         throw dev.wystore.data.SourceFormatException(
@@ -1353,6 +1415,7 @@ class UpdateDownloadWorker(
                             var total = 0L
                             var lastReportAt = 0L
                             while (true) {
+                                currentCoroutineContext().ensureActive()
                                 val count = input.read(buffer)
                                 if (count < 0) break
                                 total += count
@@ -1371,6 +1434,7 @@ class UpdateDownloadWorker(
                                     lastReportAt = now
                                 }
                             }
+                            currentCoroutineContext().ensureActive()
                             if (expectedSize > 0L && total != expectedSize) {
                                 throw dev.wystore.data.SourceFormatException(
                                     dev.wystore.data.SourceError.ARTIFACT_SIZE_MISMATCH,
@@ -1380,11 +1444,17 @@ class UpdateDownloadWorker(
                         }
                     }
                 }
+            } catch (io: java.io.IOException) {
+                currentCoroutineContext().ensureActive()
+                throw io
             } finally {
                 completionHook?.dispose()
             }
         }
     }
+
+    private class SilentRootInstallAbortedException :
+        IllegalStateException("Silent root install no longer permitted before commit")
 
     private fun workingDirectory(queueId: String) = File(applicationContext.cacheDir, "download_$queueId")
 
@@ -1393,6 +1463,52 @@ class UpdateDownloadWorker(
         const val MAX_RUN_ATTEMPTS = 5
         private const val MAX_DELTA_FILE_BYTES = 1_073_741_824L
         private const val DELTA_PROGRESS_INTERVAL_NANOS = 500_000_000L
+
+        /**
+         * Returns true only when third-party PackageInstaller sessions are refused AND the active
+         * install method is Standard (so `RuStoreSource` actually requested `withoutSplits = true`).
+         * Shizuku and Root install splits directly through `pm`, so a latched Standard-mode refusal
+         * must not suppress split APKs, split deltas, or split-to-whole fallback.
+         */
+        internal fun effectiveSessionsRefused(
+            sessionsRefused: Boolean,
+            settings: dev.wystore.data.StoreSettings
+        ): Boolean {
+            if (!sessionsRefused) return false
+            if (settings.preferredInstallMethod != dev.wystore.updates.PreferredInstallMethod.STANDARD ||
+                settings.rootSilentInstallEnabled
+            ) {
+                return false
+            }
+            return true
+        }
+
+        /**
+         * Pure gate governing whether a verified download may be committed silently via
+         * [InstallMode.SILENT_ROOT]. Mirrors Shizuku's [dev.wystore.updates.AutomaticInstallPolicy]
+         * checks so `autoInstallNewApps`, `autoInstallUpdates`, explicit confirmations, source
+         * replacements, and Play-paused apps are enforced identically across privileged installers.
+         */
+        internal fun mayInstallSilentlyViaRoot(
+            managed: dev.wystore.data.ManagedApp?,
+            installed: InstalledApp?,
+            settings: dev.wystore.data.StoreSettings,
+            userRequested: Boolean,
+            requiresUpdateOwnership: Boolean = false,
+            requiresUserConfirmation: Boolean = false,
+            sourceReplacement: Boolean = false
+        ): Boolean {
+            if (sourceReplacement) return false
+            return dev.wystore.updates.AutomaticInstallPolicy.mayInstallSilently(
+                managed = managed,
+                installed = installed,
+                settings = settings,
+                userRequested = userRequested,
+                installMode = InstallMode.SILENT_ROOT,
+                requiresUpdateOwnership = requiresUpdateOwnership,
+                requiresUserConfirmation = requiresUserConfirmation
+            )
+        }
 
         /**
          * Matches a RuStore download option to the installed APK file that its delta patch targets.

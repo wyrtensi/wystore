@@ -234,6 +234,78 @@ class NotificationCoordinator(
     }
 
     /**
+     * The single "updates available" entry used when background checks find updates while
+     * automatic downloading is turned off.
+     *
+     * Passing an empty list removes the notification and clears its stored digest so future
+     * discoveries alert again.
+     */
+    fun publishAvailableUpdates(
+        items: List<QueueItemSnapshot>,
+        soundEnabled: Boolean? = null
+    ) = synchronized(COORDINATION_LOCK) {
+        val settings = settings()
+        val useSound = soundEnabled ?: updateSoundEnabledReader(settings)
+        val digest = NotificationPolicy.digestOf(items.map { "${it.packageName}@${it.versionName}" })
+        val previousDigest = state.lastDigest(NotificationState.CATEGORY_AVAILABLE)
+        val decision = NotificationPolicy.decideReady(
+            categoryEnabled = settings.readyNotificationsEnabled,
+            digest = digest,
+            lastPublishedDigest = previousDigest,
+            quietHours = quietNow(settings),
+            soundEnabled = useSound
+        )
+        if (!decision.post) {
+            notificationManager.cancel(NOTIFICATION_ID_AVAILABLE_SUMMARY)
+            state.clear(NotificationState.CATEGORY_AVAILABLE)
+            return
+        }
+
+        val localized = localizedContext(settings)
+        val channelId = NotificationPolicy.readyChannelId(useSound)
+        val builder = NotificationCompat.Builder(appContext, channelId)
+            .setSmallIcon(R.drawable.ic_stat_wystore)
+            .setColor(accentColor())
+            .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
+            .setContentIntent(NotificationIntentFactory.createReadySummaryPendingIntent(appContext))
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(!decision.alert)
+
+        if (digest == previousDigest) builder.setWhen(0L).setShowWhen(false)
+
+        if (items.size == 1) {
+            val single = items.first()
+            builder
+                .setLargeIcon(NotificationArt.iconFor(appContext, single.packageName))
+                .setContentTitle(localized.getString(R.string.notif_available_title))
+                .setContentText(
+                    localized.getString(R.string.notif_available_text, single.label, single.versionName)
+                )
+        } else {
+            val style = NotificationCompat.InboxStyle()
+                .setBigContentTitle(localized.getString(R.string.notif_available_summary_title))
+            items.take(NotificationPolicy.MAX_LISTED_ITEMS).forEach { style.addLine("${it.label} ${it.versionName}") }
+            if (items.size > NotificationPolicy.MAX_LISTED_ITEMS) {
+                style.setSummaryText(
+                    localized.getString(
+                        R.string.notif_ready_summary_more,
+                        items.size - NotificationPolicy.MAX_LISTED_ITEMS
+                    )
+                )
+            }
+            builder
+                .setContentTitle(localized.getString(R.string.notif_available_summary_title))
+                .setContentText(localized.getString(R.string.notif_available_summary_count, items.size))
+                .setStyle(style)
+        }
+
+        if (safeNotify(NOTIFICATION_ID_AVAILABLE_SUMMARY, builder.build())) {
+            state.recordDigest(NotificationState.CATEGORY_AVAILABLE, digest)
+        }
+    }
+
+    /**
      * The single "these failed" entry, rendered from whatever is currently stuck.
      *
      * The error switch in Settings used to control a method nothing called; a failed background
@@ -381,6 +453,11 @@ class NotificationCoordinator(
     fun cancelReady() = synchronized(COORDINATION_LOCK) {
         notificationManager.cancel(NOTIFICATION_ID_READY_SUMMARY)
         state.clear(NotificationState.CATEGORY_READY)
+    }
+
+    fun cancelAvailable() = synchronized(COORDINATION_LOCK) {
+        notificationManager.cancel(NOTIFICATION_ID_AVAILABLE_SUMMARY)
+        state.clear(NotificationState.CATEGORY_AVAILABLE)
     }
 
     fun cancelErrors() = synchronized(COORDINATION_LOCK) {
@@ -570,5 +647,6 @@ class NotificationCoordinator(
         const val NOTIFICATION_ID_ERRORS = 7003
         const val NOTIFICATION_ID_CHECK_SUMMARY = 7004
         const val NOTIFICATION_ID_GOOGLE_PLAY_PAUSE = 7006
+        const val NOTIFICATION_ID_AVAILABLE_SUMMARY = 7007
     }
 }

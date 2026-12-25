@@ -1104,4 +1104,19 @@
     <string name="onboarding_tag_telecom">通信运营商</string>
     <string name="onboarding_tag_health">医疗健康</string>
     <string name="onboarding_tag_pharmacy">药房</string>
+    <string name="notif_available_title">有可用更新</string>
+    <string name="notif_available_text">%1$s 有新版本 %2$s</string>
+    <string name="notif_available_summary_title">有可用更新</string>
+    <string name="notif_available_summary_count">发现 %1$d 个可用更新</string>
+    <string name="permissions_background_work_profile_note">Wy Store 正在工作资料（如 Shelter）中运行，它有独立的电池设置。当工作资料暂停时，Android 会推迟后台检查，直到重新开启。</string>
+    <string name="settings_background_battery_warning">Wy Store 已启用电池优化，Android 可能会延迟或跳过后台检查。</string>
+    <string name="settings_background_work_profile_warning">Wy Store 位于工作资料中且启用了电池优化：后台检查可能会延迟，或在资料暂停时无法运行。</string>
+    <string name="settings_background_battery_action">设为不受限制</string>
+    <string name="library_sort_label">排序：</string>
+    <string name="library_sort_by_name">按名称</string>
+    <string name="library_sort_by_updated">按更新时间</string>
+    <string name="library_sort_dir_name_asc">A–Z</string>
+    <string name="library_sort_dir_name_desc">Z–A</string>
+    <string name="library_sort_dir_updated_desc">最新优先</string>
+    <string name="library_sort_dir_updated_asc">最早优先</string>
 </resources>

@@ -145,6 +145,30 @@ class SettingsRepository(private val context: Context) {
 }
 
 object OnboardingMigrationPolicy {
+    /**
+     * Keys written automatically into `wy_store` SharedPreferences during passive RuStore
+     * catalog/icon fetches (such as Step 4 starter categories on a fresh install). They do not
+     * represent prior user history and must never mark unfinished onboarding as completed.
+     */
+    val AUTOMATIC_RUSTORE_SYNC_KEYS: Set<String> = setOf(
+        "rustore_api_version_code",
+        "rustore_version_code",
+        "rustore_verified_version_name",
+        "rustore_verified_version_code",
+        "rustore_verified_at"
+    )
+
+    fun hasExistingUserHistory(
+        storedPreferenceKeys: Set<String>,
+        hasManagedApps: Boolean,
+        hasGithubRepositories: Boolean,
+        hasLastUpdateCheck: Boolean
+    ): Boolean =
+        hasManagedApps ||
+            hasGithubRepositories ||
+            hasLastUpdateCheck ||
+            storedPreferenceKeys.any { it !in AUTOMATIC_RUSTORE_SYNC_KEYS }
+
     fun shouldAutoComplete(
         hasExplicitFlag: Boolean,
         hasStoredPreferences: Boolean,

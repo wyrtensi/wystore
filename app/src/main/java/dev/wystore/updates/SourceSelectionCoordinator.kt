@@ -39,14 +39,12 @@ class SourceSelectionCoordinator(private val context: Context) {
             }
             is AppSourceChoice.FDroid -> {
                 val repos = repository.activeFDroidRepositories()
-                val pkg = dev.wystore.data.fdroid.FDroidSource(context).details(packageName, repos)
-                val best = pkg?.let {
-                    dev.wystore.data.fdroid.FDroidVersionPolicy.selectBestVersion(
-                        it.versions,
-                        dev.wystore.data.fdroid.FDroidDeviceProfile.current()
-                    )
-                }
-                best?.signerSha256.orEmpty()
+                val source = dev.wystore.data.fdroid.FDroidSource.getInstance(context)
+                val device = dev.wystore.data.fdroid.FDroidDeviceProfile.current()
+                val requiredSigners = repository.installedAppFresh(packageName)?.signingDigests.orEmpty()
+                val matched = source.detailsForInstall(packageName, repos, device, requiredSigners)
+                    ?: source.detailsForInstall(packageName, repos, device)
+                matched?.second?.signerSha256.orEmpty()
             }
             is AppSourceChoice.GitHub -> emptySet()
         }

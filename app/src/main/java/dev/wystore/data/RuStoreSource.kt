@@ -49,9 +49,18 @@ class RuStoreSource(context: Context) : StoreSource {
         sdkVersion = Build.VERSION.SDK_INT,
         supportedAbis = Build.SUPPORTED_ABIS.toList(),
         supportedLocalesProvider = { RuStoreDeviceSpec.systemLocales() },
-        sessionsRefusedProvider = { dev.wystore.updates.SessionInstallSupport(appContext).sessionsRefused() },
+        sessionsRefusedProvider = ::sessionsRefusedForCurrentMode,
         mobileServicesProvider = ::mobileServices
     )
+
+    private fun sessionsRefusedForCurrentMode(): Boolean {
+        val settings = repository.settings()
+        return shouldRequestWithoutSplitsForSessionRefusal(
+            preferredInstallMethod = settings.preferredInstallMethod,
+            rootSilentInstallEnabled = settings.rootSilentInstallEnabled,
+            sessionsRefused = dev.wystore.updates.SessionInstallSupport(appContext).sessionsRefused()
+        )
+    }
 
     private fun mobileServices(): List<String> = buildList {
         if (InstalledPackageLookup.isInstalled(appContext.packageManager, "com.google.android.gms")) {
@@ -82,6 +91,20 @@ class RuStoreSource(context: Context) : StoreSource {
         fun getInstance(context: Context): RuStoreSource = instance ?: synchronized(this) {
             instance ?: RuStoreSource(context.applicationContext).also { instance = it }
         }
+
+        /**
+         * Only Standard session installs are affected by ROM session-install refusal; Shizuku and
+         * Root install split APKs through privileged shell sessions and must not be forced onto
+         * whole-APK `withoutSplits = true` payloads.
+         */
+        internal fun shouldRequestWithoutSplitsForSessionRefusal(
+            preferredInstallMethod: dev.wystore.updates.PreferredInstallMethod,
+            rootSilentInstallEnabled: Boolean,
+            sessionsRefused: Boolean
+        ): Boolean =
+            sessionsRefused &&
+                preferredInstallMethod == dev.wystore.updates.PreferredInstallMethod.STANDARD &&
+                !rootSilentInstallEnabled
     }
 
     override suspend fun search(query: String, page: Int): SearchPage = withContext(Dispatchers.IO) {
@@ -178,26 +201,38 @@ class RuStoreSource(context: Context) : StoreSource {
 
     private suspend fun getText(url: String): String {
         val isApi = java.net.URI(url).host == "backapi.rustore.ru"
-        val response = withRateLimitRetries { if (isApi) {
-            apiClient.execute(catalogues()) { versionCode ->
-                Request.Builder()
-                    .url(url)
-                    .header("Accept", "application/json")
-                    .header("User-Agent", "WyStore/${BuildConfig.VERSION_NAME}")
-                    .header("ruStoreVerCode", versionCode.toString())
+        return withRateLimitRetries(
+            execute = { onResponse ->
+                if (isApi) {
+                    apiClient.executeCancellable(
+                        catalogues = catalogues(),
+                        request = { versionCode ->
+                            Request.Builder()
+                                .url(url)
+                                .header("Accept", "application/json")
+                                .header("User-Agent", "WyStore/${BuildConfig.VERSION_NAME}")
+                                .header("ruStoreVerCode", versionCode.toString())
+                        },
+                        block = onResponse
+                    )
+                } else {
+                    val request = Request.Builder()
+                        .url(url)
+                        .header("User-Agent", "WyStore/${BuildConfig.VERSION_NAME}")
+                        .build()
+                    withCancellableCall(client.newCall(request), onResponse)
+                }
+            },
+            consume = { response ->
+                if (!response.isSuccessful) {
+                    // 4xx is an answer about this request - most often a package the store does not
+                    // carry - and waiting changes nothing. 429 is the exception: it is about pace, and
+                    // reading it as "not found" reported apps as gone from the store.
+                    throw SourceFormatException(RuStoreRateLimitPolicy.errorFor(response.code), "RuStore HTTP ${response.code}")
+                }
+                response.body?.string() ?: throw SourceFormatException(SourceError.RUSTORE_EMPTY_RESPONSE, "Empty response body")
             }
-        } else {
-            client.newCall(Request.Builder().url(url).header("User-Agent", "WyStore/${BuildConfig.VERSION_NAME}").build()).execute()
-        } }
-        return response.use {
-            if (!it.isSuccessful) {
-                // 4xx is an answer about this request - most often a package the store does not
-                // carry - and waiting changes nothing. 429 is the exception: it is about pace, and
-                // reading it as "not found" reported apps as gone from the store.
-                throw SourceFormatException(RuStoreRateLimitPolicy.errorFor(it.code), "RuStore HTTP ${it.code}")
-            }
-            it.body?.string() ?: throw SourceFormatException(SourceError.RUSTORE_EMPTY_RESPONSE, "Empty response body")
-        }
+        )
     }
 }
 
@@ -576,23 +611,28 @@ internal class RuStoreBackendClient(
         return results.values.toList()
     }
 
-    private suspend fun getApiText(url: String): String {
-        val response = withRateLimitRetries {
-            apiClient.execute(cataloguesProvider()) { versionCode ->
-                Request.Builder()
-                    .url(url)
-                    .header("Accept", "application/json")
-                    .header("User-Agent", userAgent)
-                    .header("ruStoreVerCode", versionCode.toString())
+    private suspend fun getApiText(url: String): String =
+        withRateLimitRetries(
+            execute = { onResponse ->
+                apiClient.executeCancellable(
+                    catalogues = cataloguesProvider(),
+                    request = { versionCode ->
+                        Request.Builder()
+                            .url(url)
+                            .header("Accept", "application/json")
+                            .header("User-Agent", userAgent)
+                            .header("ruStoreVerCode", versionCode.toString())
+                    },
+                    block = onResponse
+                )
+            },
+            consume = { response ->
+                if (!response.isSuccessful) {
+                    throw SourceFormatException(RuStoreRateLimitPolicy.errorFor(response.code), "RuStore HTTP ${response.code}")
+                }
+                response.body?.string() ?: throw SourceFormatException(SourceError.RUSTORE_EMPTY_RESPONSE, "Empty response body")
             }
-        }
-        return response.use {
-            if (!it.isSuccessful) {
-                throw SourceFormatException(RuStoreRateLimitPolicy.errorFor(it.code), "RuStore HTTP ${it.code}")
-            }
-            it.body?.string() ?: throw SourceFormatException(SourceError.RUSTORE_EMPTY_RESPONSE, "Empty response body")
-        }
-    }
+        )
 
     private suspend fun postApiJsonElement(
         url: String,
@@ -600,24 +640,30 @@ internal class RuStoreBackendClient(
         errorOnHttpFailure: SourceError? = null,
         failurePrefix: String = "RuStore"
     ): JsonElement {
-        val response = withRateLimitRetries {
-            apiClient.execute(cataloguesProvider()) { versionCode ->
-                Request.Builder()
-                    .url(url)
-                    .header("Content-Type", "application/json; charset=utf-8")
-                    .header("Accept", "application/json")
-                    .header("User-Agent", userAgent)
-                    .header("ruStoreVerCode", versionCode.toString())
-                    .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+        val text = withRateLimitRetries(
+            execute = { onResponse ->
+                apiClient.executeCancellable(
+                    catalogues = cataloguesProvider(),
+                    request = { versionCode ->
+                        Request.Builder()
+                            .url(url)
+                            .header("Content-Type", "application/json; charset=utf-8")
+                            .header("Accept", "application/json")
+                            .header("User-Agent", userAgent)
+                            .header("ruStoreVerCode", versionCode.toString())
+                            .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                    },
+                    block = onResponse
+                )
+            },
+            consume = { response ->
+                if (!response.isSuccessful) {
+                    val err = errorOnHttpFailure ?: RuStoreRateLimitPolicy.errorFor(response.code)
+                    throw SourceFormatException(err, "$failurePrefix HTTP ${response.code}")
+                }
+                response.body?.string() ?: throw SourceFormatException(SourceError.RUSTORE_EMPTY_RESPONSE, "Empty response body")
             }
-        }
-        val text = response.use {
-            if (!it.isSuccessful) {
-                val err = errorOnHttpFailure ?: RuStoreRateLimitPolicy.errorFor(it.code)
-                throw SourceFormatException(err, "$failurePrefix HTTP ${it.code}")
-            }
-            it.body?.string() ?: throw SourceFormatException(SourceError.RUSTORE_EMPTY_RESPONSE, "Empty response body")
-        }
+        )
         return try {
             JsonParser.parseString(text)
         } catch (_: Exception) {
@@ -649,20 +695,39 @@ internal class RuStoreBackendClient(
     }
 }
 
+private sealed interface RateLimitOutcome<out T> {
+    data class Done<T>(val value: T) : RateLimitOutcome<T>
+    data class RetryAfter(val delayMillis: Long) : RateLimitOutcome<Nothing>
+}
+
 /**
- * Sends [call] again while RuStore answers 429, waiting as [RuStoreRateLimitPolicy] says, and
- * returns the last response - still a 429 when the waits ran out.
+ * Sends [execute] again while RuStore answers 429, waiting as [RuStoreRateLimitPolicy] says, and
+ * passes the final response (still a 429 when waits run out) to [consume] inside the active
+ * cancellable HTTP call so body reads also observe coroutine cancellation immediately.
  */
-private suspend fun withRateLimitRetries(call: () -> Response): Response {
+private suspend fun <T> withRateLimitRetries(
+    execute: suspend (onResponse: suspend (Response) -> RateLimitOutcome<T>) -> RateLimitOutcome<T>,
+    consume: suspend (Response) -> T
+): T {
     var retry = 0
     while (true) {
-        val response = call()
-        if (response.code != RuStoreRateLimitPolicy.TOO_MANY_REQUESTS) return response
-        val wait = RuStoreRateLimitPolicy.delayBeforeRetry(retry, parseRetryAfterHeader(response.header("Retry-After")))
-            ?: return response
-        response.close()
-        delay(wait)
-        retry++
+        val outcome = execute { response ->
+            if (response.code == RuStoreRateLimitPolicy.TOO_MANY_REQUESTS) {
+                val wait = RuStoreRateLimitPolicy.delayBeforeRetry(
+                    retry,
+                    parseRetryAfterHeader(response.header("Retry-After"))
+                )
+                if (wait != null) return@execute RateLimitOutcome.RetryAfter(wait)
+            }
+            RateLimitOutcome.Done(consume(response))
+        }
+        when (outcome) {
+            is RateLimitOutcome.Done -> return outcome.value
+            is RateLimitOutcome.RetryAfter -> {
+                delay(outcome.delayMillis)
+                retry++
+            }
+        }
     }
 }
 

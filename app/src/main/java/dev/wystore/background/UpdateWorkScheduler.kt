@@ -2,6 +2,7 @@ package dev.wystore.background
 
 import android.content.Context
 import android.os.Build
+import android.os.Looper
 import androidx.core.content.edit
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -12,6 +13,7 @@ import dev.wystore.background.TransferNetworkPolicy.requireTransferNetwork
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import dev.wystore.data.StoreSettings
 import dev.wystore.data.classifyThrowable
@@ -129,20 +131,55 @@ object UpdateCheckPolicy {
 
     /**
      * Picks [ExistingPeriodicWorkPolicy.KEEP] when the scheduled work already matches
-     * [currentFingerprint] and [ExistingPeriodicWorkPolicy.UPDATE] when it is first scheduled or
-     * any schedule/network/power constraint changed.
+     * [currentFingerprint] AND is still actively enqueued/running in WorkManager, and
+     * [ExistingPeriodicWorkPolicy.UPDATE] when it is first scheduled, any schedule/network/power
+     * constraint changed, or WorkManager lost/cancelled/pruned the periodic job.
      */
     fun periodicWorkPolicy(
         previousFingerprint: String?,
-        currentFingerprint: String
+        currentFingerprint: String,
+        hasActiveWork: Boolean = true
     ): ExistingPeriodicWorkPolicy =
-        if (previousFingerprint == currentFingerprint) {
+        if (hasActiveWork && previousFingerprint == currentFingerprint) {
             ExistingPeriodicWorkPolicy.KEEP
         } else {
             ExistingPeriodicWorkPolicy.UPDATE
         }
 
     const val PERIODIC_DISABLED_FINGERPRINT = "v1|enabled=false"
+
+    /** Minimum gap between automatic catch-up enqueues so repeated wake-ups do not thrash. */
+    const val CATCHUP_COOLDOWN_MILLIS: Long = 30L * 60L * 1000L
+
+    /**
+     * Whether an overdue one-shot catch-up check should be enqueued.
+     *
+     * Inside Android Work Profiles (e.g. Shelter) or on battery-restricted devices, periodic jobs
+     * can miss their window while the profile is paused. When the profile unlocks or the app next
+     * starts, this decides whether a catch-up run is needed without spamming on every launch.
+     */
+    fun shouldScheduleCatchUp(
+        managedAppCount: Int,
+        selfUpdateEnabled: Boolean,
+        intervalHours: Long,
+        lastCheckFinishedAtMillis: Long?,
+        lastCatchUpEnqueuedAtMillis: Long?,
+        nowMillis: Long
+    ): Boolean {
+        if (!BackgroundPolicy.shouldSchedulePeriodicWork(managedAppCount, selfUpdateEnabled)) {
+            return false
+        }
+        if (lastCatchUpEnqueuedAtMillis != null &&
+            (nowMillis - lastCatchUpEnqueuedAtMillis) < CATCHUP_COOLDOWN_MILLIS
+        ) {
+            return false
+        }
+        if (lastCheckFinishedAtMillis == null) {
+            return managedAppCount > 0
+        }
+        val intervalMillis = TimeUnit.HOURS.toMillis(intervalHours.coerceAtLeast(1L))
+        return (nowMillis - lastCheckFinishedAtMillis) >= intervalMillis
+    }
 
     /**
      * Whether a check may fetch what it just found for this app.
@@ -197,6 +234,7 @@ object UpdateCheckPolicy {
 
 object UpdateWorkScheduler {
     const val PERIODIC_CHECK_WORK = "wystore:updates:periodic"
+    const val CATCHUP_CHECK_WORK = "wystore:updates:catchup"
 
     /**
      * One name for every manual check.
@@ -211,6 +249,7 @@ object UpdateWorkScheduler {
 
     private const val SCHEDULE_PREFS = "wystore_work_schedule"
     private const val KEY_PERIODIC_FINGERPRINT = "periodic_schedule_fingerprint"
+    private const val KEY_LAST_CATCHUP_ENQUEUED_AT = "last_catchup_enqueued_at"
 
     /**
      * Schedules — or unschedules — the recurring check.
@@ -222,7 +261,7 @@ object UpdateWorkScheduler {
      * settings save reset the periodic work timer and churned JobScheduler. Fingerprinting the
      * effective schedule lets unchanged calls use [ExistingPeriodicWorkPolicy.KEEP] while still
      * applying [ExistingPeriodicWorkPolicy.UPDATE] immediately whenever interval or network/power
-     * rules change.
+     * rules change, or when WorkManager no longer has an active periodic job.
      */
     fun schedulePeriodicCheck(context: Context, settings: StoreSettings, managedAppCount: Int = 1) {
         val appContext = context.applicationContext
@@ -246,20 +285,35 @@ object UpdateWorkScheduler {
         )
         val interval = settings.updateIntervalHours.coerceAtLeast(1)
         val flexMinutes = BackgroundPolicy.flexMinutesFor(interval)
+        val requiresBatteryNotLow = settings.respectBatterySaver
         val fingerprint = UpdateCheckPolicy.periodicScheduleFingerprint(
             enabled = true,
             intervalHours = interval,
             flexMinutes = flexMinutes,
             unmeteredOnly = unmeteredOnly,
             requiresCharging = settings.requiresCharging,
-            requiresBatteryNotLow = true
+            requiresBatteryNotLow = requiresBatteryNotLow
         )
-        val policy = UpdateCheckPolicy.periodicWorkPolicy(previousFingerprint, fingerprint)
+        val hasActiveWork = if (Looper.myLooper() != Looper.getMainLooper()) {
+            runCatching {
+                val infos = WorkManager.getInstance(appContext)
+                    .getWorkInfosForUniqueWork(PERIODIC_CHECK_WORK)
+                    .get(1, TimeUnit.SECONDS)
+                infos.any { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING }
+            }.getOrDefault(true)
+        } else {
+            true
+        }
+        val policy = UpdateCheckPolicy.periodicWorkPolicy(
+            previousFingerprint = previousFingerprint,
+            currentFingerprint = fingerprint,
+            hasActiveWork = hasActiveWork
+        )
 
         val constraints = Constraints.Builder()
             .requireTransferNetwork(unmeteredOnly)
             .setRequiresCharging(settings.requiresCharging)
-            .setRequiresBatteryNotLow(true)
+            .setRequiresBatteryNotLow(requiresBatteryNotLow)
             .build()
 
         // A flex window lets the system fold this into a wake-up it was going to make anyway
@@ -280,6 +334,66 @@ object UpdateWorkScheduler {
         if (previousFingerprint != fingerprint) {
             prefs.edit { putString(KEY_PERIODIC_FINGERPRINT, fingerprint) }
         }
+    }
+
+    /**
+     * Enqueues a one-shot background catch-up check when the last check is overdue (for example,
+     * after a paused work profile is unlocked or a battery-restricted device wakes up).
+     */
+    fun scheduleCatchUpIfOverdue(
+        context: Context,
+        settings: StoreSettings,
+        managedAppCount: Int,
+        lastCheckFinishedAtMillis: Long?,
+        nowMillis: Long = System.currentTimeMillis()
+    ): Boolean {
+        val appContext = context.applicationContext
+        val prefs = appContext.getSharedPreferences(SCHEDULE_PREFS, Context.MODE_PRIVATE)
+        val lastCatchUp = if (prefs.contains(KEY_LAST_CATCHUP_ENQUEUED_AT)) {
+            prefs.getLong(KEY_LAST_CATCHUP_ENQUEUED_AT, 0L)
+        } else {
+            null
+        }
+        if (!UpdateCheckPolicy.shouldScheduleCatchUp(
+                managedAppCount = managedAppCount,
+                selfUpdateEnabled = settings.selfUpdateEnabled,
+                intervalHours = settings.updateIntervalHours,
+                lastCheckFinishedAtMillis = lastCheckFinishedAtMillis,
+                lastCatchUpEnqueuedAtMillis = lastCatchUp,
+                nowMillis = nowMillis
+            )
+        ) {
+            return false
+        }
+
+        val unmeteredOnly = UpdateCheckPolicy.checkRequiresUnmeteredNetwork(
+            isManualCheck = false,
+            wifiOnly = settings.wifiOnly,
+            allowMobileData = settings.allowMobileData
+        )
+        val constraints = Constraints.Builder()
+            .requireTransferNetwork(unmeteredOnly)
+            .setRequiresCharging(settings.requiresCharging)
+            .setRequiresBatteryNotLow(settings.respectBatterySaver)
+            .build()
+
+        val request = OneTimeWorkRequestBuilder<UpdateCheckWorker>()
+            .setInputData(
+                Data.Builder()
+                    .putBoolean(UpdateCheckWorker.KEY_MANUAL_CHECK, false)
+                    .build()
+            )
+            .setConstraints(constraints)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+            .build()
+
+        WorkManager.getInstance(appContext).enqueueUniqueWork(
+            CATCHUP_CHECK_WORK,
+            ExistingWorkPolicy.KEEP,
+            request
+        )
+        prefs.edit { putLong(KEY_LAST_CATCHUP_ENQUEUED_AT, nowMillis) }
+        return true
     }
 
     fun checkPackageNow(context: Context, settings: StoreSettings, packageName: String?) {

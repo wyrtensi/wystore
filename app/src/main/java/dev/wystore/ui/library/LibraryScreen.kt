@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -187,6 +188,8 @@ fun LibraryScreen(
     ) { mutableStateOf<LibraryInstallerFilter>(LibraryInstallerFilter.All) }
     var adoptionFilter by rememberSaveable { mutableStateOf(LibraryAdoptionFilter.ALL) }
     var autoFilter by rememberSaveable { mutableStateOf(LibraryAutoFilter.ALL) }
+    var sortField by rememberSaveable { mutableStateOf(LibrarySortField.NAME) }
+    var sortDirection by rememberSaveable { mutableStateOf(LibrarySortField.NAME.defaultDirection()) }
     var bulkAdoptionSummary by remember { mutableStateOf<BulkAdoptionSummaryPolicy.Summary?>(null) }
 
     val availableInstallers = remember(installed, managedByPackage, installerLabelResolver) {
@@ -214,6 +217,8 @@ fun LibraryScreen(
         activeInstallerFilter,
         adoptionFilter,
         autoFilter,
+        sortField,
+        sortDirection,
         installerLabelResolver
     ) {
         installed
@@ -227,7 +232,7 @@ fun LibraryScreen(
                     installerLabelResolver = installerLabelResolver
                 )
             }
-            .let(LibraryGrouping::sortAlphabetically)
+            .let { LibraryGrouping.sortApps(it, sortField, sortDirection) }
     }
     val filteredInstalled = remember(orderedInstalled, query) {
         val normalizedQuery = query.trim().lowercase()
@@ -547,6 +552,104 @@ fun LibraryScreen(
                             )
                         }
                     }
+                    LazyRow(
+                        modifier = Modifier.bleedToScreenEdges(),
+                        contentPadding = PaddingValues(horizontal = ScreenPadding),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        item(key = "sort_label") {
+                            Text(
+                                stringResource(R.string.library_sort_label),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
+                        item(key = "sort_name") {
+                            HubChoiceChip(
+                                selected = sortField == LibrarySortField.NAME,
+                                onClick = {
+                                    val (nextField, nextDirection) = LibraryGrouping.toggleSort(
+                                        sortField,
+                                        sortDirection,
+                                        LibrarySortField.NAME
+                                    )
+                                    sortField = nextField
+                                    sortDirection = nextDirection
+                                },
+                                compact = true,
+                                label = {
+                                    Text(
+                                        stringResource(R.string.library_sort_by_name),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            )
+                        }
+                        item(key = "sort_updated") {
+                            HubChoiceChip(
+                                selected = sortField == LibrarySortField.LAST_UPDATED,
+                                onClick = {
+                                    val (nextField, nextDirection) = LibraryGrouping.toggleSort(
+                                        sortField,
+                                        sortDirection,
+                                        LibrarySortField.LAST_UPDATED
+                                    )
+                                    sortField = nextField
+                                    sortDirection = nextDirection
+                                },
+                                compact = true,
+                                label = {
+                                    Text(
+                                        stringResource(R.string.library_sort_by_updated),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            )
+                        }
+                        item(key = "sort_direction") {
+                            val directionRotation = rememberChevronRotation(
+                                sortDirection == LibrarySortDirection.ASCENDING
+                            )
+                            HubChoiceChip(
+                                selected = false,
+                                onClick = { sortDirection = sortDirection.reversed() },
+                                compact = true,
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.KeyboardArrowDown,
+                                        contentDescription = null,
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .rotate(directionRotation)
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        stringResource(
+                                            when (sortField) {
+                                                LibrarySortField.NAME -> if (sortDirection == LibrarySortDirection.ASCENDING) {
+                                                    R.string.library_sort_dir_name_asc
+                                                } else {
+                                                    R.string.library_sort_dir_name_desc
+                                                }
+                                                LibrarySortField.LAST_UPDATED -> if (sortDirection == LibrarySortDirection.DESCENDING) {
+                                                    R.string.library_sort_dir_updated_desc
+                                                } else {
+                                                    R.string.library_sort_dir_updated_asc
+                                                }
+                                            }
+                                        ),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            )
+                        }
+                    }
                 }
             }
             if (filteredInstalled.isEmpty()) {
@@ -639,6 +742,7 @@ fun LibraryScreen(
                         onToggleSelected = toggle,
                         onWhatsNew = onWhatsNew,
                         position = groupPosition(index, group.apps.size),
+                        showLastUpdated = sortField == LibrarySortField.LAST_UPDATED,
                         continueChecksAfterGooglePlayUpdate = continueChecksAfterGooglePlayUpdate,
                         onOpenUpdateSettings = onOpenUpdateSettings,
                         onStartSelection = if (managedApp == null && !selecting && adoptionBatch == null) {

@@ -1104,4 +1104,19 @@
     <string name="onboarding_tag_telecom">Мобилни оператер</string>
     <string name="onboarding_tag_health">Медицина</string>
     <string name="onboarding_tag_pharmacy">Апотека</string>
+    <string name="notif_available_title">Доступно је ажурирање</string>
+    <string name="notif_available_text">За %1$s је доступна верзија %2$s</string>
+    <string name="notif_available_summary_title">Доступна су ажурирања</string>
+    <string name="notif_available_summary_count">Пронађено ажурирања: %1$d</string>
+    <string name="permissions_background_work_profile_note">Wy Store ради у радном профилу (на пример, Shelter), који има засебна подешавања батерије. Док је радни профил паузиран, Android одлаже позадинске провере док се поново не укључи.</string>
+    <string name="settings_background_battery_warning">За Wy Store је укључена оптимизација батерије — Android може да одлаже или прескаче провере у позадини.</string>
+    <string name="settings_background_work_profile_warning">Wy Store је у радном профилу са укљученом оптимизацијом батерије: позадинске провере могу каснити или се не покретати док је профил искључен.</string>
+    <string name="settings_background_battery_action">Искључи оптимизацију</string>
+    <string name="library_sort_label">Сортирај:</string>
+    <string name="library_sort_by_name">По називу</string>
+    <string name="library_sort_by_updated">По ажурирању</string>
+    <string name="library_sort_dir_name_asc">А–Ш</string>
+    <string name="library_sort_dir_name_desc">Ш–А</string>
+    <string name="library_sort_dir_updated_desc">Прво новије</string>
+    <string name="library_sort_dir_updated_asc">Прво старије</string>
 </resources>

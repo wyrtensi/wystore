@@ -56,6 +56,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import dev.wystore.ui.components.WySpinner
+import dev.wystore.ui.components.WyStoreWordmark
 import dev.wystore.InstallQueueItem
 import androidx.compose.runtime.rememberCoroutineScope
 import dev.wystore.data.DiagnosticsCollector
@@ -149,11 +150,9 @@ fun AboutSettingsScreen(
                     )
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            "Wy Store",
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium
-                            )
+                        WyStoreWordmark(
+                            height = 28.dp,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             dev.wystore.ui.components.HubTag("$versionName ($versionCode)")

@@ -166,6 +166,126 @@ class DeltaMemoryBudgetTest {
     }
 
     @Test
+    fun adaptiveWindowLog20To28AcceptsUpTo27OnConstrainedDevicesAndUpTo28On64Bit() {
+        val apk = tempFolder.newFile("adaptive_base.apk").apply { writeBytes(ByteArray(4096) { 7 }) }
+        val twoGib = 2L * 1024L * 1024L * 1024L
+        val sixGib = 6L * 1024L * 1024L * 1024L
+        val constrainedMaxLog = DeltaPatchingPolicy.maxAllowedWindowLog(
+            is64Bit = false,
+            isLowRamDevice = false,
+            totalMemBytes = twoGib
+        )
+        val full64MaxLog = DeltaPatchingPolicy.maxAllowedWindowLog(
+            is64Bit = true,
+            isLowRamDevice = false,
+            totalMemBytes = sixGib
+        )
+        assertEquals(27, constrainedMaxLog)
+        assertEquals(30, full64MaxLog)
+
+        fun deltaWithLog(windowLog: Int, patchSize: Long = 500L) = LibraryDelta(
+            algorithm = "ZSTD",
+            windowLog = windowLog,
+            fromVersionCode = 1,
+            fromNormSha256 = "aaaa",
+            toArtifact = "bbbb",
+            patch = LibraryArtifact("delta-p.zst", "1111", patchSize, "https://example.com/delta-p.zst"),
+            signatureBlock = LibraryArtifact("sigblock-s.bin", "2222", 100L, "https://example.com/sigblock-s.bin")
+        )
+
+        // Adaptive window_log 20..27 are accepted on both constrained and 64-bit devices.
+        for (windowLog in 20..27) {
+            val delta = deltaWithLog(windowLog)
+            assertTrue("windowLog=$windowLog should be usable on constrained", delta.isUsable(4096L, constrainedMaxLog))
+            assertTrue("windowLog=$windowLog should be usable on 64-bit", delta.isUsable(4096L, full64MaxLog))
+            assertEquals(
+                delta to apk,
+                DeltaPatchingPolicy.selectLibraryDelta(
+                    deltas = listOf(delta),
+                    targetArtifactSha256 = "bbbb",
+                    targetArtifactSize = 4096L,
+                    installedByNormSha256 = mapOf("aaaa" to apk),
+                    maxWindowLog = constrainedMaxLog
+                )
+            )
+            assertEquals(
+                delta to apk,
+                DeltaPatchingPolicy.selectLibraryDelta(
+                    deltas = listOf(delta),
+                    targetArtifactSha256 = "bbbb",
+                    targetArtifactSize = 4096L,
+                    installedByNormSha256 = mapOf("aaaa" to apk),
+                    maxWindowLog = full64MaxLog
+                )
+            )
+        }
+
+        // window_log 28 is accepted on 64-bit >= 4 GiB devices and skipped on constrained devices.
+        val delta28 = deltaWithLog(28, patchSize = 400L)
+        assertFalse(delta28.isUsable(4096L, constrainedMaxLog))
+        assertTrue(delta28.isUsable(4096L, full64MaxLog))
+        assertNull(
+            DeltaPatchingPolicy.selectLibraryDelta(
+                deltas = listOf(delta28),
+                targetArtifactSha256 = "bbbb",
+                targetArtifactSize = 4096L,
+                installedByNormSha256 = mapOf("aaaa" to apk),
+                maxWindowLog = constrainedMaxLog
+            )
+        )
+        assertEquals(
+            delta28 to apk,
+            DeltaPatchingPolicy.selectLibraryDelta(
+                deltas = listOf(delta28),
+                targetArtifactSha256 = "bbbb",
+                targetArtifactSize = 4096L,
+                installedByNormSha256 = mapOf("aaaa" to apk),
+                maxWindowLog = full64MaxLog
+            )
+        )
+
+        // Verify RuStoreDeltaPatcher applies adaptive windowLog = 22 on constrained devices
+        // and windowLog = 28 on 64-bit devices cleanly.
+        val v1Zip = buildZipBytes(mapOf("AndroidManifest.xml" to "v1".toByteArray(), "classes.dex" to ByteArray(4096) { (it and 0xFF).toByte() }))
+        val v2Zip = buildZipBytes(mapOf("AndroidManifest.xml" to "v2".toByteArray(), "classes.dex" to ByteArray(4096) { ((it + 5) and 0xFF).toByte() }))
+        val sigV1 = buildApkSigningBlock("sig-v1".toByteArray())
+        val sigV2 = buildApkSigningBlock("sig-v2".toByteArray())
+        val baseApk = tempFolder.newFile("adaptive_v1.apk").apply { writeBytes(injectSigningBlock(v1Zip, sigV1)) }
+        val expectedV2 = injectSigningBlock(v2Zip, sigV2)
+        val patchBytes = Zstd.compressUsingDict(v2Zip, v1Zip, 3)
+
+        val outConstrained = File(tempFolder.root, "out_w22.apk")
+        RuStoreDeltaPatcher.applyPatch(
+            baseApkFile = baseApk,
+            patchFile = tempFolder.newFile("p22.zst").apply { writeBytes(patchBytes) },
+            signatureBlockFile = tempFolder.newFile("s22.bin").apply { writeBytes(sigV2) },
+            outputApkFile = outConstrained,
+            workDir = tempFolder.newFolder("w22"),
+            windowLog = 22,
+            maxWindowLog = constrainedMaxLog,
+            maxBaseApkBytes = DeltaPatchingPolicy.MAX_BASE_APK_BYTES_32BIT,
+            allowMappedDictionary = false,
+            targetSizeBytes = expectedV2.size.toLong()
+        )
+        assertArrayEquals(expectedV2, outConstrained.readBytes())
+
+        val out64Bit = File(tempFolder.root, "out_w28.apk")
+        RuStoreDeltaPatcher.applyPatch(
+            baseApkFile = baseApk,
+            patchFile = tempFolder.newFile("p28.zst").apply { writeBytes(patchBytes) },
+            signatureBlockFile = tempFolder.newFile("s28.bin").apply { writeBytes(sigV2) },
+            outputApkFile = out64Bit,
+            workDir = tempFolder.newFolder("w28"),
+            windowLog = 28,
+            maxWindowLog = full64MaxLog,
+            maxBaseApkBytes = DeltaPatchingPolicy.MAX_BASE_APK_BYTES_64BIT,
+            allowMappedDictionary = true,
+            targetSizeBytes = expectedV2.size.toLong()
+        )
+        assertArrayEquals(expectedV2, out64Bit.readBytes())
+    }
+
+    @Test
     fun zstdFrameHeaderReadsWindowDescriptorSingleSegmentAndSkippableFrames() {
         // Non-single-segment frame: windowLog = 30 -> exponent = 20 (20 << 3 = 0xA0), mantissa = 0 -> 1 GiB
         val frame1GiB = byteArrayOf(

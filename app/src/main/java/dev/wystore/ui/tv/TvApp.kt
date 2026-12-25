@@ -78,6 +78,7 @@ import dev.wystore.data.GitHubCatalog
 import dev.wystore.data.GitHubCatalogEntry
 import dev.wystore.data.OwnershipHandover
 import dev.wystore.ui.components.LocalBottomBarInset
+import dev.wystore.ui.components.WyStoreWordmark
 import dev.wystore.ui.components.ScreenPadding
 import dev.wystore.ui.components.PackageUiStateReducer
 import androidx.compose.foundation.verticalScroll
@@ -887,7 +888,8 @@ fun TvApp(
                                         onRemoveFDroidRepository = viewModel::removeFDroidRepository,
                                         onToggleFDroidRepository = viewModel::toggleFDroidRepository,
                                         onSetUpdateNotificationSoundEnabled = viewModel::setUpdateNotificationSoundEnabled,
-                                        onSetDeltaPatchingEnabled = viewModel::setDeltaPatchingEnabled
+                                        onSetDeltaPatchingEnabled = viewModel::setDeltaPatchingEnabled,
+                                        onRunOnboarding = null
                                     ) }
                                 }
                             }
@@ -996,7 +998,10 @@ private fun TvBrand(accent: dev.wystore.settings.AccentPreset) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Image(painterResource(mark), contentDescription = null, modifier = Modifier.size(40.dp))
         Spacer(Modifier.width(14.dp))
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+        WyStoreWordmark(
+            height = 24.dp,
+            color = MaterialTheme.colorScheme.onSurface
+        )
         Spacer(Modifier.width(10.dp))
         TvBadge(
             stringResource(R.string.tv_brand_badge),

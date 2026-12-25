@@ -1104,4 +1104,19 @@
     <string name="onboarding_tag_telecom">Aloqa operatori</string>
     <string name="onboarding_tag_health">Tibbiyot</string>
     <string name="onboarding_tag_pharmacy">Dorixona</string>
+    <string name="notif_available_title">Yangilanish mavjud</string>
+    <string name="notif_available_text">%1$s uchun %2$s versiyasi mavjud</string>
+    <string name="notif_available_summary_title">Yangilanishlar mavjud</string>
+    <string name="notif_available_summary_count">%1$d ta yangilanish topildi</string>
+    <string name="permissions_background_work_profile_note">Wy Store ish profilida (masalan, Shelter) ishlamoqda: uning batareya sozlamalari alohida. Ish profili toʻxtatib turilganida Android fon tekshiruvlarini u qayta yoqilgunicha kechiktiradi.</string>
+    <string name="settings_background_battery_warning">Wy Store uchun batareyani optimallashtirish yoqilgan — Android fon tekshiruvlarini kechiktirishi yoki oʻtkazib yuborishi mumkin.</string>
+    <string name="settings_background_work_profile_warning">Wy Store batareya optimallashtiruvi yoqilgan ish profilida: profil oʻchirilgan paytda fon tekshiruvlari kechikishi yoki ishga tushmasligi mumkin.</string>
+    <string name="settings_background_battery_action">Optimallashtirishni oʻchirish</string>
+    <string name="library_sort_label">Saralash:</string>
+    <string name="library_sort_by_name">Nomi boʻyicha</string>
+    <string name="library_sort_by_updated">Yangilanish sanasi</string>
+    <string name="library_sort_dir_name_asc">A–Z</string>
+    <string name="library_sort_dir_name_desc">Z–A</string>
+    <string name="library_sort_dir_updated_desc">Avval yangilari</string>
+    <string name="library_sort_dir_updated_asc">Avval eskilari</string>
 </resources>

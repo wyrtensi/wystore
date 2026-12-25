@@ -7,10 +7,15 @@ import dev.wystore.data.delta.RuStoreDownloadFileInfo
 import dev.wystore.data.delta.RuStoreDownloadOption
 import dev.wystore.data.delta.RuStoreSignatureBlockInfo
 import dev.wystore.data.delta.XxHash64
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,6 +31,8 @@ import java.io.ByteArrayOutputStream
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -458,6 +465,75 @@ class RuStoreBackendEndpointsTest {
         assertEquals(2, server.requestCount)
         assertEquals("/v5/showcase/apps/download-link", server.takeRequest().path)
         assertEquals("/applicationData/v2/download-link", server.takeRequest().path)
+    }
+
+    @Test
+    fun sessionsRefusedRequestsWithoutSplitsOnlyInStandardMode() {
+        assertTrue(
+            RuStoreSource.shouldRequestWithoutSplitsForSessionRefusal(
+                preferredInstallMethod = dev.wystore.updates.PreferredInstallMethod.STANDARD,
+                rootSilentInstallEnabled = false,
+                sessionsRefused = true
+            )
+        )
+        assertFalse(
+            RuStoreSource.shouldRequestWithoutSplitsForSessionRefusal(
+                preferredInstallMethod = dev.wystore.updates.PreferredInstallMethod.STANDARD,
+                rootSilentInstallEnabled = false,
+                sessionsRefused = false
+            )
+        )
+        assertFalse(
+            RuStoreSource.shouldRequestWithoutSplitsForSessionRefusal(
+                preferredInstallMethod = dev.wystore.updates.PreferredInstallMethod.SHIZUKU,
+                rootSilentInstallEnabled = false,
+                sessionsRefused = true
+            )
+        )
+        assertFalse(
+            RuStoreSource.shouldRequestWithoutSplitsForSessionRefusal(
+                preferredInstallMethod = dev.wystore.updates.PreferredInstallMethod.ROOT,
+                rootSilentInstallEnabled = false,
+                sessionsRefused = true
+            )
+        )
+        assertFalse(
+            RuStoreSource.shouldRequestWithoutSplitsForSessionRefusal(
+                preferredInstallMethod = dev.wystore.updates.PreferredInstallMethod.STANDARD,
+                rootSilentInstallEnabled = true,
+                sessionsRefused = true
+            )
+        )
+    }
+
+    @Test
+    fun cancelledBackendRequestAbortsHungSocketImmediately() = runTest {
+        val arrived = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        MockWebServer().use { hungServer ->
+            hungServer.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    arrived.countDown()
+                    release.await(10, TimeUnit.SECONDS)
+                    return MockResponse().setResponseCode(200).setBody("""{"code":"OK","body":{"suggests":[]}}""")
+                }
+            }
+            hungServer.start()
+            try {
+                val hungBackend = RuStoreBackendClient(
+                    apiClient = RuStoreApiClient(OkHttpClient()),
+                    apiBaseUrl = hungServer.url("").toString().trimEnd('/'),
+                    userAgent = "WyStore/test"
+                )
+                val job = async(Dispatchers.IO) { hungBackend.searchSuggest("test") }
+                assertTrue(arrived.await(5, TimeUnit.SECONDS))
+                job.cancel()
+                val thrown = runCatching { job.await() }.exceptionOrNull()
+                assertTrue("Expected CancellationException, got $thrown", thrown is CancellationException)
+            } finally {
+                release.countDown()
+            }
+        }
     }
 
     private fun buildZipBytes(entries: Map<String, ByteArray>): ByteArray {

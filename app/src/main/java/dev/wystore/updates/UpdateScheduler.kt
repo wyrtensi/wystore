@@ -19,6 +19,18 @@ object UpdateScheduler {
         UpdateWorkScheduler.schedulePeriodicCheck(context, settings, managedCount)
     }
 
+    fun scheduleCatchUpIfOverdue(context: Context, settings: StoreSettings): Boolean {
+        val repository = StoreRepository(context)
+        val managedCount = runCatching { repository.managedApps().size }.getOrDefault(0)
+        val lastCheckFinishedAtMillis = runCatching { repository.lastUpdateCheck()?.finishedAt }.getOrNull()
+        return UpdateWorkScheduler.scheduleCatchUpIfOverdue(
+            context = context,
+            settings = settings,
+            managedAppCount = managedCount,
+            lastCheckFinishedAtMillis = lastCheckFinishedAtMillis
+        )
+    }
+
     fun checkNow(context: Context, settings: StoreSettings, packageName: String? = null) {
         UpdateWorkScheduler.checkPackageNow(context, settings, packageName)
     }

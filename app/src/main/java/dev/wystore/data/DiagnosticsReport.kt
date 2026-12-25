@@ -65,6 +65,7 @@ data class Diagnostics(
     val notificationChannels: List<Pair<String, String>>,
     val canInstallUnknownApps: Boolean,
     val batteryOptimizationsIgnored: Boolean,
+    val isManagedProfile: Boolean = false,
     val powerSaveMode: Boolean,
     val deviceIdleMode: Boolean,
     val standbyBucket: String,
@@ -183,6 +184,7 @@ object DiagnosticsReport {
         diagnostics.notificationChannels.forEach { (name, state) -> appendLine("  $name: $state") }
         appendLine("Установка из неизвестных источников: ${yesNo(diagnostics.canInstallUnknownApps)}")
         appendLine("Без ограничений батареи: ${yesNo(diagnostics.batteryOptimizationsIgnored)}")
+        appendLine("Рабочий профиль (managed profile): ${yesNo(diagnostics.isManagedProfile)}")
         appendLine("Энергосбережение: ${onOff(diagnostics.powerSaveMode)}")
         appendLine("Спящий режим (Doze): ${yesNo(diagnostics.deviceIdleMode)}")
         appendLine("Категория активности: ${diagnostics.standbyBucket}")
@@ -275,6 +277,20 @@ object DiagnosticsReport {
         }
         val refetched = diagnostics.events.count { it.code == FirmwareInstallFallback.EVENT_WHOLE_APK_REFETCH }
         if (refetched > 0) add("скачано заново одним APK вместо частей ($refetched)")
+        if (diagnostics.isManagedProfile && !diagnostics.batteryOptimizationsIgnored) {
+            add(
+                "приложение работает в рабочем профиле (managed profile) без исключения из оптимизации батареи — " +
+                    "Android может задерживать или останавливать фоновые проверки"
+            )
+        }
+        if (diagnostics.standbyBucket in setOf("RARE", "RESTRICTED") &&
+            !diagnostics.batteryOptimizationsIgnored
+        ) {
+            add(
+                "категория активности ${diagnostics.standbyBucket} без исключения из оптимизации батареи — " +
+                    "фоновые проверки могут откладываться системой"
+            )
+        }
     }
 
     private fun onOff(value: Boolean) = if (value) "вкл" else "выкл"

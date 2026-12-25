@@ -1104,4 +1104,19 @@
     <string name="onboarding_tag_telecom">Mobile carrier</string>
     <string name="onboarding_tag_health">Healthcare</string>
     <string name="onboarding_tag_pharmacy">Pharmacy</string>
+    <string name="notif_available_title">Update available</string>
+    <string name="notif_available_text">%1$s %2$s is available</string>
+    <string name="notif_available_summary_title">Updates available</string>
+    <string name="notif_available_summary_count">%1$d updates available</string>
+    <string name="permissions_background_work_profile_note">Wy Store is running in a work profile (such as Shelter), which has its own battery settings. While the work profile is paused, Android defers background checks until it is turned back on.</string>
+    <string name="settings_background_battery_warning">Battery optimization is enabled for Wy Store — Android may delay or skip background checks.</string>
+    <string name="settings_background_work_profile_warning">Wy Store is in a work profile with battery optimization enabled: background checks may be delayed or skipped while the profile is paused.</string>
+    <string name="settings_background_battery_action">Allow unrestricted</string>
+    <string name="library_sort_label">Sort:</string>
+    <string name="library_sort_by_name">Name</string>
+    <string name="library_sort_by_updated">Updated</string>
+    <string name="library_sort_dir_name_asc">A–Z</string>
+    <string name="library_sort_dir_name_desc">Z–A</string>
+    <string name="library_sort_dir_updated_desc">Newest</string>
+    <string name="library_sort_dir_updated_asc">Oldest</string>
 </resources>

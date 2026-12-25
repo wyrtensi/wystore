@@ -1104,4 +1104,19 @@
     <string name="onboarding_tag_telecom">Sakaru operators</string>
     <string name="onboarding_tag_health">Medicīna</string>
     <string name="onboarding_tag_pharmacy">Aptieka</string>
+    <string name="notif_available_title">Pieejams atjauninājums</string>
+    <string name="notif_available_text">Lietotnei %1$s ir pieejama versija %2$s</string>
+    <string name="notif_available_summary_title">Pieejami atjauninājumi</string>
+    <string name="notif_available_summary_count">Pieejami atjauninājumi: %1$d</string>
+    <string name="permissions_background_work_profile_note">Wy Store darbojas darba profilā (piemēram, Shelter), kuram ir atsevišķi baterijas iestatījumi. Kamēr darba profils ir apturēts, Android atliek fona pārbaudes līdz tā ieslēgšanai.</string>
+    <string name="settings_background_battery_warning">Lietotnei Wy Store ir ieslēgta baterijas optimizācija — Android var aizkavēt vai izlaist fona pārbaudes.</string>
+    <string name="settings_background_work_profile_warning">Wy Store atrodas darba profilā ar ieslēgtu baterijas optimizāciju: fona pārbaudes var aizkavēties vai nenotikt, kamēr profils ir apturēts.</string>
+    <string name="settings_background_battery_action">Izslēgt optimizāciju</string>
+    <string name="library_sort_label">Kārtot:</string>
+    <string name="library_sort_by_name">Pēc nosaukuma</string>
+    <string name="library_sort_by_updated">Pēc atjauninājuma</string>
+    <string name="library_sort_dir_name_asc">A–Z</string>
+    <string name="library_sort_dir_name_desc">Z–A</string>
+    <string name="library_sort_dir_updated_desc">Jaunākie vispirms</string>
+    <string name="library_sort_dir_updated_asc">Vecākie vispirms</string>
 </resources>

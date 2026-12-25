@@ -5,6 +5,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import dev.wystore.data.HttpClients
 import dev.wystore.data.SourceFormatException
+import dev.wystore.data.withCancellableCall
 import java.io.File
 import java.io.IOException
 import java.nio.file.AtomicMoveNotSupportedException
@@ -61,9 +62,21 @@ class LibraryRepository(
             directory.mkdirs()
             val cache = File(directory, path.replace('/', '_'))
             val existing = memory[path] ?: if (cache.exists()) {
-                val record = JsonParser.parseString(cache.readText()).asJsonObject
-                Snapshot(record.get("json").asString, record.get("etag")?.takeUnless { it.isJsonNull }?.asString,
-                    record.get("checkedAt").asLong, 0).also { parse(it.json); memory[path] = it }
+                runCatching {
+                    val record = JsonParser.parseString(cache.readText()).asJsonObject
+                    Snapshot(
+                        json = record.get("json").asString,
+                        etag = record.get("etag")?.takeUnless { it.isJsonNull }?.asString,
+                        checkedAt = record.get("checkedAt").asLong,
+                        generation = 0
+                    ).also {
+                        parse(it.json)
+                        memory[path] = it
+                    }
+                }.onFailure { error ->
+                    if (error is CancellationException) throw error
+                    cache.delete()
+                }.getOrNull()
             } else null
             if (existing != null && ((!force && now() - existing.checkedAt < freshnessMillis) ||
                         existing.generation > requestedGeneration)) {
@@ -74,7 +87,7 @@ class LibraryRepository(
                     .header("Cache-Control", "no-cache").apply {
                         existing?.etag?.let { header("If-None-Match", it) }
                     }.build()
-                client.newCall(request).execute().use { response ->
+                withCancellableCall(client.newCall(request)) { response ->
                     val text = when {
                         response.code == 304 -> existing?.json ?: throw IOException("304 without cached document")
                         response.isSuccessful -> response.body?.string() ?: throw IOException("Empty library response")

@@ -47,6 +47,7 @@ import dev.wystore.permissions.NotificationPermissionPolicy
 import dev.wystore.permissions.NotificationPermissionStore
 import dev.wystore.permissions.PermissionRepository
 import dev.wystore.permissions.VendorBackgroundSettings
+import dev.wystore.permissions.WorkProfileEnvironment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -101,6 +102,9 @@ fun PermissionCenterScreen(
 
     val vendorBackgroundIntent = remember(context) {
         runCatching { VendorBackgroundSettings.intentFor(context) }.getOrNull()
+    }
+    val isManagedProfile = remember(context) {
+        WorkProfileEnvironment.isManagedProfile(context)
     }
 
     val notificationsEnabled = snapshot.notificationsGranted
@@ -253,6 +257,13 @@ fun PermissionCenterScreen(
                         stringResource(R.string.permissions_background_text),
                         style = MaterialTheme.typography.bodySmall
                     )
+                    if (isManagedProfile) {
+                        Text(
+                            stringResource(R.string.permissions_background_work_profile_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     FilledTonalButton(
                         onClick = {
                             val opened = runCatching {

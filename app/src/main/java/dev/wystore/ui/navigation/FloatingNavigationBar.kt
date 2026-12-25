@@ -277,7 +277,9 @@ fun FloatingNavigationBar(
             if (labelBudgetPx <= 0 || fits(upper)) {
                 upper
             } else {
-                var low = 8.5f
+                // Allow shrinking further when fontScale is raised (e.g. 125% text on 300dp effective
+                // width) so 10-char active labels fit cleanly instead of clipping mid-letter.
+                var low = (8.0f / density.fontScale.coerceAtLeast(1f)).coerceIn(6f, 8.0f)
                 var high = upper
                 repeat(12) {
                     val mid = (low + high) / 2f
@@ -467,7 +469,7 @@ fun FloatingNavigationBar(
                                                 color = colors.onPrimary,
                                                 maxLines = 1,
                                                 softWrap = false,
-                                                overflow = TextOverflow.Clip
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     }

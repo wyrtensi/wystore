@@ -202,6 +202,20 @@ object ShizukuInstallPolicy {
             text.contains("SecurityException", ignoreCase = true)
     }
 
+    fun stageSplitName(index: Int): String {
+        require(index >= 0) { "Rejected split index: $index" }
+        return if (index == 0) "base.apk" else "split_$index.apk"
+    }
+
+    fun stageWrites(files: List<File>, sessionId: Int): List<Pair<File, List<String>>> =
+        files.mapIndexed { index, file ->
+            file to writeSplitArgs(
+                sizeBytes = file.length(),
+                sessionId = sessionId,
+                splitName = stageSplitName(index)
+            )
+        }
+
     fun writeSplitArgs(sizeBytes: Long, sessionId: Int, splitName: String): List<String> {
         require(sizeBytes > 0L) { "Rejected split size: $sizeBytes" }
         require(sessionId >= 0) { "Rejected session id: $sessionId" }
@@ -519,14 +533,8 @@ class ShizukuInstaller(context: Context) {
         var commitStarted = false
         try {
             onSessionCreated(activeSessionId)
-            for ((index, file) in files.withIndex()) {
+            for ((file, writeArgs) in ShizukuInstallPolicy.stageWrites(files, activeSessionId)) {
                 currentCoroutineContext().ensureActive()
-                val splitName = if (index == 0) "base.apk" else "split_$index.apk"
-                val writeArgs = ShizukuInstallPolicy.writeSplitArgs(
-                    sizeBytes = file.length(),
-                    sessionId = activeSessionId,
-                    splitName = splitName
-                )
                 val write = runProcess(
                     service = service,
                     args = writeArgs,

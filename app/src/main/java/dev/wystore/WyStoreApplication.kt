@@ -22,6 +22,7 @@ import dev.wystore.settings.toStoreSettings
 import dev.wystore.updates.ManualInstallScheduler
 import dev.wystore.updates.QueueCoordinator
 import dev.wystore.updates.PendingReinstallStore
+import dev.wystore.updates.UpdateScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -158,12 +159,17 @@ class WyStoreApplication : Application(), ImageLoaderFactory {
         val settingsRepository = SettingsRepository(this)
         settingsRepository.warmUp(applicationScope)
         applicationScope.launch(Dispatchers.IO) {
+            val repository = StoreRepository(this@WyStoreApplication)
             runCatching {
-                val repository = StoreRepository(this@WyStoreApplication)
                 settingsRepository.ensureOnboardingInitialized(
                     hasExistingUserHistory = repository.hasExistingUserHistory(),
                     isAppUpgrade = repository.isAppUpgrade()
                 )
+            }
+            runCatching {
+                val settings = repository.settings()
+                UpdateScheduler.schedule(this@WyStoreApplication, settings)
+                UpdateScheduler.scheduleCatchUpIfOverdue(this@WyStoreApplication, settings)
             }
             dev.wystore.settings.LauncherIconSwitcher.sync(
                 this@WyStoreApplication,

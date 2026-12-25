@@ -391,4 +391,107 @@ class FDroidSourceTest {
             }
         }
     }
+
+    @Test
+    fun corruptDiskCacheOn304PurgesCacheAndRetriesUnconditionally() = runTest {
+        MockWebServer().use { server ->
+            server.start()
+            val cacheDir = Files.createTempDirectory("fdroid-corrupt-304").toFile()
+            try {
+                val sha = "e".repeat(64)
+                val validBody = indexJson("org.test.heal304", "Heal 304", "Лечение 304", "Tools", 9, "h_9.apk", sha, 100)
+                val config = FDroidRepositoryConfig("heal304-repo", "Heal304", server.url("/repo").toString().trimEnd('/'))
+                var clock = 10_000L
+                val source = FDroidSource(OkHttpClient(), cacheDir, freshnessMillis = 5_000L, now = { clock })
+
+                server.enqueue(
+                    MockResponse()
+                        .setBody(validBody)
+                        .setHeader("ETag", "\"etag-1\"")
+                        .setHeader("Last-Modified", "Mon, 01 Jan 2025 00:00:00 GMT")
+                )
+                assertEquals(1, source.syncRepository(config).packages.size)
+                server.takeRequest()
+
+                // Corrupt diskFile and expire TTL (or forceRefresh) so conditional headers are sent.
+                cacheDir.resolve("heal304-repo.index-v2.json").writeText("{corrupt-on-304")
+                clock += 10_000L
+                server.enqueue(MockResponse().setResponseCode(304))
+                server.enqueue(MockResponse().setBody(validBody).setHeader("ETag", "\"etag-2\""))
+
+                val restarted = FDroidSource(OkHttpClient(), cacheDir, freshnessMillis = 5_000L, now = { clock })
+                val healed = restarted.syncRepository(config, forceRefresh = false)
+                assertNotNull(healed.packages["org.test.heal304"])
+
+                val firstReq = server.takeRequest()
+                assertEquals("\"etag-1\"", firstReq.getHeader("If-None-Match"))
+                assertEquals("Mon, 01 Jan 2025 00:00:00 GMT", firstReq.getHeader("If-Modified-Since"))
+
+                val retryReq = server.takeRequest()
+                assertEquals(null, retryReq.getHeader("If-None-Match"))
+                assertEquals(null, retryReq.getHeader("If-Modified-Since"))
+
+                // Disk cache is healed: a fresh instance within TTL reads from disk without network.
+                val verifyHealed = FDroidSource(OkHttpClient(), cacheDir, freshnessMillis = 5_000L, now = { clock + 100L })
+                assertNotNull(verifyHealed.syncRepository(config).packages["org.test.heal304"])
+                assertEquals(3, server.requestCount)
+
+                // Even if the unconditional retry fails (e.g. 503), both corrupt files are purged
+                // so a later sync does not stay stuck sending stale conditional headers.
+                cacheDir.resolve("heal304-repo.index-v2.json").writeText("{corrupt-again")
+                server.enqueue(MockResponse().setResponseCode(304))
+                server.enqueue(MockResponse().setResponseCode(503))
+                val failing = FDroidSource(OkHttpClient(), cacheDir, freshnessMillis = 5_000L, now = { clock + 20_000L })
+                assertTrue(runCatching { failing.syncRepository(config, forceRefresh = true) }.isFailure)
+                assertFalse(cacheDir.resolve("heal304-repo.index-v2.json").exists())
+                assertFalse(cacheDir.resolve("heal304-repo.meta.json").exists())
+            } finally {
+                cacheDir.deleteRecursively()
+            }
+        }
+    }
+
+    @Test
+    fun concurrentMultiRepoSyncAndClearCacheDoesNotCorruptMemoryMap() = runTest {
+        MockWebServer().use { server ->
+            val sha = "f".repeat(64)
+            server.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    val repoIndex = request.path?.substringAfter("/repo-")?.substringBefore("/") ?: "0"
+                    val body = indexJson(
+                        pkg = "org.test.concurrent.r$repoIndex",
+                        nameEn = "App $repoIndex",
+                        nameRu = "App $repoIndex",
+                        category = "Tools",
+                        versionCode = 1L,
+                        apkName = "a_$repoIndex.apk",
+                        apkSha = sha,
+                        apkSize = 100L
+                    )
+                    return MockResponse().setBody(body).setHeader("ETag", "\"etag-$repoIndex\"")
+                }
+            }
+            server.start()
+            val cacheDir = Files.createTempDirectory("fdroid-concurrent").toFile()
+            try {
+                val repos = (1..8).map { idx ->
+                    FDroidRepositoryConfig("repo-$idx", "Repo $idx", server.url("/repo-$idx").toString().trimEnd('/'))
+                }
+                val source = FDroidSource(OkHttpClient(), cacheDir, freshnessMillis = 60_000L)
+                val clearJob = async(Dispatchers.IO) {
+                    repeat(5) { source.clearCache() }
+                }
+                val syncJob = async(Dispatchers.IO) {
+                    repeat(3) {
+                        val all = source.loadAllPackages(repos, forceRefresh = true)
+                        assertEquals(8, all.size)
+                    }
+                }
+                clearJob.await()
+                syncJob.await()
+            } finally {
+                cacheDir.deleteRecursively()
+            }
+        }
+    }
 }

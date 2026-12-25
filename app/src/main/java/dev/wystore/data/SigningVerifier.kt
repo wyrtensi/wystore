@@ -149,6 +149,51 @@ object SigningVerifier {
     }
 
     /**
+     * Orders verified APK [files] so the base APK (the unique entry whose parsed identity has a
+     * null or blank `splitName`) is always at index 0, while preserving the relative order of all
+     * remaining split APKs.
+     *
+     * Privileged installers (`ShizukuInstaller` and `RootInstaller`) stage `plan.files[0]` as
+     * `"base.apk"` and subsequent files as `"split_<index>.apk"`, whereas RuStore `downloads[]`
+     * and mixed delta-reconstructed + full-fallback split lists do not guarantee base-first order.
+     */
+    fun orderBaseFirst(files: List<File>, identities: List<ArchiveIdentity?>): List<File> {
+        require(files.size == identities.size) {
+            "File count (${files.size}) must match identity count (${identities.size})"
+        }
+        val baseIndex = identities.indexOfFirst { it != null && it.splitName.isNullOrBlank() }
+        if (baseIndex <= 0) return files
+        return buildList(files.size) {
+            add(files[baseIndex])
+            for (index in files.indices) {
+                if (index != baseIndex) add(files[index])
+            }
+        }
+    }
+
+    internal fun buildVerifiedPlan(
+        files: List<File>,
+        identities: List<ArchiveIdentity?>,
+        installed: InstalledApp?,
+        expectedPackageName: String?,
+        expectedSourceDigest: String? = null,
+        allowReinstall: Boolean = false,
+        acceptedSourceDigest: String? = null
+    ): VerificationResult {
+        val result = verifyIdentities(
+            identities = identities,
+            installed = installed,
+            expectedPackageName = expectedPackageName,
+            expectedSourceDigest = expectedSourceDigest,
+            allowReinstall = allowReinstall,
+            acceptedSourceDigest = acceptedSourceDigest
+        )
+        if (!result.isValid) return result
+        val ordered = orderBaseFirst(files, identities).map { it.canonicalFile }
+        return result.copy(plan = VerifiedInstallPlan(ordered, result.identity))
+    }
+
+    /**
      * Verifies downloaded APK [files] against [expectedPackageName] and [installed].
      *
      * @param allowReinstall lets the same version through for user-requested reinstalls and
@@ -170,7 +215,8 @@ object SigningVerifier {
             return invalid(VerificationError.NOT_AN_APK)
         }
         val identities = files.map { archiveIdentity(packageManager, it) }
-        val result = verifyIdentities(
+        return buildVerifiedPlan(
+            files = files,
             identities = identities,
             installed = installed,
             expectedPackageName = expectedPackageName,
@@ -178,8 +224,6 @@ object SigningVerifier {
             allowReinstall = allowReinstall,
             acceptedSourceDigest = acceptedSourceDigest
         )
-        if (!result.isValid) return result
-        return result.copy(plan = VerifiedInstallPlan(files.map { it.canonicalFile }, result.identity))
     }
 
     private fun isApkContainer(file: File): Boolean = runCatching {

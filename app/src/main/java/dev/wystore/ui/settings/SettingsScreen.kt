@@ -46,6 +46,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -72,6 +73,9 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.wystore.BuildConfig
 import dev.wystore.InstallQueueItem
 import dev.wystore.R
@@ -80,12 +84,15 @@ import dev.wystore.data.GitHubRepository
 import dev.wystore.data.PendingUpdate
 import dev.wystore.data.StoreSettings
 import dev.wystore.localization.AppLocaleController
+import dev.wystore.permissions.PermissionRepository
+import dev.wystore.permissions.WorkProfileEnvironment
 import dev.wystore.selfupdate.SelfUpdateStatus
 import dev.wystore.ui.components.CompactSettingSwitch
 import dev.wystore.ui.components.DialogButton
 import dev.wystore.ui.components.HubAlertDialog
 import dev.wystore.ui.components.HubChoiceChip
 import dev.wystore.ui.components.HubHeader
+import dev.wystore.ui.components.HubNote
 import dev.wystore.ui.components.HubPageHeader
 import dev.wystore.ui.components.HubTag
 import dev.wystore.ui.components.HubTextAction
@@ -172,7 +179,7 @@ fun SettingsScreen(
     onToggleFDroidRepository: ((String, Boolean) -> Unit)? = null,
     onSetUpdateNotificationSoundEnabled: ((Boolean) -> Unit)? = null,
     onSetDeltaPatchingEnabled: ((Boolean) -> Unit)? = null,
-    onRunOnboarding: () -> Unit = {}
+    onRunOnboarding: (() -> Unit)? = null
 ) {
     var subScreen by rememberSaveable {
         mutableStateOf(
@@ -397,6 +404,64 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_background_title),
                         subtitle = stringResource(R.string.settings_background_hint)
                     ) {
+                        val bgContext = LocalContext.current
+                        val permissionRepository = remember(bgContext) { PermissionRepository(bgContext) }
+                        var batteryOptimizationsIgnored by remember(permissionRepository) {
+                            mutableStateOf(permissionRepository.snapshot().batteryOptimizationsIgnored)
+                        }
+                        val isManagedProfile = remember(bgContext) {
+                            WorkProfileEnvironment.isManagedProfile(bgContext)
+                        }
+                        val lifecycleOwner = LocalLifecycleOwner.current
+                        DisposableEffect(lifecycleOwner, permissionRepository) {
+                            val observer = LifecycleEventObserver { _, event ->
+                                if (event == Lifecycle.Event.ON_RESUME) {
+                                    batteryOptimizationsIgnored =
+                                        permissionRepository.snapshot().batteryOptimizationsIgnored
+                                }
+                            }
+                            lifecycleOwner.lifecycle.addObserver(observer)
+                            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                        }
+                        if (!batteryOptimizationsIgnored) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                HubNote(
+                                    text = stringResource(
+                                        if (isManagedProfile) {
+                                            R.string.settings_background_work_profile_warning
+                                        } else {
+                                            R.string.settings_background_battery_warning
+                                        }
+                                    ),
+                                    icon = Icons.Outlined.Info,
+                                    tint = StatusTone.PAUSED.color() ?: MaterialTheme.colorScheme.primary
+                                )
+                                FilledTonalButton(
+                                    onClick = {
+                                        val opened = runCatching {
+                                            bgContext.startActivity(
+                                                permissionRepository.batteryOptimizationSettingsIntent()
+                                            )
+                                        }.isSuccess
+                                        if (!opened) {
+                                            runCatching {
+                                                bgContext.startActivity(
+                                                    permissionRepository.applicationDetailsIntent()
+                                                )
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.align(Alignment.End)
+                                ) {
+                                    Text(stringResource(R.string.settings_background_battery_action))
+                                }
+                            }
+                            WyDivider()
+                        }
+
                         SettingsChoiceRow(label = stringResource(R.string.settings_network)) {
                             HubChoiceChip(
                                 selected = editedSettings.wifiOnly,
@@ -519,15 +584,17 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_v2_cat_device_title),
                     onBack = navigateBack
                 ) {
-                    SettingsGroup(
-                        title = stringResource(R.string.settings_v2_run_onboarding_title),
-                        subtitle = stringResource(R.string.settings_v2_run_onboarding_subtitle)
-                    ) {
-                        HubWideButton(
-                            text = stringResource(R.string.settings_v2_run_onboarding_button),
-                            onClick = onRunOnboarding,
-                            primary = true
-                        )
+                    if (onRunOnboarding != null) {
+                        SettingsGroup(
+                            title = stringResource(R.string.settings_v2_run_onboarding_title),
+                            subtitle = stringResource(R.string.settings_v2_run_onboarding_subtitle)
+                        ) {
+                            HubWideButton(
+                                text = stringResource(R.string.settings_v2_run_onboarding_button),
+                                onClick = onRunOnboarding,
+                                primary = true
+                            )
+                        }
                     }
 
                     SettingsGroup(
@@ -700,14 +767,16 @@ fun SettingsScreen(
                         },
                         modifier = Modifier.focusRequester(hubFocus.getValue(SettingsSubScreen.PERMISSIONS))
                     )
-                    SettingsHubDivider()
-                    SettingsHubRow(
-                        title = stringResource(R.string.settings_v2_run_onboarding_button),
-                        icon = Icons.Outlined.PlayArrow,
-                        tint = MaterialTheme.colorScheme.primary,
-                        subtitle = stringResource(R.string.settings_v2_run_onboarding_subtitle),
-                        onClick = onRunOnboarding
-                    )
+                    if (onRunOnboarding != null) {
+                        SettingsHubDivider()
+                        SettingsHubRow(
+                            title = stringResource(R.string.settings_v2_run_onboarding_button),
+                            icon = Icons.Outlined.PlayArrow,
+                            tint = MaterialTheme.colorScheme.primary,
+                            subtitle = stringResource(R.string.settings_v2_run_onboarding_subtitle),
+                            onClick = onRunOnboarding
+                        )
+                    }
                 }
             }
 

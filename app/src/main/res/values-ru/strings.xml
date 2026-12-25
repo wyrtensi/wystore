@@ -1104,4 +1104,19 @@
     <string name="onboarding_tag_telecom">Оператор связи</string>
     <string name="onboarding_tag_health">Медицина</string>
     <string name="onboarding_tag_pharmacy">Аптека</string>
+    <string name="notif_available_title">Доступно обновление</string>
+    <string name="notif_available_text">Для %1$s вышла версия %2$s</string>
+    <string name="notif_available_summary_title">Доступны обновления</string>
+    <string name="notif_available_summary_count">Найдено обновлений: %1$d</string>
+    <string name="permissions_background_work_profile_note">Wy Store работает в рабочем профиле (например, Shelter): у него отдельные настройки батареи. Пока рабочий профиль на паузе, Android откладывает фоновые проверки до его включения.</string>
+    <string name="settings_background_battery_warning">Для Wy Store включена оптимизация батареи — Android может задерживать или пропускать фоновые проверки.</string>
+    <string name="settings_background_work_profile_warning">Wy Store в рабочем профиле с оптимизацией батареи: фоновые проверки могут задерживаться или не запускаться, пока профиль выключен.</string>
+    <string name="settings_background_battery_action">Отключить оптимизацию</string>
+    <string name="library_sort_label">Сортировка:</string>
+    <string name="library_sort_by_name">По названию</string>
+    <string name="library_sort_by_updated">По обновлению</string>
+    <string name="library_sort_dir_name_asc">А–Я</string>
+    <string name="library_sort_dir_name_desc">Я–А</string>
+    <string name="library_sort_dir_updated_desc">Сначала новые</string>
+    <string name="library_sort_dir_updated_asc">Сначала старые</string>
 </resources>

@@ -7,7 +7,12 @@ import dev.wystore.data.InstallerNames
 import dev.wystore.data.ManagedApp
 import dev.wystore.data.ManagedSource
 import java.text.Collator
+import java.text.DateFormat
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 /**
  * Dynamic installer / origin filter for the Apps tab.
@@ -98,6 +103,57 @@ enum class LibraryAutoFilter {
     OFF
 }
 
+/** Sort field for the Apps tab and TV My Apps screen. */
+enum class LibrarySortField {
+    NAME,
+    LAST_UPDATED;
+
+    fun defaultDirection(): LibrarySortDirection = when (this) {
+        NAME -> LibrarySortDirection.ASCENDING
+        LAST_UPDATED -> LibrarySortDirection.DESCENDING
+    }
+}
+
+/** Sort direction for [LibrarySortField]. */
+enum class LibrarySortDirection {
+    ASCENDING,
+    DESCENDING;
+
+    fun reversed(): LibrarySortDirection =
+        if (this == ASCENDING) DESCENDING else ASCENDING
+}
+
+/**
+ * Pure JVM compact date formatter for showing update timestamps on app rows when sorting by date.
+ */
+object LibraryDateFormatting {
+
+    fun formatCompactDate(
+        timeMillis: Long,
+        nowMillis: Long = System.currentTimeMillis(),
+        locale: Locale = Locale.getDefault(),
+        timeZone: TimeZone = TimeZone.getDefault()
+    ): String? {
+        if (timeMillis <= 0L) return null
+        val target = Calendar.getInstance(timeZone, locale).apply { timeInMillis = timeMillis }
+        val now = Calendar.getInstance(timeZone, locale).apply { timeInMillis = nowMillis }
+        val date = Date(timeMillis)
+        val sameYear = target.get(Calendar.YEAR) == now.get(Calendar.YEAR)
+        val sameDay = sameYear && target.get(Calendar.DAY_OF_YEAR) == now.get(Calendar.DAY_OF_YEAR)
+        return when {
+            sameDay -> DateFormat.getTimeInstance(DateFormat.SHORT, locale).apply {
+                calendar.timeZone = timeZone
+            }.format(date)
+            sameYear -> SimpleDateFormat("d MMM", locale).apply {
+                this.timeZone = timeZone
+            }.format(date)
+            else -> SimpleDateFormat("d MMM yyyy", locale).apply {
+                this.timeZone = timeZone
+            }.format(date)
+        }
+    }
+}
+
 /**
  * How the Apps tab filters and splits installed apps into accepted vs unaccepted groups.
  */
@@ -108,20 +164,130 @@ object LibraryGrouping {
     private const val PLAIN = "plain"
 
     /**
+     * Clicking the active sort field reverses its direction; clicking a different field switches
+     * to that field's default direction.
+     */
+    fun toggleSort(
+        currentField: LibrarySortField,
+        currentDirection: LibrarySortDirection,
+        clickedField: LibrarySortField
+    ): Pair<LibrarySortField, LibrarySortDirection> =
+        if (currentField == clickedField) {
+            currentField to currentDirection.reversed()
+        } else {
+            clickedField to clickedField.defaultDirection()
+        }
+
+    /**
+     * Sorts installed apps by [field] and [direction].
+     *
+     * For [LibrarySortField.LAST_UPDATED], apps with unknown timestamps (`lastUpdateTime <= 0L`)
+     * always stay at the bottom in both directions and tie-break alphabetically A->Z.
+     */
+    fun sortApps(
+        apps: List<InstalledApp>,
+        field: LibrarySortField = LibrarySortField.NAME,
+        direction: LibrarySortDirection = field.defaultDirection(),
+        locale: Locale = Locale.getDefault()
+    ): List<InstalledApp> {
+        val collator = Collator.getInstance(locale).apply { strength = Collator.PRIMARY }
+        return apps.sortedWith { a, b ->
+            compareApps(
+                labelA = a.label,
+                packageA = a.packageName,
+                lastUpdateA = a.lastUpdateTime,
+                labelB = b.label,
+                packageB = b.packageName,
+                lastUpdateB = b.lastUpdateTime,
+                field = field,
+                direction = direction,
+                collator = collator
+            )
+        }
+    }
+
+    /**
      * Sorts installed apps alphabetically using locale-aware primary collation on the visible
      * label (falling back to the package name when blank), ignoring update timestamps and case.
      */
     fun sortAlphabetically(
         apps: List<InstalledApp>,
         locale: Locale = Locale.getDefault()
-    ): List<InstalledApp> {
+    ): List<InstalledApp> = sortApps(apps, LibrarySortField.NAME, LibrarySortDirection.ASCENDING, locale)
+
+    /**
+     * Sorts managed apps for TV parity using [installedByPackage] to resolve update timestamps.
+     */
+    fun sortManagedApps(
+        apps: List<ManagedApp>,
+        installedByPackage: Map<String, InstalledApp>,
+        field: LibrarySortField = LibrarySortField.NAME,
+        direction: LibrarySortDirection = field.defaultDirection(),
+        locale: Locale = Locale.getDefault()
+    ): List<ManagedApp> {
         val collator = Collator.getInstance(locale).apply { strength = Collator.PRIMARY }
         return apps.sortedWith { a, b ->
-            val nameA = a.label.ifBlank { a.packageName }
-            val nameB = b.label.ifBlank { b.packageName }
-            val byName = collator.compare(nameA, nameB)
-            if (byName != 0) byName else a.packageName.compareTo(b.packageName, ignoreCase = true)
+            compareApps(
+                labelA = a.label,
+                packageA = a.packageName,
+                lastUpdateA = installedByPackage[a.packageName]?.lastUpdateTime ?: 0L,
+                labelB = b.label,
+                packageB = b.packageName,
+                lastUpdateB = installedByPackage[b.packageName]?.lastUpdateTime ?: 0L,
+                field = field,
+                direction = direction,
+                collator = collator
+            )
         }
+    }
+
+    private fun compareApps(
+        labelA: String,
+        packageA: String,
+        lastUpdateA: Long,
+        labelB: String,
+        packageB: String,
+        lastUpdateB: Long,
+        field: LibrarySortField,
+        direction: LibrarySortDirection,
+        collator: Collator
+    ): Int = when (field) {
+        LibrarySortField.NAME -> {
+            if (direction == LibrarySortDirection.DESCENDING) {
+                compareByName(labelB, packageB, labelA, packageA, collator)
+            } else {
+                compareByName(labelA, packageA, labelB, packageB, collator)
+            }
+        }
+        LibrarySortField.LAST_UPDATED -> {
+            val aKnown = lastUpdateA > 0L
+            val bKnown = lastUpdateB > 0L
+            when {
+                aKnown != bKnown -> if (aKnown) -1 else 1
+                aKnown -> {
+                    val byTime = if (direction == LibrarySortDirection.DESCENDING) {
+                        lastUpdateB.compareTo(lastUpdateA)
+                    } else {
+                        lastUpdateA.compareTo(lastUpdateB)
+                    }
+                    if (byTime != 0) byTime else compareByName(labelA, packageA, labelB, packageB, collator)
+                }
+                else -> compareByName(labelA, packageA, labelB, packageB, collator)
+            }
+        }
+    }
+
+    private fun compareByName(
+        labelA: String,
+        packageA: String,
+        labelB: String,
+        packageB: String,
+        collator: Collator
+    ): Int {
+        val nameA = labelA.ifBlank { packageA }
+        val nameB = labelB.ifBlank { packageB }
+        val byName = collator.compare(nameA, nameB)
+        return if (byName != 0) byName else packageA.compareTo(packageB, ignoreCase = true)
     }
 
     data class Group(val key: String, val titled: Boolean, val apps: List<InstalledApp>)

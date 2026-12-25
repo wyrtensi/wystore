@@ -52,6 +52,7 @@ import dev.wystore.ui.components.ScreenPadding
 import dev.wystore.ui.components.SectionHeader
 import dev.wystore.ui.components.SectionSpacing
 import dev.wystore.ui.components.WySpinner
+import dev.wystore.ui.components.WyStoreWordmark
 import dev.wystore.ui.components.bleedToScreenEdges
 import dev.wystore.ui.components.fadingTopEdge
 import dev.wystore.ui.components.groupPosition
@@ -111,8 +112,7 @@ fun HomeScreen(
     updateCheckDone: Int = 0,
     updateCheckTotal: Int = 0
 ) {
-    val configuration = LocalConfiguration.current
-    val featuredColumns = HomeLayoutPolicy.featuredColumns(configuration.screenWidthDp)
+    val featuredColumns = HomeLayoutPolicy.featuredColumns(effectiveScreenWidthDp())
     val installedPackages = remember(installed) { installed.mapTo(HashSet()) { it.packageName } }
     val liveBanner = remember(pendingUpdates, queue, updateCheckRunning, updateCheckDone, updateCheckTotal) {
         HomeStatusPolicy.resolve(
@@ -138,6 +138,12 @@ fun HomeScreen(
             item(key = "home-header") {
                 HubHeader(
                     title = "Wy Store",
+                    titleContent = {
+                        WyStoreWordmark(
+                            height = 34.dp,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    },
                     subtitle = stringResource(R.string.home_tagline),
                     horizontalPadding = 0.dp,
                     insetStatusBar = false,

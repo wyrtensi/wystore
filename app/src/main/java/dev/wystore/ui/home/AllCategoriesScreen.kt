@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.wystore.R
@@ -46,7 +45,7 @@ fun AllCategoriesScreen(
 ) {
     val githubTitle = stringResource(R.string.categories_github_tile)
     val allAppsTitle = stringResource(R.string.home_all_apps)
-    val columns = HomeLayoutPolicy.categoryColumns(LocalConfiguration.current.screenWidthDp)
+    val columns = HomeLayoutPolicy.categoryColumns(effectiveScreenWidthDp())
     val github = StoreCategory(slug = GITHUB_CATEGORY_SLUG, title = githubTitle, iconUrl = null)
     val allApps = StoreCategory(slug = ALL_APPS_SLUG, title = allAppsTitle, iconUrl = null)
     val tiles = buildList {

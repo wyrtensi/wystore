@@ -110,6 +110,7 @@ fun LibraryAppRow(
     onWhatsNew: (ManagedApp) -> Unit = {},
     /** Where the row stands in its group, which is drawn as one panel of rows. */
     position: GroupPosition = GroupPosition.SINGLE,
+    showLastUpdated: Boolean = false,
     continueChecksAfterGooglePlayUpdate: Boolean = false,
     onOpenUpdateSettings: () -> Unit = {}
 ) {
@@ -206,6 +207,11 @@ fun LibraryAppRow(
                                     stringResource(R.string.library_frozen_short),
                                     tint = StatusTone.PAUSED.color()
                                 )
+                            }
+                            if (showLastUpdated && app.lastUpdateTime > 0L) {
+                                LibraryDateFormatting.formatCompactDate(app.lastUpdateTime)?.let { updated ->
+                                    HubTag(updated)
+                                }
                             }
                         }
                     }

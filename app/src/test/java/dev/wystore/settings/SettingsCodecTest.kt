@@ -392,4 +392,67 @@ class SettingsCodecTest {
             )
         )
     }
+
+    @Test
+    fun hasExistingUserHistoryExcludesAutomaticRuStoreVersionSyncKeys() {
+        assertFalse(
+            OnboardingMigrationPolicy.hasExistingUserHistory(
+                storedPreferenceKeys = emptySet(),
+                hasManagedApps = false,
+                hasGithubRepositories = false,
+                hasLastUpdateCheck = false
+            )
+        )
+        // Passive RuStore API sync (e.g. Step 4 starter category icons on fresh install) must not
+        // look like existing user history or repair onboarding_completed=false to true on restart.
+        val onlyRuStoreSync = OnboardingMigrationPolicy.hasExistingUserHistory(
+            storedPreferenceKeys = OnboardingMigrationPolicy.AUTOMATIC_RUSTORE_SYNC_KEYS,
+            hasManagedApps = false,
+            hasGithubRepositories = false,
+            hasLastUpdateCheck = false
+        )
+        assertFalse(onlyRuStoreSync)
+        assertFalse(
+            OnboardingMigrationPolicy.shouldRepairFlag(
+                currentCompleted = false,
+                hasExistingUserHistory = onlyRuStoreSync,
+                isAppUpgrade = false
+            )
+        )
+
+        // Real user history (managed apps, saved GitHub repos, update check, or other persisted keys)
+        // still counts as existing history.
+        assertTrue(
+            OnboardingMigrationPolicy.hasExistingUserHistory(
+                storedPreferenceKeys = OnboardingMigrationPolicy.AUTOMATIC_RUSTORE_SYNC_KEYS,
+                hasManagedApps = true,
+                hasGithubRepositories = false,
+                hasLastUpdateCheck = false
+            )
+        )
+        assertTrue(
+            OnboardingMigrationPolicy.hasExistingUserHistory(
+                storedPreferenceKeys = OnboardingMigrationPolicy.AUTOMATIC_RUSTORE_SYNC_KEYS,
+                hasManagedApps = false,
+                hasGithubRepositories = true,
+                hasLastUpdateCheck = false
+            )
+        )
+        assertTrue(
+            OnboardingMigrationPolicy.hasExistingUserHistory(
+                storedPreferenceKeys = OnboardingMigrationPolicy.AUTOMATIC_RUSTORE_SYNC_KEYS,
+                hasManagedApps = false,
+                hasGithubRepositories = false,
+                hasLastUpdateCheck = true
+            )
+        )
+        assertTrue(
+            OnboardingMigrationPolicy.hasExistingUserHistory(
+                storedPreferenceKeys = OnboardingMigrationPolicy.AUTOMATIC_RUSTORE_SYNC_KEYS + "source_revision:ru.example.app",
+                hasManagedApps = false,
+                hasGithubRepositories = false,
+                hasLastUpdateCheck = false
+            )
+        )
+    }
 }

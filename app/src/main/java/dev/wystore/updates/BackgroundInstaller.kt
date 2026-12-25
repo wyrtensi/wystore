@@ -196,7 +196,8 @@ class BackgroundInstaller(context: Context) {
                     if (!explicitRequest) {
                         val liveSettings = storeRepository.settings()
                         val shizukuStillPreferred = liveSettings.preferredInstallMethod == PreferredInstallMethod.SHIZUKU ||
-                            liveSettings.preferredInstallMethod == PreferredInstallMethod.ROOT
+                            liveSettings.preferredInstallMethod == PreferredInstallMethod.ROOT ||
+                            liveSettings.rootSilentInstallEnabled
                         val liveInstalled = storeRepository.installedAppFresh(packageName)
                         val liveManaged = storeRepository.observeGooglePlayUpdates(listOfNotNull(liveInstalled))
                             .firstOrNull { it.packageName == packageName }
@@ -222,8 +223,12 @@ class BackgroundInstaller(context: Context) {
         } catch (c: CancellationException) {
             withContext(NonCancellable) {
                 if (!journal.isCommittedSessionActive()) {
-                    runCatching { queueRepository.resetReadyToInstall(queueId) }
-                    runCatching { journal.clearSession() }
+                    if (didCommittedInstallLand(packageName, plan.identity, journal.committedAtMillis)) {
+                        runCatching { finishShizukuSuccess(queueId, item) }
+                    } else {
+                        runCatching { queueRepository.resetReadyToInstall(queueId) }
+                        runCatching { journal.clearSession() }
+                    }
                 }
             }
             throw c
@@ -236,6 +241,16 @@ class BackgroundInstaller(context: Context) {
             }
             if (didCommittedInstallLand(packageName, plan.identity, journal.committedAtMillis)) {
                 finishShizukuSuccess(queueId, item)
+                return true
+            }
+            if (error is dev.wystore.data.TransferFailure && error.code == QueueErrorCode.SOURCE_CHANGED) {
+                runCatching { journal.clearSession() }
+                queueRepository.reconcileInstallResult(
+                    id = queueId,
+                    success = false,
+                    errorCode = QueueErrorCode.SOURCE_CHANGED,
+                    errorDetail = error.detail
+                )
                 return true
             }
             runCatching {
@@ -414,7 +429,13 @@ class BackgroundInstaller(context: Context) {
 
     private fun installerOfRecord(packageName: String): String? = runCatching {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            appContext.packageManager.getInstallSourceInfo(packageName).installingPackageName
+            appContext.packageManager.getInstallSourceInfo(packageName).let { source ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    source.updateOwnerPackageName ?: source.installingPackageName
+                } else {
+                    source.installingPackageName
+                }
+            }
         } else {
             @Suppress("DEPRECATION")
             appContext.packageManager.getInstallerPackageName(packageName)

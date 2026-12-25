@@ -138,6 +138,15 @@ class UpdateCheckWorker(
                 selfUpdateEnabled = settings.selfUpdateEnabled
             )
         ) {
+            if (!isManualCheck && powerSaveMode && settings.respectBatterySaver) {
+                runCatching {
+                    EventLog(applicationContext).record(
+                        packageName = applicationContext.packageName,
+                        code = "PERIODIC_CHECK_SKIPPED",
+                        detail = "power_save_mode"
+                    )
+                }
+            }
             return Result.success()
         }
 
@@ -532,8 +541,34 @@ class UpdateCheckWorker(
 
         // Finding an update is only half of what the user asked for. Fetching it used to require
         // root, so on an ordinary phone the check announced the update and then stood still.
-        if (queuedThisRun.isNotEmpty()) {
-            startDownloads(settings, queuedThisRun)
+        val rootAvailable = if (settings.autoDownloadUpdates || !settings.rootBackgroundDownloadsEnabled) {
+            false
+        } else {
+            runCatching { RootInstaller().isAvailable() }.getOrDefault(false)
+        }
+        val willAutoDownload = UpdateCheckPolicy.shouldEnqueueDownload(
+            autoDownloadEnabled = settings.autoDownloadUpdates,
+            rootBackgroundDownloadsEnabled = settings.rootBackgroundDownloadsEnabled,
+            isRootAvailable = rootAvailable
+        )
+        if (queuedThisRun.isNotEmpty() && willAutoDownload) {
+            startDownloads(queuedThisRun)
+        }
+        if (!isManualCheck) {
+            runCatching {
+                val coordinator = NotificationCoordinator(applicationContext)
+                if (!willAutoDownload) {
+                    val availableSnapshots = queueRepository.snapshotAll()
+                        .filter { it.state == QueueState.AVAILABLE }
+                    if (availableSnapshots.isNotEmpty()) {
+                        coordinator.publishAvailableUpdates(availableSnapshots)
+                    } else {
+                        coordinator.cancelAvailable()
+                    }
+                } else {
+                    coordinator.cancelAvailable()
+                }
+            }
         }
 
         // What was actually looked at. The candidate list is what the loop started with, and it
@@ -778,22 +813,8 @@ class UpdateCheckWorker(
      * collisions while preserving unattended constraints (Wi-Fi only, charging).
      */
     private suspend fun startDownloads(
-        settings: StoreSettings,
         queued: List<QueuedRow>
     ) {
-        val rootAvailable = if (settings.autoDownloadUpdates || !settings.rootBackgroundDownloadsEnabled) {
-            false
-        } else {
-            runCatching { RootInstaller().isAvailable() }.getOrDefault(false)
-        }
-        if (!UpdateCheckPolicy.shouldEnqueueDownload(
-                autoDownloadEnabled = settings.autoDownloadUpdates,
-                rootBackgroundDownloadsEnabled = settings.rootBackgroundDownloadsEnabled,
-                isRootAvailable = rootAvailable
-            )
-        ) {
-            return
-        }
         val hasAvailableRow = queued.any { row ->
             runCatching { queueRepository.getById(row.id)?.state == QueueState.AVAILABLE }.getOrDefault(false)
         }

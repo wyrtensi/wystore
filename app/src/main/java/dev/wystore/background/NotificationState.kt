@@ -45,6 +45,7 @@ class NotificationState(context: Context) {
     companion object {
         private val STATE_LOCK = Any()
         const val CATEGORY_READY = "ready"
+        const val CATEGORY_AVAILABLE = "available"
         const val CATEGORY_ERRORS = "errors"
         const val CATEGORY_GOOGLE_PLAY_PAUSE = "google_play_pause"
     }

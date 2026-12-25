@@ -4,12 +4,69 @@ import dev.wystore.BuildConfig
 import android.content.Context
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
+import java.io.IOException
 import java.net.URI
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resumeWithException
+
+/**
+ * Executes [call] asynchronously so coroutine cancellation aborts the OkHttp socket immediately
+ * (both while awaiting HTTP headers and while streaming the response body).
+ */
+internal suspend fun <T> withCancellableCall(
+    call: Call,
+    block: suspend (Response) -> T
+): T = coroutineScope {
+    currentCoroutineContext().ensureActive()
+    val response = suspendCancellableCoroutine<Response> { cont ->
+        cont.invokeOnCancellation { call.cancel() }
+        call.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                if (cont.isActive) cont.resumeWithException(e)
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                if (cont.isActive) {
+                    cont.resume(response) { response.close() }
+                } else {
+                    response.close()
+                }
+            }
+        })
+    }
+    var completed = false
+    val bodyCancelWatcher = launch(start = CoroutineStart.UNDISPATCHED) {
+        try {
+            awaitCancellation()
+        } finally {
+            if (!completed) call.cancel()
+        }
+    }
+    try {
+        response.use { block(it) }.also { completed = true }
+    } catch (error: Throwable) {
+        currentCoroutineContext().ensureActive()
+        throw error
+    } finally {
+        completed = true
+        bodyCancelWatcher.cancel()
+    }
+}
 
 class GitHubReleaseSource(context: Context? = null) {
     // Shared when a context is available: release metadata, repository metadata and the asset
@@ -27,7 +84,7 @@ class GitHubReleaseSource(context: Context? = null) {
             .header("X-GitHub-Api-Version", "2022-11-28")
             .header("User-Agent", "WyStore/${BuildConfig.VERSION_NAME}")
             .build()
-        val root = client.newCall(request).execute().use { response ->
+        val root = withCancellableCall(client.newCall(request)) { response ->
             when (response.code) {
                 404 -> throw SourceFormatException(SourceError.GITHUB_REPOSITORY_NOT_FOUND, "GitHub 404")
                 403, 429 -> throw SourceFormatException(SourceError.GITHUB_RATE_LIMITED, "GitHub ${response.code}")
@@ -50,7 +107,7 @@ class GitHubReleaseSource(context: Context? = null) {
             .header("X-GitHub-Api-Version", "2022-11-28")
             .header("User-Agent", "WyStore/${BuildConfig.VERSION_NAME}")
             .build()
-        val root = client.newCall(request).execute().use { response ->
+        val root = withCancellableCall(client.newCall(request)) { response ->
             when (response.code) {
                 404 -> throw SourceFormatException(SourceError.GITHUB_REPOSITORY_NOT_FOUND, "GitHub 404")
                 403, 429 -> throw SourceFormatException(SourceError.GITHUB_RATE_LIMITED, "GitHub ${response.code}")
@@ -79,24 +136,30 @@ class GitHubReleaseSource(context: Context? = null) {
      */
     suspend fun screenshots(repository: GitHubRepository): List<String> = withContext(Dispatchers.IO) {
         for (path in SCREENSHOT_PATHS) {
-            val found = runCatching { listImages(repository, path) }.getOrDefault(emptyList())
+            val found = try {
+                listImages(repository, path)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Throwable) {
+                emptyList()
+            }
             if (found.isNotEmpty()) return@withContext found.take(MAX_SCREENSHOTS)
         }
         emptyList()
     }
 
-    private fun listImages(repository: GitHubRepository, path: String): List<String> {
+    private suspend fun listImages(repository: GitHubRepository, path: String): List<String> {
         val request = Request.Builder()
             .url("https://api.github.com/repos/${repository.owner}/${repository.name}/contents/$path")
             .header("Accept", "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28")
             .header("User-Agent", "WyStore/${BuildConfig.VERSION_NAME}")
             .build()
-        return client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) return emptyList()
+        return withCancellableCall(client.newCall(request)) { response ->
+            if (!response.isSuccessful) return@withCancellableCall emptyList()
             val body = response.body?.string().orEmpty()
-            val root = runCatching { JsonParser.parseString(body) }.getOrNull() ?: return emptyList()
-            if (!root.isJsonArray) return emptyList()
+            val root = runCatching { JsonParser.parseString(body) }.getOrNull() ?: return@withCancellableCall emptyList()
+            if (!root.isJsonArray) return@withCancellableCall emptyList()
             root.asJsonArray.mapNotNull { element ->
                 val entry = element.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
                 val name = entry.stringOrNull("name").orEmpty()

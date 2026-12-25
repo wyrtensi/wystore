@@ -65,6 +65,20 @@ object RootShellPolicy {
     }
 
     /**
+     * Some Android 14-16 vendor ROMs reject `--update-ownership` even from uid 0 / shell `pm`.
+     * When `pm install-create` fails with an option or permission error, retrying once without
+     * `--update-ownership` lets the silent root install proceed.
+     */
+    fun shouldRetryCreateWithoutUpdateOwnership(output: String): Boolean {
+        val text = output.trim()
+        if (text.isEmpty()) return false
+        return text.contains("update-ownership", ignoreCase = true) ||
+            text.contains("Unknown option", ignoreCase = true) ||
+            text.contains("IllegalArgumentException", ignoreCase = true) ||
+            text.contains("SecurityException", ignoreCase = true)
+    }
+
+    /**
      * Whether a failed path-based `pm install-write` should be retried by streaming the APK bytes
      * over stdin (`pm install-write -S <size> <session> <split> -`).
      *
@@ -139,45 +153,75 @@ class RootInstaller {
         installerPackageName: String,
         onSessionCreated: suspend (Int) -> Unit = {},
         beforeCommit: suspend (Int) -> Unit = {}
+    ): RootResult = installWithExecutor(
+        files = plan.files,
+        update = update,
+        installerPackageName = installerPackageName,
+        sdkInt = Build.VERSION.SDK_INT,
+        userId = userIdForUid(android.os.Process.myUid()),
+        onSessionCreated = onSessionCreated,
+        beforeCommit = beforeCommit,
+        runCommand = ::execute
+    )
+
+    internal suspend fun installWithExecutor(
+        files: List<File>,
+        update: Boolean,
+        installerPackageName: String,
+        sdkInt: Int,
+        userId: Int,
+        onSessionCreated: suspend (Int) -> Unit = {},
+        beforeCommit: suspend (Int) -> Unit = {},
+        runCommand: suspend (command: String, stdinFile: File?, timeoutSeconds: Long) -> RootResult
     ): RootResult = withContext(Dispatchers.IO) {
-        val files = plan.files
         if (files.isEmpty()) {
             return@withContext RootResult(false, "No APK files in the plan", RootFailure.NO_ARTIFACTS)
         }
         if (files.any { !it.isFile || it.length() <= 0L }) {
             return@withContext RootResult(false, "A verified APK is no longer on disk", RootFailure.ARTIFACT_MISSING)
         }
-        val create = execute(
-            createSessionCommand(
+        val initialCreateCommand = createSessionCommand(
+            update = update,
+            installerPackageName = installerPackageName,
+            sdkInt = sdkInt,
+            userId = userId
+        )
+        var create = runCommand(initialCreateCommand, null, CONTROL_TIMEOUT_SECONDS)
+        var sessionId = RootShellPolicy.parseSessionId(create.output)
+        if (sessionId == null &&
+            create.failure != RootFailure.TIMED_OUT &&
+            create.failure != RootFailure.ROOT_UNAVAILABLE &&
+            initialCreateCommand.contains("--update-ownership") &&
+            RootShellPolicy.shouldRetryCreateWithoutUpdateOwnership(create.output)
+        ) {
+            val fallbackCommand = createSessionCommand(
                 update = update,
                 installerPackageName = installerPackageName,
-                sdkInt = Build.VERSION.SDK_INT,
-                userId = userIdForUid(android.os.Process.myUid())
-            ),
-            timeoutSeconds = CONTROL_TIMEOUT_SECONDS
-        )
-        val sessionId = RootShellPolicy.parseSessionId(create.output)
+                sdkInt = sdkInt,
+                userId = userId,
+                requestUpdateOwnership = false
+            )
+            create = runCommand(fallbackCommand, null, CONTROL_TIMEOUT_SECONDS)
+            sessionId = RootShellPolicy.parseSessionId(create.output)
+        }
+        val activeSessionId = sessionId
             ?: return@withContext RootResult(
                 success = false,
                 output = create.output,
                 failure = create.failure ?: RootFailure.SESSION_NOT_CREATED
             )
-        var committed = false
+        var commitStarted = false
         try {
-            onSessionCreated(sessionId)
+            onSessionCreated(activeSessionId)
             for ((index, file) in files.withIndex()) {
                 currentCoroutineContext().ensureActive()
                 val split = if (index == 0) "base.apk" else "split_$index.apk"
                 val pathCommand =
-                    "pm install-write -S ${file.length()} $sessionId $split ${shellQuote(file.absolutePath)}"
-                var write = execute(pathCommand, timeoutSeconds = INSTALL_TIMEOUT_SECONDS)
+                    "pm install-write -S ${file.length()} $activeSessionId $split ${shellQuote(file.absolutePath)}"
+                var write = runCommand(pathCommand, null, INSTALL_TIMEOUT_SECONDS)
                 if (!write.success && RootShellPolicy.shouldRetryWriteViaStdin(write)) {
-                    val stdinCommand = writeSplitStdinCommand(file.length(), sessionId, split)
-                    write = execute(
-                        command = stdinCommand,
-                        stdinFile = file,
-                        timeoutSeconds = INSTALL_TIMEOUT_SECONDS
-                    )
+                    val stdinCommand = writeSplitStdinCommand(file.length(), activeSessionId, split)
+                    write = runCommand(stdinCommand, file, INSTALL_TIMEOUT_SECONDS)
                 }
                 if (!write.success) {
                     return@withContext RootResult(
@@ -187,20 +231,24 @@ class RootInstaller {
                     )
                 }
             }
-            beforeCommit(sessionId)
-            val commit = execute("pm install-commit $sessionId", timeoutSeconds = INSTALL_TIMEOUT_SECONDS)
-            committed = commit.success && commit.output.contains("Success", true)
+            beforeCommit(activeSessionId)
+            commitStarted = true
+            val commit = runCommand("pm install-commit $activeSessionId", null, INSTALL_TIMEOUT_SECONDS)
+            val succeeded = commit.success && commit.output.contains("Success", true)
             RootResult(
-                success = committed,
+                success = succeeded,
                 output = commit.output,
-                failure = if (committed) null else commit.failure
+                failure = if (succeeded) null else commit.failure
             )
         } finally {
-            if (!committed) {
-                // NonCancellable ensures split-APK sessions are abandoned even when the caller's
-                // coroutine is cancelled mid-install.
+            // Only abandon a session if we failed or were cancelled BEFORE dispatching commit.
+            // Once `pm install-commit` has been handed to PackageInstaller, a timeout or
+            // cancellation must NOT abandon a live installation that Android is still finishing.
+            if (!commitStarted) {
                 withContext(NonCancellable) {
-                    runCatching { execute("pm install-abandon $sessionId", timeoutSeconds = CONTROL_TIMEOUT_SECONDS) }
+                    runCatching {
+                        runCommand("pm install-abandon $activeSessionId", null, CONTROL_TIMEOUT_SECONDS)
+                    }
                 }
             }
         }
@@ -264,25 +312,48 @@ class RootInstaller {
             // Drain merged stdout/stderr concurrently so verbose su/pm output cannot fill the OS
             // pipe buffer and deadlock waitFor().
             reader = startDrainThread(process.inputStream, outputBuffer)
-            process.outputStream.use { stdin ->
-                if (stdinFile != null) {
-                    stdinFile.inputStream().use { input ->
-                        val buffer = ByteArray(STREAM_BUFFER_BYTES)
-                        while (true) {
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            stdin.write(buffer, 0, count)
+            var stdinWriteError: java.io.IOException? = null
+            try {
+                process.outputStream.use { stdin ->
+                    if (stdinFile != null) {
+                        stdinFile.inputStream().use { input ->
+                            val buffer = ByteArray(STREAM_BUFFER_BYTES)
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                stdin.write(buffer, 0, count)
+                            }
+                            stdin.flush()
                         }
-                        stdin.flush()
                     }
                 }
+            } catch (io: java.io.IOException) {
+                // When `pm install-write` rejects an APK early (for example storage full or an
+                // invalid session), it closes stdin and prints the real reason on stderr. Wait
+                // briefly for the process exit and output drain instead of turning EPIPE into
+                // ROOT_UNAVAILABLE.
+                if (stdinFile != null) {
+                    stdinWriteError = io
+                }
             }
-            val finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS)
+            val waitSeconds = if (stdinWriteError != null) {
+                minOf(timeoutSeconds, EARLY_EXIT_WAIT_SECONDS)
+            } else {
+                timeoutSeconds
+            }
+            val finished = process.waitFor(waitSeconds, TimeUnit.SECONDS)
             if (!finished) {
                 process.destroy()
                 if (!process.waitFor(2, TimeUnit.SECONDS)) process.destroyForcibly()
                 reader.join(DRAIN_JOIN_MILLIS)
                 val captured = outputBuffer.toString().trim()
+                if (stdinWriteError != null) {
+                    return RootResult(
+                        success = false,
+                        output = captured.ifBlank { stdinWriteError.message ?: "Stdin write failed" },
+                        failure = RootFailure.WRITE_FAILED
+                    )
+                }
                 val detail = if (captured.isNotEmpty()) {
                     "su timed out after ${timeoutSeconds}s: $captured".take(MAX_OUTPUT_CHARS)
                 } else {
@@ -294,6 +365,13 @@ class RootInstaller {
             val output = outputBuffer.toString().take(MAX_OUTPUT_CHARS)
             val exitVal = process.exitValue()
             android.util.Log.d("WyStoreRoot", "su ($path) exited with value $exitVal, output: $output")
+            if (stdinWriteError != null && exitVal == 0) {
+                return RootResult(
+                    success = false,
+                    output = output.ifBlank { stdinWriteError.message ?: "Stdin stream interrupted" },
+                    failure = RootFailure.WRITE_FAILED
+                )
+            }
             RootResult(exitVal == 0, output)
         } catch (c: CancellationException) {
             process.destroyForcibly()
@@ -344,13 +422,21 @@ class RootInstaller {
          * the way the dialog path does with `setRequestUpdateOwnership`; `pm` before Android 14
          * does not know the flag and refuses to create the session if it is given.
          */
-        fun createSessionCommand(update: Boolean, installerPackageName: String, sdkInt: Int, userId: Int = 0): String {
+        fun createSessionCommand(
+            update: Boolean,
+            installerPackageName: String,
+            sdkInt: Int,
+            userId: Int = 0,
+            requestUpdateOwnership: Boolean = sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+        ): String {
             require(installerPackageName.matches(PACKAGE_NAME)) { "Rejected installer package name: $installerPackageName" }
             require(userId >= 0) { "Rejected user id: $userId" }
             return buildList {
                 add("pm install-create --user $userId -i $installerPackageName")
                 if (update) add("-r")
-                if (sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) add("--update-ownership")
+                if (requestUpdateOwnership && sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    add("--update-ownership")
+                }
             }.joinToString(" ")
         }
 
@@ -378,6 +464,7 @@ class RootInstaller {
         private const val UID_RANGE_PER_USER = 100_000
         private const val PROBE_TIMEOUT_SECONDS = 15L
         private const val CONTROL_TIMEOUT_SECONDS = 30L
+        private const val EARLY_EXIT_WAIT_SECONDS = 5L
         private const val INSTALL_TIMEOUT_SECONDS = 120L
         private const val DRAIN_JOIN_MILLIS = 1_500L
         private const val STREAM_BUFFER_BYTES = 64 * 1024

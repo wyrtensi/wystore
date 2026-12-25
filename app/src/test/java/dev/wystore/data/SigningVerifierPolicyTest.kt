@@ -1,12 +1,18 @@
 package dev.wystore.data
 
+import dev.wystore.updates.ShizukuInstallPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class SigningVerifierPolicyTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
 
     private val certA = "a".repeat(64)
     private val certB = "b".repeat(64)
@@ -111,5 +117,66 @@ class SigningVerifierPolicyTest {
         )
         assertFalse(result.isValid)
         assertEquals(VerificationError.MIXED_SIGNATURES, result.error)
+    }
+
+    @Test
+    fun buildVerifiedPlanPlacesBaseApkFirstForMixedDeltaAndFullSplitsAndStagesBaseFirstInShizuku() {
+        val deltaSplitArm64 = tempFolder.newFile("delta_patched_0.apk").apply { writeBytes(ByteArray(3100) { 1 }) }
+        val fullBaseApk = tempFolder.newFile("item_1_base.apk").apply { writeBytes(ByteArray(8200) { 2 }) }
+        val deltaSplitRu = tempFolder.newFile("delta_patched_2.apk").apply { writeBytes(ByteArray(1400) { 3 }) }
+
+        val verification = SigningVerifier.buildVerifiedPlan(
+            files = listOf(deltaSplitArm64, fullBaseApk, deltaSplitRu),
+            identities = listOf(
+                archive(splitName = "config.arm64_v8a", digests = setOf(certA)),
+                archive(splitName = null, digests = setOf(certA)),
+                archive(splitName = "config.ru", digests = setOf(certA))
+            ),
+            installed = installed(digests = setOf(certA)),
+            expectedPackageName = "ru.russianpost.android"
+        )
+
+        assertTrue(verification.isValid)
+        val plan = verification.plan!!
+        assertEquals(
+            listOf(fullBaseApk.canonicalFile, deltaSplitArm64.canonicalFile, deltaSplitRu.canonicalFile),
+            plan.files
+        )
+
+        val staged = ShizukuInstallPolicy.stageWrites(plan.files, sessionId = 909)
+        assertEquals(fullBaseApk.canonicalFile, staged[0].first)
+        assertEquals(
+            listOf("pm", "install-write", "-S", "8200", "909", "base.apk", "-"),
+            staged[0].second
+        )
+        assertEquals(deltaSplitArm64.canonicalFile, staged[1].first)
+        assertEquals(
+            listOf("pm", "install-write", "-S", "3100", "909", "split_1.apk", "-"),
+            staged[1].second
+        )
+        assertEquals(deltaSplitRu.canonicalFile, staged[2].first)
+        assertEquals(
+            listOf("pm", "install-write", "-S", "1400", "909", "split_2.apk", "-"),
+            staged[2].second
+        )
+    }
+
+    @Test
+    fun orderBaseFirstHandlesUnparsedSplitIdentitiesOnOlderAndroidBuilds() {
+        val unparsedSplit = tempFolder.newFile("split_config.xxhdpi.apk").apply { writeBytes(ByteArray(500) { 4 }) }
+        val deltaBase = tempFolder.newFile("delta_base.apk").apply { writeBytes(ByteArray(4000) { 5 }) }
+
+        val verification = SigningVerifier.buildVerifiedPlan(
+            files = listOf(unparsedSplit, deltaBase),
+            identities = listOf(null, archive(splitName = null, digests = setOf(certA))),
+            installed = installed(digests = setOf(certA)),
+            expectedPackageName = "ru.russianpost.android"
+        )
+
+        assertTrue(verification.isValid)
+        assertEquals(
+            listOf(deltaBase.canonicalFile, unparsedSplit.canonicalFile),
+            verification.plan!!.files
+        )
     }
 }

@@ -11,7 +11,11 @@ import dev.wystore.ui.components.HubTag
 import dev.wystore.ui.components.HubGroupRow
 import dev.wystore.ui.components.installerShortLabel
 import dev.wystore.ui.components.shortVersionName
+import dev.wystore.ui.library.LibraryDateFormatting
+import dev.wystore.ui.library.LibraryGrouping
 import dev.wystore.ui.library.LibraryInstallerFilter
+import dev.wystore.ui.library.LibrarySortDirection
+import dev.wystore.ui.library.LibrarySortField
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -128,6 +132,8 @@ fun TvMyAppsScreen(
             restore = { LibraryInstallerFilter.fromKey(it) }
         )
     ) { mutableStateOf<LibraryInstallerFilter>(LibraryInstallerFilter.All) }
+    var sortField by rememberSaveable { mutableStateOf(LibrarySortField.NAME) }
+    var sortDirection by rememberSaveable { mutableStateOf(LibrarySortField.NAME.defaultDirection()) }
 
     val availableInstallers = remember(packages.managed, installedByPackage, installerLabelResolver) {
         TvInstallerFilterPolicy.availableFilters(
@@ -145,10 +151,14 @@ fun TvMyAppsScreen(
         }
     }
 
-    val filteredManaged = remember(packages.managed, installedByPackage, activeInstallerFilter, installerLabelResolver) {
-        val collator = java.text.Collator.getInstance().apply {
-            strength = java.text.Collator.PRIMARY
-        }
+    val filteredManaged = remember(
+        packages.managed,
+        installedByPackage,
+        activeInstallerFilter,
+        sortField,
+        sortDirection,
+        installerLabelResolver
+    ) {
         packages.managed
             .filter { app ->
                 TvInstallerFilterPolicy.matches(
@@ -157,10 +167,7 @@ fun TvMyAppsScreen(
                     installerLabelResolver = installerLabelResolver
                 )
             }
-            .sortedWith { a, b ->
-                val byName = collator.compare(a.label.ifBlank { a.packageName }, b.label.ifBlank { b.packageName })
-                if (byName != 0) byName else a.packageName.compareTo(b.packageName, ignoreCase = true)
-            }
+            .let { LibraryGrouping.sortManagedApps(it, installedByPackage, sortField, sortDirection) }
     }
 
     val active = remember(packages) { packages.activeQueue }
@@ -408,7 +415,7 @@ fun TvMyAppsScreen(
                 LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 14.dp)
+                        .padding(bottom = 4.dp)
                         .tvBleed()
                         .tvRowEdges(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -419,6 +426,79 @@ fun TvMyAppsScreen(
                             label = tvInstallerFilterLabel(filter),
                             selected = activeInstallerFilter == filter,
                             onClick = { installerFilter = filter }
+                        )
+                    }
+                }
+            }
+        }
+        if (packages.managed.isNotEmpty()) {
+            item(key = "sort-controls") {
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 14.dp)
+                        .tvBleed()
+                        .tvRowEdges(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    contentPadding = PaddingValues(horizontal = 12.dp + TvOverscanHorizontal, vertical = 6.dp)
+                ) {
+                    item(key = "tv-sort-label") {
+                        Text(
+                            text = stringResource(R.string.library_sort_label),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
+                    item(key = "tv-sort-name") {
+                        TvFilterChip(
+                            label = stringResource(R.string.library_sort_by_name),
+                            selected = sortField == LibrarySortField.NAME,
+                            onClick = {
+                                val (nextField, nextDirection) = LibraryGrouping.toggleSort(
+                                    sortField,
+                                    sortDirection,
+                                    LibrarySortField.NAME
+                                )
+                                sortField = nextField
+                                sortDirection = nextDirection
+                            }
+                        )
+                    }
+                    item(key = "tv-sort-updated") {
+                        TvFilterChip(
+                            label = stringResource(R.string.library_sort_by_updated),
+                            selected = sortField == LibrarySortField.LAST_UPDATED,
+                            onClick = {
+                                val (nextField, nextDirection) = LibraryGrouping.toggleSort(
+                                    sortField,
+                                    sortDirection,
+                                    LibrarySortField.LAST_UPDATED
+                                )
+                                sortField = nextField
+                                sortDirection = nextDirection
+                            }
+                        )
+                    }
+                    item(key = "tv-sort-direction") {
+                        TvFilterChip(
+                            label = stringResource(
+                                when (sortField) {
+                                    LibrarySortField.NAME -> if (sortDirection == LibrarySortDirection.ASCENDING) {
+                                        R.string.library_sort_dir_name_asc
+                                    } else {
+                                        R.string.library_sort_dir_name_desc
+                                    }
+                                    LibrarySortField.LAST_UPDATED -> if (sortDirection == LibrarySortDirection.DESCENDING) {
+                                        R.string.library_sort_dir_updated_desc
+                                    } else {
+                                        R.string.library_sort_dir_updated_asc
+                                    }
+                                }
+                            ),
+                            selected = false,
+                            onClick = { sortDirection = sortDirection.reversed() }
                         )
                     }
                 }
@@ -462,6 +542,11 @@ fun TvMyAppsScreen(
                                 val installer = installerShortLabel(inst)
                                 if (!installer.equals(source, ignoreCase = true)) {
                                     HubTag(installer, tint = sourceTint(installer))
+                                }
+                                if (sortField == LibrarySortField.LAST_UPDATED && inst.lastUpdateTime > 0L) {
+                                    LibraryDateFormatting.formatCompactDate(inst.lastUpdateTime)?.let { updated ->
+                                        HubTag(updated)
+                                    }
                                 }
                             }
                         }

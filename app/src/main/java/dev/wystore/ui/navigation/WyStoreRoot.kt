@@ -173,7 +173,16 @@ fun WyStoreRoot(
     // What is on the phone and what the catalogue offers in its place, for a handover that cannot
     // happen as an install and has to go through a removal.
     // The same offer made from a stopped queue row, where the signature is what stands in the way.
-    var queueReplaceDialog by remember { mutableStateOf<dev.wystore.InstallQueueItem?>(null) }
+    // Stored as a FIFO queue so multiple Step 3 REINSTALL conflicts are confirmed one after another.
+    var pendingQueueReplaceDialogs by remember { mutableStateOf<List<dev.wystore.InstallQueueItem>>(emptyList()) }
+    val enqueueQueueReplaceDialog: (dev.wystore.InstallQueueItem) -> Unit = { item ->
+        if (pendingQueueReplaceDialogs.none { it.packageName == item.packageName }) {
+            pendingQueueReplaceDialogs = pendingQueueReplaceDialogs + item
+        }
+    }
+    val advanceQueueReplaceDialog: () -> Unit = {
+        pendingQueueReplaceDialogs = pendingQueueReplaceDialogs.drop(1)
+    }
     var preparingQueueReplacement by remember { mutableStateOf(false) }
     var githubInstallDialog by remember { mutableStateOf<GitHubAsset?>(null) }
     var githubTransferPackage by remember { mutableStateOf<String?>(null) }
@@ -795,7 +804,7 @@ fun WyStoreRoot(
                         onQueueDownload = viewModel::queueDownload,
                         onQueueDiscard = viewModel::queueDiscard,
                         onQueueReplace = { if (it.source == dev.wystore.data.ManagedSource.WY_STORE)
-                            viewModel.beginLibraryQueueReplacement(it) else queueReplaceDialog = it },
+                            viewModel.beginLibraryQueueReplacement(it) else enqueueQueueReplaceDialog(it) },
                         onSourceFailureHelp = { sourceFailureHelp = true },
                         onConfirmUnverifiedSource = viewModel::askAboutUnverifiedSource,
                         onOpenPackage = { packageName -> viewModel.openDetails(packageName) },
@@ -930,7 +939,7 @@ fun WyStoreRoot(
                                 if (conflictItem.source == ManagedSource.WY_STORE) {
                                     viewModel.beginLibraryQueueReplacement(conflictItem)
                                 } else {
-                                    queueReplaceDialog = conflictItem
+                                    enqueueQueueReplaceDialog(conflictItem)
                                 }
                             } else {
                                 viewModel.beginAdoption(installedApp)
@@ -983,10 +992,10 @@ fun WyStoreRoot(
         )
     }
 
-    queueReplaceDialog?.let { item ->
+    pendingQueueReplaceDialogs.firstOrNull()?.let { item ->
         val installedVersion = state.installed.firstOrNull { it.packageName == item.packageName }?.versionName
         HubAlertDialog(
-            onDismissRequest = { if (!preparingQueueReplacement) queueReplaceDialog = null },
+            onDismissRequest = { if (!preparingQueueReplacement) advanceQueueReplaceDialog() },
             title = { Text(stringResource(R.string.dialog_replace_title)) },
             text = {
                 Text(
@@ -1003,13 +1012,13 @@ fun WyStoreRoot(
                     preparingQueueReplacement = true
                     viewModel.confirmReplaceFromQueue(item) { prepared ->
                         preparingQueueReplacement = false
-                        queueReplaceDialog = null
+                        advanceQueueReplaceDialog()
                         if (prepared) viewModel.uninstall(item.packageName)
                     }
                 }) { Text(stringResource(R.string.dialog_replace_confirm)) }
             },
             dismissButton = {
-                DialogButton(enabled = !preparingQueueReplacement, onClick = { queueReplaceDialog = null }) {
+                DialogButton(enabled = !preparingQueueReplacement, onClick = { advanceQueueReplaceDialog() }) {
                     Text(stringResource(R.string.common_cancel))
                 }
             }

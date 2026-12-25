@@ -186,21 +186,66 @@ fun OnboardingScreen(
     }
 
     val packageSetSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() })
-    var selectedPackages by rememberSaveable(
-        buckets.rustoreInstalled.map { it.packageName },
-        stateSaver = packageSetSaver
-    ) {
+    val signatureChoicesSaver = listSaver<Map<String, SignatureConflictChoice>, String>(
+        save = { choices ->
+            buildList(choices.size * 2) {
+                choices.forEach { (pkg, choice) ->
+                    add(pkg)
+                    add(choice.name)
+                }
+            }
+        },
+        restore = { raw ->
+            buildMap {
+                var idx = 0
+                while (idx + 1 < raw.size) {
+                    val choice = runCatching { SignatureConflictChoice.valueOf(raw[idx + 1]) }.getOrNull()
+                    if (choice != null) {
+                        put(raw[idx], choice)
+                    }
+                    idx += 2
+                }
+            }
+        }
+    )
+    var seededRuStorePackages by rememberSaveable(stateSaver = packageSetSaver) {
+        mutableStateOf(OnboardingPolicy.defaultSelectedPackages(buckets))
+    }
+    var selectedPackages by rememberSaveable(stateSaver = packageSetSaver) {
         mutableStateOf(OnboardingPolicy.defaultSelectedPackages(buckets))
     }
     var selectedStarterPackages by rememberSaveable(stateSaver = packageSetSaver) {
         mutableStateOf(emptySet())
     }
     var activeStarterCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
-    var signatureChoices by remember(buckets.signatureConflicts) {
+    var signatureChoices by rememberSaveable(stateSaver = signatureChoicesSaver) {
         mutableStateOf(OnboardingPolicy.defaultSignatureChoices(buckets))
     }
     val adoptablePackages = remember(buckets.rustoreInstalled, buckets.otherCatalogMatches) {
         (buckets.rustoreInstalled + buckets.otherCatalogMatches).mapTo(mutableSetOf()) { it.packageName }
+    }
+    LaunchedEffect(buckets.rustoreInstalled, adoptablePackages) {
+        val currentRuStore = buckets.rustoreInstalled.mapTo(mutableSetOf()) { it.packageName }
+        val newlyDiscoveredRuStore = currentRuStore - seededRuStorePackages
+        if (newlyDiscoveredRuStore.isNotEmpty()) {
+            seededRuStorePackages = seededRuStorePackages + newlyDiscoveredRuStore
+            selectedPackages = (selectedPackages + newlyDiscoveredRuStore).intersect(adoptablePackages)
+        } else {
+            val pruned = selectedPackages.intersect(adoptablePackages)
+            if (pruned != selectedPackages) {
+                selectedPackages = pruned
+            }
+        }
+    }
+    LaunchedEffect(buckets.signatureConflicts) {
+        val nextChoices = buildMap {
+            buckets.signatureConflicts.forEach { app ->
+                put(app.packageName, signatureChoices[app.packageName] ?: SignatureConflictChoice.SKIP)
+            }
+        }
+        if (nextChoices != signatureChoices) {
+            signatureChoices = nextChoices
+        }
     }
     val selectedAdoptCount = remember(selectedPackages, adoptablePackages) {
         selectedPackages.count { it in adoptablePackages }
@@ -427,7 +472,9 @@ fun OnboardingScreen(
                 inStarterCategoryDetail = step == OnboardingStep.STARTER_APPS && activeStarterCategory != null,
                 selectedInActiveCategoryCount = selectedInActiveCategoryCount,
                 selectedAdoptCount = selectedAdoptCount,
-                reinstallCount = signatureChoices.values.count { it == SignatureConflictChoice.REINSTALL },
+                reinstallCount = buckets.signatureConflicts.count {
+                    signatureChoices[it.packageName] == SignatureConflictChoice.REINSTALL
+                },
                 selectedStarterCount = selectedStarterApps.size,
                 onBack = { OnboardingPolicy.previous(step)?.let { step = it } },
                 onBackToCategories = { activeStarterCategoryId = null },
