@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -97,15 +98,18 @@ fun HubHeader(
 ) {
     // The pill shares the eyebrow's line, so the title has the whole width under it. Beside the
     // title, a long pill ("Check and install") left a compact phone "Обновл..." for a title.
+    val hasEyebrow = eyebrow != null || eyebrowContent != null
     Column(
         modifier = modifier
             .fillMaxWidth()
             .then(if (insetStatusBar) Modifier.statusBarsPadding() else Modifier)
             .padding(start = horizontalPadding, end = horizontalPadding, top = 8.dp, bottom = 2.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        verticalArrangement = Arrangement.spacedBy(if (hasEyebrow && trailing != null) 0.dp else 2.dp)
     ) {
-        if (eyebrow != null || eyebrowContent != null || trailing != null) Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp),
+        if (hasEyebrow || trailing != null) Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (trailing != null) Modifier.heightIn(min = 30.dp) else Modifier),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -140,8 +144,9 @@ fun HubHeader(
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontWeight = FontWeight.Medium,
                     fontSize = 31.sp,
-                    lineHeight = 37.sp,
-                    letterSpacing = (-0.5).sp
+                    lineHeight = 35.sp,
+                    letterSpacing = (-0.5).sp,
+                    platformStyle = PlatformTextStyle(includeFontPadding = false)
                 ),
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
@@ -182,7 +187,7 @@ fun HubHeaderPill(text: String, onClick: () -> Unit, enabled: Boolean = true) {
     ) {
         Text(
             text,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
             style = MaterialTheme.typography.labelMedium,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )

@@ -30,11 +30,15 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -552,95 +556,39 @@ fun LibraryScreen(
                             )
                         }
                     }
-                    LazyRow(
-                        modifier = Modifier.bleedToScreenEdges(),
-                        contentPadding = PaddingValues(horizontal = ScreenPadding),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    var sortMenuOpen by remember { mutableStateOf(false) }
+                    val sortChevronRotation = rememberChevronRotation(sortMenuOpen)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        item(key = "sort_label") {
-                            Text(
-                                stringResource(R.string.library_sort_label),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1
-                            )
-                        }
-                        item(key = "sort_name") {
+                        Text(
+                            stringResource(R.string.library_sort_label),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                        Box {
                             HubChoiceChip(
-                                selected = sortField == LibrarySortField.NAME,
-                                onClick = {
-                                    val (nextField, nextDirection) = LibraryGrouping.toggleSort(
-                                        sortField,
-                                        sortDirection,
-                                        LibrarySortField.NAME
-                                    )
-                                    sortField = nextField
-                                    sortDirection = nextDirection
-                                },
+                                selected = true,
+                                onClick = { sortMenuOpen = true },
                                 compact = true,
-                                label = {
-                                    Text(
-                                        stringResource(R.string.library_sort_by_name),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            )
-                        }
-                        item(key = "sort_updated") {
-                            HubChoiceChip(
-                                selected = sortField == LibrarySortField.LAST_UPDATED,
-                                onClick = {
-                                    val (nextField, nextDirection) = LibraryGrouping.toggleSort(
-                                        sortField,
-                                        sortDirection,
-                                        LibrarySortField.LAST_UPDATED
-                                    )
-                                    sortField = nextField
-                                    sortDirection = nextDirection
-                                },
-                                compact = true,
-                                label = {
-                                    Text(
-                                        stringResource(R.string.library_sort_by_updated),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            )
-                        }
-                        item(key = "sort_direction") {
-                            val directionRotation = rememberChevronRotation(
-                                sortDirection == LibrarySortDirection.ASCENDING
-                            )
-                            HubChoiceChip(
-                                selected = false,
-                                onClick = { sortDirection = sortDirection.reversed() },
-                                compact = true,
-                                leadingIcon = {
+                                trailingIcon = {
                                     Icon(
                                         imageVector = Icons.Outlined.KeyboardArrowDown,
                                         contentDescription = null,
                                         modifier = Modifier
                                             .size(16.dp)
-                                            .rotate(directionRotation)
+                                            .rotate(sortChevronRotation)
                                     )
                                 },
                                 label = {
                                     Text(
                                         stringResource(
                                             when (sortField) {
-                                                LibrarySortField.NAME -> if (sortDirection == LibrarySortDirection.ASCENDING) {
-                                                    R.string.library_sort_dir_name_asc
-                                                } else {
-                                                    R.string.library_sort_dir_name_desc
-                                                }
-                                                LibrarySortField.LAST_UPDATED -> if (sortDirection == LibrarySortDirection.DESCENDING) {
-                                                    R.string.library_sort_dir_updated_desc
-                                                } else {
-                                                    R.string.library_sort_dir_updated_asc
-                                                }
+                                                LibrarySortField.NAME -> R.string.library_sort_by_name
+                                                LibrarySortField.LAST_UPDATED -> R.string.library_sort_by_updated
                                             }
                                         ),
                                         maxLines = 1,
@@ -648,7 +596,117 @@ fun LibraryScreen(
                                     )
                                 }
                             )
+                            DropdownMenu(
+                                expanded = sortMenuOpen,
+                                onDismissRequest = { sortMenuOpen = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            stringResource(R.string.library_sort_by_name),
+                                            fontWeight = if (sortField == LibrarySortField.NAME) FontWeight.SemiBold else FontWeight.Normal,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
+                                    trailingIcon = if (sortField == LibrarySortField.NAME) {
+                                        {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Check,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    } else null,
+                                    onClick = {
+                                        sortMenuOpen = false
+                                        if (sortField != LibrarySortField.NAME) {
+                                            sortField = LibrarySortField.NAME
+                                            sortDirection = LibrarySortField.NAME.defaultDirection()
+                                        }
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            stringResource(R.string.library_sort_by_updated),
+                                            fontWeight = if (sortField == LibrarySortField.LAST_UPDATED) FontWeight.SemiBold else FontWeight.Normal,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
+                                    trailingIcon = if (sortField == LibrarySortField.LAST_UPDATED) {
+                                        {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Check,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    } else null,
+                                    onClick = {
+                                        sortMenuOpen = false
+                                        if (sortField != LibrarySortField.LAST_UPDATED) {
+                                            sortField = LibrarySortField.LAST_UPDATED
+                                            sortDirection = LibrarySortField.LAST_UPDATED.defaultDirection()
+                                        }
+                                    }
+                                )
+                                HorizontalDivider()
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            stringResource(R.string.library_sort_reverse),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
+                                    onClick = {
+                                        sortMenuOpen = false
+                                        sortDirection = sortDirection.reversed()
+                                    }
+                                )
+                            }
                         }
+                        val directionRotation = rememberChevronRotation(
+                            sortDirection == LibrarySortDirection.ASCENDING
+                        )
+                        HubChoiceChip(
+                            selected = false,
+                            onClick = { sortDirection = sortDirection.reversed() },
+                            compact = true,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.KeyboardArrowDown,
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .rotate(directionRotation)
+                                )
+                            },
+                            label = {
+                                Text(
+                                    stringResource(
+                                        when (sortField) {
+                                            LibrarySortField.NAME -> if (sortDirection == LibrarySortDirection.ASCENDING) {
+                                                R.string.library_sort_dir_name_asc
+                                            } else {
+                                                R.string.library_sort_dir_name_desc
+                                            }
+                                            LibrarySortField.LAST_UPDATED -> if (sortDirection == LibrarySortDirection.DESCENDING) {
+                                                R.string.library_sort_dir_updated_desc
+                                            } else {
+                                                R.string.library_sort_dir_updated_asc
+                                            }
+                                        }
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        )
                     }
                 }
             }

@@ -181,7 +181,7 @@
     <string name="library_expand_all">Бәрін жаю</string>
     <string name="library_collapse_all">Бәрін жию</string>
     <string name="library_intro">Wy Store қабылданған қолданбалардың жаңартуларын тексереді. Қабылданғандарда белгі жаңартулар дереккөзін, ал қалғандарында жаңартулар иесін немесе орнатушыны көрсетеді.</string>
-    <string name="library_search_placeholder">Атауы немесе package name</string>
+    <string name="library_search_placeholder">Қолданба немесе бума атауы</string>
     <string name="library_sort_wystore">Wy Store</string>
     <string name="library_sort_github">GitHub</string>
     <string name="library_sort_rustore">RuStore</string>
@@ -1119,4 +1119,5 @@
     <string name="library_sort_dir_name_desc">Я–А</string>
     <string name="library_sort_dir_updated_desc">Алдымен жаңа</string>
     <string name="library_sort_dir_updated_asc">Алдымен ескі</string>
+    <string name="library_sort_reverse">Кері рет</string>
 </resources>

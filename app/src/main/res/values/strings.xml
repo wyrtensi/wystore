@@ -181,7 +181,7 @@
     <string name="library_expand_all">Expand all</string>
     <string name="library_collapse_all">Collapse all</string>
     <string name="library_intro">Wy Store checks updates for accepted apps. For accepted apps the badge shows the update source; for others, the update owner or installer.</string>
-    <string name="library_search_placeholder">Name or package name</string>
+    <string name="library_search_placeholder">App or package name</string>
     <string name="library_sort_wystore">Wy Store</string>
     <string name="library_sort_github">GitHub</string>
     <string name="library_sort_rustore">RuStore</string>
@@ -1119,4 +1119,5 @@
     <string name="library_sort_dir_name_desc">Z–A</string>
     <string name="library_sort_dir_updated_desc">Newest</string>
     <string name="library_sort_dir_updated_asc">Oldest</string>
+    <string name="library_sort_reverse">Reverse order</string>
 </resources>

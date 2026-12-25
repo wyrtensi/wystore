@@ -181,7 +181,7 @@
     <string name="library_expand_all">Разгарнуць усе</string>
     <string name="library_collapse_all">Згарнуць усе</string>
     <string name="library_intro">Wy Store правярае абнаўленні прынятых праграм. У прынятых значок паказвае крыніцу абнаўленняў, у астатніх — уладальніка абнаўленняў або ўсталёўшчыка.</string>
-    <string name="library_search_placeholder">Назва або package name</string>
+    <string name="library_search_placeholder">Назва праграмы або пакета</string>
     <string name="library_sort_wystore">Wy Store</string>
     <string name="library_sort_github">GitHub</string>
     <string name="library_sort_rustore">RuStore</string>
@@ -1119,4 +1119,5 @@
     <string name="library_sort_dir_name_desc">Я–А</string>
     <string name="library_sort_dir_updated_desc">Спачатку новыя</string>
     <string name="library_sort_dir_updated_asc">Спачатку старыя</string>
+    <string name="library_sort_reverse">Зваротны парадак</string>
 </resources>

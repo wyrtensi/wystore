@@ -181,7 +181,7 @@
     <string name="library_expand_all">Прошири све</string>
     <string name="library_collapse_all">Скупи све</string>
     <string name="library_intro">Wy Store проверава ажурирања прихваћених апликација. Код прихваћених икона приказује извор ажурирања, а код осталих власника ажурирања или програм за инсталацију.</string>
-    <string name="library_search_placeholder">Назив или назив пакета</string>
+    <string name="library_search_placeholder">Назив апликације или пакета</string>
     <string name="library_sort_wystore">Wy Store</string>
     <string name="library_sort_github">GitHub</string>
     <string name="library_sort_rustore">RuStore</string>
@@ -1119,4 +1119,5 @@
     <string name="library_sort_dir_name_desc">Ш–А</string>
     <string name="library_sort_dir_updated_desc">Прво новије</string>
     <string name="library_sort_dir_updated_asc">Прво старије</string>
+    <string name="library_sort_reverse">Обрнути редослед</string>
 </resources>

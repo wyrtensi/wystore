@@ -181,7 +181,7 @@
     <string name="library_expand_all">Раскрыть все</string>
     <string name="library_collapse_all">Скрыть все</string>
     <string name="library_intro">Wy Store проверяет обновления принятых приложений. У принятых значок показывает источник обновлений, у остальных — владельца обновлений или установщика.</string>
-    <string name="library_search_placeholder">Название или package name</string>
+    <string name="library_search_placeholder">Название приложения или пакета</string>
     <string name="library_sort_wystore">Wy Store</string>
     <string name="library_sort_github">GitHub</string>
     <string name="library_sort_rustore">RuStore</string>
@@ -1119,4 +1119,5 @@
     <string name="library_sort_dir_name_desc">Я–А</string>
     <string name="library_sort_dir_updated_desc">Сначала новые</string>
     <string name="library_sort_dir_updated_asc">Сначала старые</string>
+    <string name="library_sort_reverse">Обратный порядок</string>
 </resources>

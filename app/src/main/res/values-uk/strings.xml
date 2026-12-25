@@ -181,7 +181,7 @@
     <string name="library_expand_all">Розгорнути всі</string>
     <string name="library_collapse_all">Згорнути всі</string>
     <string name="library_intro">Wy Store перевіряє оновлення прийнятих застосунків. У прийнятих позначка показує джерело оновлень, в інших — власника оновлень або установника.</string>
-    <string name="library_search_placeholder">Назва або package name</string>
+    <string name="library_search_placeholder">Назва застосунку або пакета</string>
     <string name="library_sort_wystore">Wy Store</string>
     <string name="library_sort_github">GitHub</string>
     <string name="library_sort_rustore">RuStore</string>
@@ -1119,4 +1119,5 @@
     <string name="library_sort_dir_name_desc">Я–А</string>
     <string name="library_sort_dir_updated_desc">Спочатку нові</string>
     <string name="library_sort_dir_updated_asc">Спочатку старі</string>
+    <string name="library_sort_reverse">Зворотний порядок</string>
 </resources>

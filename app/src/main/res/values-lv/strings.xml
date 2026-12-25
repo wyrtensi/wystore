@@ -181,7 +181,7 @@
     <string name="library_expand_all">Izvērst visas</string>
     <string name="library_collapse_all">Sakļaut visas</string>
     <string name="library_intro">Wy Store pārbauda pieņemto lietotņu atjauninājumus. Pieņemtajām lietotnēm nozīmīte rāda atjauninājumu avotu, bet pārējām — atjauninājumu īpašnieku vai instalētāju.</string>
-    <string name="library_search_placeholder">Nosaukums vai pakotnes nosaukums</string>
+    <string name="library_search_placeholder">Lietotnes vai pakotnes nosaukums</string>
     <string name="library_sort_wystore">Wy Store</string>
     <string name="library_sort_github">GitHub</string>
     <string name="library_sort_rustore">RuStore</string>
@@ -1119,4 +1119,5 @@
     <string name="library_sort_dir_name_desc">Z–A</string>
     <string name="library_sort_dir_updated_desc">Jaunākie vispirms</string>
     <string name="library_sort_dir_updated_asc">Vecākie vispirms</string>
+    <string name="library_sort_reverse">Apgrieztā secībā</string>
 </resources>
