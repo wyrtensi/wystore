@@ -5,7 +5,7 @@
 **Адзіная крама праграм для Android: RuStore, замежныя праграмы, GitHub і F-Droid — без уваходу, без рэкламы, з адкрытым кодам (MIT)**
 
 [![Спампаваць APK](https://img.shields.io/badge/%D0%A1%D0%BF%D0%B0%D0%BC%D0%BF%D0%B0%D0%B2%D0%B0%D1%86%D1%8C%20APK-A85A38?style=for-the-badge&logo=android&logoColor=white)](https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk)
-[![Спампаванняў](https://img.shields.io/github/downloads/wyrtensi/wystore/total?style=for-the-badge&logo=github&logoColor=white&label=%D1%81%D0%BF%D0%B0%D0%BC%D0%BF%D0%B0%D0%B2%D0%B0%D0%BD%D0%BD%D1%8F%D1%9E&labelColor=A85A38&color=BC7048)](https://github.com/wyrtensi/wystore/releases)
+[![Спампаванняў](https://img.shields.io/endpoint?url=https%3A%2F%2Fstats.wyrtensi.ru%2Fdata%2Fwystore-downloads.json&style=for-the-badge&logo=github&logoColor=white&label=%D1%81%D0%BF%D0%B0%D0%BC%D0%BF%D0%B0%D0%B2%D0%B0%D0%BD%D0%BD%D1%8F%D1%9E&labelColor=A85A38&color=BC7048)](https://github.com/wyrtensi/wystore/releases)
 
 [![VirusTotal](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwyrtensi%2Fwystore%2Frelease-reports%2Fvirustotal-latest.json&style=flat&logo=virustotal&logoColor=white&labelColor=202938&cacheSeconds=300)](https://wystore.ru/virustotal/)
 

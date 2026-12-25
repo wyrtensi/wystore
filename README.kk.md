@@ -5,7 +5,7 @@
 **Android үшін бірыңғай қолданбалар дүкені: RuStore, шетелдік қолданбалар, GitHub және F-Droid — кірусіз, жарнамасыз, ашық кодпен (MIT)**
 
 [![APK жүктеп алу](https://img.shields.io/badge/APK%20%D0%B6%D2%AF%D0%BA%D1%82%D0%B5%D0%BF%20%D0%B0%D0%BB%D1%83-A85A38?style=for-the-badge&logo=android&logoColor=white)](https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk)
-[![Жүктеулер](https://img.shields.io/github/downloads/wyrtensi/wystore/total?style=for-the-badge&logo=github&logoColor=white&label=%D0%B6%D2%AF%D0%BA%D1%82%D0%B5%D1%83%D0%BB%D0%B5%D1%80&labelColor=A85A38&color=BC7048)](https://github.com/wyrtensi/wystore/releases)
+[![Жүктеулер](https://img.shields.io/endpoint?url=https%3A%2F%2Fstats.wyrtensi.ru%2Fdata%2Fwystore-downloads.json&style=for-the-badge&logo=github&logoColor=white&label=%D0%B6%D2%AF%D0%BA%D1%82%D0%B5%D1%83%D0%BB%D0%B5%D1%80&labelColor=A85A38&color=BC7048)](https://github.com/wyrtensi/wystore/releases)
 
 [![VirusTotal](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwyrtensi%2Fwystore%2Frelease-reports%2Fvirustotal-latest.json&style=flat&logo=virustotal&logoColor=white&labelColor=202938&cacheSeconds=300)](https://wystore.ru/virustotal/)
 
