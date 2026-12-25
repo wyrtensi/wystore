@@ -66,7 +66,7 @@ data class TvPackageContext(
      * while as history; counted as waiting, it kept an installed app under "ready to install".
      */
     val activeQueue: List<InstallQueueItem>
-        get() = queue.filter { it.status != InstallQueueStatus.COMPLETE && it.status != InstallQueueStatus.CANCELED }
+        get() = dev.wystore.ui.updates.UpdatesQueuePolicy.tvActiveQueue(queue, pendingUpdates)
 }
 
 @Composable

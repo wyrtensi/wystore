@@ -3,6 +3,8 @@ package dev.wystore.background
 import dev.wystore.background.RunnerStopPolicy.Outcome
 import dev.wystore.updates.model.QueueState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RunnerStopPolicyTest {
@@ -25,5 +27,20 @@ class RunnerStopPolicyTest {
     fun pausedRowKeepsEverything() {
         assertEquals(Outcome.NOTHING, RunnerStopPolicy.onStopped(QueueState.PAUSED))
         assertEquals(Outcome.NOTHING, RunnerStopPolicy.onStopped(null))
+    }
+
+    @Test
+    fun lateRunnerFailureIsIgnoredOnceRowMovedAwayFromTransfer() {
+        assertTrue(RunnerStopPolicy.shouldIgnoreTransferFailure(null))
+        assertTrue(RunnerStopPolicy.shouldIgnoreTransferFailure(QueueState.CANCELED))
+        assertTrue(RunnerStopPolicy.shouldIgnoreTransferFailure(QueueState.PAUSED))
+        assertTrue(RunnerStopPolicy.shouldIgnoreTransferFailure(QueueState.SKIPPED))
+        assertTrue(RunnerStopPolicy.shouldIgnoreTransferFailure(QueueState.INSTALLED))
+        assertTrue(RunnerStopPolicy.shouldIgnoreTransferFailure(QueueState.OFFER_NEXT))
+
+        assertFalse(RunnerStopPolicy.shouldIgnoreTransferFailure(QueueState.DOWNLOADING))
+        assertFalse(RunnerStopPolicy.shouldIgnoreTransferFailure(QueueState.AVAILABLE))
+        assertFalse(RunnerStopPolicy.shouldIgnoreTransferFailure(QueueState.CHECKING))
+        assertFalse(RunnerStopPolicy.shouldIgnoreTransferFailure(QueueState.VERIFYING))
     }
 }

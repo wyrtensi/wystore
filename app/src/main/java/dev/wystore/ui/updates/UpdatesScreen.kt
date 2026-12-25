@@ -170,23 +170,10 @@ fun UpdatesScreen(
     /** Optional navigation shortcut to the Apps tab from the empty or all-caught-up states. */
     onOpenLibrary: (() -> Unit)? = null
 ) {
-    // Only active transfers, waiting rows, paused rows, and actionable errors belong on Updates.
-    // The full list of accepted apps lives on the Apps tab rather than repeating here.
-    val actionableQueue = remember(queue) {
-        queue.filter { item ->
-            when (item.status) {
-                InstallQueueStatus.DOWNLOADING,
-                InstallQueueStatus.VERIFYING,
-                InstallQueueStatus.RESOLVING,
-                InstallQueueStatus.QUEUED,
-                InstallQueueStatus.PAUSED,
-                InstallQueueStatus.CANCELED,
-                InstallQueueStatus.FAILED -> true
-                InstallQueueStatus.INSTALLING -> item.awaitingConfirmation
-                InstallQueueStatus.COMPLETE -> item.errorCode == QueueErrorCode.UPDATE_OWNERSHIP_UNCONFIRMED
-                else -> false
-            }
-        }
+    // Only active transfers, waiting rows, paused rows, and non-superseded actionable errors
+    // belong on Updates. Canceled rows and older cross-source failures are filtered out.
+    val actionableQueue = remember(queue, pendingUpdates) {
+        UpdatesQueuePolicy.actionableQueue(queue, pendingUpdates)
     }
 
     val readyUpdates = remember(pendingUpdates, queue) {

@@ -64,6 +64,39 @@ class TvOverhaulPoliciesTest {
     }
 
     @Test
+    fun `tv active queue and badge count ignore canceled and superseded cross-source failed rows`() {
+        val packages = TvPackageContext(
+            installed = emptyList(),
+            managed = emptyList(),
+            queue = listOf(
+                InstallQueueItem(
+                    id = "wish-wy-cancel",
+                    packageName = "com.contextlogic.wish",
+                    label = "Wish",
+                    status = InstallQueueStatus.CANCELED,
+                    source = ManagedSource.WY_STORE,
+                    updatedAt = 2_000L
+                ),
+                InstallQueueItem(
+                    id = "wish-ru-fail",
+                    packageName = "com.contextlogic.wish",
+                    label = "Wish",
+                    status = InstallQueueStatus.FAILED,
+                    source = ManagedSource.RUSTORE,
+                    updatedAt = 1_000L
+                )
+            ),
+            pendingUpdates = emptyList()
+        )
+
+        assertTrue(packages.activeQueue.isEmpty())
+        val summary = TvUpdateSummaryPolicy.summarize(packages)
+        assertEquals(0, summary.failedCount)
+        assertEquals(0, summary.totalBadgeCount)
+        assertFalse(summary.hasAttention)
+    }
+
+    @Test
     fun `badge count formatting caps large counts and omits zero`() {
         assertNull(TvUpdateSummaryPolicy.formatBadgeCount(0))
         assertNull(TvUpdateSummaryPolicy.formatBadgeCount(-2))

@@ -557,7 +557,8 @@ fun WyStoreRoot(
                         },
                         install = state.installQueue.githubRowFor(githubApp.entry.repository),
                         onShowInstallDialog = viewModel::showInstallDialogAgain,
-                        onCancelInstall = viewModel::cancelAwaitingInstall
+                        onCancelInstall = viewModel::cancelAwaitingInstall,
+                        onCancelDownload = viewModel::queueCancel
                     )
                 } else if (githubSelectedRelease != null) {
                     GitHubReleaseDetailsScreen(
@@ -566,7 +567,8 @@ fun WyStoreRoot(
                         onBack = viewModel::closeGitHubRelease,
                         onInstall = { githubInstallDialog = it },
                         onShowInstallDialog = viewModel::showInstallDialogAgain,
-                        onCancelInstall = viewModel::cancelAwaitingInstall
+                        onCancelInstall = viewModel::cancelAwaitingInstall,
+                        onCancelDownload = viewModel::queueCancel
                     )
                 } else if (selected != null) {
                     val selectedInstalled = state.installed.firstOrNull { it.packageName == selected.packageName }
@@ -601,6 +603,7 @@ fun WyStoreRoot(
                         onReplace = { viewModel.beginSourceReplacement(selected) },
                         onShowInstallDialog = viewModel::showInstallDialogAgain,
                         onCancelInstall = viewModel::cancelAwaitingInstall,
+                        onCancelDownload = viewModel::queueCancel,
                         onResume = viewModel::queueResume,
                         onPause = viewModel::queuePause,
                         versionHistory = state.versionHistory,
@@ -766,6 +769,10 @@ fun WyStoreRoot(
                             savedGitHubRepositories = state.githubRepositories,
                             onAddGitHubRepository = viewModel::addCustomGitHubRepository,
                             onOpenGitHub = { destination = WyStoreDestination.GitHub },
+                            onPauseDownload = viewModel::queuePause,
+                            onResumeDownload = viewModel::queueResume,
+                            onCancelDownload = viewModel::queueCancel,
+                            onCancelInstall = viewModel::cancelAwaitingInstall,
                             listState = searchListState,
                             precomputedVisibleApps = searchVisibleApps,
                             suggestions = state.searchSuggestions,
@@ -791,6 +798,7 @@ fun WyStoreRoot(
                         onRemove = viewModel::removeGitHubRepository,
                         onShowInstallDialog = viewModel::showInstallDialogAgain,
                         onCancelInstall = viewModel::cancelAwaitingInstall,
+                        onCancelDownload = viewModel::queueCancel,
                         installed = state.installed,
                         managed = state.managed,
                         onAddRepository = viewModel::addCustomGitHubRepository,

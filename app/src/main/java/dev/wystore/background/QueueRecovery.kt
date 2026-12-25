@@ -43,6 +43,9 @@ object QueueRecovery {
 
         // Older builds kept every download of an app; the extra ones crashed the Updates tab.
         runCatching { repository.discardAllSuperseded() }
+        // Older builds or cross-source switches could leave stale FAILED/CANCELED rows beside a
+        // newer row for the same package; prune them so phantom cards never linger in Updates.
+        runCatching { repository.discardStaleStoppedRows() }
         // An app another store updated while Wy Store was not running.
         runCatching {
             val discarded = repository.discardOutdated { packageName ->

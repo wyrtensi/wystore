@@ -84,6 +84,8 @@ fun GitHubReleaseDetailsScreen(
     /** For an install waiting on Android's dialog off screen, by queue row. */
     onShowInstallDialog: (String) -> Unit = {},
     onCancelInstall: (String) -> Unit = {},
+    /** Cancels a queued, downloading, verifying, or paused transfer, by queue row. */
+    onCancelDownload: (String) -> Unit = {},
     supportedAbis: List<String> = Build.SUPPORTED_ABIS.toList(),
     deviceSdk: Int = Build.VERSION.SDK_INT
 ) {
@@ -145,7 +147,12 @@ fun GitHubReleaseDetailsScreen(
             // matched to one file; it is the repository's install, shown once above the files.
             install?.let {
                 item {
-                    OperationProgress(it, onShowInstallDialog = onShowInstallDialog, onCancelInstall = onCancelInstall)
+                    OperationProgress(
+                        it,
+                        onShowInstallDialog = onShowInstallDialog,
+                        onCancelInstall = onCancelInstall,
+                        onCancelDownload = onCancelDownload
+                    )
                 }
             }
             items(orderedAssets.assets, key = { it.id }) { asset ->

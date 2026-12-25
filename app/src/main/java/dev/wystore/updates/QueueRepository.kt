@@ -199,11 +199,17 @@ class QueueRepository(
      * different row holding the one transfer slot is a different answer.
      */
     suspend fun claimForDownload(id: String): Boolean = withContext(Dispatchers.IO) {
-        dao.claimForTransfer(
+        val claimed = dao.claimForTransfer(
             id = id,
             allowedFrom = setOf(QueueState.AVAILABLE.name, QueueState.CHECKING.name),
             targetState = QueueState.DOWNLOADING.name
         )
+        if (claimed) {
+            dao.getById(id)?.packageName?.let { packageName ->
+                discardStoppedForPackage(packageName, keepId = id)
+            }
+        }
+        claimed
     }
 
     /**
@@ -438,6 +444,14 @@ class QueueRepository(
                 }
                 dao.deleteArtifactsForQueue(id)
                 runCatching { File(rootDirectory, id).deleteRecursively() }
+                for (stale in StaleStoppedRowsPolicy.stoppedForPackage(dao.getByPackage(entity.packageName), keepId = id)) {
+                    for (artifact in dao.getArtifactsForQueue(stale.id)) {
+                        runCatching { File(artifact.path).delete() }
+                    }
+                    dao.deleteById(stale.id)
+                    runCatching { File(rootDirectory, stale.id).deleteRecursively() }
+                    runCatching { File(context.cacheDir, "download_${stale.id}").deleteRecursively() }
+                }
             }
             updated.toSnapshot()
         }
@@ -518,8 +532,10 @@ class QueueRepository(
      * them. Drives the single consolidated error notification.
      */
     suspend fun failedSnapshots(): List<QueueItemSnapshot> = withContext(Dispatchers.IO) {
-        dao.getAll()
-            .filter { it.state == QueueState.FAILED.name }
+        val all = dao.getAll()
+        val supersededIds = StaleStoppedRowsPolicy.selectSupersededFailed(all)
+            .mapTo(HashSet()) { it.id }
+        all.filter { it.state == QueueState.FAILED.name && it.id !in supersededIds }
             .map { it.toSnapshot() }
     }
 
@@ -947,7 +963,13 @@ class QueueRepository(
             }
             dao.upsertAtomic(prepared)
         }
-        dao.getById(prepared.id) ?: dao.find(prepared.packageName, prepared.versionCode, prepared.source) ?: prepared
+        val persisted = dao.getById(prepared.id)
+            ?: dao.find(prepared.packageName, prepared.versionCode, prepared.source)
+            ?: prepared
+        if (persisted.state !in StaleStoppedRowsPolicy.STOPPED_STATES) {
+            discardStoppedForPackage(persisted.packageName, keepId = persisted.id)
+        }
+        persisted
     }
 
     /** Keeps only the latest queued release of the store itself, including after delayed checks. */
@@ -1096,7 +1118,7 @@ class QueueRepository(
             if (ManualEnqueuePolicy.decide(states) == ManualEnqueueAction.IGNORE) {
                 // An explicit handover must adopt the existing work before its uninstall intent is
                 // cleared. Ordinary taps still leave an active or downloaded row alone.
-                return@withTransaction if (requiresUpdateOwnership || requiresUserConfirmation) {
+                val adopted = if (requiresUpdateOwnership || requiresUserConfirmation) {
                     rows.firstOrNull { runCatching { QueueState.valueOf(it.state) }.getOrNull() in ACTIVE_OR_READY }
                         ?.let { existing ->
                             dao.update(QueueRequestRetention.merge(existing.copy(
@@ -1107,6 +1129,15 @@ class QueueRepository(
                             dao.getById(existing.id)
                         }
                 } else null
+                for (stale in StaleStoppedRowsPolicy.stoppedForPackage(dao.getByPackage(packageName), keepId = adopted?.id)) {
+                    for (artifact in dao.getArtifactsForQueue(stale.id)) {
+                        runCatching { File(artifact.path).delete() }
+                    }
+                    dao.deleteById(stale.id)
+                    runCatching { File(rootDirectory, stale.id).deleteRecursively() }
+                    runCatching { File(context.cacheDir, "download_${stale.id}").deleteRecursively() }
+                }
+                return@withTransaction adopted
             }
 
             val target = rows.maxByOrNull { it.versionCode }
@@ -1145,12 +1176,14 @@ class QueueRepository(
             if (target == null) dao.insertOrReplace(prepared) else dao.update(prepared)
 
             // Prior FAILED / CANCELED / SKIPPED rows across ALL sources for this package must be
-            // cleared so an earlier failed attempt (e.g. RuStore HTTP 404 before falling back to
-            // Wy Store Library or F-Droid) never remains visible alongside the new install.
+            // cleared so an earlier failed or canceled attempt (e.g. RuStore HTTP 404 before
+            // falling back to Wy Store Library or F-Droid) never lingers beside the new install.
+            val staleIds = StaleStoppedRowsPolicy.stoppedForPackage(allPackageRows, keepId = prepared.id)
+                .mapTo(mutableSetOf()) { it.id }
             allPackageRows.filter { it.id != prepared.id }
                 .filter { row ->
                     val state = runCatching { QueueState.valueOf(row.state) }.getOrNull()
-                    if (ManualEnqueuePolicy.isTransientFailure(state)) {
+                    if (row.id in staleIds || ManualEnqueuePolicy.isTransientFailure(state)) {
                         true
                     } else {
                         row.source == source.name &&
@@ -1168,7 +1201,10 @@ class QueueRepository(
             prepared
         }
         cleanupFiles.forEach { path -> runCatching { File(path).delete() } }
-        cleanupIds.forEach { staleId -> runCatching { File(rootDirectory, staleId).deleteRecursively() } }
+        cleanupIds.forEach { staleId ->
+            runCatching { File(rootDirectory, staleId).deleteRecursively() }
+            runCatching { File(context.cacheDir, "download_$staleId").deleteRecursively() }
+        }
         result
     }
 
@@ -1209,11 +1245,55 @@ class QueueRepository(
     }
 
     /**
+     * Drops [id] and its downloaded/verified artifacts only if the row is still [QueueState.CANCELED].
+     * A rapid re-tap that moved the row back to AVAILABLE/DOWNLOADING is left untouched.
+     */
+    suspend fun discardIfCanceled(id: String): Boolean = withContext(Dispatchers.IO) {
+        val removed = database.withTransaction {
+            val entity = dao.getById(id) ?: return@withTransaction null
+            if (entity.state != QueueState.CANCELED.name) return@withTransaction null
+            val paths = dao.getArtifactsForQueue(id).map { it.path }
+            dao.deleteById(id)
+            paths
+        } ?: return@withContext false
+        for (path in removed) {
+            runCatching { File(path).delete() }
+        }
+        runCatching { File(rootDirectory, id).deleteRecursively() }
+        runCatching { File(context.cacheDir, "download_$id").deleteRecursively() }
+        true
+    }
+
+    /**
+     * Discards non-active stopped (`FAILED`, `CANCELED`, `SKIPPED`) rows for [packageName] across
+     * all sources except [keepId], removing any leftover artifacts and partial download dirs.
+     */
+    suspend fun discardStoppedForPackage(packageName: String, keepId: String? = null): Int = withContext(Dispatchers.IO) {
+        val stale = StaleStoppedRowsPolicy.stoppedForPackage(dao.getByPackage(packageName), keepId)
+        for (row in stale) {
+            discard(row.id)
+            runCatching { File(context.cacheDir, "download_${row.id}").deleteRecursively() }
+        }
+        stale.size
+    }
+
+    /** Prunes superseded `FAILED` and `CANCELED`/`SKIPPED` rows left behind across all packages. */
+    suspend fun discardStaleStoppedRows(): Int = withContext(Dispatchers.IO) {
+        val stale = StaleStoppedRowsPolicy.selectStaleForRecovery(dao.getAll())
+        for (row in stale) {
+            discard(row.id)
+            runCatching { File(context.cacheDir, "download_${row.id}").deleteRecursively() }
+        }
+        stale.size
+    }
+
+    /**
      * Drops the downloads of [packageName] a newer one has made pointless - see
      * [SupersededDownloads]. [keepId] is the row the caller is still working on.
      */
     suspend fun discardSuperseded(packageName: String, keepId: String? = null) = withContext(Dispatchers.IO) {
         SupersededDownloads.superseded(dao.getByPackage(packageName).filterNot(SupersededDownloads::isSelfUpdate), keepId).forEach { discard(it.id) }
+        if (keepId != null) discardStoppedForPackage(packageName, keepId)
         if (packageName == context.packageName) discardObsoleteSelfUpdates(keepId)
     }
 

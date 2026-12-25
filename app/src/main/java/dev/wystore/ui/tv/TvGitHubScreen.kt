@@ -193,7 +193,8 @@ fun TvGitHubAppScreen(
     install: InstallQueueItem? = null,
     onPauseDownload: (String) -> Unit = {},
     onResumeDownload: (String) -> Unit = {},
-    onCancelInstall: (String) -> Unit = {}
+    onCancelInstall: (String) -> Unit = {},
+    onCancelDownload: (String) -> Unit = {}
 ) {
     val entry = state.entry ?: return
     val context = LocalContext.current
@@ -321,7 +322,7 @@ fun TvGitHubAppScreen(
                                     )
                                     TvSecondaryButton(
                                         text = stringResource(R.string.common_cancel),
-                                        onClick = { onCancelInstall(activeInstall.id) }
+                                        onClick = { onCancelDownload(activeInstall.id) }
                                     )
                                 }
                                 InstallQueueStatus.PAUSED -> {
@@ -332,7 +333,7 @@ fun TvGitHubAppScreen(
                                     )
                                     TvSecondaryButton(
                                         text = stringResource(R.string.common_cancel),
-                                        onClick = { onCancelInstall(activeInstall.id) }
+                                        onClick = { onCancelDownload(activeInstall.id) }
                                     )
                                 }
                                 InstallQueueStatus.RESOLVING,
@@ -342,7 +343,13 @@ fun TvGitHubAppScreen(
                                     if (activeInstall.status != InstallQueueStatus.INSTALLING || activeInstall.awaitingConfirmation) {
                                         TvSecondaryButton(
                                             text = stringResource(R.string.common_cancel),
-                                            onClick = { onCancelInstall(activeInstall.id) },
+                                            onClick = {
+                                                if (activeInstall.awaitingConfirmation) {
+                                                    onCancelInstall(activeInstall.id)
+                                                } else {
+                                                    onCancelDownload(activeInstall.id)
+                                                }
+                                            },
                                             modifier = Modifier.focusRequester(primaryFocus)
                                         )
                                     }

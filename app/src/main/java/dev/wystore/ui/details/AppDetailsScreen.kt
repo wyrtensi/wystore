@@ -154,6 +154,8 @@ fun AppDetailsScreen(
     /** For an install waiting on Android's dialog off screen, by queue row. */
     onShowInstallDialog: (String) -> Unit = {},
     onCancelInstall: (String) -> Unit = {},
+    /** Cancels a queued, downloading, verifying, or paused transfer, by queue row. */
+    onCancelDownload: (String) -> Unit = {},
     /** Carries a paused download on, by queue row. */
     onResume: (String) -> Unit = {},
     /** Pauses an active download without losing bytes already fetched. */
@@ -508,7 +510,7 @@ fun AppDetailsScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
                             ) {
-                                FilledTonalButton(onClick = { onCancelInstall(pausedItem.id) }) {
+                                FilledTonalButton(onClick = { onCancelDownload(pausedItem.id) }) {
                                     Text(stringResource(R.string.common_cancel))
                                 }
                                 Button(onClick = { onResume(pausedItem.id) }) {
@@ -535,6 +537,7 @@ fun AppDetailsScreen(
                                 onRetry = onInstall,
                                 onShowInstallDialog = onShowInstallDialog,
                                 onCancelInstall = onCancelInstall,
+                                onCancelDownload = onCancelDownload,
                                 onPause = if (activeItem.status == InstallQueueStatus.DOWNLOADING) {
                                     { onPause(activeItem.id) }
                                 } else {

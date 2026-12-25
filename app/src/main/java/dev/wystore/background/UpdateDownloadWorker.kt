@@ -45,6 +45,7 @@ import dev.wystore.updates.QueueRecoveryPolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -116,6 +117,18 @@ class UpdateDownloadWorker(
             settleStopped(applicationContext, queueRepository, queueId)
             throw cancellation
         } catch (error: Throwable) {
+            if (!currentCoroutineContext().isActive) {
+                settleStopped(applicationContext, queueRepository, queueId)
+                currentCoroutineContext().ensureActive()
+            }
+            val currentState = runCatching { queueRepository.getById(queueId)?.state }.getOrNull()
+            if (RunnerStopPolicy.shouldIgnoreTransferFailure(currentState)) {
+                settleStopped(applicationContext, queueRepository, queueId)
+                if (currentState == null) {
+                    runCatching { workingDirectory(queueId).deleteRecursively() }
+                }
+                return Result.success()
+            }
             val failure = classifyThrowable(error)
             logInternalFailure(queueId, failure, error)
             // A WorkManager retry re-enters doWork() and starts from StartDownload, which is only

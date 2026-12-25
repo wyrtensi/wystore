@@ -96,6 +96,7 @@ fun TvMyAppsScreen(
     onCheckUpdates: () -> Unit,
     onUpdateAll: () -> Unit,
     onCancel: (String) -> Unit,
+    onCancelInstall: (String) -> Unit = {},
     onOpenManaged: (ManagedApp) -> Unit,
     modifier: Modifier = Modifier,
     /**
@@ -363,7 +364,11 @@ fun TvMyAppsScreen(
                         versionTag = item.versionName?.takeIf { it.isNotBlank() }?.let { shortVersionName(it) },
                         sourceTag = sourceTag,
                         actions = actions,
-                        onCancel = { onCancel(item.id) }.takeIf { item.status != InstallQueueStatus.INSTALLING },
+                        onCancel = when {
+                            item.awaitingConfirmation -> ({ onCancelInstall(item.id) })
+                            item.status != InstallQueueStatus.INSTALLING -> ({ onCancel(item.id) })
+                            else -> null
+                        },
                         onWhatsNew = { onWhatsNew(item.packageName, item.label, item.githubRepository) },
                         focusRequester = candidateFocus.getOrPut("q-${item.id}") { FocusRequester() },
                         onFocusChanged = { focused ->

@@ -196,17 +196,28 @@ fun List<InstallQueueItem>.githubRowFor(repository: GitHubRepository?): InstallQ
     }
 }
 
-private fun List<InstallQueueItem>.mostRelevant(): InstallQueueItem? =
-    minByOrNull { row ->
-        when {
-            // A download and an install can run side by side, so one app can have both: the
-            // install is what is happening to the app on the phone right now.
-            row.status == InstallQueueStatus.INSTALLING -> 0
-            row.status.occupiesQueue || row.status == InstallQueueStatus.PAUSED -> 1
-            row.status == InstallQueueStatus.FAILED || row.errorCode == dev.wystore.updates.model.QueueErrorCode.UPDATE_OWNERSHIP_UNCONFIRMED -> 2
-            else -> 3
-        }
-    }
+private fun List<InstallQueueItem>.mostRelevant(): InstallQueueItem? {
+    val newestTerminalOrCanceledAt = filter {
+        it.status == InstallQueueStatus.COMPLETE || it.status == InstallQueueStatus.CANCELED
+    }.maxOfOrNull { it.updatedAt }
+    val candidates = filterNot { row ->
+        row.status == InstallQueueStatus.FAILED &&
+            newestTerminalOrCanceledAt != null &&
+            newestTerminalOrCanceledAt > row.updatedAt
+    }.ifEmpty { this }
+    return candidates.minWithOrNull(
+        compareBy<InstallQueueItem> { row ->
+            when {
+                // A download and an install can run side by side, so one app can have both: the
+                // install is what is happening to the app on the phone right now.
+                row.status == InstallQueueStatus.INSTALLING -> 0
+                row.status.occupiesQueue || row.status == InstallQueueStatus.PAUSED -> 1
+                row.status == InstallQueueStatus.FAILED || row.errorCode == dev.wystore.updates.model.QueueErrorCode.UPDATE_OWNERSHIP_UNCONFIRMED -> 2
+                else -> 3
+            }
+        }.thenByDescending { it.updatedAt }
+    )
+}
 
 data class InstallQueueItem(
     /** Durable queue row id; queue actions are addressed by it, not by package name. */
@@ -230,7 +241,8 @@ data class InstallQueueItem(
     val canShowDialogAgain: Boolean = false,
     val requiresUpdateOwnership: Boolean = false,
     val source: ManagedSource = if (githubRepository != null) ManagedSource.GITHUB else ManagedSource.RUSTORE,
-    val pauseReason: dev.wystore.updates.QueuePauseReason? = null
+    val pauseReason: dev.wystore.updates.QueuePauseReason? = null,
+    val updatedAt: Long = 0L
 )
 
 /**
@@ -2486,7 +2498,8 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
             canShowDialogAgain = item.state == QueueState.INSTALLING && confirmationDialogs[item.id] != null,
             pauseReason = if (item.state == QueueState.PAUSED) {
                 dev.wystore.updates.QueuePauseReasonPolicy.decode(item.errorDetail)
-            } else null
+            } else null,
+            updatedAt = item.updatedAt
         )
     }
 

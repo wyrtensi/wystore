@@ -394,6 +394,28 @@ fun Loading(operation: String? = null) {
     }
 }
 
+/**
+ * Routes Cancel and Pause controls inside [OperationProgress] so transfer cancellation
+ * ([StoreViewModel.queueCancel]) is strictly separated from awaiting-dialog cancellation
+ * ([StoreViewModel.cancelAwaitingInstall]).
+ */
+object OperationProgressActionPolicy {
+    enum class CancelTarget { NONE, DOWNLOAD, AWAITING_INSTALL }
+
+    fun cancelTarget(item: InstallQueueItem): CancelTarget = when {
+        item.awaitingConfirmation -> CancelTarget.AWAITING_INSTALL
+        item.status == InstallQueueStatus.DOWNLOADING ||
+            item.status == InstallQueueStatus.PAUSED ||
+            item.status == InstallQueueStatus.QUEUED ||
+            item.status == InstallQueueStatus.RESOLVING ||
+            item.status == InstallQueueStatus.VERIFYING -> CancelTarget.DOWNLOAD
+        else -> CancelTarget.NONE
+    }
+
+    fun showsPause(item: InstallQueueItem): Boolean =
+        !item.awaitingConfirmation && item.status == InstallQueueStatus.DOWNLOADING
+}
+
 @Composable
 fun OperationProgress(
     item: InstallQueueItem,
@@ -402,6 +424,8 @@ fun OperationProgress(
     /** For an install waiting on Android's dialog; see [AwaitingConfirmationActions]. */
     onShowInstallDialog: ((String) -> Unit)? = null,
     onCancelInstall: ((String) -> Unit)? = null,
+    /** Stops a queued, downloading, verifying, or paused transfer; see [StoreViewModel.queueCancel]. */
+    onCancelDownload: ((String) -> Unit)? = null,
     onPause: (() -> Unit)? = null
 ) {
     val pauseReason = if (item.status == InstallQueueStatus.PAUSED) {
@@ -488,17 +512,25 @@ fun OperationProgress(
                     Text(stringResource(R.string.progress_dont_close), style = MaterialTheme.typography.bodySmall)
                 }
             }
-            if (item.status == InstallQueueStatus.DOWNLOADING && (onCancelInstall != null || onPause != null)) {
+            val cancelDownload = if (
+                OperationProgressActionPolicy.cancelTarget(item) == OperationProgressActionPolicy.CancelTarget.DOWNLOAD
+            ) {
+                onCancelDownload
+            } else {
+                null
+            }
+            val pauseAction = if (OperationProgressActionPolicy.showsPause(item)) onPause else null
+            if (cancelDownload != null || pauseAction != null) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
                 ) {
-                    onCancelInstall?.let { cancel ->
+                    cancelDownload?.let { cancel ->
                         androidx.compose.material3.FilledTonalButton(onClick = { cancel(item.id) }) {
                             Text(stringResource(R.string.common_cancel))
                         }
                     }
-                    onPause?.let { pause ->
+                    pauseAction?.let { pause ->
                         androidx.compose.material3.FilledTonalButton(onClick = pause) {
                             Text(stringResource(R.string.common_pause))
                         }

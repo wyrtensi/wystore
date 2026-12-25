@@ -216,6 +216,7 @@ fun SearchScreen(
     onPauseDownload: ((String) -> Unit)? = null,
     onResumeDownload: ((String) -> Unit)? = null,
     onCancelDownload: ((String) -> Unit)? = null,
+    onCancelInstall: ((String) -> Unit)? = null,
     listState: LazyListState = rememberLazyListState(),
     precomputedVisibleApps: List<StoreApp>? = null,
     suggestions: List<RuStoreSuggestion> = emptyList(),
@@ -770,7 +771,8 @@ fun SearchScreen(
                         onPause = onPauseDownload,
                         onResume = onResumeDownload,
                         onCancel = onCancelDownload,
-                        onQuickInstallApp = onQuickInstallApp
+                        onQuickInstallApp = onQuickInstallApp,
+                        onCancelInstall = onCancelInstall
                     )
                 }
             }
@@ -1583,7 +1585,8 @@ fun SearchCard(
     onPause: ((String) -> Unit)? = null,
     onResume: ((String) -> Unit)? = null,
     onCancel: ((String) -> Unit)? = null,
-    onQuickInstallApp: ((StoreApp) -> Unit)? = null
+    onQuickInstallApp: ((StoreApp) -> Unit)? = null,
+    onCancelInstall: ((String) -> Unit)? = null
 ) {
     val haptic = LocalHapticFeedback.current
     val triggerQuickInstall = {
@@ -1817,7 +1820,8 @@ fun SearchCard(
                             )
                         }
                         val canPause = onPause != null && SearchCardTransferPolicy.showsPauseAction(queueItem.status)
-                        val canCancel = onCancel != null &&
+                        val cancelHandler = if (queueItem.awaitingConfirmation) onCancelInstall else onCancel
+                        val canCancel = cancelHandler != null &&
                             SearchCardTransferPolicy.showsCancelAction(queueItem.status, queueItem.awaitingConfirmation)
                         if (canPause || canCancel) {
                             Row(
@@ -1826,7 +1830,7 @@ fun SearchCard(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 if (canCancel) {
-                                    HubTextAction(onClick = { onCancel.invoke(queueItem.id) }) {
+                                    HubTextAction(onClick = { cancelHandler?.invoke(queueItem.id) }) {
                                         Text(
                                             stringResource(R.string.common_cancel),
                                             maxLines = 1,

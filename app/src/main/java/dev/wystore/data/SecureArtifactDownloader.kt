@@ -1,6 +1,8 @@
 package dev.wystore.data
 
 import okhttp3.Call
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.Job
 import dev.wystore.BuildConfig
@@ -138,6 +140,7 @@ class SecureArtifactDownloader(context: Context? = null) {
                             var lastReportedAt = 0L
                             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                             while (true) {
+                                currentCoroutineContext().ensureActive()
                                 val count = input.read(buffer)
                                 if (count < 0) break
                                 total += count
@@ -182,6 +185,10 @@ class SecureArtifactDownloader(context: Context? = null) {
                 // The partial file is kept on purpose so the next attempt can resume, unless the
                 // failure says the bytes themselves are wrong.
                 if (ResumePolicy.discardsPartialFile(error)) temporary.delete()
+                // OkHttp turns a cancelled call into IOException("Canceled"); rethrow the
+                // coroutine's CancellationException so runners settle the stop instead of retrying
+                // or marking a canceled/paused row as failed.
+                currentCoroutineContext().ensureActive()
                 throw error
             }
         } } finally { canceller.close() }
@@ -265,6 +272,7 @@ class SecureArtifactDownloader(context: Context? = null) {
                             var lastBytes = alreadyOnDisk
                             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                             while (true) {
+                                currentCoroutineContext().ensureActive()
                                 val count = input.read(buffer)
                                 if (count < 0) break
                                 downloaded += count
@@ -311,6 +319,9 @@ class SecureArtifactDownloader(context: Context? = null) {
             destination.delete()
             // Kept so the next attempt can resume, unless the failure says the bytes are wrong.
             if (ResumePolicy.discardsPartialFile(error)) temporary.delete()
+            // OkHttp turns a cancelled call into IOException("Canceled"); rethrow the coroutine's
+            // CancellationException so runners settle the stop instead of overwriting row state.
+            currentCoroutineContext().ensureActive()
             if (requiresExactSelection && error is SourceFormatException) {
                 GitHubExactDownloadPolicy.failureFor(error.error, error.message)?.let { throw it }
             }

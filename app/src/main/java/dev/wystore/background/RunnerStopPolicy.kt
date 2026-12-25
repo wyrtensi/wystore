@@ -20,4 +20,18 @@ object RunnerStopPolicy {
         QueueState.CANCELED, QueueState.SKIPPED -> Outcome.DELETE_FILES
         else -> Outcome.NOTHING
     }
+
+    /**
+     * True when a dying transfer runner's error must be ignored because the row no longer belongs
+     * to it (the user paused, canceled, skipped, or discarded it, or the install already finished).
+     */
+    fun shouldIgnoreTransferFailure(state: QueueState?): Boolean = when (state) {
+        null,
+        QueueState.PAUSED,
+        QueueState.CANCELED,
+        QueueState.SKIPPED,
+        QueueState.INSTALLED,
+        QueueState.OFFER_NEXT -> true
+        else -> false
+    }
 }

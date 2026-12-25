@@ -324,7 +324,8 @@ fun TvDetailsScreen(
     sourceSelector: @Composable () -> Unit = {},
     onVerifySource: () -> Unit = {},
     queueItem: InstallQueueItem? = null,
-    onCancelInstall: (String) -> Unit = {}
+    onCancelInstall: (String) -> Unit = {},
+    onCancelDownload: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val locale = activeLocale()
@@ -471,9 +472,16 @@ fun TvDetailsScreen(
                             }
                             if (canCancelQueue) {
                                 val transferId = activeTransfer.id
+                                val isAwaitingConfirmation = activeTransfer.awaitingConfirmation
                                 TvSecondaryButton(
                                     text = stringResource(R.string.common_cancel),
-                                    onClick = { onCancelInstall(transferId) },
+                                    onClick = {
+                                        if (isAwaitingConfirmation) {
+                                            onCancelInstall(transferId)
+                                        } else {
+                                            onCancelDownload(transferId)
+                                        }
+                                    },
                                     modifier = if (primaryLabel == null) Modifier.focusRequester(primaryFocus) else Modifier
                                 )
                             }

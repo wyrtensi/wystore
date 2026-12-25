@@ -102,6 +102,8 @@ fun GitHubScreen(
     /** For an install waiting on Android's dialog off screen, by queue row. */
     onShowInstallDialog: (String) -> Unit = {},
     onCancelInstall: (String) -> Unit = {},
+    /** Cancels a queued, downloading, verifying, or paused transfer, by queue row. */
+    onCancelDownload: (String) -> Unit = {},
     /** What is on the phone, so a catalogue entry can say it is installed. */
     installed: List<InstalledApp> = emptyList(),
     managed: List<ManagedApp> = emptyList(),
@@ -223,7 +225,8 @@ fun GitHubScreen(
                     OperationProgress(
                         it,
                         onShowInstallDialog = onShowInstallDialog,
-                        onCancelInstall = onCancelInstall
+                        onCancelInstall = onCancelInstall,
+                        onCancelDownload = onCancelDownload
                     )
                 }
             }

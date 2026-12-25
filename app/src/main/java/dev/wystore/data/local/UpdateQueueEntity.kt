@@ -120,5 +120,6 @@ fun UpdateQueueEntity.toSnapshot(): QueueItemSnapshot = QueueItemSnapshot(
     requiresUpdateOwnership = requiresUpdateOwnership,
     requiresUserConfirmation = requiresUserConfirmation,
     artifactIndex = artifactIndex,
-    artifactCount = artifactCount
+    artifactCount = artifactCount,
+    updatedAt = updatedAt
 )

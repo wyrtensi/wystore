@@ -713,7 +713,8 @@ fun TvApp(
                                 install = githubInstall,
                                 onPauseDownload = viewModel::pauseDownload,
                                 onResumeDownload = viewModel::resumeDownload,
-                                onCancelInstall = viewModel::queueCancel,
+                                onCancelInstall = viewModel::cancelAwaitingInstall,
+                                onCancelDownload = viewModel::queueCancel,
                                 continueChecksAfterGooglePlayUpdate = state.settings.continueChecksAfterGooglePlayUpdate,
                                 onOpenUpdateSettings = viewModel::openGooglePlayUpdateSettings,
                                 onAdoptInstalled = {
@@ -748,7 +749,8 @@ fun TvApp(
                                     resources = context.resources
                                 ),
                                 queueItem = selectedQueueItem,
-                                onCancelInstall = viewModel::queueCancel,
+                                onCancelInstall = viewModel::cancelAwaitingInstall,
+                                onCancelDownload = viewModel::queueCancel,
                                 installed = state.installed.firstOrNull { it.packageName == selected.packageName },
                                 managedApp = state.managed.firstOrNull { it.packageName == selected.packageName },
                                 continueChecksAfterGooglePlayUpdate = state.settings.continueChecksAfterGooglePlayUpdate,
@@ -855,6 +857,7 @@ fun TvApp(
                                 onCheckUpdates = { viewModel.checkForUpdates() },
                                 onUpdateAll = viewModel::updateAll,
                                 onCancel = viewModel::queueCancel,
+                                onCancelInstall = viewModel::cancelAwaitingInstall,
                                 onOpenManaged = { app ->
                                     lastOpened = app.packageName
                                     openingPreview = TvCardOpeningPolicy.fromManagedApp(

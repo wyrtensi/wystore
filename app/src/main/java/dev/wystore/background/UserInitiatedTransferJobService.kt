@@ -15,6 +15,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
@@ -79,6 +82,24 @@ class UserInitiatedTransferJobService : JobService() {
                 // it as one is what put "Wy Store itself failed" on a perfectly ordinary queue.
                 jobFinished(params, false)
             } catch (error: Throwable) {
+                if (!currentCoroutineContext().isActive) {
+                    UpdateDownloadWorker.settleStopped(applicationContext, repository, queueId)
+                    if (!stoppedBySystem.get()) {
+                        runCatching { jobFinished(params, false) }
+                    }
+                    currentCoroutineContext().ensureActive()
+                }
+                val currentState = runCatching { repository.getById(queueId)?.state }.getOrNull()
+                if (RunnerStopPolicy.shouldIgnoreTransferFailure(currentState)) {
+                    UpdateDownloadWorker.settleStopped(applicationContext, repository, queueId)
+                    if (currentState == null) {
+                        runCatching { File(applicationContext.cacheDir, "download_$queueId").deleteRecursively() }
+                    }
+                    if (!stoppedBySystem.get()) {
+                        runCatching { jobFinished(params, false) }
+                    }
+                    return@launch
+                }
                 val failure = classifyThrowable(error)
                 logInternalFailure(queueId, failure, error)
                 // JobScheduler carries no run count, so nothing here used to stop asking to be run
@@ -124,6 +145,11 @@ class UserInitiatedTransferJobService : JobService() {
         val active = runningJobs.remove(jobId) ?: return false
         active.stoppedBySystem.set(true)
         active.job.cancel()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            params.stopReason == JobParameters.STOP_REASON_CANCELLED_BY_APP
+        ) {
+            return false
+        }
         return true
     }
 

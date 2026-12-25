@@ -91,7 +91,8 @@ data class QueueItemSnapshot(
     val requiresUpdateOwnership: Boolean = false,
     val requiresUserConfirmation: Boolean = false,
     val artifactIndex: Int = 1,
-    val artifactCount: Int = 1
+    val artifactCount: Int = 1,
+    val updatedAt: Long = 0L
 )
 
 sealed interface QueueAction {

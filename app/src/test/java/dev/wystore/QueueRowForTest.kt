@@ -42,6 +42,21 @@ class QueueRowForTest {
     }
 
     @Test
+    fun `a strictly newer cancel or install supersedes an older failure for the same package`() {
+        val canceledAfterFailure = listOf(
+            InstallQueueItem(id = "ru-fail", packageName = "com.contextlogic.wish", label = "Wish", status = InstallQueueStatus.FAILED, updatedAt = 1_000L),
+            InstallQueueItem(id = "wy-cancel", packageName = "com.contextlogic.wish", label = "Wish", status = InstallQueueStatus.CANCELED, updatedAt = 2_000L)
+        )
+        assertEquals("wy-cancel", canceledAfterFailure.rowFor("com.contextlogic.wish")?.id)
+
+        val installedAfterFailure = listOf(
+            InstallQueueItem(id = "ru-fail", packageName = "com.contextlogic.wish", label = "Wish", status = InstallQueueStatus.FAILED, updatedAt = 1_000L),
+            InstallQueueItem(id = "wy-done", packageName = "com.contextlogic.wish", label = "Wish", status = InstallQueueStatus.COMPLETE, updatedAt = 2_000L)
+        )
+        assertEquals("wy-done", installedAfterFailure.rowFor("com.contextlogic.wish")?.id)
+    }
+
+    @Test
     fun `an install in progress outranks the next version downloading beside it`() {
         // Downloads and installs run side by side now, so one app can have both at once; which
         // one the card showed depended on the order Room returned them in.

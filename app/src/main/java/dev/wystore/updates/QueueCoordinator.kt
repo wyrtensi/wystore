@@ -198,24 +198,83 @@ class QueueCoordinator(
     }
 
     suspend fun cancel(id: String) {
-        val current = repository.getById(id) ?: return
-        // An install belongs to Android by then, and a finished row has nothing left to stop. One
-        // still waiting on Android's dialog has its own way out, cancelAwaitingInstall.
-        if (current.state !in QueueReducer.CANCELLABLE_STATES) return
-        repository.endHandoff(id)
-        // Row first, then the work - see skip.
-        repository.transition(id, QueueAction.Cancel)
-        TransferDispatcher.cancel(context, id)
-        runCatching { NotificationCoordinator(context).cancelTransfer(queueId = id) }
-        // A row with no runner has nobody to clean up after it: a paused row's partial files are
-        // what pausing kept, a waiting or failed row can hold an interrupted attempt's. Cancelling
-        // is the answer that they are no longer wanted.
-        if (current.state in setOf(QueueState.PAUSED, QueueState.AVAILABLE, QueueState.FAILED) ||
-            !TransferExecutionTracker.isActive(id)
-        ) {
-            runCatching { java.io.File(context.cacheDir, "download_$id").deleteRecursively() }
+        val notifier = NotificationCoordinator(context)
+        cancelRow(
+            id = id,
+            getById = repository::getById,
+            endHandoff = repository::endHandoff,
+            transitionToCanceled = { repository.transition(it, QueueAction.Cancel) },
+            cancelTransfer = { TransferDispatcher.cancel(context, it) },
+            cancelTransferNotification = { runCatching { notifier.cancelTransfer(queueId = it) } },
+            isTransferActive = TransferExecutionTracker::isActive,
+            waitPoll = { delay(DISPLACE_POLL_MILLIS) },
+            deleteWorkingDir = { runCatching { java.io.File(context.cacheDir, "download_$it").deleteRecursively() } },
+            discardIfCanceled = { runCatching { repository.discardIfCanceled(it) } },
+            refreshReadyNotification = {
+                runCatching { notifier.publishReady(repository.readyToInstallSnapshots()) }
+            },
+            startNext = { runCatching { QueuePump.startNext(context) } }
+        )
+    }
+
+    companion object {
+        private val READY_NOTIFICATION_STATES = setOf(
+            QueueState.READY_TO_INSTALL,
+            QueueState.AWAITING_UNKNOWN_SOURCES_PERMISSION,
+            QueueState.AWAITING_USER_CONFIRMATION
+        )
+
+        /**
+         * Stops an in-flight, paused, queued, failed, or ready row without leaving phantom
+         * `CANCELED` rows or orphaned partial/verified files behind.
+         *
+         * The row is marked `CANCELED` *before* the transfer is cancelled so the UI clears
+         * immediately and any unwinding worker sees `CANCELED` via [RunnerStopPolicy] rather than
+         * treating the stop as a system interruption. Once the runner has unwound (immediately for
+         * paused/queued/failed rows), partial files are deleted and the row is discarded only if it
+         * is still `CANCELED` (so a rapid user re-tap to start a new download is preserved).
+         */
+        internal suspend fun cancelRow(
+            id: String,
+            getById: suspend (String) -> QueueItemSnapshot?,
+            endHandoff: (String) -> Unit,
+            transitionToCanceled: suspend (String) -> Unit,
+            cancelTransfer: (String) -> Unit,
+            cancelTransferNotification: (String) -> Unit,
+            isTransferActive: (String) -> Boolean,
+            waitPoll: suspend () -> Unit,
+            deleteWorkingDir: (String) -> Unit,
+            discardIfCanceled: suspend (String) -> Unit,
+            refreshReadyNotification: suspend () -> Unit,
+            startNext: suspend () -> Unit,
+            maxUnwindPolls: Int = DISPLACE_POLLS
+        ): Boolean {
+            val current = getById(id) ?: return false
+            // An install belongs to Android by then, and a finished row has nothing left to stop.
+            // One still waiting on Android's dialog has its own way out, cancelAwaitingInstall.
+            if (current.state !in QueueReducer.CANCELLABLE_STATES) return false
+            endHandoff(id)
+            // Row first, then the work - see skip.
+            transitionToCanceled(id)
+            cancelTransfer(id)
+            cancelTransferNotification(id)
+            var waited = 0
+            while (waited < maxUnwindPolls && isTransferActive(id)) {
+                waitPoll()
+                waited++
+            }
+            if (!isTransferActive(id) ||
+                current.state in setOf(QueueState.PAUSED, QueueState.AVAILABLE, QueueState.FAILED)
+            ) {
+                deleteWorkingDir(id)
+            }
+            discardIfCanceled(id)
+            if (current.state in READY_NOTIFICATION_STATES) {
+                refreshReadyNotification()
+            }
+            startNext()
+            return true
         }
-        runCatching { QueuePump.startNext(context) }
     }
 
     /**

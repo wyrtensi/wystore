@@ -131,6 +131,8 @@ fun GitHubAppScreen(
     /** For an install waiting on Android's dialog off screen, by queue row. */
     onShowInstallDialog: (String) -> Unit = {},
     onCancelInstall: (String) -> Unit = {},
+    /** Cancels a queued, downloading, verifying, or paused transfer, by queue row. */
+    onCancelDownload: (String) -> Unit = {},
     managedApp: dev.wystore.data.ManagedApp? = null,
     continueChecksAfterGooglePlayUpdate: Boolean = false,
     onOpenUpdateSettings: () -> Unit = {},
@@ -305,7 +307,8 @@ fun GitHubAppScreen(
                     dev.wystore.ui.components.OperationProgress(
                         it,
                         onShowInstallDialog = onShowInstallDialog,
-                        onCancelInstall = onCancelInstall
+                        onCancelInstall = onCancelInstall,
+                        onCancelDownload = onCancelDownload
                     )
                 }
             }
