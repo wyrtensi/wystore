@@ -543,7 +543,7 @@ fun FloatingNavigationBar(
                     SantaHatBadge(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .offset(x = 0.dp, y = (-16).dp)
+                            .offset(x = 3.dp, y = (-25).dp)
                     )
                 }
             }
