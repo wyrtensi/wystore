@@ -14,7 +14,7 @@
 [![Telegram čats](https://img.shields.io/badge/Telegram-%C4%8Dats-4F83A6?style=flat-square&logo=telegram&logoColor=white)](https://t.me/+_YytpJdDHgQ4OTYy)
 [![MIT licence](https://img.shields.io/github/license/wyrtensi/wystore?style=flat-square&color=6B7280&label=licence)](LICENSE)
 
-[Projekta vietne](https://wystore.ru/lv/)
+[Projekta vietne](https://wystore.ru/lv/) · [Atbalstīt projektu](https://wystore.ru/donate/)
 
 [Русский](README.md) · [English](README.en.md) · [Українська](README.uk.md) · [Беларуская](README.be.md) · [Қазақша](README.kk.md) · [Oʻzbekcha](README.uz.md) · **Latviešu** · [简体中文](README.zh.md) · [Српски](README.sr.md)
 
@@ -52,9 +52,12 @@ Wy Store izmanto RuStore katalogu un serverus, taču tiek izstrādāts neatkarī
 - **GitHub Releases.** Vairāk nekā 96 atlasītas atvērtā pirmkoda lietotnes kategorijās un ātrs `+` dialogs sava repozitorija pievienošanai — pieņem gan pilnus URL, gan īso formu `owner/repo`. Automātiski atlasa stabilus laidienus un atbilstošos APK (izlaiž nightly tagus un laidienus bez izmantojama APK).
 - **F-Droid.** Straumēts `index-v2` atbalsts oficiālajam F-Droid repozitorijam, pārslēdzams **IzzyOnDroid** sagatavojums un pielāgoti HTTPS repozitoriji (`https://` un `fdroidrepos://`). 6 stundu TTL diska kešatmiņa (ETag / `Last-Modified`), ABI/SDK versiju atlase un lejupielādēto APK SHA-256 pārbaude.
 - **Trīs instalēšanas metodes.** Standarta Android sistēmas instalētājs, **Shizuku / Shizuku Next / Sui** klusai viena APK un split-APK instalēšanai un atjaunināšanai bez root ar automātisku atkāpšanos uz sistēmas instalētāju, vai izvēles **Root** (Magisk, KernelSU un citi pārvaldnieki ar nostiprinātu `su` pārbaudi un sesiju instalēšanu).
-- **Pirmās iestatīšanas vednis.** 3 soļu sākotnējā iestatīšana pirmajā palaišanas reizē: lietotņu avoti, instalēšanas metode un atļaujas, kā arī viedā RuStore lietotņu pārņemšana uz vietas (bez atinstalēšanas un datu zuduma; pārējie avoti paliek sakļauti un neatzīmēti) ar ieteikumu pēc tam atinstalēt RuStore. Atjauninot no iepriekšējas versijas, vednis tiek izlaists automātiski; to jebkurā laikā var palaist atkārtoti sadaļā **Iestatījumi → Ierīce un dati → Pirmās iestatīšanas vednis**.
-- **Viedā cilne „Lietotnes“.** Automātiski atpazīst ierīcē esošos instalētājus un veikalus (Wy Store, RuStore, Google Play, AppGallery, Galaxy Store, GetApps, F-Droid u.c.) un katrai lietotnei pievieno instalētāja atzīmi. Kompakti divu rindu filtri (pēc veikala + „Pieņemtās“ / „Nepieņemtās“ + „Auto iesl.“ / „Auto izsl.“), masveida pārņemšanas kopsavilkums (ērts Android versijās zem 14 bez liekiem pārinstalēšanas logiem), atjaunināšana un atinstalēšana no viena saraksta.
+- **Pirmās iestatīšanas vednis.** 4 soļu sākotnējā iestatīšana pirmajā palaišanas reizē: lietotņu avoti, instalēšanas metode un atļaujas, viedā RuStore lietotņu pārņemšana uz vietas (bez atinstalēšanas un datu zuduma; pārējie avoti paliek sakļauti un neatzīmēti) ar ieteikumu pēc tam atinstalēt RuStore, kā arī 4. solis — sākuma lietotņu izvēle pa kategorijām (ar norādi, ka pārējās lietotnes un spēles pēc iestatīšanas atrodamas Meklēšanā un Katalogā). Atjauninot no iepriekšējas versijas, vednis tiek izlaists automātiski; to jebkurā laikā var palaist atkārtoti sadaļā **Iestatījumi → Ierīce un dati → Pirmās iestatīšanas vednis**.
+- **Viedā cilne „Lietotnes“.** Automātiski atpazīst ierīcē esošos instalētājus un veikalus (Wy Store, RuStore, Google Play, AppGallery, Galaxy Store, GetApps, F-Droid u.c.) un katrai lietotnei pievieno instalētāja atzīmi. Kompaktas nolaižamās izvēlnes kārtošanai („Pēc nosaukuma“ / „Pēc atjauninājuma“ ar apgrieztu secību), „Avots“ un „Statuss“ / automātiskajai atjaunināšanai, viena pieskāriena poga „Atiestatīt“ un atjaunināts meklēšanas lauka teksts („Lietotnes vai pakotnes nosaukums“). Masveida pārņemšanas kopsavilkums (ērts Android versijās zem 14 bez liekiem pārinstalēšanas logiem), atjaunināšana un atinstalēšana no viena saraksta.
+- **ZSTD delta atjauninājumi.** RuStore un Wy Store Library atjauninājumiem tiek atbalstīti ZSTD delta ielāpi, kas datu taupīšanai lejupielādē tikai mainīto APK daļu. Režīmu var ieslēgt vai izslēgt sadaļā **Iestatījumi → Instalēšana un atjauninājumi**, ar automātisku atkāpšanos uz pilna APK lejupielādi.
 - **Pārveidots Wy Hub interfeiss.** Peldoša 4+1 apakšējā navigācijas josla (Sākums, Atjauninājumi, Lietotnes, Iestatījumi + atsevišķa Meklēšanas poga) ar plūstošu kapsulas animāciju; adaptīvs gaišās un grafīta tumšās tēmas fona gradients; sistēmas tēma, Manrope burtveidols (kazahu, uzbeku un ķīniešu valodā sistēmas burtveidols ar visiem burtiem) un 9 akcenta krāsas vai Material You fona attēla krāsas (Android 12+).
+- **Vienotā mēroga un blīvuma studija.** Plūstoša saskarnes mēroga, teksta izmēra un blīvuma pielāgošana ar sagatavēm un tiešraides priekšskatījumu sadaļā **Iestatījumi → Izskats → Mērogs un blīvums**.
+- **Uzticamas fona pārbaudes darba profilā / Shelter.** Automātiska pārbaužu pārplānošana pēc profila atbloķēšanas un lietotnes atjaunināšanas, nokavēto pārbaužu kompensēšana, atsevišķi darba profila akumulatora optimizācijas norādījumi un darba profila statuss diagnostikas atskaitē.
 - **Vienota meklēšana un lietotnes lapa.** Meklēšana visos ieslēgtajos avotos ar „Avots“ un „Kategorija“ nolaižamajiem filtriem. Lietotnes lapā: sakļaujama sadaļa „Kas jauns“ virs ekrānuzņēmumiem (pēc noklusējuma sakļauta, izlaišanas datums vienmēr redzams), lejupielāžu skaits zem pogas „Instalēt“, sakļaujama sadaļa „Papildinformācija“ (pakotnes ID un SHA-256 sertifikāta dati), kā arī RuStore lietotņu vērtējumi un atsauksmes.
 - **Animētas lejupielādes un izturīga rinda.** Glabājas datubāzē, pārdzīvo pārstartēšanu un tīkla pārtraukumus, turpina no pārtrauktās vietas ar HTTP Range. Rāda skaidrus pauzes iemeslus (`USER`, Wi-Fi gaidīšana, nav tīkla, tarificēts tīkls) un automātiski atsāk darbu, kad apstākļi atjaunojas. Jaunu lietotņu lejupielādēm un instalēšanai ir prioritāte pār rindā esošajiem atjauninājumiem; manuālajā atjaunināšanas režīmā pirmā sistēmas instalēšanas dialoga atcelšana tīri aptur pārējo sēriju; atjauninājumu pārbaudes atkārtoti nelejuplādē jau instalētas vai katalogam neatbilstošas versijas. No rindas un cilnes „Atjauninājumi“ var atvērt lietotnes lapu un apskatīt „Kas jauns“ neizejot no saraksta.
 - **APK pārbaude pirms instalēšanas.** Pakotnes nosaukums, `versionCode`, split-APK komplekta pilnība un paraksta sertifikāts tiek pārbaudīti pirms nodošanas instalētājam. Saderīgs paraksts ļauj atjaunināt uz vietas; reāla paraksta konflikta vai versijas pazemināšanas gadījumā dzēšana un atkārtota instalēšana tiek piedāvāta tikai ar skaidru piekrišanu un brīdinājumu par datu zudumu.
@@ -85,9 +88,11 @@ pierīce ir noteikta kā tālrunis, to var izvēlēties ar roku sadaļā **Iesta
 veids** (Automātiski, Tālrunis, Televizors).
 
 - **Vadība ar pulti.** Izvēlne ar cilnēm augšā — Sākums, Meklēt, Lietotnes, Iestatījumi;
-  blakus Wy Store nosaukumam ir atzīme „TV“. Poga „Atpakaļ“ ved uz āru: no satura uz izvēlni, no
-  izvēlnes uz Sākumu, no Sākuma — iziešana. Pēc atgriešanās fokuss ir uz tās kartītes, kas tika
-  atvērta.
+  galvenē ir tīrs `Wy Store` uzraksts ar atzīmi „TV“ bez liekas kvadrātveida ikonas. Pēc aukstās
+  palaišanas fokuss droši nokļūst uz Sākumu, bet D-pad navigācija paliek cilņu joslas robežās.
+  Poga „Atpakaļ“ ved uz āru: no satura uz izvēlni, no izvēlnes uz Sākumu, no Sākuma — iziešana.
+  Pēc atgriešanās fokuss ir uz tās kartītes, kas tika atvērta. Cilnē „Lietotnes“ pieejama
+  kārtošana ar pulti pēc nosaukuma vai atjaunināšanas datuma.
 - **Sākums.** Atjauninājumu kartīte, sadaļu elementi, rindas pa sadaļām un rinda „No GitHub“.
   Paziņojumu televizorā nav, tāpēc lietotnes, kas gatavas instalēšanai vai atjaunināšanai, ir
   savāktas rindā Sākuma augšā.
@@ -109,7 +114,7 @@ veids** (Automātiski, Tālrunis, Televizors).
 1. Lejupielādējiet `wystore-<version>.apk` no
    [jaunākā laidiena](https://github.com/wyrtensi/wystore/releases/latest).
 2. Atveriet failu. Android vienu reizi prasa atļauju instalēt no šī avota.
-3. Pirmajā palaišanā izejiet 3 soļu iestatīšanas vedni — vai izlaidiet to un pielāgojiet vēlāk.
+3. Pirmajā palaišanā izejiet 4 soļu iestatīšanas vedni — vai izlaidiet to un pielāgojiet vēlāk.
 4. Pēc tam Wy Store atjaunina sevi pats: tas seko laidieniem šajā repozitorijā.
 
 Katrā laidienā ir divi faili, `wystore-<version>.apk` un `wystore.apk`. Tas ir viens un tas pats
@@ -466,6 +471,7 @@ identifikators tiek iestatīts atsevišķi un ir `app.wystore`.
 - **Tīmekļa forma (bez pieteikšanās):** [wystore.ru/feedback/](https://wystore.ru/feedback/) — kļūdu ziņojumi, uzlabojumu idejas un pieprasījumi pievienot lietotnes Wy Store Library (pietiek ar lietotnes nosaukumu, Google Play saite nav obligāta).
 - **Kopienas diskusija:** [Telegram čats](https://t.me/+_YytpJdDHgQ4OTYy).
 - **Uzdevumu sekotājs:** [GitHub Issues](https://github.com/wyrtensi/wystore/issues).
+- **Atbalstīt projektu:** [wystore.ru/donate/](https://wystore.ru/donate/).
 
 Ar pievienotu diagnostikas atskaiti kļūdas ziņojumu ir vieglāk apstrādāt: **Iestatījumi → Par
 lietotni → Diagnostikas atskaite**. Tajā ir Android versija, ierīces modelis, Shizuku, root un atļauju

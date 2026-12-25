@@ -175,8 +175,9 @@
     <section class="scene" id="updates" tabindex="-1" data-screen="home" data-label="Updates">
       <h2 style="--i:0">Background updates and install methods</h2>
       <p style="--i:1">
-        Wy&nbsp;Store checks for updates on a schedule and downloads them in the background. Update
-        notifications are silent by default, with a dedicated sound toggle in settings.
+        Wy&nbsp;Store checks for updates on a schedule, downloads them in the background, and supports
+        ZSTD delta updates for RuStore and Wy&nbsp;Store Library with automatic fallback to the full APK.
+        Update notifications are silent by default, with a dedicated sound toggle in settings.
       </p>
       <table class="tbl" style="--i:2">
         <caption class="vh">Install and update modes</caption>
@@ -197,12 +198,13 @@
       <h2 style="--i:0">Apps</h2>
       <p style="--i:1">
         The tab automatically detects installers and stores on your device — Wy&nbsp;Store, RuStore,
-        Google&nbsp;Play, AppGallery, Galaxy&nbsp;Store, GetApps, F-Droid, and more. Compact two-row
-        filters let you slice by store, adoption status (Accepted / Not accepted), and auto-updates (Auto On / Off).
+        Google&nbsp;Play, AppGallery, Galaxy&nbsp;Store, GetApps, F-Droid, and more. Compact dropdown
+        menus control sorting (Name / Last Updated with reverse order), Source, and Status / Auto-update,
+        with a one-tap Reset button.
       </p>
       <p style="--i:2">
-        On first launch, a Setup Wizard walks you through choosing which apps Wy&nbsp;Store should manage,
-        with conflict-aware adoption that respects signatures and other stores.
+        On first launch, a 4-step Setup Wizard walks you through conflict-aware adoption that respects
+        signatures and other stores, plus selecting starter apps by category.
       </p>
       <p class="nav-links" style="--i:3">
         <button class="link" type="button" data-go="prev">← Back</button>

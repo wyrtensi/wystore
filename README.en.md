@@ -14,7 +14,7 @@
 [![Telegram chat](https://img.shields.io/badge/Telegram-chat-4F83A6?style=flat-square&logo=telegram&logoColor=white)](https://t.me/+_YytpJdDHgQ4OTYy)
 [![Licence MIT](https://img.shields.io/github/license/wyrtensi/wystore?style=flat-square&color=6B7280&label=licence)](LICENSE)
 
-[Project site](https://wystore.ru/en/)
+[Project site](https://wystore.ru/en/) · [Support the project](https://wystore.ru/donate/)
 
 [Русский](README.md) · **English** · [Українська](README.uk.md) · [Беларуская](README.be.md) · [Қазақша](README.kk.md) · [Oʻzbekcha](README.uz.md) · [Latviešu](README.lv.md) · [简体中文](README.zh.md) · [Српски](README.sr.md)
 
@@ -52,9 +52,12 @@ Wy Store uses RuStore's catalogue and servers, but is developed independently of
 - **GitHub Releases.** 96+ curated open-source apps across categories plus an instant `+` custom repository dialog accepting either full GitHub URLs or `owner/repo` slugs. Automatically picks stable releases and matching ABI/variant APKs (skipping rolling nightly tags and releases without a usable APK).
 - **F-Droid.** Streaming `index-v2` support for the official F-Droid repository, a toggleable **IzzyOnDroid** preset, and custom HTTPS repositories (`https://` or `fdroidrepos://`). Includes a 6-hour TTL disk cache (ETag / `Last-Modified`), ABI/SDK version selection, and SHA-256 verification of downloaded APKs.
 - **Three install methods.** Standard Android system installer, **Shizuku / Shizuku Next / Sui** for silent single-APK and split-APK installs and updates without root with automatic fallback to the system installer, or optional **Root** (Magisk, KernelSU, and other managers with hardened `su` probing and session installs).
-- **First-Install Setup Wizard.** Guided 3-step onboarding on first launch: app sources, install method and permissions, and smart RuStore-first adoption in place (zero uninstall or data loss; other sources stay collapsed and unchecked) with a recommendation to uninstall RuStore afterwards. Skipped automatically on upgrades from older versions and re-runnable anytime from **Settings → Device & data → First-install setup wizard**.
-- **Smart Apps tab.** Automatically detects installers and stores present on the device (Wy Store, RuStore, Google Play, AppGallery, Galaxy Store, GetApps, F-Droid, and others) and badges every installed app with its installer. Compact two-row filters (by store + Accepted / Not accepted + Auto On / Off), bulk adoption summary (friendly to Android below 14 with no repetitive reinstall prompts), and updates or uninstalls from one list.
+- **First-Install Setup Wizard.** Guided 4-step onboarding on first launch: app sources, install method and permissions, smart RuStore-first adoption in place (zero uninstall or data loss; other sources stay collapsed and unchecked) with a recommendation to uninstall RuStore afterwards, and a 4th step to pick starter apps grouped by categories (noting that all other apps and games can be found in Search and Catalogue after setup). Skipped automatically on upgrades from older versions and re-runnable anytime from **Settings → Device & data → First-install setup wizard**.
+- **Smart Apps tab.** Automatically detects installers and stores present on the device (Wy Store, RuStore, Google Play, AppGallery, Galaxy Store, GetApps, F-Droid, and others) and badges every installed app with its installer. Compact dropdown menus for sorting (by Name / Updated with reverse order), Source, and Status / Auto-update, a one-tap Reset control, and a refined search placeholder ("App or package name"). Bulk adoption summary (friendly to Android below 14 with no repetitive reinstall prompts), plus updates and uninstalls from one list.
+- **ZSTD delta patching.** Downloads only the changed portion of APKs for RuStore and Wy Store Library updates to save traffic. Toggleable in **Settings → Install & updates**, with automatic fallback to downloading the full APK.
 - **Redesigned Wy Hub UI.** Floating 4+1 bottom navigation bar (Home, Updates, Apps, Settings + floating Search button) with flowing pill animation; adaptive Light and Dark ambient gradient (graphite dark, light, and system themes); Manrope typeface (Kazakh, Uzbek, and Chinese keep the system font for full glyph coverage); and 9 accent colours or Material You wallpaper colours (Android 12+).
+- **Unified Scaling & Density Studio.** Smooth UI scale, text size, and layout density controls with presets and a live preview in **Settings → Appearance → Scale and density**.
+- **Work Profile / Shelter background check reliability.** Automatically reschedules background update checks on profile unlock and app update, runs overdue catch-up checks, provides dedicated work-profile battery optimization guidance, and includes work-profile status in the diagnostics report.
 - **Unified Search and App Details.** Cross-source Search with Source and Category dropdown filters. On the App page: collapsible "What's new" section above Screenshots (collapsed by default, release date always visible), download count under the Install button, collapsible Additional Info (package ID and SHA-256 certificate details), and ratings and reviews for RuStore apps.
 - **Animated downloads and resilient queue.** Backed by a database, survives reboots and dropped connections, and resumes with HTTP Range. Displays explicit pause reasons (`USER`, waiting for Wi-Fi, offline network, metered network) and recovers automatically once conditions return. New app downloads and installs take priority ahead of queued updates; in manual update mode, cancelling the first system install prompt cleanly stops the rest of the batch; and update checks do not re-download already-installed or catalog-mismatched versions. Open any app's page or inspect "What's new" straight from the queue and the Updates tab.
 - **APK checks before install.** Package name, `versionCode`, completeness of the split-APK set, and the signing certificate are verified before files reach the installer. Compatible signatures update in place; on a real signature conflict or downgrade, removal and reinstallation require explicit consent with a data-loss warning.
@@ -84,9 +87,12 @@ newer and shows up in the TV launcher. The device type is detected automatically
 is detected as a phone, pick the type by hand in **Settings → Appearance → Device type** (Auto,
 Phone, TV).
 
-- **Remote control.** A tab menu along the top — Home, Search, Apps, Settings — with a "TV" badge
-  next to the Wy Store name. Back leads outwards: from the content to the menu, from the menu to
-  Home, and from Home out of the app. On return, focus sits on the card you opened.
+- **Remote control.** A tab menu along the top — Home, Search, Apps, Settings — with a clean
+  `Wy Store` wordmark and "TV" badge in the header (no duplicate square icon). On cold start,
+  focus reliably lands on Home and top-bar D-pad navigation stays cleanly bounded. Back leads
+  outwards: from the content to the menu, from the menu to Home, and from Home out of the app.
+  On return, focus sits on the card you opened. The TV Apps tab also supports D-pad sorting by
+  Name or Last Updated.
 - **Home.** The updates card, section tiles, rows by section and a "From GitHub" row. A TV has no
   notifications, so apps ready to install or update are gathered in a row at the top of Home.
 - **App page.** TV screenshots, reviews and "What is new"; apps waiting for a download or an install
@@ -108,7 +114,7 @@ Phone, TV).
 1. Download `wystore-<version>.apk` from the
    [latest release](https://github.com/wyrtensi/wystore/releases/latest).
 2. Open the file. Android asks once for permission to install from this source.
-3. On first launch, walk through the 3-step setup wizard — or skip it and configure things later.
+3. On first launch, walk through the 4-step setup wizard — or skip it and configure things later.
 4. After that Wy Store updates itself: it watches the releases in this repository.
 
 Every release carries two files, `wystore-<version>.apk` and `wystore.apk`. They are the same build
@@ -459,6 +465,7 @@ id is set separately and is `app.wystore`.
 - **Web form (no login required):** [wystore.ru/feedback/](https://wystore.ru/feedback/) — submit bug reports, feature ideas, and requests to add apps to Wy Store Library (only the app name is required; Google Play link is optional).
 - **Community discussion:** [Telegram chat](https://t.me/+_YytpJdDHgQ4OTYy).
 - **Issue tracker:** [GitHub Issues](https://github.com/wyrtensi/wystore/issues).
+- **Support the project:** [wystore.ru/donate/](https://wystore.ru/donate/).
 
 A bug report is easier to act on with a diagnostics report attached: **Settings → About → Diagnostics
 report**. It carries the Android version, the device model, Shizuku, root and permission status, the

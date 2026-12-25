@@ -171,7 +171,8 @@
     <section class="scene" id="updates" tabindex="-1" data-screen="home" data-label="更新">
       <h2 style="--i:0">后台更新与多种安装方式</h2>
       <p style="--i:1">
-        Wy&nbsp;Store 按计划自动检查并在后台下载更新。更新通知默认静音，可在设置中通过独立开关启用提示音。
+        Wy&nbsp;Store 按计划自动检查并在后台下载更新，并为 RuStore 与 Wy&nbsp;Store Library 提供
+        ZSTD 增量更新（失败时自动回退至完整 APK）。更新通知默认静音，可在设置中单独开启提示音。
       </p>
       <table class="tbl" style="--i:2">
         <caption class="vh">安装与更新方式</caption>
@@ -192,10 +193,10 @@
       <h2 style="--i:0">应用</h2>
       <p style="--i:1">
         自动识别设备上已有的安装器与应用商店：Wy&nbsp;Store、RuStore、Google&nbsp;Play、AppGallery、
-        Galaxy&nbsp;Store、GetApps、F-Droid 等。紧凑的双行筛选器可按商店、接管状态（已接管 / 未接管）和自动更新（自动开 / 关）快速筛选。
+        Galaxy&nbsp;Store、GetApps、F-Droid 等。紧凑的下拉菜单支持按名称或更新时间排序（可倒序），并按来源与状态 / 自动更新筛选，一键点击「重置」即可清空。
       </p>
       <p style="--i:2">
-        首次安装时的设置向导会在检测签名与其他商店冲突的前提下，引导您自主选择需要交由 Wy&nbsp;Store 管理的应用。
+        首次安装时的 4 步设置向导会在检测签名与其他商店冲突的前提下引导您接管应用，并在最后一步按分类挑选常用基础应用。
       </p>
       <p class="nav-links" style="--i:3">
         <button class="link" type="button" data-go="prev">← 返回</button>
