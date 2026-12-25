@@ -403,4 +403,9 @@ object TvNavBarPolicy {
     fun selectedPrimaryIndex(ordinal: Int): Int? = ordinal.takeIf(::isPrimaryTab)
 
     fun isSettingsSelected(ordinal: Int): Boolean = ordinal == SETTINGS_ORDINAL
+
+    fun shouldSelectSettingsOnFocus(
+        currentOrdinal: Int,
+        navBarReady: Boolean
+    ): Boolean = navBarReady && currentOrdinal != SETTINGS_ORDINAL
 }

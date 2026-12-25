@@ -207,6 +207,13 @@ fun TvApp(
     val tabFocus = remember { TvDestination.entries.associateWith { FocusRequester() } }
     var tabsFocused by remember { mutableStateOf(false) }
     var focusTabPending by remember { mutableStateOf(false) }
+    // TabRow is a SubcomposeLayout, so its tabs attach after frame 0. Keep the standalone Settings
+    // button out of initial focus so cold launch never hijacks Home onto Settings.
+    var navBarReady by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.withFrameNanos { }
+        navBarReady = true
+    }
     // The app whose page was last opened, so Back lands on its card rather than on the first one.
     var lastOpened by rememberSaveable { mutableStateOf<String?>(null) }
     // Immediate preview captured when clicking an app card so TV transitions straight to a loading
@@ -596,6 +603,23 @@ fun TvApp(
                                             onClick = { focusManager.moveFocus(FocusDirection.Down) },
                                             modifier = Modifier
                                                 .focusRequester(tabFocus.getValue(item))
+                                                .focusProperties {
+                                                    when (item) {
+                                                        TvDestination.HOME -> {
+                                                            left = FocusRequester.Cancel
+                                                            right = tabFocus.getValue(TvDestination.SEARCH)
+                                                        }
+                                                        TvDestination.SEARCH -> {
+                                                            left = tabFocus.getValue(TvDestination.HOME)
+                                                            right = tabFocus.getValue(TvDestination.MY_APPS)
+                                                        }
+                                                        TvDestination.MY_APPS -> {
+                                                            left = tabFocus.getValue(TvDestination.SEARCH)
+                                                            right = tabFocus.getValue(TvDestination.SETTINGS)
+                                                        }
+                                                        TvDestination.SETTINGS -> Unit
+                                                    }
+                                                }
                                                 .tvPointerClick {
                                                     closePages()
                                                     settingsGooglePlayEntry = false
@@ -639,7 +663,11 @@ fun TvApp(
                             TvNavSettingsButton(
                                 selected = TvNavBarPolicy.isSettingsSelected(destination.ordinal),
                                 onFocus = {
-                                    if (destination != TvDestination.SETTINGS) {
+                                    if (TvNavBarPolicy.shouldSelectSettingsOnFocus(
+                                            currentOrdinal = destination.ordinal,
+                                            navBarReady = navBarReady
+                                        )
+                                    ) {
                                         closePages()
                                         settingsGooglePlayEntry = false
                                         settingsEntry = null
@@ -655,7 +683,13 @@ fun TvApp(
                                     }
                                     focusManager.moveFocus(FocusDirection.Down)
                                 },
-                                modifier = Modifier.focusRequester(tabFocus.getValue(TvDestination.SETTINGS))
+                                modifier = Modifier
+                                    .focusRequester(tabFocus.getValue(TvDestination.SETTINGS))
+                                    .focusProperties {
+                                        canFocus = navBarReady || destination == TvDestination.SETTINGS
+                                        left = tabFocus.getValue(TvDestination.MY_APPS)
+                                        right = FocusRequester.Cancel
+                                    }
                             )
                         }
                     }

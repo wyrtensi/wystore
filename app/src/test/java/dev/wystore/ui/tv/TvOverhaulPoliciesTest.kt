@@ -306,6 +306,11 @@ class TvOverhaulPoliciesTest {
         assertNull(TvNavBarPolicy.selectedPrimaryIndex(TvNavBarPolicy.SETTINGS_ORDINAL))
         assertTrue(TvNavBarPolicy.isSettingsSelected(TvNavBarPolicy.SETTINGS_ORDINAL))
         assertFalse(TvNavBarPolicy.isSettingsSelected(1))
+        assertFalse(TvNavBarPolicy.shouldSelectSettingsOnFocus(currentOrdinal = 0, navBarReady = false))
+        assertFalse(TvNavBarPolicy.shouldSelectSettingsOnFocus(currentOrdinal = TvNavBarPolicy.SETTINGS_ORDINAL, navBarReady = false))
+        assertFalse(TvNavBarPolicy.shouldSelectSettingsOnFocus(currentOrdinal = TvNavBarPolicy.SETTINGS_ORDINAL, navBarReady = true))
+        assertTrue(TvNavBarPolicy.shouldSelectSettingsOnFocus(currentOrdinal = 0, navBarReady = true))
+        assertTrue(TvNavBarPolicy.shouldSelectSettingsOnFocus(currentOrdinal = 2, navBarReady = true))
     }
 
     @Test
