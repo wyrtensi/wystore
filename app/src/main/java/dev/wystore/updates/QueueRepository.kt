@@ -388,7 +388,10 @@ class QueueRepository(
         errorCode: QueueErrorCode = QueueErrorCode.INSTALL_FAILED,
         errorDetail: String? = null
     ): QueueItemSnapshot? = withContext(Dispatchers.IO) {
-        database.withTransaction {
+        val cleanupFiles = mutableListOf<String>()
+        val cleanupArtifactDirs = mutableListOf<String>()
+        val cleanupDownloadDirs = mutableListOf<String>()
+        val result = database.withTransaction {
             // Whatever answered, no dialog is waiting for this row any more.
             ConfirmationDialogs.closed(id)
             val entity = dao.getById(id) ?: return@withTransaction null
@@ -439,22 +442,23 @@ class QueueRepository(
             // show the install finished - only the file goes. A declined install is the case above:
             // that one keeps its archive, so saying "not now" does not cost the download again.
             if (success) {
-                for (artifact in dao.getArtifactsForQueue(id)) {
-                    runCatching { File(artifact.path).delete() }
-                }
+                cleanupFiles += dao.getArtifactsForQueue(id).map { it.path }
                 dao.deleteArtifactsForQueue(id)
-                runCatching { File(rootDirectory, id).deleteRecursively() }
+                cleanupArtifactDirs += id
                 for (stale in StaleStoppedRowsPolicy.stoppedForPackage(dao.getByPackage(entity.packageName), keepId = id)) {
-                    for (artifact in dao.getArtifactsForQueue(stale.id)) {
-                        runCatching { File(artifact.path).delete() }
-                    }
+                    cleanupFiles += dao.getArtifactsForQueue(stale.id).map { it.path }
+                    dao.deleteArtifactsForQueue(stale.id)
                     dao.deleteById(stale.id)
-                    runCatching { File(rootDirectory, stale.id).deleteRecursively() }
-                    runCatching { File(context.cacheDir, "download_${stale.id}").deleteRecursively() }
+                    cleanupArtifactDirs += stale.id
+                    cleanupDownloadDirs += stale.id
                 }
             }
             updated.toSnapshot()
         }
+        cleanupFiles.forEach { path -> runCatching { File(path).delete() } }
+        cleanupArtifactDirs.forEach { dirId -> runCatching { File(rootDirectory, dirId).deleteRecursively() } }
+        cleanupDownloadDirs.forEach { dirId -> runCatching { File(context.cacheDir, "download_$dirId").deleteRecursively() } }
+        result
     }
 
     private fun updateOwnerPackageName(packageName: String): String? {
@@ -1130,12 +1134,10 @@ class QueueRepository(
                         }
                 } else null
                 for (stale in StaleStoppedRowsPolicy.stoppedForPackage(dao.getByPackage(packageName), keepId = adopted?.id)) {
-                    for (artifact in dao.getArtifactsForQueue(stale.id)) {
-                        runCatching { File(artifact.path).delete() }
-                    }
+                    cleanupFiles += dao.getArtifactsForQueue(stale.id).map { it.path }
+                    cleanupIds += stale.id
+                    dao.deleteArtifactsForQueue(stale.id)
                     dao.deleteById(stale.id)
-                    runCatching { File(rootDirectory, stale.id).deleteRecursively() }
-                    runCatching { File(context.cacheDir, "download_${stale.id}").deleteRecursively() }
                 }
                 return@withTransaction adopted
             }

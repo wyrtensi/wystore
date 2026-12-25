@@ -359,10 +359,21 @@ fun TvApp(
                 detailsLoading = state.detailsLoading,
                 hasSelectedApp = false,
                 hasGitHubPage = false
-            ) -> openingPreview
+            ) -> {
+                val local = openingPreview
+                val resolvedSource = vmDetailsPreview
+                    ?.takeIf { local != null && it.packageName == local.packageName }
+                    ?.source
+                if (local != null && resolvedSource != null && resolvedSource != local.source) {
+                    local.copy(source = resolvedSource)
+                } else {
+                    local
+                }
+            }
             vmDetailsPreview != null -> {
                 if (openingPreview != null && openingPreview?.packageName == vmDetailsPreview.packageName) {
-                    openingPreview
+                    val resolvedSource = vmDetailsPreview.source ?: openingPreview?.source
+                    openingPreview?.copy(source = resolvedSource)
                 } else {
                     TvCardOpeningPreview(
                         packageName = vmDetailsPreview.packageName,

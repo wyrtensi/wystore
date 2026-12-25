@@ -4169,6 +4169,13 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                         quickInstallFromSource(packageName, fallback, preferredLabel = preferredLabel)
                         return@launch
                     }
+                    _state.update {
+                        it.copy(
+                            message = details.installationUnavailableReason?.takeIf { reason -> reason.isNotBlank() }
+                                ?: string(R.string.library_install_unavailable)
+                        )
+                    }
+                    return@launch
                 }
                 val required = AndroidSdkCompatibility.requiredSdk(details)
                 if (AndroidSdkCompatibility.tooOld(required, Build.VERSION.SDK_INT)) {

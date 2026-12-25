@@ -683,12 +683,17 @@ fun WyStoreRoot(
                         onBack = { destination = WyStoreDestination.Home },
                         onAppClick = { packageName ->
                             val categoryApp = categoryState.apps.firstOrNull { it.packageName == packageName }
-                            viewModel.openDetailsFromSource(
-                                packageName = packageName,
-                                preferred = if (categoryState.slug == "wy-foreign") dev.wystore.data.ManagedSource.WY_STORE else dev.wystore.data.ManagedSource.RUSTORE,
-                                label = categoryApp?.name,
-                                iconUrl = categoryApp?.iconUrl
-                            )
+                            if (categoryApp != null && categoryState.slug != "wy-foreign") {
+                                viewModel.openAppDetails(categoryApp)
+                            } else {
+                                viewModel.openDetailsFromSource(
+                                    packageName = packageName,
+                                    preferred = if (categoryState.slug == "wy-foreign") dev.wystore.data.ManagedSource.WY_STORE else dev.wystore.data.ManagedSource.RUSTORE,
+                                    label = categoryApp?.name,
+                                    iconUrl = categoryApp?.iconUrl,
+                                    allowSourceFallback = categoryState.slug != "wy-foreign"
+                                )
+                            }
                         },
                         onPreviousPage = categoryViewModel::previousPage,
                         onNextPage = categoryViewModel::nextPage,

@@ -209,7 +209,7 @@ class QueueCoordinator(
             isTransferActive = TransferExecutionTracker::isActive,
             waitPoll = { delay(DISPLACE_POLL_MILLIS) },
             deleteWorkingDir = { runCatching { java.io.File(context.cacheDir, "download_$it").deleteRecursively() } },
-            discardIfCanceled = { runCatching { repository.discardIfCanceled(it) } },
+            discardIfCanceled = { runCatching { repository.discardIfCanceled(it) }.getOrDefault(false) },
             refreshReadyNotification = {
                 runCatching { notifier.publishReady(repository.readyToInstallSnapshots()) }
             },
@@ -231,8 +231,10 @@ class QueueCoordinator(
          * The row is marked `CANCELED` *before* the transfer is cancelled so the UI clears
          * immediately and any unwinding worker sees `CANCELED` via [RunnerStopPolicy] rather than
          * treating the stop as a system interruption. Once the runner has unwound (immediately for
-         * paused/queued/failed rows), partial files are deleted and the row is discarded only if it
-         * is still `CANCELED` (so a rapid user re-tap to start a new download is preserved).
+         * paused/queued/failed rows), the row and its working directory are deleted only if the row
+         * is still `CANCELED` (so a rapid user re-tap to start a new download is never wiped). If a
+         * slow worker is still active after the unwind wait, the row stays `CANCELED` (hidden from
+         * UI) and the worker itself deletes files and discards the row in `settleStopped`.
          */
         internal suspend fun cancelRow(
             id: String,
@@ -244,7 +246,7 @@ class QueueCoordinator(
             isTransferActive: (String) -> Boolean,
             waitPoll: suspend () -> Unit,
             deleteWorkingDir: (String) -> Unit,
-            discardIfCanceled: suspend (String) -> Unit,
+            discardIfCanceled: suspend (String) -> Boolean,
             refreshReadyNotification: suspend () -> Unit,
             startNext: suspend () -> Unit,
             maxUnwindPolls: Int = DISPLACE_POLLS
@@ -263,12 +265,11 @@ class QueueCoordinator(
                 waitPoll()
                 waited++
             }
-            if (!isTransferActive(id) ||
-                current.state in setOf(QueueState.PAUSED, QueueState.AVAILABLE, QueueState.FAILED)
-            ) {
-                deleteWorkingDir(id)
+            if (!isTransferActive(id)) {
+                if (discardIfCanceled(id)) {
+                    deleteWorkingDir(id)
+                }
             }
-            discardIfCanceled(id)
             if (current.state in READY_NOTIFICATION_STATES) {
                 refreshReadyNotification()
             }

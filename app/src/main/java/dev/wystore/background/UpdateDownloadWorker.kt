@@ -1598,14 +1598,37 @@ class UpdateDownloadWorker(
         /** Leaves the row of a stopped runner where [RunnerStopPolicy] says. Shared by both runners. */
         suspend fun settleStopped(context: Context, queueRepository: QueueRepository, queueId: String) =
             withContext(NonCancellable) {
-                val state = runCatching { queueRepository.getById(queueId)?.state }.getOrNull()
-                when (RunnerStopPolicy.onStopped(state)) {
-                    RunnerStopPolicy.Outcome.RELEASE ->
-                        runCatching { queueRepository.releaseInterrupted(queueId) }
-                    RunnerStopPolicy.Outcome.DELETE_FILES ->
-                        runCatching { File(context.cacheDir, "download_$queueId").deleteRecursively() }
-                    RunnerStopPolicy.Outcome.NOTHING -> Unit
-                }
+                settleStoppedWith(
+                    lookupState = { runCatching { queueRepository.getById(queueId)?.state } },
+                    releaseInterrupted = { runCatching { queueRepository.releaseInterrupted(queueId) } },
+                    deleteWorkingDir = { runCatching { File(context.cacheDir, "download_$queueId").deleteRecursively() } },
+                    discardIfCanceled = { runCatching { queueRepository.discardIfCanceled(queueId) } }
+                )
             }
+
+        internal suspend fun settleStoppedWith(
+            lookupState: suspend () -> kotlin.Result<QueueState?>,
+            releaseInterrupted: suspend () -> Unit,
+            deleteWorkingDir: () -> Unit,
+            discardIfCanceled: suspend () -> Unit
+        ) {
+            val lookup = lookupState()
+            if (lookup.isFailure) return
+            val state = lookup.getOrNull()
+            if (state == null) {
+                deleteWorkingDir()
+                return
+            }
+            when (RunnerStopPolicy.onStopped(state)) {
+                RunnerStopPolicy.Outcome.RELEASE -> releaseInterrupted()
+                RunnerStopPolicy.Outcome.DELETE_FILES -> {
+                    deleteWorkingDir()
+                    if (state == QueueState.CANCELED) {
+                        discardIfCanceled()
+                    }
+                }
+                RunnerStopPolicy.Outcome.NOTHING -> Unit
+            }
+        }
     }
 }
