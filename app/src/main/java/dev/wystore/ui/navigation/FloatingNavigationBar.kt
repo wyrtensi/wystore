@@ -79,6 +79,7 @@ import dev.wystore.ui.components.wyPressableScale
 import dev.wystore.ui.theme.LocalHubStyle
 import dev.wystore.ui.theme.Manrope
 import dev.wystore.ui.theme.SantaHatBadge
+import dev.wystore.ui.theme.SantaHatGeometry
 import dev.wystore.ui.theme.ThemePolicy
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -499,11 +500,13 @@ fun FloatingNavigationBar(
 
             val settingsInteraction = remember { MutableInteractionSource() }
             Box(
-                modifier = Modifier.wyPressableScale(settingsInteraction, pressedScale = 0.94f),
+                modifier = Modifier
+                    .size(spec.settingsButtonSizeDp.dp)
+                    .wyPressableScale(settingsInteraction, pressedScale = 0.94f),
                 contentAlignment = Alignment.Center
             ) {
                 Surface(
-                    modifier = Modifier.size(spec.settingsButtonSizeDp.dp),
+                    modifier = Modifier.fillMaxSize(),
                     shape = CircleShape,
                     color = barSurfaceColor,
                     shadowElevation = barShadowElevation,
@@ -544,8 +547,11 @@ fun FloatingNavigationBar(
                 if (seasonalThemeEnabled) {
                     SantaHatBadge(
                         modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .offset(x = 3.dp, y = (-25).dp)
+                            .align(Alignment.TopStart)
+                            .offset(
+                                x = SantaHatGeometry.OFFSET_X_DP.dp,
+                                y = SantaHatGeometry.OFFSET_Y_DP.dp
+                            )
                     )
                 }
             }

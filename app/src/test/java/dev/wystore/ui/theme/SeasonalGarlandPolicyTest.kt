@@ -1,6 +1,8 @@
 package dev.wystore.ui.theme
 
 import androidx.lifecycle.Lifecycle
+import dev.wystore.ui.navigation.FloatingNavigationBarLayout
+import dev.wystore.ui.navigation.WyStoreDestination
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -64,5 +66,38 @@ class SeasonalGarlandPolicyTest {
         assertEquals(0f, SeasonalGarlandPolicy.topStrandBaseY(-10f, -5f), 1e-4f)
         assertTrue(SeasonalGarlandPolicy.topStrandBaseY(72f, 0.5f) >= 72f)
         assertTrue(SeasonalGarlandPolicy.topStrandBaseY(120f, 0.5f) >= 120f)
+    }
+
+    @Test
+    fun santaHatGeometryClearsNavPillAndFitsRightScreenMarginWithoutLayoutShift() {
+        // Badge size never exceeds the 56dp Settings circle so Row never clamps or squishes it.
+        assertTrue(SantaHatGeometry.BADGE_WIDTH_DP <= FloatingNavigationBarLayout.SETTINGS_BUTTON_SIZE_DP)
+        assertTrue(SantaHatGeometry.BADGE_HEIGHT_DP <= FloatingNavigationBarLayout.SETTINGS_BUTTON_SIZE_DP)
+
+        // Leftmost extent stays strictly inside the Settings circle's left edge (x >= 0),
+        // keeping the entire gap to the adjacent left floating navigation pill untouched.
+        assertTrue(
+            "Hat canvas offset must stay >= 0dp so nav pill gap stays untouched, was ${SantaHatGeometry.OFFSET_X_DP}",
+            SantaHatGeometry.OFFSET_X_DP >= 0f
+        )
+        assertTrue(
+            "Hat leftmost drawn edge must stay well inside Settings circle, was ${SantaHatGeometry.leftmostXInButtonDp()}",
+            SantaHatGeometry.leftmostXInButtonDp() >= 6f
+        )
+
+        // Rightmost extent (pom-pom) fits comfortably inside the bar's right screen padding on
+        // compact (320dp, 360dp), standard (393dp), and 1220px (~407dp) phone widths.
+        val rightOverhang = SantaHatGeometry.rightOverhangDp(FloatingNavigationBarLayout.SETTINGS_BUTTON_SIZE_DP)
+        for (widthDp in listOf(320f, 360f, 393f, 407f)) {
+            val spec = FloatingNavigationBarLayout.resolve(widthDp, WyStoreDestination.Home)
+            assertTrue(
+                "Right overhang ($rightOverhang dp) must stay inside ${spec.barHorizontalPaddingDp} dp margin at ${widthDp}dp width",
+                rightOverhang < spec.barHorizontalPaddingDp - 1.5f
+            )
+            assertTrue(
+                "Left clearance (${spec.pillSettingsGapDp + SantaHatGeometry.leftmostXInButtonDp()} dp) must exceed full pill gap (${spec.pillSettingsGapDp} dp)",
+                spec.pillSettingsGapDp + SantaHatGeometry.leftmostXInButtonDp() > spec.pillSettingsGapDp
+            )
+        }
     }
 }

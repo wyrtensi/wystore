@@ -36,7 +36,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -320,420 +319,370 @@ private fun DrawScope.drawGarlandStrand(
 }
 
 /**
- * Decorative plush Santa hat seated squarely across the top crown of the circular Settings
- * navigation button when the seasonal theme is enabled. Purely visual and non-interactive.
+ * Pure geometry contract for [SantaHatBadge] seated tilted over the upper-right arc of the
+ * 56dp circular Settings navigation button. Kept deterministic and unit-tested so the hat
+ * never encroaches on the left navigation pill gap and never clips against the right screen edge.
+ */
+internal object SantaHatGeometry {
+    const val BADGE_WIDTH_DP = 56f
+    const val BADGE_HEIGHT_DP = 46f
+    const val ASPECT_RATIO = BADGE_HEIGHT_DP / BADGE_WIDTH_DP
+
+    // Placement relative to Alignment.TopStart of the 56dp Settings circle Box.
+    const val OFFSET_X_DP = 6.0f
+    const val OFFSET_Y_DP = -16.5f
+
+    // Normalized drawn bounds inside [0..1] of the 56dp x 46dp badge canvas.
+    const val MIN_DRAWN_U = 0.036f
+    const val POM_CENTER_U = 0.89f
+    const val POM_CENTER_V = 0.835f
+    const val POM_RADIUS_DP = 5.8f
+
+    /** Leftmost drawn X in Settings-button coordinates (`x = 0` is the Settings circle left edge). */
+    fun leftmostXInButtonDp(): Float = OFFSET_X_DP + MIN_DRAWN_U * BADGE_WIDTH_DP
+
+    /** Rightmost drawn X in Settings-button coordinates (`x = 56` is the Settings circle right edge). */
+    fun rightmostXInButtonDp(): Float = OFFSET_X_DP + POM_CENTER_U * BADGE_WIDTH_DP + POM_RADIUS_DP
+
+    /** Horizontal overhang past the right edge of a [buttonSizeDp] Settings circle. */
+    fun rightOverhangDp(buttonSizeDp: Float = 56f): Float =
+        (rightmostXInButtonDp() - buttonSizeDp).coerceAtLeast(0f)
+}
+
+/**
+ * Decorative plush 3D Santa hat worn tilted slightly to the right over the upper-right rim of
+ * the circular Settings navigation button when the seasonal theme is enabled. Purely visual and
+ * non-interactive.
  *
- * The 56dp Settings circle center maps to `cx = w * 0.45f` horizontally so the fur cuff stays
- * dead-center over the crown while leaving comfortable room on the right for the draped tail
- * and pom-pom without clipping the canvas or screen margin.
+ * Tilting gently to the right leans the crown and pom-pom away from the adjacent left floating
+ * navigation pill while staying comfortably inside the bar's right screen margin.
  */
 @Composable
 fun SantaHatBadge(
     modifier: Modifier = Modifier,
-    size: Dp = 62.dp
+    size: Dp = SantaHatGeometry.BADGE_WIDTH_DP.dp
 ) {
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val outlineColor = if (isDark) {
-        Color(0x48000000)
+    val brimRimColor = if (isDark) {
+        Color(0x1C000000)
     } else {
-        Color(0x36232A34)
+        Color(0x2E5C6C82)
     }
 
     // No clipPath() here: HWUI on API 28 clips concave clipPath masks against parent y >= 0,
-    // which cuts off the top of the hat above the Settings circle. Every highlight and shade is
-    // shaped directly inside its parent contour instead.
-    Canvas(modifier = modifier.size(width = size, height = size * 0.71f)) {
+    // which cuts off the top of the hat above the Settings circle. Every highlight, fold, and
+    // shadow is shaped strictly inside its parent contour using layered paths, gradients, and
+    // round-capped strokes.
+    Canvas(modifier = modifier.size(width = size, height = size * SantaHatGeometry.ASPECT_RATIO)) {
         val w = this.size.width
         val h = this.size.height
-        val strokePx = 0.7.dp.toPx()
+        val scale = w / SantaHatGeometry.BADGE_WIDTH_DP
 
-        // 1. Soft multi-step contact shadow hugging the upper arc of the Settings circle.
-        fun curvedShadowBand(offsetY: Float, halfHeight: Float, insetX: Float): Path = Path().apply {
-            val left = w * (0.11f + insetX)
-            val right = w * (0.79f - insetX)
-            val topY = h * 0.69f + offsetY
-            val edgeY = h * 0.85f + offsetY
-            moveTo(left, edgeY)
-            cubicTo(
-                w * 0.28f, topY,
-                w * 0.62f, topY,
-                right, edgeY
+        // 1. Soft feathered contact shadow hugging the upper-right arc of the Settings circle.
+        fun drawContactShadow(dxDp: Float, dyDp: Float, alpha: Float) {
+            val sdx = dxDp * scale
+            val sdy = dyDp * scale
+            val shadowPath = Path().apply {
+                moveTo(w * 0.08f + sdx, h * 0.52f + sdy)
+                cubicTo(
+                    w * 0.32f + sdx, h * 0.37f + sdy,
+                    w * 0.67f + sdx, h * 0.50f + sdy,
+                    w * 0.87f + sdx, h * 0.81f + sdy
+                )
+                cubicTo(
+                    w * 0.81f + sdx, h * 0.87f + sdy,
+                    w * 0.71f + sdx, h * 0.78f + sdy,
+                    w * 0.56f + sdx, h * 0.63f + sdy
+                )
+                cubicTo(
+                    w * 0.37f + sdx, h * 0.49f + sdy,
+                    w * 0.19f + sdx, h * 0.53f + sdy,
+                    w * 0.08f + sdx, h * 0.52f + sdy
+                )
+                close()
+            }
+            drawPath(
+                path = shadowPath,
+                color = Color(0xFF0C101C).copy(alpha = alpha)
             )
-            cubicTo(
-                w * 0.62f, topY + halfHeight,
-                w * 0.28f, topY + halfHeight,
-                left, edgeY
-            )
-            close()
         }
-        drawPath(
-            path = curvedShadowBand(offsetY = 3.0.dp.toPx(), halfHeight = h * 0.10f, insetX = 0.01f),
-            color = Color.Black.copy(alpha = if (isDark) 0.10f else 0.05f)
-        )
-        drawPath(
-            path = curvedShadowBand(offsetY = 1.5.dp.toPx(), halfHeight = h * 0.08f, insetX = 0f),
-            color = Color.Black.copy(alpha = if (isDark) 0.24f else 0.12f)
-        )
+        drawContactShadow(dxDp = -1.6f, dyDp = 3.8f, alpha = if (isDark) 0.07f else 0.045f)
+        drawContactShadow(dxDp = -1.0f, dyDp = 2.4f, alpha = if (isDark) 0.15f else 0.085f)
+        drawContactShadow(dxDp = -0.4f, dyDp = 1.2f, alpha = if (isDark) 0.24f else 0.135f)
 
-        // 2. Classic sculpted Santa-hat velvet crown + gracefully draped conical tail.
-        val hatPath = Path().apply {
-            moveTo(w * 0.14f, h * 0.73f)
-            // Left sweeping cone rising up to an iconic soft-rounded peak slightly right of center.
+        // 2. Plush 3D red velvet crown + draped right tail.
+        val crownPath = Path().apply {
+            moveTo(w * 0.13f, h * 0.46f)
+            // Full rounded plush dome rising from behind the upper-left fur brim.
             cubicTo(
-                w * 0.17f, h * 0.36f,
-                w * 0.34f, h * 0.08f,
-                w * 0.50f, h * 0.06f
+                w * 0.18f, h * 0.19f,
+                w * 0.34f, h * 0.03f,
+                w * 0.55f, h * 0.04f
             )
-            // Smooth drooping arch curving outward and down into the tail tip.
+            // Top arch folding naturally into the draped outer right flank.
             cubicTo(
-                w * 0.63f, h * 0.045f,
-                w * 0.75f, h * 0.14f,
-                w * 0.82f, h * 0.32f
+                w * 0.75f, h * 0.05f,
+                w * 0.90f, h * 0.24f,
+                w * 0.94f, h * 0.52f
             )
+            // Tail end curving smoothly into the top-back of the pom-pom.
             cubicTo(
-                w * 0.85f, h * 0.40f,
-                w * 0.86f, h * 0.48f,
-                w * 0.85f, h * 0.55f
+                w * 0.955f, h * 0.63f,
+                w * 0.935f, h * 0.72f,
+                w * 0.875f, h * 0.77f
             )
-            lineTo(w * 0.77f, h * 0.56f)
-            // Underside fold tucking naturally behind the right shoulder of the hat.
+            // Bottom edge tucked behind the curved white fur brim.
             cubicTo(
-                w * 0.74f, h * 0.44f,
-                w * 0.68f, h * 0.33f,
-                w * 0.60f, h * 0.32f
-            )
-            cubicTo(
-                w * 0.68f, h * 0.42f,
-                w * 0.73f, h * 0.56f,
-                w * 0.75f, h * 0.73f
-            )
-            // Bottom arc tucked seamlessly behind the fur cuff.
-            cubicTo(
-                w * 0.55f, h * 0.60f,
-                w * 0.34f, h * 0.60f,
-                w * 0.14f, h * 0.73f
+                w * 0.69f, h * 0.51f,
+                w * 0.37f, h * 0.36f,
+                w * 0.13f, h * 0.46f
             )
             close()
         }
 
-        // Base rich Santa velvet gradient from warm bright crimson to deep burgundy.
+        // Rich velvety crimson-to-burgundy base gradient.
         drawPath(
-            path = hatPath,
+            path = crownPath,
             brush = Brush.linearGradient(
                 colorStops = arrayOf(
-                    0.0f to Color(0xFFF6524B),
-                    0.45f to Color(0xFFD62228),
-                    0.82f to Color(0xFFAE151E),
-                    1.0f to Color(0xFF880D16)
+                    0.0f to Color(0xFFEC2426),
+                    0.42f to Color(0xFFCE1218),
+                    0.76f to Color(0xFF9C0A12),
+                    1.0f to Color(0xFF68060D)
                 ),
-                start = Offset(w * 0.22f, h * 0.08f),
-                end = Offset(w * 0.84f, h * 0.72f)
+                start = Offset(w * 0.30f, h * 0.04f),
+                end = Offset(w * 0.80f, h * 0.74f)
             )
         )
 
-        // Broad soft velvet sheen sweep hugging the upper-left side of the cone.
-        val sheenPath = Path().apply {
-            moveTo(w * 0.22f, h * 0.52f)
+        // Soft radial velvet sheen across the upper-left dome cushion (fades to transparent
+        // strictly inside domeGlowPath so there is never a hard edge).
+        val domeGlowPath = Path().apply {
+            moveTo(w * 0.17f, h * 0.40f)
             cubicTo(
-                w * 0.24f, h * 0.28f,
-                w * 0.36f, h * 0.11f,
-                w * 0.50f, h * 0.10f
+                w * 0.22f, h * 0.15f,
+                w * 0.38f, h * 0.05f,
+                w * 0.58f, h * 0.07f
             )
             cubicTo(
-                w * 0.56f, h * 0.095f,
-                w * 0.58f, h * 0.15f,
-                w * 0.52f, h * 0.20f
+                w * 0.62f, h * 0.16f,
+                w * 0.59f, h * 0.32f,
+                w * 0.48f, h * 0.37f
             )
             cubicTo(
-                w * 0.40f, h * 0.22f,
-                w * 0.30f, h * 0.36f,
-                w * 0.26f, h * 0.54f
-            )
-            cubicTo(
-                w * 0.24f, h * 0.57f,
-                w * 0.21f, h * 0.56f,
-                w * 0.22f, h * 0.52f
+                w * 0.36f, h * 0.37f,
+                w * 0.25f, h * 0.39f,
+                w * 0.17f, h * 0.40f
             )
             close()
         }
         drawPath(
-            path = sheenPath,
-            brush = Brush.linearGradient(
-                colors = listOf(Color(0x50FFE2D8), Color(0x16FFFFFF), Color.Transparent),
-                start = Offset(w * 0.38f, h * 0.10f),
-                end = Offset(w * 0.26f, h * 0.56f)
+            path = domeGlowPath,
+            brush = Brush.radialGradient(
+                colorStops = arrayOf(
+                    0.0f to Color(0x88FF7260),
+                    0.52f to Color(0x42FF453A),
+                    1.0f to Color.Transparent
+                ),
+                center = Offset(w * 0.39f, h * 0.16f),
+                radius = w * 0.23f
             )
         )
 
-        // Darker underside shading inside the draped tail (bounded strictly inside hatPath).
-        val tailShadePath = Path().apply {
-            moveTo(w * 0.60f, h * 0.32f)
-            cubicTo(
-                w * 0.69f, h * 0.33f,
-                w * 0.77f, h * 0.39f,
-                w * 0.85f, h * 0.55f
-            )
-            lineTo(w * 0.77f, h * 0.56f)
-            cubicTo(
-                w * 0.74f, h * 0.44f,
-                w * 0.68f, h * 0.33f,
-                w * 0.60f, h * 0.32f
-            )
-            close()
-        }
-        drawPath(
-            path = tailShadePath,
-            brush = Brush.linearGradient(
-                colors = listOf(Color(0x2848050A), Color(0x643A0309)),
-                start = Offset(w * 0.63f, h * 0.32f),
-                end = Offset(w * 0.83f, h * 0.56f)
-            )
-        )
-
-        // Sculpted fabric fold crease where the draped tail bends gracefully downward.
+        // Soft feathered drapery crease curving down from the upper arch toward the right brim.
         val foldPath = Path().apply {
-            moveTo(w * 0.53f, h * 0.23f)
+            moveTo(w * 0.62f, h * 0.13f)
             cubicTo(
-                w * 0.62f, h * 0.28f,
-                w * 0.68f, h * 0.38f,
-                w * 0.72f, h * 0.50f
+                w * 0.62f, h * 0.26f,
+                w * 0.66f, h * 0.42f,
+                w * 0.76f, h * 0.59f
             )
         }
         drawPath(
             path = foldPath,
-            color = Color(0x2448050A),
-            style = Stroke(width = 3.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            color = Color(0x1850040A),
+            style = Stroke(width = 5.4f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round)
         )
         drawPath(
             path = foldPath,
-            color = Color(0x4E420409),
-            style = Stroke(width = 1.3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            color = Color(0x2A440309),
+            style = Stroke(width = 3.8f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+        drawPath(
+            path = foldPath,
+            color = Color(0x4A380208),
+            style = Stroke(width = 2.2f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+        drawPath(
+            path = foldPath,
+            color = Color(0x602A0106),
+            style = Stroke(width = 1.0f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round)
         )
 
-        // Subtle ambient occlusion band nestled right along the top curve of the fur cuff.
-        val cuffAoPath = Path().apply {
-            moveTo(w * 0.15f, h * 0.69f)
+        // Soft plush highlight ridge running along the folded-over outer right tail.
+        val tailRidgePath = Path().apply {
+            moveTo(w * 0.70f, h * 0.15f)
             cubicTo(
-                w * 0.30f, h * 0.51f,
-                w * 0.60f, h * 0.51f,
-                w * 0.74f, h * 0.69f
+                w * 0.81f, h * 0.23f,
+                w * 0.88f, h * 0.39f,
+                w * 0.89f, h * 0.59f
             )
-            cubicTo(
-                w * 0.58f, h * 0.59f,
-                w * 0.32f, h * 0.59f,
-                w * 0.15f, h * 0.69f
-            )
-            close()
         }
         drawPath(
-            path = cuffAoPath,
-            brush = Brush.verticalGradient(
-                colorStops = arrayOf(
-                    0.0f to Color.Transparent,
-                    0.65f to Color(0x403A050A),
-                    1.0f to Color(0x5E2B0307)
-                ),
-                startY = h * 0.52f,
-                endY = h * 0.69f
-            )
+            path = tailRidgePath,
+            color = Color(0x30FF4A40),
+            style = Stroke(width = 4.0f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round)
         )
-
-        // Crisp subtle velvet outline.
         drawPath(
-            path = hatPath,
-            color = outlineColor,
-            style = Stroke(width = strokePx, join = StrokeJoin.Round)
+            path = tailRidgePath,
+            color = Color(0x4EFF685C),
+            style = Stroke(width = 2.0f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round)
         )
 
-        // 3. Unified plush curved fur cuff hugging the 56dp Settings circle crown.
-        val furPath = Path().apply {
-            // Left rounded pillow end up to top crest.
-            moveTo(w * 0.09f, h * 0.78f)
+        // Subtle ambient occlusion tucked directly behind the white fur brim so the brim pops.
+        val brimAoPath = Path().apply {
+            moveTo(w * 0.16f, h * 0.41f)
             cubicTo(
-                w * 0.085f, h * 0.72f,
-                w * 0.13f, h * 0.68f,
-                w * 0.19f, h * 0.685f
+                w * 0.38f, h * 0.30f,
+                w * 0.67f, h * 0.42f,
+                w * 0.85f, h * 0.71f
             )
-            // Organic billowing upper fleece contour across the arc.
+        }
+        drawPath(
+            path = brimAoPath,
+            color = Color(0x2C36030A),
+            style = Stroke(width = 4.2f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+        drawPath(
+            path = brimAoPath,
+            color = Color(0x4E36030A),
+            style = Stroke(width = 2.0f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+
+        // 3. Thick, plush, smoothly curved white fur brim hugging the Settings circle rim.
+        val brimPath = Path().apply {
+            moveTo(w * 0.04f, h * 0.495f)
+            // Left rounded pillow end tucked over the upper-left curve of the circle.
             cubicTo(
-                w * 0.25f, h * 0.61f,
-                w * 0.31f, h * 0.595f,
-                w * 0.36f, h * 0.605f
+                w * 0.025f, h * 0.415f,
+                w * 0.105f, h * 0.335f,
+                w * 0.22f, h * 0.305f
             )
+            // Continuous plush upper bolster crest sweeping toward the upper-right.
             cubicTo(
-                w * 0.42f, h * 0.55f,
-                w * 0.48f, h * 0.55f,
-                w * 0.54f, h * 0.605f
+                w * 0.45f, h * 0.255f,
+                w * 0.72f, h * 0.41f,
+                w * 0.885f, h * 0.695f
             )
+            // Right rounded tip tucking snugly under the pom-pom.
             cubicTo(
-                w * 0.59f, h * 0.595f,
-                w * 0.65f, h * 0.61f,
-                w * 0.71f, h * 0.685f
+                w * 0.925f, h * 0.76f,
+                w * 0.88f, h * 0.845f,
+                w * 0.81f, h * 0.83f
             )
-            // Right rounded pillow end.
+            // Smooth concave underside hugging the circular button curvature.
             cubicTo(
-                w * 0.77f, h * 0.68f,
-                w * 0.815f, h * 0.72f,
-                w * 0.81f, h * 0.78f
-            )
-            cubicTo(
-                w * 0.805f, h * 0.845f,
-                w * 0.75f, h * 0.875f,
-                w * 0.695f, h * 0.845f
-            )
-            // Soft pillowy lower belly contour mirroring the circle crown.
-            cubicTo(
-                w * 0.64f, h * 0.815f,
-                w * 0.59f, h * 0.775f,
-                w * 0.53f, h * 0.775f
-            )
-            cubicTo(
-                w * 0.48f, h * 0.74f,
-                w * 0.42f, h * 0.74f,
-                w * 0.37f, h * 0.775f
-            )
-            cubicTo(
-                w * 0.31f, h * 0.775f,
-                w * 0.26f, h * 0.815f,
-                w * 0.205f, h * 0.845f
+                w * 0.725f, h * 0.81f,
+                w * 0.65f, h * 0.62f,
+                w * 0.48f, h * 0.525f
             )
             cubicTo(
-                w * 0.15f, h * 0.875f,
-                w * 0.095f, h * 0.845f,
-                w * 0.09f, h * 0.78f
+                w * 0.33f, h * 0.445f,
+                w * 0.175f, h * 0.495f,
+                w * 0.105f, h * 0.545f
+            )
+            cubicTo(
+                w * 0.065f, h * 0.565f,
+                w * 0.048f, h * 0.54f,
+                w * 0.04f, h * 0.495f
             )
             close()
         }
 
+        // 3D cylindrical volume gradient perpendicular to the tilted brim.
         drawPath(
-            path = furPath,
-            brush = Brush.verticalGradient(
+            path = brimPath,
+            brush = Brush.linearGradient(
                 colorStops = arrayOf(
                     0.0f to Color(0xFFFFFFFF),
-                    0.50f to Color(0xFFF4F7FB),
-                    1.0f to Color(0xFFD5DEEA)
+                    0.38f to Color(0xFFF7F9FD),
+                    0.76f to Color(0xFFDEE6F0),
+                    1.0f to Color(0xFFB6C2D2)
                 ),
-                startY = h * 0.55f,
-                endY = h * 0.87f
+                start = Offset(w * 0.54f, h * 0.28f),
+                end = Offset(w * 0.39f, h * 0.66f)
             )
-        )
-        // Soft snow-white top crest sheen strictly inside the plush upper ridge.
-        val furHighlightPath = Path().apply {
-            moveTo(w * 0.20f, h * 0.70f)
-            cubicTo(
-                w * 0.32f, h * 0.59f,
-                w * 0.56f, h * 0.59f,
-                w * 0.68f, h * 0.695f
-            )
-            cubicTo(
-                w * 0.56f, h * 0.64f,
-                w * 0.34f, h * 0.64f,
-                w * 0.20f, h * 0.70f
-            )
-            close()
-        }
-        drawPath(
-            path = furHighlightPath,
-            brush = Brush.horizontalGradient(
-                colors = listOf(Color(0x00FFFFFF), Color(0xD8FFFFFF), Color(0x00FFFFFF)),
-                startX = w * 0.20f,
-                endX = w * 0.68f
-            )
-        )
-        // Whisper-soft cool-silver fleece dimple arcs contoured along the curved cuff.
-        val dimpleStroke = Stroke(width = 0.95.dp.toPx(), cap = StrokeCap.Round)
-        val dimpleColor = Color(0x2E8D9BB0)
-        val dimpleLeft = Path().apply {
-            moveTo(w * 0.255f, h * 0.73f)
-            quadraticTo(w * 0.295f, h * 0.765f, w * 0.335f, h * 0.72f)
-        }
-        val dimpleCenter = Path().apply {
-            moveTo(w * 0.415f, h * 0.665f)
-            quadraticTo(w * 0.455f, h * 0.70f, w * 0.495f, h * 0.665f)
-        }
-        val dimpleRight = Path().apply {
-            moveTo(w * 0.565f, h * 0.715f)
-            quadraticTo(w * 0.605f, h * 0.76f, w * 0.645f, h * 0.725f)
-        }
-        drawPath(dimpleLeft, color = dimpleColor, style = dimpleStroke)
-        drawPath(dimpleCenter, color = dimpleColor, style = dimpleStroke)
-        drawPath(dimpleRight, color = dimpleColor, style = dimpleStroke)
-        drawPath(
-            path = furPath,
-            color = outlineColor,
-            style = Stroke(width = strokePx, join = StrokeJoin.Round)
         )
 
-        // 4. Volumetric fluffy round cotton pom-pom (soft 11-lobe cloud, zero faceted edges).
-        val pomCenter = Offset(w * 0.855f, h * 0.59f)
-        val pomRadius = w * 0.106f
-        val pomPath = fluffyPomPomPath(pomCenter, pomRadius, lobes = 11, modulation = 0.042f)
+        // Soft feathered snow-white top crest sheen strictly inside the plush upper ridge.
+        val brimCrestPath = Path().apply {
+            moveTo(w * 0.12f, h * 0.415f)
+            cubicTo(
+                w * 0.34f, h * 0.31f,
+                w * 0.62f, h * 0.41f,
+                w * 0.80f, h * 0.68f
+            )
+        }
+        drawPath(
+            path = brimCrestPath,
+            color = Color(0x58FFFFFF),
+            style = Stroke(width = 4.0f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+        drawPath(
+            path = brimCrestPath,
+            color = Color(0x98FFFFFF),
+            style = Stroke(width = 1.9f * scale, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
 
-        // Soft contact shadow tucked behind the pom-pom onto the tail/cuff edge.
+        // Whisper-soft rim edge so white fur stays legible on Light surfaces without cartoon lines.
+        drawPath(
+            path = brimPath,
+            color = brimRimColor,
+            style = Stroke(width = 0.55f * scale, join = StrokeJoin.Round)
+        )
+
+        // 4. Plump 3D white wool pom-pom resting neatly off the right slope and brim tip.
+        val pomCenter = Offset(
+            x = w * SantaHatGeometry.POM_CENTER_U,
+            y = h * SantaHatGeometry.POM_CENTER_V
+        )
+        val pomRadius = SantaHatGeometry.POM_RADIUS_DP * scale
+
+        // Soft two-step contact shadow onto the brim tip and upper-right shoulder of the button.
         drawCircle(
-            color = Color.Black.copy(alpha = if (isDark) 0.26f else 0.13f),
-            radius = pomRadius * 0.96f,
-            center = Offset(pomCenter.x - 1.0.dp.toPx(), pomCenter.y + 1.0.dp.toPx())
+            color = Color(0xFF0C101C).copy(alpha = if (isDark) 0.14f else 0.08f),
+            radius = pomRadius * 1.04f,
+            center = Offset(pomCenter.x - 1.4f * scale, pomCenter.y + 1.8f * scale)
         )
-        drawPath(
-            path = pomPath,
+        drawCircle(
+            color = Color(0xFF0C101C).copy(alpha = if (isDark) 0.30f else 0.16f),
+            radius = pomRadius * 0.94f,
+            center = Offset(pomCenter.x - 0.9f * scale, pomCenter.y + 1.0f * scale)
+        )
+
+        // Volumetric 3D sphere shading.
+        drawCircle(
             brush = Brush.radialGradient(
                 colorStops = arrayOf(
                     0.0f to Color(0xFFFFFFFF),
-                    0.56f to Color(0xFFF3F6FB),
-                    1.0f to Color(0xFFCFD8E6)
+                    0.46f to Color(0xFFF6F8FC),
+                    0.78f to Color(0xFFDCE4F0),
+                    1.0f to Color(0xFFB2BED0)
                 ),
                 center = Offset(pomCenter.x - pomRadius * 0.28f, pomCenter.y - pomRadius * 0.30f),
-                radius = pomRadius * 1.48f
-            )
-        )
-        // Tiny warm-white top puff highlight.
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(Color(0xC8FFFFFF), Color.Transparent),
-                center = Offset(pomCenter.x - pomRadius * 0.24f, pomCenter.y - pomRadius * 0.28f),
-                radius = pomRadius * 0.55f
+                radius = pomRadius * 1.42f
             ),
-            radius = pomRadius * 0.55f,
-            center = Offset(pomCenter.x - pomRadius * 0.24f, pomCenter.y - pomRadius * 0.28f)
+            radius = pomRadius,
+            center = pomCenter
         )
-        drawPath(
-            path = pomPath,
-            color = outlineColor,
-            style = Stroke(width = 0.65.dp.toPx(), join = StrokeJoin.Round)
-        )
-    }
-}
 
-private fun fluffyPomPomPath(
-    center: Offset,
-    baseRadius: Float,
-    lobes: Int,
-    modulation: Float
-): Path {
-    val samples = lobes * 2
-    val points = List(samples) { i ->
-        val angle = (i.toDouble() / samples.toDouble()) * 2.0 * PI - PI / 2.0
-        val factor = if (i % 2 == 0) 1f + modulation else 1f - modulation
-        val r = baseRadius * factor
-        Offset(
-            x = center.x + (cos(angle) * r).toFloat(),
-            y = center.y + (sin(angle) * r).toFloat()
+        // Subtle rim definition matching the brim for Light-theme contrast.
+        drawCircle(
+            color = brimRimColor,
+            radius = pomRadius,
+            center = pomCenter,
+            style = Stroke(width = 0.5f * scale)
         )
-    }
-    return Path().apply {
-        val firstMid = Offset(
-            (points.last().x + points.first().x) * 0.5f,
-            (points.last().y + points.first().y) * 0.5f
-        )
-        moveTo(firstMid.x, firstMid.y)
-        for (i in points.indices) {
-            val current = points[i]
-            val next = points[(i + 1) % points.size]
-            val mid = Offset((current.x + next.x) * 0.5f, (current.y + next.y) * 0.5f)
-            quadraticTo(current.x, current.y, mid.x, mid.y)
-        }
-        close()
     }
 }
 
