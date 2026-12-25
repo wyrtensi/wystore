@@ -400,6 +400,12 @@ body.dn-page {
 
 .dn-gh {
   padding-inline: 12px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.dn-gh svg {
+  flex: none;
 }
 
 .dn-theme-btn {
@@ -408,6 +414,11 @@ body.dn-page {
 }
 
 .dn-gh:hover,
+.dn-gh:focus-visible {
+  background: var(--dn-quiet);
+  border-color: var(--dn-border-hover);
+}
+
 .dn-theme-btn:hover {
   background: var(--dn-quiet-hover);
   border-color: var(--dn-border-hover);

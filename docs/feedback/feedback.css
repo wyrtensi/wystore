@@ -345,6 +345,11 @@ body.fb-page {
 
 .fb-gh {
   padding-inline: 12px;
+  background: transparent;
+}
+
+.fb-gh svg {
+  flex: none;
 }
 
 .fb-theme-btn {
@@ -353,6 +358,11 @@ body.fb-page {
 }
 
 .fb-gh:hover,
+.fb-gh:focus-visible {
+  background: var(--fb-quiet);
+  border-color: var(--fb-input-border-hover);
+}
+
 .fb-theme-btn:hover {
   background: var(--fb-quiet-hover);
   border-color: var(--fb-input-border-hover);

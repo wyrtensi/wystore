@@ -327,7 +327,7 @@ code {
   color: var(--paper);
 }
 
-/* The GitHub button: a capsule before the language menu (same shape as on rusinternet.com),
+/* The GitHub button: a transparent capsule before the language menu (matching rusinternet.com),
    the mark alone on a phone */
 
 .nav .gh {
@@ -338,17 +338,18 @@ code {
   padding-inline: 12px;
   border: 1px solid var(--rule);
   border-radius: 11px;
-  background: var(--quiet);
+  background: transparent;
   color: var(--paper);
   font-size: 13px;
   font-weight: 500;
   line-height: 1;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .nav .gh:hover,
 .nav .gh:focus-visible {
   border-color: rgba(255, 255, 255, 0.28);
-  background: #3a3b44;
+  background: var(--quiet);
 }
 
 .nav .gh svg {
