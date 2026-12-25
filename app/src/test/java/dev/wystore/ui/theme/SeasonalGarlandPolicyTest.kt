@@ -55,4 +55,14 @@ class SeasonalGarlandPolicyTest {
         assertEquals(baseY + sag, SeasonalGarlandPolicy.catenaryY(0.25f, baseY, sag, arches = 2), 1e-4f)
         assertEquals(baseY + sag, SeasonalGarlandPolicy.catenaryY(0.75f, baseY, sag, arches = 2), 1e-4f)
     }
+
+    @Test
+    fun topStrandBaseYAlwaysStaysBelowStatusBar() {
+        assertEquals(1.5f, SeasonalGarlandPolicy.topStrandBaseY(0f, 1.5f), 1e-4f)
+        assertEquals(73.5f, SeasonalGarlandPolicy.topStrandBaseY(72f, 1.5f), 1e-4f)
+        assertEquals(122f, SeasonalGarlandPolicy.topStrandBaseY(120f, 2f), 1e-4f)
+        assertEquals(0f, SeasonalGarlandPolicy.topStrandBaseY(-10f, -5f), 1e-4f)
+        assertTrue(SeasonalGarlandPolicy.topStrandBaseY(72f, 0.5f) >= 72f)
+        assertTrue(SeasonalGarlandPolicy.topStrandBaseY(120f, 0.5f) >= 120f)
+    }
 }

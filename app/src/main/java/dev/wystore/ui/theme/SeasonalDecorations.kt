@@ -25,7 +25,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -73,6 +73,10 @@ internal object SeasonalGarlandPolicy {
         val archWave = kotlin.math.abs(sin((clamped * arches * PI).toDouble())).toFloat()
         return baseY + sagPx * archWave
     }
+
+    /** Pin the top garland wire strictly below the system status bar so icons/clock stay clear. */
+    fun topStrandBaseY(statusBarTopPx: Float, topMarginPx: Float): Float =
+        statusBarTopPx.coerceAtLeast(0f) + topMarginPx.coerceAtLeast(0f)
 }
 
 private val DarkBulbPalette = listOf(
@@ -163,35 +167,41 @@ fun SeasonalGarlandOverlay(
         if (size.width <= 0f || size.height <= 0f) return@Canvas
         val phase = phaseState.floatValue
 
-        // Top garland: hugs the top rim inside the status bar inset so bulbs stay clear of compact
-        // sub-screen breadcrumb headers while remaining visible across all screens.
-        val topBaseY = (statusBarTopPx * 0.25f).coerceAtLeast(1.dp.toPx())
-        val topSagPx = 5.dp.toPx()
-        val bulbRadiusPx = 2.6.dp.toPx()
-        val haloRadiusPx = 9.5.dp.toPx()
-        drawGarlandStrand(
-            baseY = topBaseY,
-            sagPx = topSagPx,
-            bulbHangSign = 1f,
-            arches = 2,
-            bulbCount = SeasonalGarlandPolicy.BULB_COUNT,
-            phase = phase,
-            animated = shouldAnimate,
-            isDark = isDark,
-            wireColor = wireColor,
-            socketColor = socketColor,
-            palette = bulbPalette,
-            phaseIndexOffset = 0,
-            bulbRadius = bulbRadiusPx,
-            haloRadius = haloRadiusPx,
-            haloAlphaScale = 1f
-        )
+        // Top garland: pinned strictly below the status bar inset and clipped so even radial bulb
+        // glows never bleed upward across the clock or system icons.
+        val topBaseY = SeasonalGarlandPolicy.topStrandBaseY(statusBarTopPx, 0.5.dp.toPx())
+        val topSagPx = 4.dp.toPx()
+        val topBulbRadiusPx = 2.2.dp.toPx()
+        val topHaloRadiusPx = 8.dp.toPx()
+        val topStemLengthPx = 2.0.dp.toPx()
+        clipRect(top = statusBarTopPx.coerceAtLeast(0f)) {
+            drawGarlandStrand(
+                baseY = topBaseY,
+                sagPx = topSagPx,
+                bulbHangSign = 1f,
+                arches = 2,
+                bulbCount = SeasonalGarlandPolicy.BULB_COUNT,
+                phase = phase,
+                animated = shouldAnimate,
+                isDark = isDark,
+                wireColor = wireColor,
+                socketColor = socketColor,
+                palette = bulbPalette,
+                phaseIndexOffset = 0,
+                bulbRadius = topBulbRadiusPx,
+                haloRadius = topHaloRadiusPx,
+                stemLengthAbs = topStemLengthPx,
+                haloAlphaScale = 0.92f
+            )
+        }
 
         // Bottom garland: hugs the very bottom screen edge below the floating navigation bar so it
         // stays visible over scrolled cards without competing with navigation bar labels.
         val bottomBaseY = (size.height - (navBarBottomPx * 0.35f) - 4.dp.toPx())
             .coerceAtMost(size.height - 4.dp.toPx())
         val bottomSagPx = 4.dp.toPx()
+        val bulbRadiusPx = 2.6.dp.toPx()
+        val haloRadiusPx = 9.5.dp.toPx()
         drawGarlandStrand(
             baseY = bottomBaseY,
             sagPx = bottomSagPx,
@@ -227,6 +237,7 @@ private fun DrawScope.drawGarlandStrand(
     phaseIndexOffset: Int,
     bulbRadius: Float = 2.6.dp.toPx(),
     haloRadius: Float = 9.5.dp.toPx(),
+    stemLengthAbs: Float = 2.6.dp.toPx(),
     haloAlphaScale: Float = 1f
 ) {
     val width = size.width
@@ -246,7 +257,7 @@ private fun DrawScope.drawGarlandStrand(
     )
 
     val socketRadius = 1.4.dp.toPx()
-    val stemLength = 2.6.dp.toPx() * bulbHangSign
+    val stemLength = stemLengthAbs * bulbHangSign
 
     for (i in 0 until bulbCount) {
         val t = (i + 0.5f) / bulbCount
@@ -307,100 +318,151 @@ private fun DrawScope.drawGarlandStrand(
 }
 
 /**
- * Crisp decorative Santa hat perched on the top-right rim of the circular Settings navigation
+ * Decorative Santa hat seated squarely across the top crown of the circular Settings navigation
  * button when the seasonal theme is enabled. Purely visual and non-interactive.
  */
 @Composable
 fun SantaHatBadge(
     modifier: Modifier = Modifier,
-    size: Dp = 28.dp
+    size: Dp = 48.dp
 ) {
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val outlineColor = if (isDark) {
-        Color(0x33000000)
+        Color(0x38000000)
     } else {
-        Color(0x38242C36)
+        Color(0x3A242C36)
     }
 
-    Canvas(modifier = modifier.size(width = size, height = size * 0.88f)) {
+    Canvas(modifier = modifier.size(width = size, height = size * 0.72f)) {
         val w = this.size.width
         val h = this.size.height
 
-        rotate(degrees = 20f, pivot = Offset(w * 0.45f, h * 0.65f)) {
-            // Soft shadow grounding the brim onto the circular button.
-            drawOval(
-                color = Color.Black.copy(alpha = if (isDark) 0.28f else 0.14f),
-                topLeft = Offset(w * 0.10f, h * 0.68f),
-                size = androidx.compose.ui.geometry.Size(w * 0.68f, h * 0.24f)
+        // Subtle curved contact shadow grounding the fur brim onto the circular button crown.
+        val shadowPath = Path().apply {
+            moveTo(w * 0.14f, h * 0.86f)
+            cubicTo(
+                w * 0.34f, h * 0.74f,
+                w * 0.66f, h * 0.74f,
+                w * 0.86f, h * 0.86f
             )
+            cubicTo(
+                w * 0.66f, h * 0.90f,
+                w * 0.34f, h * 0.90f,
+                w * 0.14f, h * 0.86f
+            )
+            close()
+        }
+        drawPath(
+            path = shadowPath,
+            color = Color.Black.copy(alpha = if (isDark) 0.32f else 0.16f)
+        )
 
-            // Curved festive red conical cap with a soft drooping tip on the right.
-            val conePath = Path().apply {
-                moveTo(w * 0.14f, h * 0.66f)
-                cubicTo(
-                    w * 0.24f, h * 0.14f,
-                    w * 0.62f, h * 0.04f,
-                    w * 0.86f, h * 0.34f
-                )
-                cubicTo(
-                    w * 0.72f, h * 0.38f,
-                    w * 0.68f, h * 0.52f,
-                    w * 0.74f, h * 0.68f
-                )
-                close()
-            }
-            drawPath(
-                path = conePath,
-                brush = Brush.linearGradient(
-                    colors = listOf(Color(0xFFEF4743), Color(0xFFC62121)),
-                    start = Offset(w * 0.22f, h * 0.15f),
-                    end = Offset(w * 0.78f, h * 0.68f)
-                )
+        // Upright festive red slouching crown rising from the full curved brim and gently drooping
+        // right so the tip and pom-pom stay inside the badge bounds.
+        val conePath = Path().apply {
+            moveTo(w * 0.15f, h * 0.78f)
+            cubicTo(
+                w * 0.20f, h * 0.20f,
+                w * 0.50f, h * 0.04f,
+                w * 0.82f, h * 0.26f
             )
-            drawPath(
-                path = conePath,
-                color = outlineColor,
-                style = Stroke(width = 0.75.dp.toPx())
+            cubicTo(
+                w * 0.86f, h * 0.30f,
+                w * 0.87f, h * 0.36f,
+                w * 0.85f, h * 0.42f
             )
+            cubicTo(
+                w * 0.76f, h * 0.36f,
+                w * 0.69f, h * 0.46f,
+                w * 0.78f, h * 0.76f
+            )
+            cubicTo(
+                w * 0.58f, h * 0.68f,
+                w * 0.38f, h * 0.68f,
+                w * 0.15f, h * 0.78f
+            )
+            close()
+        }
+        drawPath(
+            path = conePath,
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFFF24B47), Color(0xFFC62121)),
+                start = Offset(w * 0.30f, h * 0.12f),
+                end = Offset(w * 0.72f, h * 0.76f)
+            )
+        )
 
-            // Fluffy white brim cuff formed by overlapping snow-white puffs.
-            val brimY = h * 0.68f
-            val puffCenters = listOf(
-                Offset(w * 0.17f, brimY) to w * 0.135f,
-                Offset(w * 0.31f, brimY - h * 0.02f) to w * 0.145f,
-                Offset(w * 0.46f, brimY - h * 0.02f) to w * 0.15f,
-                Offset(w * 0.61f, brimY - h * 0.01f) to w * 0.145f,
-                Offset(w * 0.73f, brimY + h * 0.01f) to w * 0.13f
-            )
-            puffCenters.forEach { (center, radius) ->
-                drawCircle(
-                    color = outlineColor,
-                    radius = radius + 0.7.dp.toPx(),
-                    center = center
-                )
-            }
-            puffCenters.forEach { (center, radius) ->
-                drawCircle(
-                    color = Color(0xFFFAFAFC),
-                    radius = radius,
-                    center = center
-                )
-            }
-
-            // Fluffy white pom-pom at the drooping tip of the cap.
-            val pomCenter = Offset(w * 0.87f, h * 0.37f)
-            val pomRadius = w * 0.125f
-            drawCircle(
-                color = outlineColor,
-                radius = pomRadius + 0.75.dp.toPx(),
-                center = pomCenter
-            )
-            drawCircle(
-                color = Color(0xFFFFFFFF),
-                radius = pomRadius,
-                center = pomCenter
+        // Subtle fold shadow crease where the slouching tip bends down on the right.
+        val foldPath = Path().apply {
+            moveTo(w * 0.63f, h * 0.29f)
+            cubicTo(
+                w * 0.71f, h * 0.34f,
+                w * 0.74f, h * 0.42f,
+                w * 0.72f, h * 0.50f
             )
         }
+        drawPath(
+            path = foldPath,
+            color = Color(0x40600808),
+            style = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
+        )
+        drawPath(
+            path = conePath,
+            color = outlineColor,
+            style = Stroke(width = 0.75.dp.toPx())
+        )
+
+        // Curved fluffy white fur brim hugging the upper circular arc of the 56dp Settings button.
+        val puffCenters = listOf(
+            Offset(w * 0.15f, h * 0.80f) to w * 0.095f,
+            Offset(w * 0.26f, h * 0.74f) to w * 0.102f,
+            Offset(w * 0.38f, h * 0.71f) to w * 0.106f,
+            Offset(w * 0.50f, h * 0.70f) to w * 0.110f,
+            Offset(w * 0.62f, h * 0.71f) to w * 0.106f,
+            Offset(w * 0.74f, h * 0.74f) to w * 0.102f,
+            Offset(w * 0.85f, h * 0.80f) to w * 0.095f
+        )
+        val strokePx = 0.75.dp.toPx()
+        puffCenters.forEach { (center, radius) ->
+            drawCircle(
+                color = outlineColor,
+                radius = radius + strokePx,
+                center = center
+            )
+        }
+        puffCenters.forEach { (center, radius) ->
+            drawCircle(
+                color = Color(0xFFF4F5F8),
+                radius = radius,
+                center = center
+            )
+        }
+        puffCenters.forEach { (center, radius) ->
+            drawCircle(
+                color = Color(0xFFFFFFFF),
+                radius = radius * 0.72f,
+                center = Offset(center.x, center.y - radius * 0.18f)
+            )
+        }
+
+        // Fluffy white pom-pom at the drooping right tip, kept cleanly within badge bounds.
+        val pomCenter = Offset(w * 0.87f, h * 0.42f)
+        val pomRadius = w * 0.102f
+        drawCircle(
+            color = outlineColor,
+            radius = pomRadius + strokePx,
+            center = pomCenter
+        )
+        drawCircle(
+            color = Color(0xFFF4F5F8),
+            radius = pomRadius,
+            center = pomCenter
+        )
+        drawCircle(
+            color = Color(0xFFFFFFFF),
+            radius = pomRadius * 0.74f,
+            center = Offset(pomCenter.x - pomRadius * 0.10f, pomCenter.y - pomRadius * 0.18f)
+        )
     }
 }
 

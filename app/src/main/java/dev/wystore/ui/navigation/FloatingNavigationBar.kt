@@ -496,11 +496,12 @@ fun FloatingNavigationBar(
             )
 
             val settingsInteraction = remember { MutableInteractionSource() }
-            Box(contentAlignment = Alignment.Center) {
+            Box(
+                modifier = Modifier.wyPressableScale(settingsInteraction, pressedScale = 0.94f),
+                contentAlignment = Alignment.Center
+            ) {
                 Surface(
-                    modifier = Modifier
-                        .size(spec.settingsButtonSizeDp.dp)
-                        .wyPressableScale(settingsInteraction, pressedScale = 0.94f),
+                    modifier = Modifier.size(spec.settingsButtonSizeDp.dp),
                     shape = CircleShape,
                     color = barSurfaceColor,
                     shadowElevation = barShadowElevation,
@@ -541,8 +542,8 @@ fun FloatingNavigationBar(
                 if (seasonalThemeEnabled) {
                     SantaHatBadge(
                         modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .offset(x = 5.dp, y = (-7).dp)
+                            .align(Alignment.TopCenter)
+                            .offset(x = 0.dp, y = (-16).dp)
                     )
                 }
             }
