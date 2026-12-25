@@ -118,7 +118,7 @@
         <img class="badge" fetchpriority="low" decoding="async" alt="Число загрузок с GitHub" width="120" height="20" src="https://img.shields.io/github/downloads/wyrtensi/wystore/total?style=flat-square&amp;label=%D0%B7%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D0%BE%D0%BA&amp;labelColor=25262b&amp;color=a85a38">
         <a class="scan-badge" href="https://wystore.ru/virustotal/" target="_blank" rel="noopener" title="Отчёт VirusTotal для последнего релиза"><img class="badge" fetchpriority="low" decoding="async" alt="VirusTotal" width="230" height="20" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwyrtensi%2Fwystore%2Frelease-reports%2Fvirustotal-latest.json&amp;style=flat&amp;logo=virustotal&amp;logoColor=white&amp;labelColor=202938&amp;cacheSeconds=300"></a>
       </p>
-      <p class="small" style="--i:4">Android 9.0 и новее · телефоны и Android&nbsp;TV · около 32 МБ · открытый код (MIT)</p>
+      <p class="small" style="--i:4">Android 9.0 и новее · телефоны и Android&nbsp;TV · около 38 МБ · открытый код (MIT)</p>
     </section>
 
     <section class="scene" id="search" tabindex="-1" data-screen="search" data-label="Поиск">
@@ -176,8 +176,9 @@
       <h2 style="--i:0">Фоновые обновления и способы установки</h2>
       <p style="--i:1">
         Wy&nbsp;Store проверяет обновления по расписанию, скачивает их в фоне и поддерживает
-        ZSTD дельта-обновления для RuStore и Wy&nbsp;Store Library с автоматическим откатом к полному APK.
-        Уведомления об обновлениях по умолчанию тихие — при желании звук включается в настройках.
+        ZSTD дельта-обновления для RuStore, Wy&nbsp;Store Library и самообновления самого Wy&nbsp;Store
+        с автоматическим откатом к полному APK. Во вкладке «Обновления» есть сворачиваемый список
+        «Обновлено за последние 24 часа», а уведомления по умолчанию приходят без звука.
       </p>
       <table class="tbl" style="--i:2">
         <caption class="vh">Способы установки и обновлений</caption>
@@ -247,7 +248,7 @@
       <ol class="steps" style="--i:2">
         <li>Откройте скачанный <code>wystore.apk</code>.</li>
         <li>Android один раз спросит разрешение на установку из этого источника.</li>
-        <li>Дальше Wy&nbsp;Store обновляет себя сам — он отслеживает новые релизы в репозитории.</li>
+        <li>Дальше Wy&nbsp;Store обновляет себя сам — он отслеживает новые релизы в репозитории и скачивает только ZSTD дельта-патч.</li>
         <li>На телевизор — скачайте APK файловым менеджером или поставьте с компьютера: <code>adb install wystore.apk</code>.</li>
       </ol>
       <figure class="warn" style="--i:3">

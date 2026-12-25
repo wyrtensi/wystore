@@ -18,9 +18,10 @@ Google Play, Android и GitHub принадлежат их владельцам 
 
 ## Что приложение делает технически
 
-- **Ничего не хостит и не перераспространяет.** Wy Store не содержит в себе APK сторонних
-  приложений и не размещает их на своих серверах — своих серверов у проекта нет вовсе. Файлы
-  скачиваются напрямую с `rustore.ru` и `github.com` по ссылкам, которые эти сервисы публикуют сами.
+- **Ничего не хостит на закрытых серверах.** Wy Store не содержит в себе APK сторонних
+  приложений и не держит собственного бэкенда для раздачи файлов. Приложения загружаются напрямую с
+  `rustore.ru`, `github.com` (включая открытый индекс Wy Store Library) и включённых репозиториев
+  F-Droid по ссылкам, которые эти источники публикуют сами.
 - **Представляется честно.** Каждый запрос уходит с `User-Agent: WyStore/<версия>`. Приложение не
   маскируется под официальный клиент RuStore и не подделывает его идентификаторы.
 - **Не создаёт и не копирует учётные данные.** Wy Store не заводит аккаунт, не логинится и не
@@ -72,9 +73,10 @@ icon and the design were made for this project.
 
 ## What the app actually does
 
-- **Hosts and redistributes nothing.** Wy Store bundles no third-party APK and serves none from its
-  own servers — the project has no servers at all. Files are downloaded directly from `rustore.ru`
-  and `github.com` using links those services publish themselves.
+- **Hosts nothing on private servers.** Wy Store bundles no third-party APK and runs no private
+  backend to serve files. Packages are downloaded directly from `rustore.ru`, `github.com`
+  (including the open Wy Store Library index), and enabled F-Droid repositories using links those
+  sources publish themselves.
 - **Identifies itself honestly.** Every request carries `User-Agent: WyStore/<version>`. The app
   does not disguise itself as the official RuStore client or forge its identifiers.
 - **Creates and copies no credentials.** Wy Store has no account, never logs in, and never creates

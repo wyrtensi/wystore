@@ -1,18 +1,19 @@
 # Wy Store - notes for coding agents
 
 Wy Store is an Android app store client (Kotlin, Jetpack Compose, package `app.wystore`, sources
-under `app/src/main/java/dev/wystore`). It installs and updates apps from the RuStore catalogue
-and from GitHub releases, takes over apps installed by other stores, and has a phone and a TV
-interface.
+under `app/src/main/java/dev/wystore`). It installs and updates apps from RuStore, Wy Store Library,
+GitHub Releases, and F-Droid, supports ZSTD delta updates (including Wy Store self-updates), takes
+over apps installed by other stores, and has a phone and a TV interface.
 
 ## Layout
 
 - `StoreViewModel.kt` - app state and most user actions; `ui/navigation/WyStoreRoot.kt` wires
   screens and dialogs to it.
-- `data/` - sources (`RuStoreSource`, `GitHubReleaseSource`), models, and the decision logic kept
-  as plain objects so it can be unit-tested (`AdoptionPolicy`, `GitHubReleasePolicy`,
-  `InstallerNames`, `TakeoverPolicy`, ...).
-- `updates/`, `background/` - the install queue, downloads, workers.
+- `data/` - sources (`RuStoreSource`, `WyStoreLibrarySource`, `GitHubReleaseSource`, `FDroidSource`),
+  models, and the decision logic kept as plain objects so it can be unit-tested (`AdoptionPolicy`,
+  `GitHubReleasePolicy`, `InstallerNames`, `TakeoverPolicy`, ...).
+- `updates/`, `background/`, `selfupdate/` - the install queue, downloads, workers, and self-update
+  delta policy.
 - `ui/` - Compose screens by area (`library`, `updates`, `github`, `details`, `tv`, ...).
 - `app/src/test` - JVM unit tests. `tools/` - scripts below. `docs/` - the website.
 
@@ -52,6 +53,7 @@ Destructive or clean-device scenarios run on the emulators. See `wystore-device`
 | `tools/rustore_probe.py` | Asks the RuStore API about packages with the app's headers |
 | `tools/wystore_adb_install.py` | Installs apps through Wy Store over adb (agent install path) |
 | `tools/brand_images.py` | Draws the site icons, logo, banners and the TV banner from the launcher icon's mark |
+| `tools/build_release_deltas.py` | Builds ZSTD self-update delta patches, `sigblock-*.bin`, and `wystore-deltas.json` for releases |
 | `tools/build_screenshots.py` | Builds and verifies all 62 site, README, store, review and TV screenshots from emulator captures |
 
 ## Skills

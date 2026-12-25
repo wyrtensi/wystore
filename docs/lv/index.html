@@ -116,7 +116,7 @@
         <img class="badge" fetchpriority="low" decoding="async" alt="GitHub lejupielāžu skaits" width="120" height="20" src="https://img.shields.io/github/downloads/wyrtensi/wystore/total?style=flat-square&amp;label=downloads&amp;labelColor=25262b&amp;color=a85a38">
         <a class="scan-badge" href="https://wystore.ru/virustotal/" target="_blank" rel="noopener" title="Jaunākā laidiena VirusTotal pārskats"><img class="badge" fetchpriority="low" decoding="async" alt="VirusTotal" width="230" height="20" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwyrtensi%2Fwystore%2Frelease-reports%2Fvirustotal-latest.json&amp;style=flat&amp;logo=virustotal&amp;logoColor=white&amp;labelColor=202938&amp;cacheSeconds=300"></a>
       </p>
-      <p class="small" style="--i:4">Android 9.0 un jaunāks · tālruņi un Android&nbsp;TV · aptuveni 32 MB · atvērtais pirmkods (MIT)</p>
+      <p class="small" style="--i:4">Android 9.0 un jaunāks · tālruņi un Android&nbsp;TV · aptuveni 38 MB · atvērtais pirmkods (MIT)</p>
     </section>
 
     <section class="scene" id="search" tabindex="-1" data-screen="home" data-label="Meklēšana">
@@ -174,8 +174,9 @@
       <h2 style="--i:0">Fona atjauninājumi un instalēšanas režīmi</h2>
       <p style="--i:1">
         Wy&nbsp;Store pēc grafika pārbauda atjauninājumus, lejupielādē tos fonā un atbalsta ZSTD delta
-        atjauninājumus RuStore un Wy&nbsp;Store Library avotiem ar automātisku atkāpšanos uz pilnu APK.
-        Atjauninājumu paziņojumi pēc noklusējuma ir bez skaņas — skaņu var ieslēgt iestatījumos.
+        atjauninājumus RuStore, Wy&nbsp;Store Library un paša Wy&nbsp;Store pašatjaunināšanai ar
+        automātisku atkāpšanos uz pilnu APK. Cilnē „Atjauninājumi“ ir sakļaujams saraksts „Atjaunināts
+        pēdējo 24 stundu laikā“, bet paziņojumi pēc noklusējuma ir klusi.
       </p>
       <table class="tbl" style="--i:2">
         <caption class="vh">Instalēšanas un atjaunināšanas veidi</caption>
@@ -245,7 +246,7 @@
       <ol class="steps" style="--i:2">
         <li>Atveriet lejupielādēto <code>wystore.apk</code>.</li>
         <li>Android vienu reizi palūgs atļauju instalēt no šī avota.</li>
-        <li>Turpmāk Wy&nbsp;Store seko saviem repozitorija laidieniem un atjaunina sevi pats.</li>
+        <li>Turpmāk Wy&nbsp;Store seko saviem repozitorija laidieniem un atjaunina sevi pats ar ZSTD delta ielāpiem.</li>
         <li>Televizorā — lejupielādējiet APK ar failu pārvaldnieku vai instalējiet no datora: <code>adb install wystore.apk</code>.</li>
       </ol>
       <figure class="warn" style="--i:3">

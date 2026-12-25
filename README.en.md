@@ -48,13 +48,14 @@ Wy Store uses RuStore's catalogue and servers, but is developed independently of
 ## Features
 
 - **Four sources in one catalogue.** RuStore, [Wy Store Library](https://github.com/wyrtensi/wystore-library), GitHub Releases, and F-Droid merge by package name into a single card with source badges and per-app source selection.
-- **Wy Store Library.** Open static JSON index of popular international apps unavailable in the Russian region, requiring no Google login. Smart device compatibility matching accounts for Android SDK (`minSdk`/`maxSdk`), ABI (64/32-bit fallback), screen density, and locale splits. Includes an ordinary "Foreign" category (with optional per-app editorial exclusion) and downloads the complete split-APK set with integrity, package, and signature checks before install.
+- **Wy Store Library.** Open static JSON index of popular international apps unavailable in the Russian region, requiring no Google login. Smart device compatibility matching accounts for Android SDK (`minSdk`/`maxSdk`), ABI (64/32-bit fallback), screen density, and locale splits. Includes an ordinary "Foreign" category (with optional per-app editorial exclusion), plus an app counter, last-updated timestamp, and "Refresh catalogue" button under **Settings → App sources → Wy Store** (with lightweight ETag background refreshes every 30 minutes and during manual update checks). Downloads the complete split-APK set with integrity, package, and signature checks before install.
 - **GitHub Releases.** 96+ curated open-source apps across categories plus an instant `+` custom repository dialog accepting either full GitHub URLs or `owner/repo` slugs. Automatically picks stable releases and matching ABI/variant APKs (skipping rolling nightly tags and releases without a usable APK).
 - **F-Droid.** Streaming `index-v2` support for the official F-Droid repository, a toggleable **IzzyOnDroid** preset, and custom HTTPS repositories (`https://` or `fdroidrepos://`). Includes a 6-hour TTL disk cache (ETag / `Last-Modified`), ABI/SDK version selection, and SHA-256 verification of downloaded APKs.
 - **Three install methods.** Standard Android system installer, **Shizuku / Shizuku Next / Sui** for silent single-APK and split-APK installs and updates without root with automatic fallback to the system installer, or optional **Root** (Magisk, KernelSU, and other managers with hardened `su` probing and session installs).
 - **First-Install Setup Wizard.** Guided 4-step onboarding on first launch: app sources, install method and permissions, smart RuStore-first adoption in place (zero uninstall or data loss; other sources stay collapsed and unchecked) with a recommendation to uninstall RuStore afterwards, and a 4th step to pick starter apps grouped by categories (noting that all other apps and games can be found in Search and Catalogue after setup). Skipped automatically on upgrades from older versions and re-runnable anytime from **Settings → Device & data → First-install setup wizard**.
 - **Smart Apps tab.** Automatically detects installers and stores present on the device (Wy Store, RuStore, Google Play, AppGallery, Galaxy Store, GetApps, F-Droid, and others) and badges every installed app with its installer. Compact dropdown menus for sorting (by Name / Updated with reverse order), Source, and Status / Auto-update, a one-tap Reset control, and a refined search placeholder ("App or package name"). Bulk adoption summary (friendly to Android below 14 with no repetitive reinstall prompts), plus updates and uninstalls from one list.
-- **ZSTD delta patching.** Downloads only the changed portion of APKs for RuStore and Wy Store Library updates to save traffic. Toggleable in **Settings → Install & updates**, with automatic fallback to downloading the full APK.
+- **ZSTD delta patching.** Downloads only the changed portion of APKs for RuStore, Wy Store Library, and Wy Store's own self-updates (3-release window) to save traffic. Supports HTTP Range resume, reuse of already-patched splits, and SHA-256 and signature verification. Toggleable in **Settings → Install & updates**, with transparent automatic fallback to downloading the full APK on any mismatch or error.
+- **Collapsible "Updated in the last 24 hours" list.** On the Updates tab, a collapsed-by-default group with a counter reveals accepted and Wy Store-installed apps (including Wy Store self-updates) updated within the last 24 hours, sorted newest-first with version, source, and timestamp.
 - **Redesigned Wy Hub UI.** Floating 4+1 bottom navigation bar (Home, Updates, Apps, Settings + floating Search button) with flowing pill animation; adaptive Light and Dark ambient gradient (graphite dark, light, and system themes); Manrope typeface (Kazakh, Uzbek, and Chinese keep the system font for full glyph coverage); and 9 accent colours or Material You wallpaper colours (Android 12+).
 - **Unified Scaling & Density Studio.** Smooth UI scale, text size, and layout density controls with presets and a live preview in **Settings → Appearance → Scale and density**.
 - **Work Profile / Shelter background check reliability.** Automatically reschedules background update checks on profile unlock and app update, runs overdue catch-up checks, provides dedicated work-profile battery optimization guidance, and includes work-profile status in the diagnostics report.
@@ -115,11 +116,13 @@ Phone, TV).
    [latest release](https://github.com/wyrtensi/wystore/releases/latest).
 2. Open the file. Android asks once for permission to install from this source.
 3. On first launch, walk through the 4-step setup wizard — or skip it and configure things later.
-4. After that Wy Store updates itself: it watches the releases in this repository.
+4. After that Wy Store updates itself: it watches the releases in this repository and, when updating from one of the 3 most recent stable releases, downloads only a ZSTD delta patch instead of the full APK.
 
-Every release carries two files, `wystore-<version>.apk` and `wystore.apk`. They are the same build
-with the same signature; the second one keeps the permanent
-`releases/latest/download/wystore.apk` link working.
+Every release carries two main APK files, `wystore-<version>.apk` and `wystore.apk`. They are the
+same build with the same signature; the second one keeps the permanent
+`releases/latest/download/wystore.apk` link working. The additional `wystore-deltas.json`,
+`sigblock-*.bin`, and `delta-*.zst` assets are used by Wy Store itself for delta self-updates and do
+not need to be downloaded manually.
 
 The APK is signed with a permanent key whose fingerprint CI prints on every publish. To check the
 file you downloaded:
@@ -232,7 +235,7 @@ granted:
 
 | Setting | What it does |
 |---|---|
-| Silent root install | First installs and updates across all sources (RuStore, Wy Store Library, GitHub, F-Droid) go through `pm` as root with no Android dialog (with stdin streaming fallback for SELinux restrictions and split-session cleanup). Wy Store is recorded as the app's installer and, on Android 14 and newer, as its update owner too, just as with an install through the dialog. |
+| Silent root install | First installs, background updates, and already-downloaded ("Ready to install") batch updates across all sources (RuStore, Wy Store Library, GitHub, F-Droid) go through `pm` as root with no Android dialog (with stdin streaming fallback for SELinux restrictions, split-session cleanup, and safe fallback to Shizuku or the system dialog). Wy Store is recorded as the app's installer and, on Android 14 and newer, as its update owner too, just as with an install through the dialog. |
 | Silent root uninstall | Off by default. The "Uninstall" button removes the app through root at once, with no confirmation, its data included. If root is not granted at that moment, Android's usual uninstall dialog opens. |
 | Download updates in background (root) | The scheduled background check downloads updates even when "Download updates as they are found" is off. |
 

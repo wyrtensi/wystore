@@ -48,13 +48,14 @@ Wy Store 使用 RuStore 的目录和服务器，但其开发独立于 RuStore �
 ## 功能
 
 - **四个来源整合于同一目录。** RuStore、[Wy Store Library](https://github.com/wyrtensi/wystore-library)、GitHub Releases 和 F-Droid 的条目按软件包名合并为一张卡片，清晰标明来源并支持按应用切换来源。
-- **Wy Store Library。** 面向俄罗斯地区不可用的热门国际应用的开放静态 JSON 索引，无需登录 Google。按 Android SDK（`minSdk`/`maxSdk`）、ABI 架构（支持 64/32 位回退）、屏幕密度与语言分包进行智能设备匹配。提供常规「国际应用」分类（编辑可针对单个应用排除），下载完整 split-APK 组合并在安装前校验完整性、包名与签名。
+- **Wy Store Library。** 面向俄罗斯地区不可用的热门国际应用的开放静态 JSON 索引，无需登录 Google。按 Android SDK（`minSdk`/`maxSdk`）、ABI 架构（支持 64/32 位回退）、屏幕密度与语言分包进行智能设备匹配。提供常规「国际应用」分类（编辑可针对单个应用排除），并在 **设置 → 应用来源 → Wy Store** 下显示应用数量、上次更新时间与「刷新目录」按钮（每 30 分钟及手动检查更新时通过轻量 ETag 刷新）。下载完整 split-APK 组合并在安装前校验完整性、包名与签名。
 - **GitHub Releases。** 内置 96+ 款精选开源应用分类目录，并提供便捷的 `+` 自定义仓库弹窗，支持直接输入完整仓库 URL 或 `owner/repo` 短格式。自动筛选稳定版本与匹配的 ABI/变体 APK（自动跳过 nightly 标签及无可用 APK 的发布）。
 - **F-Droid。** 流式 `index-v2` 解析，支持官方 F-Droid 仓库、可独立开关的 **IzzyOnDroid** 预设以及自定义 HTTPS 仓库（`https://` 或 `fdroidrepos://`）。配备 6 小时 TTL 磁盘缓存（ETag / `Last-Modified`）、ABI/SDK 版本匹配以及下载 APK 的 SHA-256 校验。
 - **三种安装方式。** 标准 Android 系统安装器、免 Root 的 **Shizuku / Shizuku Next / Sui** 静默安装与更新（支持单个及 split-APK，服务不可用时自动回退到系统安装器），以及可选的 **Root** 模式（Magisk、KernelSU 等管理器，增强的 `su` 探测与会话安装）。
 - **首次安装向导。** 首次启动时的 4 步引导设置：选择应用来源、安装方式与权限、RuStore 优先的就地智能接管（无需卸载、零数据丢失，其他来源默认折叠且未勾选）并在迁移后建议卸载 RuStore，以及第 4 步按分类挑选常用基础应用（并提示其余应用与游戏可在设置完成后于搜索和目录中查找）。从旧版本升级时自动跳过，随时可在 **设置 → 设备与数据 → 首次安装向导** 重新运行。
 - **智能「应用」标签页。** 自动识别设备上已有的安装来源和商店（Wy Store、RuStore、Google Play、AppGallery、Galaxy Store、GetApps、F-Droid 等），为每款应用标注来源徽章。采用紧凑的下拉菜单进行「按名称」/「按更新时间」（支持倒序）排序以及「来源」和「状态」/ 自动更新筛选，配有快捷「重置」按钮与更清晰的搜索框提示（「应用名称或包名」）。支持带汇总的批量接管（对 Android 14 以下系统友好，避免反复弹出重装对话框），并在同一列表完成更新和卸载。
-- **ZSTD 增量更新。** 为 RuStore 和 Wy Store Library 提供 ZSTD 增量补丁，仅下载 APK 变更部分以节省流量；可在 **设置 → 安装与更新** 中随时开关，失败或不兼容时自动回退到完整 APK 下载。
+- **ZSTD 增量更新。** 为 RuStore、Wy Store Library 以及 Wy Store 自身自更新（覆盖最近 3 个稳定版本窗口）提供 ZSTD 增量补丁，仅下载 APK 变更部分以节省流量；支持 HTTP Range 断点续传、复用已修补的 split、SHA-256 与签名校验。可在 **设置 → 安装与更新** 中随时开关，失败或不兼容时自动回退到完整 APK 下载。
+- **可折叠的「过去 24 小时已更新」列表。** 在「更新」标签页中，默认折叠的带计数分组显示过去 24 小时内通过 Wy Store 更新的已接管和已安装应用（含 Wy Store 自身更新），按最新优先排序并展示版本号、来源和更新时间。
 - **焕新的 Wy Hub 界面。** 4+1 悬浮底部导航栏（首页、更新、应用、设置 + 独立悬浮搜索按钮）搭配流畅胶囊动画；自适应浅色与石墨深色环境渐变背景；支持跟随系统主题、Manrope 字体（哈萨克语、乌兹别克语和中文保留系统字体以保证完整字形）以及 9 种强调色或 Material You 壁纸取色（Android 12+）。
 - **统一缩放与密度工作台。** 在 **设置 → 外观 → 缩放与密度** 中通过预设和实时预览平滑调节界面缩放比例、文字大小与布局密度。
 - **工作资料 / Shelter 后台检查可靠性。** 在工作资料解锁和应用更新后自动重新调度后台更新检查，补充执行逾期检查，提供独立的工作资料电池优化指引，并在诊断报告中记录工作资料状态。
@@ -97,9 +98,9 @@ Wy Store 使用 RuStore 的目录和服务器，但其开发独立于 RuStore �
 1. 从[最新发布](https://github.com/wyrtensi/wystore/releases/latest)下载 `wystore-<version>.apk`。
 2. 打开这个文件。Android 会就从此来源安装询问一次权限。
 3. 首次启动时按 4 步引导完成配置 —— 也可以先跳过，稍后再调整。
-4. 之后 Wy Store 会自己更新自己：它会关注这个仓库里的 release。
+4. 之后 Wy Store 会自己更新自己：它会关注这个仓库里的 release，如果当前为最近 3 个稳定版本之一，则仅下载 ZSTD 增量补丁而非完整 APK。
 
-每个 release 都带两个文件，`wystore-<version>.apk` 和 `wystore.apk`。它们是同一个构建、同一个签名；第二个是为了让固定链接 `releases/latest/download/wystore.apk` 一直可用。
+每个 release 都带两个主要 APK 文件，`wystore-<version>.apk` 和 `wystore.apk`。它们是同一个构建、同一个签名；第二个是为了让固定链接 `releases/latest/download/wystore.apk` 一直可用。附带的 `wystore-deltas.json`、`sigblock-*.bin` 和 `delta-*.zst` 供 Wy Store 增量自更新使用，无需手动下载。
 
 APK 用一个固定的密钥签名，CI 在每次发布时都会打印它的指纹。检查你下载的文件：
 

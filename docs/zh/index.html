@@ -115,7 +115,7 @@
         <img class="badge" fetchpriority="low" decoding="async" alt="GitHub 下载次数" width="120" height="20" src="https://img.shields.io/github/downloads/wyrtensi/wystore/total?style=flat-square&amp;label=downloads&amp;labelColor=25262b&amp;color=a85a38">
         <a class="scan-badge" href="https://wystore.ru/virustotal/" target="_blank" rel="noopener" title="最新版本的 VirusTotal 报告"><img class="badge" fetchpriority="low" decoding="async" alt="VirusTotal" width="230" height="20" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwyrtensi%2Fwystore%2Frelease-reports%2Fvirustotal-latest.json&amp;style=flat&amp;logo=virustotal&amp;logoColor=white&amp;labelColor=202938&amp;cacheSeconds=300"></a>
       </p>
-      <p class="small" style="--i:4">Android 9.0 及以上 · 手机和 Android&nbsp;TV · 约 32 MB · 开源（MIT）</p>
+      <p class="small" style="--i:4">Android 9.0 及以上 · 手机和 Android&nbsp;TV · 约 38 MB · 开源（MIT）</p>
     </section>
 
     <section class="scene" id="search" tabindex="-1" data-screen="home" data-label="搜索">
@@ -171,8 +171,9 @@
     <section class="scene" id="updates" tabindex="-1" data-screen="home" data-label="更新">
       <h2 style="--i:0">后台更新与多种安装方式</h2>
       <p style="--i:1">
-        Wy&nbsp;Store 按计划自动检查并在后台下载更新，并为 RuStore 与 Wy&nbsp;Store Library 提供
-        ZSTD 增量更新（失败时自动回退至完整 APK）。更新通知默认静音，可在设置中单独开启提示音。
+        Wy&nbsp;Store 按计划自动检查并在后台下载更新，为 RuStore、Wy&nbsp;Store Library 以及
+        Wy&nbsp;Store 自身自更新提供 ZSTD 增量更新（失败时自动回退至完整 APK）。「更新」标签页提供
+        可折叠的「过去 24 小时已更新」列表，更新通知默认静音。
       </p>
       <table class="tbl" style="--i:2">
         <caption class="vh">安装与更新方式</caption>
@@ -239,7 +240,7 @@
       <ol class="steps" style="--i:2">
         <li>打开下载好的 <code>wystore.apk</code>。</li>
         <li>Android 会就“允许从此来源安装”询问一次。</li>
-        <li>此后 Wy&nbsp;Store 会自动检测仓库中的新版本并完成自更新。</li>
+        <li>此后 Wy&nbsp;Store 会自动检测仓库中的新版本，并通过 ZSTD 增量补丁完成自更新。</li>
         <li>装到电视上 —— 用文件管理器下载 APK，或者从电脑安装：<code>adb install wystore.apk</code>。</li>
       </ol>
       <figure class="warn" style="--i:3">

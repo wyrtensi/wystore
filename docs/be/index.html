@@ -116,7 +116,7 @@
         <img class="badge" fetchpriority="low" decoding="async" alt="Колькасць спамповак з GitHub" width="120" height="20" src="https://img.shields.io/github/downloads/wyrtensi/wystore/total?style=flat-square&amp;label=%D1%81%D0%BF%D0%B0%D0%BC%D0%BF%D0%BE%D0%B2%D0%B0%D0%BA&amp;labelColor=25262b&amp;color=a85a38">
         <a class="scan-badge" href="https://wystore.ru/virustotal/" target="_blank" rel="noopener" title="Справаздача VirusTotal для апошняга выпуску"><img class="badge" fetchpriority="low" decoding="async" alt="VirusTotal" width="230" height="20" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwyrtensi%2Fwystore%2Frelease-reports%2Fvirustotal-latest.json&amp;style=flat&amp;logo=virustotal&amp;logoColor=white&amp;labelColor=202938&amp;cacheSeconds=300"></a>
       </p>
-      <p class="small" style="--i:4">Android 9.0 і навейшы · тэлефоны і Android&nbsp;TV · каля 32 МБ · адкрыты код (MIT)</p>
+      <p class="small" style="--i:4">Android 9.0 і навейшы · тэлефоны і Android&nbsp;TV · каля 38 МБ · адкрыты код (MIT)</p>
     </section>
 
     <section class="scene" id="search" tabindex="-1" data-screen="search" data-label="Пошук">
@@ -174,8 +174,9 @@
       <h2 style="--i:0">Фонавыя абнаўленні і спосабы ўсталявання</h2>
       <p style="--i:1">
         Wy&nbsp;Store правярае абнаўленні па раскладзе, спампоўвае іх у фоне і падтрымлівае ZSTD
-        дэльта-абнаўленні для RuStore і Wy&nbsp;Store Library з аўтаматычным адкатам да поўнага APK.
-        Апавяшчэнні пра абнаўленні па змаўчанні ціхія — гук можна ўключыць у наладах.
+        дэльта-абнаўленні для RuStore, Wy&nbsp;Store Library і самаабнаўлення самога Wy&nbsp;Store
+        з аўтаматычным адкатам да поўнага APK. На ўкладцы «Абнаўленні» ёсць згортваемы спіс
+        «Абноўлена за апошнія 24 гадзіны», а апавяшчэнні па змаўчанні ціхія.
       </p>
       <table class="tbl" style="--i:2">
         <caption class="vh">Спосабы ўсталявання і абнаўленняў</caption>
@@ -245,7 +246,7 @@
       <ol class="steps" style="--i:2">
         <li>Адкрыйце спампаваны <code>wystore.apk</code>.</li>
         <li>Android адзін раз спытае дазвол на ўсталяванне з гэтай крыніцы.</li>
-        <li>Далей Wy&nbsp;Store абнаўляе сябе сам — ён адсочвае новыя рэлізы ў рэпазіторыі.</li>
+        <li>Далей Wy&nbsp;Store абнаўляе сябе сам — ён адсочвае новыя рэлізы ў рэпазіторыі і спампоўвае толькі ZSTD дэльта-патч.</li>
         <li>На тэлевізар — спампуйце APK файлавым мэнэджарам або пастаўце з камп’ютара: <code>adb install wystore.apk</code>.</li>
       </ol>
       <figure class="warn" style="--i:3">

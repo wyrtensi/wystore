@@ -117,7 +117,7 @@
         <img class="badge" fetchpriority="low" decoding="async" alt="GitHub download count" width="120" height="20" src="https://img.shields.io/github/downloads/wyrtensi/wystore/total?style=flat-square&amp;label=downloads&amp;labelColor=25262b&amp;color=a85a38">
         <a class="scan-badge" href="https://wystore.ru/virustotal/" target="_blank" rel="noopener" title="VirusTotal report for the latest release"><img class="badge" fetchpriority="low" decoding="async" alt="VirusTotal" width="230" height="20" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwyrtensi%2Fwystore%2Frelease-reports%2Fvirustotal-latest.json&amp;style=flat&amp;logo=virustotal&amp;logoColor=white&amp;labelColor=202938&amp;cacheSeconds=300"></a>
       </p>
-      <p class="small" style="--i:4">Android 9.0 and newer · phones and Android&nbsp;TV · about 32 MB · open source (MIT)</p>
+      <p class="small" style="--i:4">Android 9.0 and newer · phones and Android&nbsp;TV · about 38 MB · open source (MIT)</p>
     </section>
 
     <section class="scene" id="search" tabindex="-1" data-screen="home" data-label="Search">
@@ -176,8 +176,9 @@
       <h2 style="--i:0">Background updates and install methods</h2>
       <p style="--i:1">
         Wy&nbsp;Store checks for updates on a schedule, downloads them in the background, and supports
-        ZSTD delta updates for RuStore and Wy&nbsp;Store Library with automatic fallback to the full APK.
-        Update notifications are silent by default, with a dedicated sound toggle in settings.
+        ZSTD delta updates for RuStore, Wy&nbsp;Store Library, and Wy&nbsp;Store's own self-updates
+        with automatic fallback to the full APK. The Updates tab includes a collapsible “Updated in
+        the last 24 hours” list, and notifications stay silent by default.
       </p>
       <table class="tbl" style="--i:2">
         <caption class="vh">Install and update modes</caption>
@@ -247,7 +248,7 @@
       <ol class="steps" style="--i:2">
         <li>Open the downloaded <code>wystore.apk</code>.</li>
         <li>Android asks once for permission to install from this source.</li>
-        <li>From then on Wy&nbsp;Store tracks its own repository releases and updates itself.</li>
+        <li>From then on Wy&nbsp;Store tracks its own repository releases and updates itself via ZSTD delta patches.</li>
         <li>For Android&nbsp;TV — download the APK with a file manager, or install from a computer: <code>adb install wystore.apk</code>.</li>
       </ol>
       <figure class="warn" style="--i:3">

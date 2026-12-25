@@ -1,6 +1,6 @@
 # Политика конфиденциальности Wy Store
 
-Обновлено: 18 октября 2026 г. Приложение: **Wy Store** (`app.wystore`).
+Обновлено: 26 декабря 2026 г. Приложение: **Wy Store** (`app.wystore`).
 Разработчик: wyrtensi, https://github.com/wyrtensi/wystore
 
 *[English version below](#privacy-policy)*
@@ -22,7 +22,7 @@ Wy Store не собирает персональные данные, не за�
 
 - список установленных приложений — нужен, чтобы показывать статус в каталоге (установлено,
   доступно обновление) и искать обновления;
-- список приложений, обновления которых вы доверили Wy Store, и добавленные репозитории GitHub;
+- список приложений, обновления которых вы доверили Wy Store, а также добавленные репозитории GitHub и F-Droid;
 - настройки приложения;
 - очередь загрузок и скачанные APK — удаляются по заданным сроку хранения и лимиту места;
 - журнал последних событий для отчёта об ошибке — вы решаете, отправлять его или нет, и видите
@@ -32,20 +32,23 @@ Wy Store не собирает персональные данные, не за�
 
 ## Куда уходят сетевые запросы
 
-Приложение обращается к трём группам адресов и ни к каким другим:
+Приложение обращается только к включённым источникам и ни к каким другим адресам:
 
 | Адрес | Зачем |
 |---|---|
-| `rustore.ru` и поддомены (`www`, `backapi`, `static`) | Каталог, страницы приложений, отзывы, значки, загрузка APK |
-| `github.com`, `api.github.com` и хранилища релизов (`objects`, `release-assets`, `github-releases`.`githubusercontent.com`) | Список релизов и загрузка APK |
-| `raw.githubusercontent.com`, `avatars.githubusercontent.com` | Значки проектов |
+| `rustore.ru` и поддомены (`www`, `backapi`, `static`) | Каталог RuStore, страницы приложений, отзывы, значки, загрузка APK и дельта-патчей |
+| `github.com`, `api.github.com`, `raw.githubusercontent.com`, `avatars.githubusercontent.com` и хранилища релизов (`objects`, `release-assets`, `github-releases`.`githubusercontent.com`) | Релизы GitHub, открытый индекс и файлы Wy Store Library, самообновление Wy Store (включая дельта-патчи) и значки проектов |
+| `f-droid.org`, `apt.izzysoft.de` и добавленные вами HTTPS-репозитории `index-v2` (только если включён источник F-Droid / IzzyOnDroid) | Индекс F-Droid, метаданные и загрузка APK |
 
-Запросы уходят напрямую этим сервисам. У проекта нет своего сервера и посредников. Как обычно при
-любом сетевом запросе, принимающая сторона видит IP-адрес и заголовки запроса; Wy Store
-представляется как `WyStore/<версия>` и не передаёт идентификаторов устройства, рекламных ID,
-аккаунтов и токенов. `User-Token` RuStore приложение не создаёт и не использует.
+Запросы уходят напрямую этим сервисам. У проекта нет своего сервера для работы приложения и нет
+посредников; учётные данные вышестоящих сервисов в клиент не входят, вход в аккаунт Google или
+RuStore не требуется. Как обычно при любом сетевом запросе, принимающая сторона видит IP-адрес и
+заголовки запроса; Wy Store представляется как `WyStore/<версия>` и не передаёт идентификаторов
+устройства, рекламных ID, аккаунтов и токенов. `User-Token` RuStore приложение не создаёт и не
+использует.
 
-Обработка данных на стороне RuStore и GitHub регулируется их собственными правилами.
+Обработка данных на стороне RuStore, GitHub и выбранных репозиториев F-Droid регулируется их
+собственными правилами.
 Wy Store использует каталог и серверы RuStore, но разрабатывается независимо от его команды и не является официальным клиентом RuStore.
 
 Запросы идут только к публичным адресам, которые отвечают без авторизации. Приложение не создаёт
@@ -88,14 +91,15 @@ IP-адреса; для каждого просмотра сохраняются
 
 ## Контакты
 
-Вопросы — через [Issues](https://github.com/wyrtensi/wystore/issues) или
+Вопросы — через [веб-форму обратной связи](https://wystore.ru/feedback/) (без входа),
+[Issues](https://github.com/wyrtensi/wystore/issues) или
 [Telegram-чат](https://t.me/+_YytpJdDHgQ4OTYy).
 
 ---
 
 # Privacy Policy
 
-Updated: 18 October 2026. Application: **Wy Store** (`app.wystore`).
+Updated: 26 December 2026. Application: **Wy Store** (`app.wystore`).
 Developer: wyrtensi, https://github.com/wyrtensi/wystore
 
 ## Summary
@@ -115,7 +119,7 @@ transmitted:
 
 - the list of installed applications — used to show status in the catalogue (installed, update
   available) and to look for updates;
-- the list of apps whose updates you handed to Wy Store, and the GitHub repositories you added;
+- the list of apps whose updates you handed to Wy Store, and the GitHub and F-Droid repositories you added;
 - app settings;
 - the download queue and downloaded APKs — removed according to the retention period and size limit
   you set;
@@ -125,20 +129,21 @@ Uninstalling the app removes all of it.
 
 ## Network requests
 
-The app contacts three groups of addresses and no others:
+The app contacts only the sources you have enabled and no other addresses:
 
 | Address | Purpose |
 |---|---|
-| `rustore.ru` and its subdomains (`www`, `backapi`, `static`) | Catalogue, app pages, reviews, icons, APK downloads |
-| `github.com`, `api.github.com` and release storage (`objects`, `release-assets`, `github-releases`.`githubusercontent.com`) | Release listings and APK downloads |
-| `raw.githubusercontent.com`, `avatars.githubusercontent.com` | Project icons |
+| `rustore.ru` and its subdomains (`www`, `backapi`, `static`) | RuStore catalogue, app pages, reviews, icons, APK and delta downloads |
+| `github.com`, `api.github.com`, `raw.githubusercontent.com`, `avatars.githubusercontent.com`, and release storage (`objects`, `release-assets`, `github-releases`.`githubusercontent.com`) | GitHub Releases, the open Wy Store Library index and packages, Wy Store self-updates (including delta patches), and project icons |
+| `f-droid.org`, `apt.izzysoft.de`, and any custom HTTPS `index-v2` repositories you add (only when F-Droid / IzzyOnDroid is enabled) | F-Droid index, metadata, and APK downloads |
 
-Requests go straight to those services; the project has no server and no intermediaries. As with any
-network request, the receiving side sees the IP address and request headers; Wy Store identifies
-itself as `WyStore/<version>` and sends no device identifiers, advertising IDs, accounts or tokens.
-It never creates or uses a RuStore `User-Token`.
+Requests go straight to those services; the app has no backend server of its own and no
+intermediaries. Upstream service credentials are not bundled in the client, and neither a Google nor
+a RuStore sign-in is required. As with any network request, the receiving side sees the IP address
+and request headers; Wy Store identifies itself as `WyStore/<version>` and sends no device
+identifiers, advertising IDs, accounts or tokens. It never creates or uses a RuStore `User-Token`.
 
-How RuStore and GitHub handle data is governed by their own policies.
+How RuStore, GitHub, and enabled F-Droid repositories handle data is governed by their own policies.
 Wy Store uses RuStore's catalogue and servers, but is developed independently of the RuStore team and is not an official RuStore client.
 
 Requests go only to public addresses that answer without authentication. The app creates no RuStore
@@ -180,5 +185,6 @@ in [CHANGELOG.md](CHANGELOG.md).
 
 ## Contact
 
-Questions via [Issues](https://github.com/wyrtensi/wystore/issues) or the
+Questions via the [web feedback form](https://wystore.ru/feedback/) (no login required),
+[Issues](https://github.com/wyrtensi/wystore/issues) or the
 [Telegram chat](https://t.me/+_YytpJdDHgQ4OTYy).

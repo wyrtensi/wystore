@@ -9,8 +9,8 @@
 
 | Версия | Поддержка |
 |---|---|
-| 0.2.x | Да |
-| 0.1.x | Нет |
+| 0.8.x | Да |
+| < 0.8 | Нет |
 
 ## Как сообщить об уязвимости
 
@@ -70,8 +70,8 @@
 - установка без системного диалога: получение такой возможности для приложения, которому она не
   положена, или для APK, не прошедшего проверку;
 - загрузка: выход за список разрешённых хостов, обработка перенаправлений, работа с TLS;
-- обновление самого Wy Store;
-- разбор данных источника — падения и порча данных на подготовленном ответе RuStore или GitHub;
+- обновление самого Wy Store, включая сборку и проверку целостности ZSTD дельта-патчей;
+- разбор данных источника — падения и порча данных на подготовленном ответе RuStore, Wy Store Library, GitHub или F-Droid;
 - файл резервной копии: его импорт не должен приводить к выполнению кода или к тихой смене
   чувствительных настроек;
 - утечка чего-либо за пределы устройства — приложение не должно отправлять данные никуда, кроме
@@ -105,8 +105,11 @@
 apksigner verify --print-certs wystore-<версия>.apk
 ```
 
-В релизе два файла, `wystore-<версия>.apk` и `wystore.apk`, — это один и тот же APK с одной
-подписью. Если отпечаток не совпал, файл получен не отсюда: не устанавливайте его и сообщите.
+В релизе два основных APK-файла, `wystore-<версия>.apk` и `wystore.apk`, — это один и тот же APK
+с одной подписью. Дополнительные файлы `wystore-deltas.json`, `sigblock-*.bin` и `delta-*.zst`
+используются клиентом для ZSTD дельта-самообновления и восстанавливают байт-в-байт тот же подписанный
+APK с тем же SHA-256 и тем же отпечатком сертификата. Если отпечаток не совпал, файл получен не
+отсюда: не устанавливайте его и сообщите.
 
 Смена ключа подписи будет объявлена в CHANGELOG.md и в описании релиза заранее. Android не даст
 обновить приложение сборкой с другой подписью — это защита, а не сбой.
@@ -121,8 +124,8 @@ Fixes ship for the latest release only. Updating to it is part of the answer to 
 
 | Version | Supported |
 |---|---|
-| 0.2.x | Yes |
-| 0.1.x | No |
+| 0.8.x | Yes |
+| < 0.8 | No |
 
 ## Reporting a vulnerability
 
@@ -182,8 +185,8 @@ Everything about delivery and installation:
 - installation without the system dialog: obtaining it for an app not entitled to it, or for an APK
   that failed verification;
 - downloads: escaping the host allowlist, redirect handling, TLS behaviour;
-- Wy Store's own update path;
-- source parsing — crashes or data corruption on a crafted RuStore or GitHub response;
+- Wy Store's own update path, including ZSTD delta reconstruction and integrity verification;
+- source parsing — crashes or data corruption on a crafted RuStore, Wy Store Library, GitHub, or F-Droid response;
 - the backup file: importing one must not execute code or silently change sensitive settings;
 - anything leaving the device: the app must send data nowhere beyond what
   [PRIVACY.md](PRIVACY.md) describes.
@@ -216,9 +219,11 @@ To check a downloaded file:
 apksigner verify --print-certs wystore-<version>.apk
 ```
 
-A release carries two files, `wystore-<version>.apk` and `wystore.apk` — the same APK with the same
-signature. If the fingerprint does not match, the file did not come from here: do not install it,
-and report it.
+A release carries two main APK files, `wystore-<version>.apk` and `wystore.apk` — the same APK with
+the same signature. The additional `wystore-deltas.json`, `sigblock-*.bin`, and `delta-*.zst` assets
+are used by the client for ZSTD delta self-updates and reconstruct the exact same signed APK byte for
+byte, with the same SHA-256 and certificate fingerprint. If the fingerprint does not match, the file
+did not come from here: do not install it, and report it.
 
 A change of signing key would be announced in CHANGELOG.md and in the release notes ahead of time.
 Android refuses to update an app with a differently signed build — that is the protection working,
