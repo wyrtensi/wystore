@@ -52,7 +52,8 @@ data class RuStoreDownloadPlan(
     val versionCode: Long,
     val versionId: Long? = null,
     val downloads: List<RuStoreDownloadOption>,
-    val fromV5: Boolean = true
+    val fromV5: Boolean = true,
+    val v5FallbackReason: String? = null
 ) {
     fun toFullArtifacts(): List<DownloadArtifact> = downloads.map { option ->
         DownloadArtifact(

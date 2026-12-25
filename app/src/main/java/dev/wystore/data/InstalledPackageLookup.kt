@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import kotlinx.coroutines.CancellationException
 
 /**
  * Package lookups that also see apps frozen in a work profile.
@@ -72,23 +73,138 @@ object InstalledPackageLookup {
     }
 
     /**
-     * Bulk `getInstalledPackages` with signing certificates can exceed the 1 MB Binder transaction
-     * limit on devices with many apps or fail mid-install. When the bulk read throws, fall back to
-     * fetching lightweight package names first and reading each package's full [PackageInfo]
-     * individually so a single large package never wipes the entire installed list.
+     * Bulk `getInstalledPackages` with signing certificates (or with `MATCH_UNINSTALLED_PACKAGES`
+     * on devices with 600+ packages, e.g. Samsung Android 17 `ParceledListSlice` throwing
+     * `BadParcelableException: Failure retrieving array; only received N of M`) can exceed Binder
+     * limits or fail mid-slice.
+     *
+     * Falls back progressively through smaller Binder payloads:
+     * 1. `getInstalledPackages(flags)`
+     * 2. `getInstalledPackages(flags and SEE_FROZEN)` -> per-package `packageInfo`
+     * 3. `getInstalledApplications(flags and SEE_FROZEN)` -> per-package `packageInfo`
+     * 4. `getInstalledApplications(0)` + [fallbackPackageNames] -> per-package `packageInfo`
+     * 5. `getInstalledPackages(0)` + [fallbackPackageNames] -> per-package `packageInfo`
+     * 6. Launcher activities (`ACTION_MAIN`/`CATEGORY_LAUNCHER`) + [fallbackPackageNames] -> per-package `packageInfo`
+     * 7. [fallbackPackageNames] alone -> per-package `packageInfo`
      */
     fun queryInstalledPackagesSafely(
         packageManager: PackageManager,
-        flags: Int
-    ): List<PackageInfo> {
-        val bulk = runCatching { queryInstalledPackagesRaw(packageManager, flags) }.getOrNull()
-        if (bulk != null) return bulk
+        flags: Int,
+        nonSystemOnly: Boolean = false,
+        fallbackPackageNames: Set<String> = emptySet()
+    ): List<PackageInfo> = queryInstalledPackagesWithFallback(
+        flags = flags,
+        nonSystemOnly = nonSystemOnly,
+        fallbackPackageNames = fallbackPackageNames,
+        queryBulkPackages = { queryFlags -> queryInstalledPackagesRaw(packageManager, queryFlags) },
+        queryBulkApplications = { queryFlags -> queryInstalledApplicationsRaw(packageManager, queryFlags) },
+        queryLauncherPackages = { queryLauncherPackageNamesRaw(packageManager) },
+        packageNameOfPackage = { it.packageName },
+        appFlagsOfPackage = { it.applicationInfo?.flags },
+        packageNameOfApp = { it.packageName },
+        appFlagsOfApp = { it.flags },
+        querySinglePackage = { pkg, queryFlags -> packageInfo(packageManager, pkg, queryFlags) }
+    )
+
+    internal fun <P, A> queryInstalledPackagesWithFallback(
+        flags: Int,
+        nonSystemOnly: Boolean,
+        fallbackPackageNames: Set<String>,
+        queryBulkPackages: (Int) -> List<P>,
+        queryBulkApplications: (Int) -> List<A>,
+        queryLauncherPackages: () -> List<String>,
+        packageNameOfPackage: (P) -> String,
+        appFlagsOfPackage: (P) -> Int?,
+        packageNameOfApp: (A) -> String,
+        appFlagsOfApp: (A) -> Int?,
+        querySinglePackage: (String, Int) -> P?
+    ): List<P> {
+        val firstFailure = try {
+            return queryBulkPackages(flags)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Exception) {
+            error
+        }
+
+        fun matches(appFlags: Int?): Boolean =
+            isOnDevice(appFlags) &&
+                (!nonSystemOnly || ((appFlags ?: 0) and ApplicationInfo.FLAG_SYSTEM) == 0)
+
+        fun loadIndividually(names: Collection<String>): List<P> =
+            names.mapNotNull { pkg -> querySinglePackage(pkg, flags) }
 
         val lightweightFlags = flags and SEE_FROZEN
-        val names = queryInstalledPackagesRaw(packageManager, lightweightFlags)
-            .filter { isOnDevice(it.applicationInfo?.flags) }
-            .map { it.packageName }
-        return names.mapNotNull { pkg -> packageInfo(packageManager, pkg, flags) }
+
+        if (lightweightFlags != flags) {
+            runSafeQuery { queryBulkPackages(lightweightFlags) }?.let { pkgs ->
+                val names = pkgs.asSequence()
+                    .filter { matches(appFlagsOfPackage(it)) }
+                    .mapTo(LinkedHashSet(), packageNameOfPackage)
+                return loadIndividually(names)
+            }
+        }
+
+        runSafeQuery { queryBulkApplications(lightweightFlags) }?.let { apps ->
+            val names = apps.asSequence()
+                .filter { matches(appFlagsOfApp(it)) }
+                .mapTo(LinkedHashSet(), packageNameOfApp)
+            if (lightweightFlags == 0) names.addAll(fallbackPackageNames)
+            return loadIndividually(names)
+        }
+
+        if (lightweightFlags != 0) {
+            runSafeQuery { queryBulkApplications(0) }?.let { apps ->
+                val names = apps.asSequence()
+                    .filter { matches(appFlagsOfApp(it)) }
+                    .mapTo(LinkedHashSet(), packageNameOfApp)
+                names.addAll(fallbackPackageNames)
+                return loadIndividually(names)
+            }
+
+            runSafeQuery { queryBulkPackages(0) }?.let { pkgs ->
+                val names = pkgs.asSequence()
+                    .filter { matches(appFlagsOfPackage(it)) }
+                    .mapTo(LinkedHashSet(), packageNameOfPackage)
+                names.addAll(fallbackPackageNames)
+                return loadIndividually(names)
+            }
+        }
+
+        runSafeQuery { queryLauncherPackages() }?.let { launcherNames ->
+            val names = LinkedHashSet<String>(launcherNames.size + fallbackPackageNames.size)
+            names.addAll(launcherNames)
+            names.addAll(fallbackPackageNames)
+            if (names.isNotEmpty()) {
+                return loadIndividually(names)
+            }
+        }
+
+        if (fallbackPackageNames.isNotEmpty()) {
+            val recovered = loadIndividually(fallbackPackageNames)
+            if (recovered.isNotEmpty()) return recovered
+        }
+
+        throw firstFailure
+    }
+
+    /**
+     * Queries the set of visible (non-hidden/non-frozen) installed package names using the
+     * lightest available PackageManager call first.
+     */
+    fun queryVisiblePackageNames(packageManager: PackageManager): Set<String>? =
+        runSafeQuery {
+            queryInstalledApplicationsRaw(packageManager, 0).mapTo(HashSet()) { it.packageName }
+        } ?: runSafeQuery {
+            queryInstalledPackagesRaw(packageManager, 0).mapTo(HashSet()) { it.packageName }
+        }
+
+    private inline fun <T> runSafeQuery(block: () -> T): T? = try {
+        block()
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (_: Exception) {
+        null
     }
 
     /** The installed package, frozen included, or null when it is not on the device. */
@@ -131,6 +247,25 @@ object InstalledPackageLookup {
             @Suppress("DEPRECATION")
             packageManager.getInstalledPackages(flags)
         }
+
+    private fun queryInstalledApplicationsRaw(packageManager: PackageManager, flags: Int): List<ApplicationInfo> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            packageManager.getInstalledApplications(PackageManager.ApplicationInfoFlags.of(flags.toLong()))
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.getInstalledApplications(flags)
+        }
+
+    private fun queryLauncherPackageNamesRaw(packageManager: PackageManager): List<String> {
+        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val resolves = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            packageManager.queryIntentActivities(launcherIntent, PackageManager.ResolveInfoFlags.of(0L))
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.queryIntentActivities(launcherIntent, 0)
+        }
+        return resolves.mapNotNull { it.activityInfo?.packageName }.distinct()
+    }
 
     private fun query(packageManager: PackageManager, packageName: String, flags: Int): PackageInfo =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

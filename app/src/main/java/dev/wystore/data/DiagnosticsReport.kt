@@ -85,7 +85,8 @@ data class Diagnostics(
     val lastCheck: String?,
     val lastCheckProblems: List<String>,
     val settings: List<Pair<String, String>>,
-    val events: List<DiagnosticsEvent>
+    val events: List<DiagnosticsEvent>,
+    val deltaEvents: List<DiagnosticsEvent> = emptyList()
 )
 
 /**
@@ -116,6 +117,18 @@ data class Diagnostics(
  * see it.
  */
 object DiagnosticsReport {
+
+    const val EVENT_RUSTORE_DELTA_APPLIED = "RUSTORE_DELTA_APPLIED"
+    const val EVENT_LIBRARY_DELTA_APPLIED = "LIBRARY_DELTA_APPLIED"
+
+    val DELTA_TELEMETRY_CODES: Set<String> = setOf(
+        EVENT_RUSTORE_DELTA_APPLIED,
+        EVENT_LIBRARY_DELTA_APPLIED
+    )
+
+    fun isDeltaTelemetry(code: String): Boolean = code in DELTA_TELEMETRY_CODES
+
+    fun isDeltaTelemetry(event: DiagnosticsEvent): Boolean = isDeltaTelemetry(event.code)
 
     fun render(diagnostics: Diagnostics, now: Long): String = buildString {
         appendLine("Wy Store ${diagnostics.appVersionName} (${diagnostics.appVersionCode})")
@@ -232,11 +245,25 @@ object DiagnosticsReport {
         }
         appendLine()
 
-        appendLine("Последние сбои (${diagnostics.events.size}):")
-        if (diagnostics.events.isEmpty()) {
+        val (legacyDeltaEvents, failureEvents) = diagnostics.events.partition(::isDeltaTelemetry)
+        val deltaTelemetry = (legacyDeltaEvents + diagnostics.deltaEvents).sortedBy { it.at }
+
+        if (deltaTelemetry.isNotEmpty()) {
+            appendLine("Дельта-обновления (${deltaTelemetry.size}):")
+            deltaTelemetry.forEach { event ->
+                appendLine(
+                    "  ${timestamp(event.at)} ${event.packageName} ${event.code}" +
+                        (event.detail?.let { ": $it" } ?: "")
+                )
+            }
+            appendLine()
+        }
+
+        appendLine("Последние сбои (${failureEvents.size}):")
+        if (failureEvents.isEmpty()) {
             appendLine("  не записано")
         } else {
-            diagnostics.events.forEach { event ->
+            failureEvents.forEach { event ->
                 appendLine(
                     "  ${timestamp(event.at)} ${event.packageName} ${event.code}" +
                         (event.detail?.let { ": $it" } ?: "")

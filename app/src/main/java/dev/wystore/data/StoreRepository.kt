@@ -393,14 +393,17 @@ class StoreRepository(private val context: Context) {
         // read finds, which the plain list of names tells apart cheaply.
         val seeFrozen = InstalledPackageLookup.SEE_FROZEN
         val flags = SigningFlags.forSdk(Build.VERSION.SDK_INT) or seeFrozen
-        val packages = InstalledPackageLookup.queryInstalledPackagesSafely(context.packageManager, flags)
-        val visible = runCatching {
-            if (Build.VERSION.SDK_INT >= 33) {
-                context.packageManager.getInstalledPackages(PackageManager.PackageInfoFlags.of(0))
-            } else {
-                context.packageManager.getInstalledPackages(0)
-            }.mapTo(HashSet()) { it.packageName }
-        }.getOrNull()
+        val fallbackPackageNames = buildSet {
+            runCatching { managedApps() }.getOrDefault(emptyList()).forEach { add(it.packageName) }
+            lastKnownInstalled.forEach { add(it.packageName) }
+        }
+        val packages = InstalledPackageLookup.queryInstalledPackagesSafely(
+            packageManager = context.packageManager,
+            flags = flags,
+            nonSystemOnly = true,
+            fallbackPackageNames = fallbackPackageNames
+        )
+        val visible = InstalledPackageLookup.queryVisiblePackageNames(context.packageManager)
         return packages.asSequence()
             .filter { InstalledPackageLookup.isOnDevice(it.applicationInfo?.flags) }
             .filter { it.applicationInfo?.flags?.and(android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0 }

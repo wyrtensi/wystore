@@ -190,7 +190,7 @@ class NormalizedApkInputStream(file: File) : InputStream() {
          * Locates the APK Signing Block immediately preceding [centralDirOffset], if present.
          */
         fun findSigningBlock(raf: RandomAccessFile, centralDirOffset: Long): SigningBlockInfo? {
-            if (centralDirOffset < 24L) return null
+            if (centralDirOffset < MIN_SIG_BLOCK_TOTAL_SIZE) return null
             val magicOffset = centralDirOffset - 16L
             val magic = ByteArray(16)
             raf.seek(magicOffset)
@@ -208,6 +208,12 @@ class NormalizedApkInputStream(file: File) : InputStream() {
             if (totalSize < MIN_SIG_BLOCK_TOTAL_SIZE) return null
             val startOffset = centralDirOffset - totalSize
             if (startOffset < 0L || startOffset >= centralDirOffset) return null
+
+            val leadingSizeBytes = ByteArray(8)
+            raf.seek(startOffset)
+            raf.readFully(leadingSizeBytes)
+            val leadingBlockSize = readLe64(leadingSizeBytes, 0)
+            if (leadingBlockSize != blockSize) return null
 
             return SigningBlockInfo(startOffset = startOffset, totalSize = totalSize)
         }

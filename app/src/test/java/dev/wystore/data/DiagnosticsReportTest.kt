@@ -9,6 +9,7 @@ class DiagnosticsReportTest {
     private fun diagnostics(
         rootAvailable: Boolean? = false,
         events: List<DiagnosticsEvent> = emptyList(),
+        deltaEvents: List<DiagnosticsEvent> = emptyList(),
         queueRows: List<DiagnosticsQueueRow> = emptyList(),
         downloadedNotInstalled: List<String> = emptyList(),
         backgroundWork: List<Pair<String, String>> = emptyList(),
@@ -75,7 +76,8 @@ class DiagnosticsReportTest {
         lastCheck = "9 сент. 2026 г. — по кнопке, проверено 17 из 19",
         lastCheckProblems = lastCheckProblems,
         settings = DiagnosticsSettingsDump.of(StoreSettings()),
-        events = events
+        events = events,
+        deltaEvents = deltaEvents
     )
 
     /** The three things anyone asks first: which Android, which device, is root there. */
@@ -335,5 +337,64 @@ class DiagnosticsReportTest {
         val exemptFindings = DiagnosticsReport.findings(exempt)
         assertFalse(exemptFindings.any { it.contains("рабочем профиле (managed profile)") })
         assertFalse(exemptFindings.any { it.contains("категория активности") })
+    }
+
+    @Test
+    fun deltaTelemetryRendersSeparatelyFromRecentFailuresAndNeverEvictsErrors() {
+        val deltaEvent = DiagnosticsEvent(
+            at = 1_000L,
+            packageName = "ru.oneme.app",
+            code = DiagnosticsReport.EVENT_RUSTORE_DELTA_APPLIED,
+            detail = "splits=3/3, saved=14100000"
+        )
+        val libraryDeltaEvent = DiagnosticsEvent(
+            at = 2_000L,
+            packageName = "org.telegram.messenger",
+            code = DiagnosticsReport.EVENT_LIBRARY_DELTA_APPLIED,
+            detail = "splits=2/2, saved=45000000"
+        )
+        val realError = DiagnosticsEvent(
+            at = 3_000L,
+            packageName = "ru.ozon.app.android",
+            code = "DOWNLOAD_FAILED",
+            detail = "HTTP 503"
+        )
+
+        // Even when legacy delta events sit inside `events`, they are moved out of "Последние сбои".
+        val onlyDeltas = DiagnosticsReport.render(
+            diagnostics(events = listOf(deltaEvent), deltaEvents = listOf(libraryDeltaEvent)),
+            now = 0L
+        )
+        assertTrue(onlyDeltas.contains("Дельта-обновления (2):"))
+        assertTrue(onlyDeltas.contains("ru.oneme.app RUSTORE_DELTA_APPLIED: splits=3/3, saved=14100000"))
+        assertTrue(onlyDeltas.contains("org.telegram.messenger LIBRARY_DELTA_APPLIED: splits=2/2, saved=45000000"))
+        assertTrue(onlyDeltas.contains("Последние сбои (0):\n  не записано") || onlyDeltas.contains("Последние сбои (0):\r\n  не записано"))
+
+        val mixed = DiagnosticsReport.render(
+            diagnostics(events = listOf(realError), deltaEvents = listOf(deltaEvent)),
+            now = 0L
+        )
+        val deltaSection = mixed.substringAfter("Дельта-обновления (1):").substringBefore("Последние сбои (1):")
+        val failureSection = mixed.substringAfter("Последние сбои (1):").substringBefore("Настройки:")
+        assertTrue(deltaSection.contains("RUSTORE_DELTA_APPLIED"))
+        assertFalse(deltaSection.contains("DOWNLOAD_FAILED"))
+        assertTrue(failureSection.contains("DOWNLOAD_FAILED"))
+        assertFalse(failureSection.contains("RUSTORE_DELTA_APPLIED"))
+
+        // EventLog routing keeps failures and delta telemetry in separate buffers so 60 delta
+        // summaries never evict a single failure.
+        var failures = listOf(realError)
+        var telemetry = emptyList<DiagnosticsEvent>()
+        repeat(60) { i ->
+            val routed = EventLog.routeEvent(
+                failures = failures,
+                telemetry = telemetry,
+                entry = deltaEvent.copy(at = 10_000L + i, packageName = "ru.app.$i")
+            )
+            failures = routed.first
+            telemetry = routed.second
+        }
+        assertTrue(failures == listOf(realError))
+        assertTrue(telemetry.size == EventLog.MAX_TELEMETRY_EVENTS)
     }
 }

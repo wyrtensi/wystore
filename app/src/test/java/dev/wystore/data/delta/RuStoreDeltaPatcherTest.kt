@@ -82,6 +82,27 @@ class RuStoreDeltaPatcherTest {
     }
 
     @Test
+    fun findSigningBlockRejectsMismatchedLeadingAndTrailingSizeFields() {
+        val rawZip = buildZipBytes(mapOf("AndroidManifest.xml" to "manifest".toByteArray()))
+        val sigBlock = buildApkSigningBlock("v2-signature-payload-bytes".toByteArray())
+        // Corrupt the leading 8-byte size_of_block so it disagrees with the trailing size_of_block.
+        val corruptedSigBlock = sigBlock.copyOf().apply {
+            this[0] = (this[0].toInt() xor 0x01).toByte()
+        }
+        val corruptedApkBytes = injectSigningBlock(rawZip, corruptedSigBlock)
+        val apkFile = tempFolder.newFile("corrupted_sig_header.apk").apply { writeBytes(corruptedApkBytes) }
+
+        RandomAccessFile(apkFile, "r").use { raf ->
+            val eocd = NormalizedApkInputStream.findEocd(raf, raf.length())!!
+            assertNull(NormalizedApkInputStream.findSigningBlock(raf, eocd.centralDirOffset))
+        }
+        NormalizedApkInputStream(apkFile).use { stream ->
+            assertFalse(stream.hasSigningBlock)
+            assertArrayEquals(corruptedApkBytes, stream.readBytes())
+        }
+    }
+
+    @Test
     fun appliesZstdDeltaPatchAndReattachesNewSignatureBlockByteForByte() {
         val sharedPayload = ByteArray(32_768) { ((it * 31 + 7) and 0xFF).toByte() }
         val v1Zip = buildZipBytes(

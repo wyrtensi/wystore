@@ -185,7 +185,8 @@ class DiagnosticsCollector(context: Context) {
             lastCheckProblems = storeRepository.lastUpdateCheck()?.problemApps.orEmpty()
                 .map { problem -> "${problem.packageName} — ${problem.reason.name}" },
             settings = DiagnosticsSettingsDump.of(settings),
-            events = EventLog(appContext).read()
+            events = EventLog(appContext).read(),
+            deltaEvents = EventLog(appContext).readTelemetry()
         )
     }
 

@@ -81,4 +81,122 @@ class InstalledPackageLookupTest {
             )
         )
     }
+
+    private data class FakePkg(val name: String, val flags: Int)
+
+    @Test
+    fun queryInstalledPackagesWithFallbackRecoversFromSamsungBinderBadParcelableViaApplications() {
+        val seeFrozen = InstalledPackageLookup.SEE_FROZEN
+        val fullFlags = SigningFlags.forSdk(37) or seeFrozen
+        val installedUserFlags = ApplicationInfo.FLAG_INSTALLED
+        val installedSystemFlags = ApplicationInfo.FLAG_INSTALLED or ApplicationInfo.FLAG_SYSTEM
+        val singleQueries = mutableListOf<String>()
+
+        val result = InstalledPackageLookup.queryInstalledPackagesWithFallback(
+            flags = fullFlags,
+            nonSystemOnly = true,
+            fallbackPackageNames = setOf("ru.ozon.app.android"),
+            queryBulkPackages = {
+                throw android.os.BadParcelableException("Failure retrieving array; only received 353 of 658")
+            },
+            queryBulkApplications = { queryFlags ->
+                if (queryFlags == seeFrozen) {
+                    listOf(
+                        FakePkg("com.android.systemui", installedSystemFlags),
+                        FakePkg("ru.ozon.app.android", installedUserFlags),
+                        FakePkg("ru.oneme.app", installedUserFlags)
+                    )
+                } else {
+                    emptyList()
+                }
+            },
+            queryLauncherPackages = { emptyList() },
+            packageNameOfPackage = { it.name },
+            appFlagsOfPackage = { it.flags },
+            packageNameOfApp = { it.name },
+            appFlagsOfApp = { it.flags },
+            querySinglePackage = { pkg, _ ->
+                singleQueries += pkg
+                FakePkg(pkg, installedUserFlags)
+            }
+        )
+
+        // System packages are filtered out before per-package IPC; user apps are all recovered.
+        assertEquals(listOf("ru.ozon.app.android", "ru.oneme.app"), singleQueries)
+        assertEquals(listOf("ru.ozon.app.android", "ru.oneme.app"), result.map { it.name })
+    }
+
+    @Test
+    fun queryInstalledPackagesWithFallbackDropsSeeFrozenAndMergesKnownFrozenManagedApps() {
+        val seeFrozen = InstalledPackageLookup.SEE_FROZEN
+        val fullFlags = SigningFlags.forSdk(37) or seeFrozen
+        val installedUserFlags = ApplicationInfo.FLAG_INSTALLED
+
+        val result = InstalledPackageLookup.queryInstalledPackagesWithFallback(
+            flags = fullFlags,
+            nonSystemOnly = true,
+            fallbackPackageNames = setOf("ru.frozen.managed"),
+            queryBulkPackages = {
+                throw android.os.BadParcelableException("Failure retrieving array; only received 400 of 658")
+            },
+            queryBulkApplications = { queryFlags ->
+                if (queryFlags != 0) {
+                    throw android.os.BadParcelableException("Failure retrieving array; only received 400 of 658")
+                }
+                listOf(FakePkg("ru.ozon.app.android", installedUserFlags))
+            },
+            queryLauncherPackages = { emptyList() },
+            packageNameOfPackage = { it.name },
+            appFlagsOfPackage = { it.flags },
+            packageNameOfApp = { it.name },
+            appFlagsOfApp = { it.flags },
+            querySinglePackage = { pkg, _ -> FakePkg(pkg, installedUserFlags) }
+        )
+
+        assertEquals(listOf("ru.ozon.app.android", "ru.frozen.managed"), result.map { it.name })
+    }
+
+    @Test
+    fun queryInstalledPackagesWithFallbackUsesLauncherAndKnownPackagesWhenAllBulkQueriesFail() {
+        val fullFlags = SigningFlags.forSdk(37) or InstalledPackageLookup.SEE_FROZEN
+        val installedUserFlags = ApplicationInfo.FLAG_INSTALLED
+
+        val result = InstalledPackageLookup.queryInstalledPackagesWithFallback<FakePkg, FakePkg>(
+            flags = fullFlags,
+            nonSystemOnly = true,
+            fallbackPackageNames = setOf("ru.ozon.app.android"),
+            queryBulkPackages = { throw RuntimeException("TransactionTooLargeException") },
+            queryBulkApplications = { throw RuntimeException("TransactionTooLargeException") },
+            queryLauncherPackages = { listOf("ru.oneme.app", "ru.ozon.app.android") },
+            packageNameOfPackage = { it.name },
+            appFlagsOfPackage = { it.flags },
+            packageNameOfApp = { it.name },
+            appFlagsOfApp = { it.flags },
+            querySinglePackage = { pkg, _ -> FakePkg(pkg, installedUserFlags) }
+        )
+
+        assertEquals(listOf("ru.oneme.app", "ru.ozon.app.android"), result.map { it.name })
+    }
+
+    @Test
+    fun queryInstalledPackagesWithFallbackRethrowsOriginalErrorWhenAllSourcesFailAndNoFallbacks() {
+        val original = IllegalStateException("Binder transaction failed")
+        val thrown = runCatching {
+            InstalledPackageLookup.queryInstalledPackagesWithFallback<FakePkg, FakePkg>(
+                flags = SigningFlags.forSdk(37) or InstalledPackageLookup.SEE_FROZEN,
+                nonSystemOnly = true,
+                fallbackPackageNames = emptySet(),
+                queryBulkPackages = { throw original },
+                queryBulkApplications = { throw RuntimeException("apps failed") },
+                queryLauncherPackages = { throw RuntimeException("launcher failed") },
+                packageNameOfPackage = { it.name },
+                appFlagsOfPackage = { it.flags },
+                packageNameOfApp = { it.name },
+                appFlagsOfApp = { it.flags },
+                querySinglePackage = { _, _ -> null }
+            )
+        }.exceptionOrNull()
+
+        assertEquals(original, thrown)
+    }
 }

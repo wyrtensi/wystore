@@ -262,26 +262,43 @@ class UpdateDownloadWorker(
                             }
 
                             val deltaBudget = readDeltaMemoryBudget()
-                            var completed = 0L
-                            val files = version.artifacts.mapIndexed { index, artifact ->
+                            val planned = dev.wystore.data.delta.DeltaTransferSupport.planLibraryDownloads(
+                                artifacts = version.artifacts,
+                                deltas = version.deltas,
+                                installedByNormSha256 = installedByNormSha256,
+                                maxWindowLog = deltaBudget.maxWindowLog,
+                                maxBaseApkBytes = deltaBudget.maxBaseApkBytes
+                            )
+                            val progressTracker = dev.wystore.data.delta.CumulativeTransferProgress(planned.plannedTotalBytes)
+                            val artifactCount = version.artifacts.size
+                            var patchedSplits = 0
+                            var totalSavedBytes = 0L
+                            val files = planned.artifacts.map { plannedItem ->
                                 currentCoroutineContext().ensureActive()
-                                val matchedDelta = if (installedByNormSha256.isNotEmpty()) {
-                                    dev.wystore.data.delta.DeltaPatchingPolicy.selectLibraryDelta(
-                                        deltas = version.deltas,
-                                        targetArtifactSha256 = artifact.sha256,
-                                        targetArtifactSize = artifact.size,
-                                        installedByNormSha256 = installedByNormSha256,
-                                        maxWindowLog = deltaBudget.maxWindowLog,
-                                        maxBaseApkBytes = deltaBudget.maxBaseApkBytes
-                                    )
-                                } else {
-                                    null
-                                }
+                                val index = plannedItem.index
+                                val artifact = plannedItem.artifact
+                                val matchedDelta = plannedItem.matchedDelta
                                 val patchedFile = if (matchedDelta != null) {
                                     val (delta, sourceApk) = matchedDelta
                                     val deltaWorkDir = File(tempDir, "${version.publicationHash}/delta_${artifact.sha256}").apply { mkdirs() }
                                     val patchedOut = File(tempDir, "${version.publicationHash}/${artifact.sha256}/patched.apk")
-                                    try {
+                                    if (dev.wystore.data.delta.DeltaTransferSupport.canReusePatchedLibraryApk(
+                                            patchedOut = patchedOut,
+                                            expectedSize = artifact.size,
+                                            expectedSha256 = artifact.sha256
+                                        )
+                                    ) {
+                                        runCatching { deltaWorkDir.deleteRecursively() }
+                                        patchedSplits += 1
+                                        totalSavedBytes += (artifact.size - delta.totalDownloadBytes).coerceAtLeast(0L)
+                                        val reusedProgress = progressTracker.markItemCompleted(
+                                            actualItemBytes = delta.totalDownloadBytes,
+                                            artifactIndex = index + 1,
+                                            artifactCount = artifactCount
+                                        )
+                                        reportProgress(queueId, reusedProgress, coordinator, transferGeneration)
+                                        patchedOut
+                                    } else try {
                                         val patchFile = downloader.downloadGitHubApk(
                                             dev.wystore.data.GitHubAsset(
                                                 0,
@@ -296,11 +313,10 @@ class UpdateDownloadWorker(
                                             currentCoroutineContext().ensureActive()
                                             reportProgress(
                                                 queueId,
-                                                progress.copy(
-                                                    downloadedBytes = completed + progress.downloadedBytes,
-                                                    totalBytes = version.totalBytes,
+                                                progressTracker.onDownloaderProgress(
+                                                    itemProgress = progress,
                                                     artifactIndex = index + 1,
-                                                    artifactCount = version.artifacts.size
+                                                    artifactCount = artifactCount
                                                 ),
                                                 coordinator,
                                                 transferGeneration
@@ -320,11 +336,12 @@ class UpdateDownloadWorker(
                                             currentCoroutineContext().ensureActive()
                                             reportProgress(
                                                 queueId,
-                                                progress.copy(
-                                                    downloadedBytes = completed + delta.patch.size + progress.downloadedBytes,
-                                                    totalBytes = version.totalBytes,
+                                                progressTracker.onDownloaderProgress(
+                                                    itemProgress = progress.copy(
+                                                        downloadedBytes = delta.patch.size + progress.downloadedBytes
+                                                    ),
                                                     artifactIndex = index + 1,
-                                                    artifactCount = version.artifacts.size
+                                                    artifactCount = artifactCount
                                                 ),
                                                 coordinator,
                                                 transferGeneration
@@ -344,15 +361,18 @@ class UpdateDownloadWorker(
                                             maxWindowLog = deltaBudget.maxWindowLog,
                                             maxBaseApkBytes = deltaBudget.maxBaseApkBytes,
                                             allowMappedDictionary = deltaBudget.is64Bit,
-                                            targetSizeBytes = artifact.size
+                                            targetSizeBytes = dev.wystore.data.delta.DeltaPatchingPolicy
+                                                .estimatedTargetSizeBytes(artifact.size, sourceApk.length())
                                         )
-                                        runCatching {
-                                            EventLog(context).record(
-                                                packageName = entity.packageName,
-                                                code = "LIBRARY_DELTA_APPLIED",
-                                                detail = "saved=${(artifact.size - delta.totalDownloadBytes).coerceAtLeast(0L)}"
-                                            )
-                                        }
+                                        patchedSplits += 1
+                                        totalSavedBytes += (artifact.size - delta.totalDownloadBytes).coerceAtLeast(0L)
+                                        val completedProgress = progressTracker.markItemCompleted(
+                                            actualItemBytes = delta.totalDownloadBytes,
+                                            artifactIndex = index + 1,
+                                            artifactCount = artifactCount,
+                                            preserveSpeed = true
+                                        )
+                                        reportProgress(queueId, completedProgress, coordinator, transferGeneration)
                                         deltaWorkDir.deleteRecursively()
                                         patchedOut
                                     } catch (cancellation: CancellationException) {
@@ -368,22 +388,63 @@ class UpdateDownloadWorker(
                                         }
                                         runCatching { patchedOut.delete() }
                                         runCatching { deltaWorkDir.deleteRecursively() }
+                                        progressTracker.adjustForFallback(
+                                            oldItemPlannedBytes = delta.totalDownloadBytes,
+                                            newItemPlannedBytes = artifact.size
+                                        )
                                         null
                                     }
                                 } else {
                                     null
                                 }
-                                val file = patchedFile ?: downloader.downloadGitHubApk(
-                                    dev.wystore.data.GitHubAsset(0, artifact.name, artifact.size, artifact.url, "sha256:${artifact.sha256}"),
-                                    File(tempDir, "${version.publicationHash}/${artifact.sha256}"), requiresExactSelection = true
-                                ) { progress ->
-                                    currentCoroutineContext().ensureActive()
-                                    reportProgress(queueId, progress.copy(downloadedBytes = completed + progress.downloadedBytes,
-                                        totalBytes = version.totalBytes, artifactIndex = index + 1,
-                                        artifactCount = version.artifacts.size), coordinator, transferGeneration)
+                                if (patchedFile != null) {
+                                    patchedFile
+                                } else {
+                                    val downloadedFile = downloader.downloadGitHubApk(
+                                        dev.wystore.data.GitHubAsset(
+                                            0,
+                                            artifact.name,
+                                            artifact.size,
+                                            artifact.url,
+                                            "sha256:${artifact.sha256}"
+                                        ),
+                                        File(tempDir, "${version.publicationHash}/${artifact.sha256}"),
+                                        requiresExactSelection = true
+                                    ) { progress ->
+                                        currentCoroutineContext().ensureActive()
+                                        reportProgress(
+                                            queueId,
+                                            progressTracker.onDownloaderProgress(
+                                                itemProgress = progress,
+                                                artifactIndex = index + 1,
+                                                artifactCount = artifactCount
+                                            ),
+                                            coordinator,
+                                            transferGeneration
+                                        )
+                                    }
+                                    val completedProgress = progressTracker.markItemCompleted(
+                                        actualItemBytes = artifact.size,
+                                        artifactIndex = index + 1,
+                                        artifactCount = artifactCount,
+                                        preserveSpeed = true
+                                    )
+                                    reportProgress(queueId, completedProgress, coordinator, transferGeneration)
+                                    downloadedFile
                                 }
-                                completed += artifact.size
-                                file
+                            }
+                            if (patchedSplits > 0) {
+                                runCatching {
+                                    EventLog(context).record(
+                                        packageName = entity.packageName,
+                                        code = dev.wystore.data.DiagnosticsReport.EVENT_LIBRARY_DELTA_APPLIED,
+                                        detail = dev.wystore.data.delta.DeltaTransferSupport.formatDeltaAppliedDetail(
+                                            patchedSplits = patchedSplits,
+                                            totalSplits = artifactCount,
+                                            savedBytes = totalSavedBytes
+                                        )
+                                    )
+                                }
                             }
                             dev.wystore.data.library.LibraryFileIntegrity.requireMatches(files, version.artifacts)
                             files
@@ -1147,10 +1208,19 @@ class UpdateDownloadWorker(
             transferGeneration: Long,
             onFullArtifactsFallback: (List<dev.wystore.data.DownloadArtifact>) -> Unit
         ): List<File> {
-            val hasAnyDelta = deltaPatchingEnabled &&
-                (baseApkFile != null || installedByNormHash.isNotEmpty()) &&
-                plan.downloads.any { it.hasUsableZstdDelta() }
-            if (!hasAnyDelta) {
+            val deltaBudget = readDeltaMemoryBudget()
+            val planned = if (deltaPatchingEnabled && (baseApkFile != null || installedByNormHash.isNotEmpty())) {
+                dev.wystore.data.delta.DeltaTransferSupport.planRuStoreDownloads(
+                    options = plan.downloads,
+                    baseApkFile = baseApkFile,
+                    installedByNormHash = installedByNormHash,
+                    maxBaseApkBytes = deltaBudget.maxBaseApkBytes,
+                    matcher = ::matchInstalledApkForOption
+                )
+            } else {
+                null
+            }
+            if (planned == null || !planned.hasAnyMatchedDelta) {
                 return downloadRuStoreFull(
                     artifacts = plan.toFullArtifacts(),
                     storeApp = storeApp,
@@ -1163,75 +1233,101 @@ class UpdateDownloadWorker(
                 )
             }
 
-            val deltaBudget = readDeltaMemoryBudget()
             val deltaHttpClient = dev.wystore.data.HttpClients.withTimeouts(context, 20, 90)
-            val totalOptions = plan.downloads.size
+            val progressTracker = dev.wystore.data.delta.CumulativeTransferProgress(planned.plannedTotalBytes)
+            val totalOptions = planned.options.size
             val resultFiles = mutableListOf<File>()
+            var patchedSplits = 0
+            var totalSavedBytes = 0L
 
-            for ((index, option) in plan.downloads.withIndex()) {
+            for (plannedItem in planned.options) {
                 currentCoroutineContext().ensureActive()
-                val sourceApk = matchInstalledApkForOption(
-                    option = option,
-                    totalOptions = totalOptions,
-                    baseApkFile = baseApkFile,
-                    installedByNormHash = installedByNormHash
-                )
+                val index = plannedItem.index
+                val option = plannedItem.option
+                val sourceApk = plannedItem.sourceApk
                 val delta = option.deltaInfo
                 val sig = option.signatureBlockInfo
 
-                if (option.hasUsableZstdDelta() &&
-                    delta != null &&
-                    sig != null &&
-                    sourceApk != null &&
-                    sourceApk.length() in 1L..deltaBudget.maxBaseApkBytes
-                ) {
+                if (plannedItem.useDelta && delta != null && sig != null && sourceApk != null) {
                     val deltaWorkDir = File(tempDir, "delta_$index").apply { mkdirs() }
                     val patchFile = File(deltaWorkDir, "patch.zst")
                     val sigFile = File(deltaWorkDir, "signature.bin")
                     val patchedApk = File(tempDir, "delta_patched_$index.apk")
+                    val expectedDeltaBytes = delta.size + sig.size
+
+                    if (dev.wystore.data.delta.DeltaTransferSupport.canReusePatchedRuStoreApk(
+                            patchedApk = patchedApk,
+                            expectedFinalApkHash = delta.finalApkHash
+                        )
+                    ) {
+                        runCatching { deltaWorkDir.deleteRecursively() }
+                        patchedSplits += 1
+                        totalSavedBytes += (option.fileInfo.size - expectedDeltaBytes).coerceAtLeast(0L)
+                        val reusedProgress = progressTracker.markItemCompleted(
+                            actualItemBytes = expectedDeltaBytes,
+                            artifactIndex = index + 1,
+                            artifactCount = totalOptions
+                        )
+                        reportProgress(queueId, reusedProgress, coordinator, transferGeneration)
+                        resultFiles += patchedApk
+                        continue
+                    }
+
                     try {
-                        val expectedDeltaBytes = delta.size + sig.size
-                        var downloadedDeltaBytes = 0L
-                        downloadTrustedDeltaFile(
+                        progressTracker.resetSpeedBaseline(progressTracker.completedBytes)
+                        dev.wystore.data.delta.DeltaTransferSupport.downloadTrustedDeltaFile(
                             client = deltaHttpClient,
                             url = delta.url,
                             expectedSize = delta.size,
-                            destination = patchFile
-                        ) { deltaBytes ->
-                            currentCoroutineContext().ensureActive()
-                            downloadedDeltaBytes = deltaBytes
-                            reportProgress(
-                                queueId,
-                                dev.wystore.data.DownloadProgress(
-                                    downloadedBytes = downloadedDeltaBytes,
-                                    totalBytes = expectedDeltaBytes,
-                                    artifactIndex = index + 1,
-                                    artifactCount = totalOptions
-                                ),
-                                coordinator,
-                                transferGeneration
-                            )
-                        }
+                            destination = patchFile,
+                            onBaseline = { alreadyOnDisk ->
+                                if (alreadyOnDisk > 0L) {
+                                    progressTracker.resetSpeedBaseline(
+                                        progressTracker.completedBytes + alreadyOnDisk
+                                    )
+                                }
+                            },
+                            onProgress = { deltaBytes ->
+                                currentCoroutineContext().ensureActive()
+                                reportProgress(
+                                    queueId,
+                                    progressTracker.onDeltaStreamProgress(
+                                        itemDownloadedBytes = deltaBytes,
+                                        artifactIndex = index + 1,
+                                        artifactCount = totalOptions
+                                    ),
+                                    coordinator,
+                                    transferGeneration
+                                )
+                            }
+                        )
                         val patchDownloaded = patchFile.length()
-                        downloadTrustedDeltaFile(
+                        dev.wystore.data.delta.DeltaTransferSupport.downloadTrustedDeltaFile(
                             client = deltaHttpClient,
                             url = sig.url,
                             expectedSize = sig.size,
-                            destination = sigFile
-                        ) { sigBytes ->
-                            currentCoroutineContext().ensureActive()
-                            reportProgress(
-                                queueId,
-                                dev.wystore.data.DownloadProgress(
-                                    downloadedBytes = patchDownloaded + sigBytes,
-                                    totalBytes = expectedDeltaBytes,
-                                    artifactIndex = index + 1,
-                                    artifactCount = totalOptions
-                                ),
-                                coordinator,
-                                transferGeneration
-                            )
-                        }
+                            destination = sigFile,
+                            onBaseline = { alreadyOnDisk ->
+                                if (alreadyOnDisk > 0L) {
+                                    progressTracker.resetSpeedBaseline(
+                                        progressTracker.completedBytes + patchDownloaded + alreadyOnDisk
+                                    )
+                                }
+                            },
+                            onProgress = { sigBytes ->
+                                currentCoroutineContext().ensureActive()
+                                reportProgress(
+                                    queueId,
+                                    progressTracker.onDeltaStreamProgress(
+                                        itemDownloadedBytes = patchDownloaded + sigBytes,
+                                        artifactIndex = index + 1,
+                                        artifactCount = totalOptions
+                                    ),
+                                    coordinator,
+                                    transferGeneration
+                                )
+                            }
+                        )
                         dev.wystore.data.delta.RuStoreDeltaPatcher.applyPatch(
                             baseApkFile = sourceApk,
                             patchFile = patchFile,
@@ -1246,15 +1342,18 @@ class UpdateDownloadWorker(
                             maxWindowLog = deltaBudget.maxWindowLog,
                             maxBaseApkBytes = deltaBudget.maxBaseApkBytes,
                             allowMappedDictionary = deltaBudget.is64Bit,
-                            targetSizeBytes = option.fileInfo.size
+                            targetSizeBytes = dev.wystore.data.delta.DeltaPatchingPolicy
+                                .estimatedTargetSizeBytes(option.fileInfo.size, sourceApk.length())
                         )
-                        runCatching {
-                            EventLog(context).record(
-                                packageName = packageName,
-                                code = "RUSTORE_DELTA_APPLIED",
-                                detail = "saved=${(option.fileInfo.size - expectedDeltaBytes).coerceAtLeast(0L)}"
-                            )
-                        }
+                        patchedSplits += 1
+                        totalSavedBytes += (option.fileInfo.size - expectedDeltaBytes).coerceAtLeast(0L)
+                        val completedProgress = progressTracker.markItemCompleted(
+                            actualItemBytes = expectedDeltaBytes,
+                            artifactIndex = index + 1,
+                            artifactCount = totalOptions,
+                            preserveSpeed = true
+                        )
+                        reportProgress(queueId, completedProgress, coordinator, transferGeneration)
                         deltaWorkDir.deleteRecursively()
                         resultFiles += patchedApk
                         continue
@@ -1271,6 +1370,10 @@ class UpdateDownloadWorker(
                         }
                         runCatching { patchedApk.delete() }
                         runCatching { deltaWorkDir.deleteRecursively() }
+                        progressTracker.adjustForFallback(
+                            oldItemPlannedBytes = expectedDeltaBytes,
+                            newItemPlannedBytes = option.fileInfo.size
+                        )
                     }
                 }
 
@@ -1282,16 +1385,29 @@ class UpdateDownloadWorker(
                     sourceHash = option.fileInfo.hash
                 )
                 val itemDir = File(tempDir, "item_$index").apply { mkdirs() }
+                var downloadedForItem = option.fileInfo.size.coerceAtLeast(0L)
                 try {
                     resultFiles += downloader.download(listOf(fullArtifact), itemDir) { progress ->
                         currentCoroutineContext().ensureActive()
+                        downloadedForItem = maxOf(downloadedForItem, progress.downloadedBytes)
                         reportProgress(
                             queueId,
-                            progress.copy(artifactIndex = index + 1, artifactCount = totalOptions),
+                            progressTracker.onDownloaderProgress(
+                                itemProgress = progress,
+                                artifactIndex = index + 1,
+                                artifactCount = totalOptions
+                            ),
                             coordinator,
                             transferGeneration
                         )
                     }
+                    val completedProgress = progressTracker.markItemCompleted(
+                        actualItemBytes = downloadedForItem,
+                        artifactIndex = index + 1,
+                        artifactCount = totalOptions,
+                        preserveSpeed = true
+                    )
+                    reportProgress(queueId, completedProgress, coordinator, transferGeneration)
                 } catch (error: Throwable) {
                     val allArtifacts = plan.toFullArtifacts()
                     val hasZipArtifact = allArtifacts.any {
@@ -1320,6 +1436,19 @@ class UpdateDownloadWorker(
                         currentCoroutineContext().ensureActive()
                         reportProgress(queueId, progress, coordinator, transferGeneration)
                     }
+                }
+            }
+            if (patchedSplits > 0) {
+                runCatching {
+                    EventLog(context).record(
+                        packageName = packageName,
+                        code = dev.wystore.data.DiagnosticsReport.EVENT_RUSTORE_DELTA_APPLIED,
+                        detail = dev.wystore.data.delta.DeltaTransferSupport.formatDeltaAppliedDetail(
+                            patchedSplits = patchedSplits,
+                            totalSplits = totalOptions,
+                            savedBytes = totalSavedBytes
+                        )
+                    )
                 }
             }
             return resultFiles
@@ -1371,86 +1500,6 @@ class UpdateDownloadWorker(
                 }
             }
         }
-
-        private suspend fun downloadTrustedDeltaFile(
-            client: okhttp3.OkHttpClient,
-            url: String,
-            expectedSize: Long,
-            destination: File,
-            onProgress: suspend (Long) -> Unit
-        ) {
-            if (!dev.wystore.data.RustoreUrlPolicy.isTrustedMedia(url)) {
-                throw dev.wystore.data.SourceFormatException(
-                    dev.wystore.data.SourceError.UNTRUSTED_HOST,
-                    "Untrusted delta artifact URL"
-                )
-            }
-            if (expectedSize < 0L || expectedSize > MAX_DELTA_FILE_BYTES) {
-                throw dev.wystore.data.SourceFormatException(
-                    dev.wystore.data.SourceError.ARTIFACT_TOO_LARGE,
-                    "Delta artifact size $expectedSize"
-                )
-            }
-            val request = okhttp3.Request.Builder().url(url).build()
-            val call = client.newCall(request)
-            val completionHook = currentCoroutineContext()[kotlinx.coroutines.Job]?.invokeOnCompletion { cause ->
-                if (cause != null) call.cancel()
-            }
-            try {
-                currentCoroutineContext().ensureActive()
-                call.execute().use { response ->
-                    if (!response.isSuccessful) {
-                        throw dev.wystore.data.SourceFormatException(
-                            dev.wystore.data.SourceError.DOWNLOAD_FAILED,
-                            "Delta HTTP ${response.code}"
-                        )
-                    }
-                    val body = response.body ?: throw dev.wystore.data.SourceFormatException(
-                        dev.wystore.data.SourceError.DOWNLOAD_FAILED,
-                        "Delta response without body"
-                    )
-                    body.byteStream().use { input ->
-                        java.io.FileOutputStream(destination).use { output ->
-                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                            var total = 0L
-                            var lastReportAt = 0L
-                            while (true) {
-                                currentCoroutineContext().ensureActive()
-                                val count = input.read(buffer)
-                                if (count < 0) break
-                                total += count
-                                if (total > MAX_DELTA_FILE_BYTES) {
-                                    throw dev.wystore.data.SourceFormatException(
-                                        dev.wystore.data.SourceError.ARTIFACT_TOO_LARGE,
-                                        "Delta exceeded $MAX_DELTA_FILE_BYTES bytes"
-                                    )
-                                }
-                                output.write(buffer, 0, count)
-                                val now = System.nanoTime()
-                                if (now - lastReportAt >= DELTA_PROGRESS_INTERVAL_NANOS ||
-                                    (expectedSize > 0L && total == expectedSize)
-                                ) {
-                                    onProgress(total)
-                                    lastReportAt = now
-                                }
-                            }
-                            currentCoroutineContext().ensureActive()
-                            if (expectedSize > 0L && total != expectedSize) {
-                                throw dev.wystore.data.SourceFormatException(
-                                    dev.wystore.data.SourceError.ARTIFACT_SIZE_MISMATCH,
-                                    "Delta got $total, expected $expectedSize"
-                                )
-                            }
-                        }
-                    }
-                }
-            } catch (io: java.io.IOException) {
-                currentCoroutineContext().ensureActive()
-                throw io
-            } finally {
-                completionHook?.dispose()
-            }
-        }
     }
 
     private class SilentRootInstallAbortedException :
@@ -1461,8 +1510,6 @@ class UpdateDownloadWorker(
     companion object {
         const val KEY_QUEUE_ID = "queue_id"
         const val MAX_RUN_ATTEMPTS = 5
-        private const val MAX_DELTA_FILE_BYTES = 1_073_741_824L
-        private const val DELTA_PROGRESS_INTERVAL_NANOS = 500_000_000L
 
         /**
          * Returns true only when third-party PackageInstaller sessions are refused AND the active

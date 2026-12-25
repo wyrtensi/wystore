@@ -92,6 +92,17 @@ object DeltaPatchingPolicy {
     }
 
     /**
+     * Estimates target APK size for temporary disk-space checks. RuStore `.zip`-wrapped splits
+     * report compressed transfer sizes smaller than the uncompressed APK on disk, so taking the
+     * maximum of the declared target size and the installed source APK avoids underestimating
+     * required workspace.
+     */
+    fun estimatedTargetSizeBytes(
+        declaredTargetBytes: Long,
+        sourceApkBytes: Long
+    ): Long = maxOf(declaredTargetBytes.coerceAtLeast(0L), sourceApkBytes.coerceAtLeast(0L))
+
+    /**
      * Selects the smallest usable static ZSTD delta targeting [targetArtifactSha256] whose
      * normalized source SHA-256 matches one of the locally installed readable APK files in
      * [installedByNormSha256].

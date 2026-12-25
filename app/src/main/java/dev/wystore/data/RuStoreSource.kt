@@ -50,7 +50,20 @@ class RuStoreSource(context: Context) : StoreSource {
         supportedAbis = Build.SUPPORTED_ABIS.toList(),
         supportedLocalesProvider = { RuStoreDeviceSpec.systemLocales() },
         sessionsRefusedProvider = ::sessionsRefusedForCurrentMode,
-        mobileServicesProvider = ::mobileServices
+        mobileServicesProvider = ::mobileServices,
+        onV5Fallback = { packageName, error ->
+            val reason = RuStoreBackendClient.formatV5FailureReason(error)
+            runCatching {
+                android.util.Log.w("RuStoreSource", "v5 download-link failed for $packageName; falling back to v2: $reason")
+            }
+            runCatching {
+                EventLog(appContext).record(
+                    packageName = packageName,
+                    code = EVENT_V5_FALLBACK,
+                    detail = reason
+                )
+            }
+        }
     )
 
     private fun sessionsRefusedForCurrentMode(): Boolean {
@@ -80,6 +93,8 @@ class RuStoreSource(context: Context) : StoreSource {
     )
 
     companion object {
+        const val EVENT_V5_FALLBACK = "RUSTORE_V5_FALLBACK"
+
         @Volatile
         private var instance: RuStoreSource? = null
 
@@ -251,7 +266,8 @@ internal class RuStoreBackendClient(
     private val supportedAbis: List<String> = listOf("arm64-v8a", "armeabi-v7a"),
     private val supportedLocalesProvider: () -> List<String> = { listOf("ru-RU") },
     private val sessionsRefusedProvider: () -> Boolean = { false },
-    private val mobileServicesProvider: () -> List<String> = { listOf("GMS") }
+    private val mobileServicesProvider: () -> List<String> = { listOf("GMS") },
+    private val onV5Fallback: (packageName: String, error: Throwable) -> Unit = { _, _ -> }
 ) {
     private val base = apiBaseUrl.trimEnd('/')
 
@@ -323,6 +339,7 @@ internal class RuStoreBackendClient(
         val appId = app.appId.takeIf { app.source == ManagedSource.RUSTORE }
             ?: throw SourceFormatException(SourceError.FORMAT_CHANGED, "Missing RuStore application identity")
 
+        var v5Failure: Throwable? = null
         val v5Result = try {
             resolveDownloadPlanV5(
                 appId = appId,
@@ -336,11 +353,16 @@ internal class RuStoreBackendClient(
             )
         } catch (cancellation: CancellationException) {
             throw cancellation
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            v5Failure = error
             null
         }
         if (v5Result != null) return v5Result
 
+        val fallbackReason = v5Failure?.let(::formatV5FailureReason)
+        v5Failure?.let { error ->
+            runCatching { onV5Fallback(app.packageName, error) }
+        }
         val v2Artifacts = resolveArtifactsV2(app, forceWithoutSplits)
         return RuStoreDownloadPlan(
             appId = appId,
@@ -355,7 +377,8 @@ internal class RuStoreBackendClient(
                     )
                 )
             },
-            fromV5 = false
+            fromV5 = false,
+            v5FallbackReason = fallbackReason
         )
     }
 
@@ -692,6 +715,18 @@ internal class RuStoreBackendClient(
 
     companion object {
         const val BATCH_CHUNK_SIZE = 50
+
+        internal fun formatV5FailureReason(error: Throwable): String = when (error) {
+            is SourceFormatException -> {
+                val detail = error.message?.takeIf { it.isNotBlank() }
+                if (detail != null) "${error.error.name}: $detail" else error.error.name
+            }
+            else -> {
+                val name = error::class.java.simpleName
+                val msg = error.message?.takeIf { it.isNotBlank() }
+                if (msg != null) "$name: $msg" else name
+            }
+        }
     }
 }
 

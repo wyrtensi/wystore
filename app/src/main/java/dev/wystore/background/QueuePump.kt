@@ -101,8 +101,14 @@ object QueuePump {
                     // is a request in itself.
                     autoUpdateEnabledForApp = managed[item.packageName]?.autoUpdate ?: true
                 ) && (managed[item.packageName]?.let { app ->
-                    GooglePlayUpdatePolicy.mayProceed(app, installedByPackage[item.packageName],
-                        settings.continueChecksAfterGooglePlayUpdate, item.priority)
+                    val installedForItem = installedByPackage[item.packageName]
+                        ?: runCatching { store.installedApp(item.packageName) }.getOrNull()
+                    GooglePlayUpdatePolicy.mayProceed(
+                        app,
+                        installedForItem,
+                        settings.continueChecksAfterGooglePlayUpdate,
+                        item.priority
+                    )
                 } ?: true)
             }
         }.getOrNull() ?: return

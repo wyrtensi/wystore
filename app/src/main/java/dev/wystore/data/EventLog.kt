@@ -22,15 +22,51 @@ class EventLog(context: Context) {
         context.applicationContext.getSharedPreferences("wy_store_events", Context.MODE_PRIVATE)
 
     fun record(packageName: String, code: String, detail: String?) {
-        val trimmed = detail?.take(MAX_DETAIL)
-        val entry = JSONObject()
-            .put(KEY_AT, System.currentTimeMillis())
-            .put(KEY_PACKAGE, packageName)
-            .put(KEY_CODE, code)
-            .put(KEY_DETAIL, trimmed ?: JSONObject.NULL)
+        if (DiagnosticsReport.isDeltaTelemetry(code)) {
+            recordTelemetry(packageName, code, detail)
+            return
+        }
+        appendToKey(KEY_EVENTS, MAX_EVENTS, packageName, code, detail)
+    }
+
+    /**
+     * Records non-error informational telemetry (such as successful delta patch summaries) in its
+     * own ring buffer so it never evicts failure diagnostics from [read].
+     */
+    fun recordTelemetry(packageName: String, code: String, detail: String?) {
+        appendToKey(KEY_TELEMETRY_EVENTS, MAX_TELEMETRY_EVENTS, packageName, code, detail)
+    }
+
+    fun read(): List<DiagnosticsEvent> = readFromKey(KEY_EVENTS)
+
+    fun readTelemetry(): List<DiagnosticsEvent> = readFromKey(KEY_TELEMETRY_EVENTS)
+
+    fun clear() {
+        preferences.edit {
+            remove(KEY_EVENTS)
+            remove(KEY_TELEMETRY_EVENTS)
+        }
+    }
+
+    private fun appendToKey(
+        key: String,
+        maxEvents: Int,
+        packageName: String,
+        code: String,
+        detail: String?
+    ) {
+        val next = appendCapped(
+            existing = readFromKey(key),
+            entry = DiagnosticsEvent(
+                at = System.currentTimeMillis(),
+                packageName = packageName,
+                code = code,
+                detail = detail?.take(MAX_DETAIL)
+            ),
+            maxEntries = maxEvents
+        )
         val kept = JSONArray()
-        // Newest last, oldest dropped: a report is read from the bottom, where the problem is.
-        read().takeLast(MAX_EVENTS - 1).forEach { event ->
+        next.forEach { event ->
             kept.put(
                 JSONObject()
                     .put(KEY_AT, event.at)
@@ -39,12 +75,11 @@ class EventLog(context: Context) {
                     .put(KEY_DETAIL, event.detail ?: JSONObject.NULL)
             )
         }
-        kept.put(entry)
-        preferences.edit { putString(KEY_EVENTS, kept.toString()) }
+        preferences.edit { putString(key, kept.toString()) }
     }
 
-    fun read(): List<DiagnosticsEvent> {
-        val raw = preferences.getString(KEY_EVENTS, null) ?: return emptyList()
+    private fun readFromKey(key: String): List<DiagnosticsEvent> {
+        val raw = preferences.getString(key, null) ?: return emptyList()
         return runCatching {
             val array = JSONArray(raw)
             (0 until array.length()).map { index ->
@@ -59,17 +94,36 @@ class EventLog(context: Context) {
         }.getOrDefault(emptyList())
     }
 
-    fun clear() {
-        preferences.edit { remove(KEY_EVENTS) }
-    }
-
-    private companion object {
+    internal companion object {
         const val MAX_EVENTS = 50
+        const val MAX_TELEMETRY_EVENTS = 50
         const val MAX_DETAIL = 400
         const val KEY_EVENTS = "events"
+        const val KEY_TELEMETRY_EVENTS = "telemetry_events"
         const val KEY_AT = "at"
         const val KEY_PACKAGE = "package"
         const val KEY_CODE = "code"
         const val KEY_DETAIL = "detail"
+
+        /** Pure ring-buffer append keeping the newest [maxEntries] entries in chronological order. */
+        fun appendCapped(
+            existing: List<DiagnosticsEvent>,
+            entry: DiagnosticsEvent,
+            maxEntries: Int = MAX_EVENTS
+        ): List<DiagnosticsEvent> = existing.takeLast((maxEntries - 1).coerceAtLeast(0)) + entry
+
+        /** Routes a recorded event into separate failure and telemetry buffers without cross-eviction. */
+        fun routeEvent(
+            failures: List<DiagnosticsEvent>,
+            telemetry: List<DiagnosticsEvent>,
+            entry: DiagnosticsEvent,
+            maxFailures: Int = MAX_EVENTS,
+            maxTelemetry: Int = MAX_TELEMETRY_EVENTS
+        ): Pair<List<DiagnosticsEvent>, List<DiagnosticsEvent>> =
+            if (DiagnosticsReport.isDeltaTelemetry(entry)) {
+                failures to appendCapped(telemetry, entry, maxTelemetry)
+            } else {
+                appendCapped(failures, entry, maxFailures) to telemetry
+            }
     }
 }

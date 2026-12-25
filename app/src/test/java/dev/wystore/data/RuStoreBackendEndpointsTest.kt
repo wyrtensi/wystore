@@ -435,7 +435,7 @@ class RuStoreBackendEndpointsTest {
     }
 
     @Test
-    fun resolveDownloadPlanFallsBackToV2WhenV5Fails() = runTest {
+    fun resolveDownloadPlanFallsBackToV2WhenV5FailsAndReportsFailureReason() = runTest {
         server.enqueue(MockResponse().setResponseCode(500).setBody("internal error"))
         server.enqueue(
             MockResponse().setResponseCode(200).setBody(
@@ -456,8 +456,30 @@ class RuStoreBackendEndpointsTest {
             )
         )
 
-        val plan = backend.resolveDownloadPlan(app = sampleStoreApp())
+        var recordedPkg: String? = null
+        var recordedError: Throwable? = null
+        val instrumentedBackend = RuStoreBackendClient(
+            apiClient = RuStoreApiClient(OkHttpClient()),
+            apiBaseUrl = server.url("").toString().trimEnd('/'),
+            userAgent = "WyStore/test",
+            densityDpi = 440,
+            sdkVersion = 34,
+            supportedAbis = listOf("arm64-v8a", "armeabi-v7a"),
+            supportedLocalesProvider = { listOf("ru-RU") },
+            sessionsRefusedProvider = { false },
+            onV5Fallback = { pkg, error ->
+                recordedPkg = pkg
+                recordedError = error
+            }
+        )
+
+        val plan = instrumentedBackend.resolveDownloadPlan(app = sampleStoreApp())
         assertFalse(plan.fromV5)
+        assertNotNull(plan.v5FallbackReason)
+        assertTrue(plan.v5FallbackReason!!.contains("HTTP 500"))
+        assertEquals("ru.example.app", recordedPkg)
+        assertNotNull(recordedError)
+        assertTrue(RuStoreBackendClient.formatV5FailureReason(recordedError!!).contains("HTTP 500"))
         assertEquals(1, plan.downloads.size)
         assertEquals("https://static-m.rustore.ru/fallback.zip", plan.downloads[0].fileInfo.url)
         assertNull(plan.downloads[0].deltaInfo)
