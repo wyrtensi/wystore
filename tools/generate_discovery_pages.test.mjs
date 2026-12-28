@@ -107,6 +107,11 @@ test('generated RU/EN catalog HTML and llms feeds pass clean .ru, JSON-LD, acces
     assert.ok(html.includes('data-contact-reveal'), `${lang} must include click-to-reveal contact`);
     assert.ok(html.includes('id="rightsholders"'), `${lang} must include #rightsholders anchor`);
     assert.ok(html.includes('wystore-color-scheme'), `${lang} must include pre-paint theme init`);
+    assert.ok(
+      html.indexOf('class="pg-catalog-note"') > -1 &&
+        html.indexOf('class="pg-catalog-note"') < html.indexOf('id="sources-heading"'),
+      `${lang} abridged-catalog notice must appear near the top before sources`
+    );
 
     const cardCount = (html.match(/data-app-card/g) || []).length;
     assert.equal(cardCount, 61, `${lang} visible card count must be 61`);

@@ -623,6 +623,18 @@ ${safeJsonLd(jsonLd)}
     </div>
   </section>
 
+  <aside class="pg-catalog-note" role="note" aria-label="${isRu ? 'Важное примечание о составе веб-витрины' : 'Important note about web showcase coverage'}">
+    <svg class="pg-catalog-note-icon" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="10" cy="10" r="7.5"/>
+      <path d="M10 9.2v4.3M10 6.5h.01"/>
+    </svg>
+    <p>${
+      isRu
+        ? 'На сайте показана неполная витрина каталога: часть приложений и категорий скрыта из публичного веб-списка из-за региональных ограничений и законодательных требований. Полный актуальный список с автоматическим подбором сборок под ваше устройство доступен непосредственно в приложении Wy Store и в открытых репозиториях <a href="https://github.com/wyrtensi/wystore-library" target="_blank" rel="noopener">wyrtensi/wystore-library</a> и <a href="https://github.com/wyrtensi/wystore" target="_blank" rel="noopener">wyrtensi/wystore</a>.'
+        : 'This public web catalogue is an abridged showcase rather than the full directory: some apps and categories are omitted on the website due to regional regulatory restrictions. The full live index with automatic device matching is available inside the Wy Store app and open repositories (<a href="https://github.com/wyrtensi/wystore-library" target="_blank" rel="noopener">wyrtensi/wystore-library</a> and <a href="https://github.com/wyrtensi/wystore" target="_blank" rel="noopener">wyrtensi/wystore</a>).'
+    }</p>
+  </aside>
+
   <section class="pg-section" aria-labelledby="sources-heading">
     <div class="pg-section-head">
       <h2 id="sources-heading">${isRu ? 'Четыре источника — одна проверка подписи' : 'Four sources — one signature check'}</h2>
@@ -680,12 +692,6 @@ ${cardsHtml}
       <p>${isRu ? 'По вашему запросу на витрине ничего не нашлось.' : 'No apps on the showcase match your filter.'}</p>
       <button type="button" id="catalog-reset" class="pg-btn-secondary">${isRu ? 'Сбросить фильтр' : 'Reset filter'}</button>
     </div>
-
-    <p class="pg-catalog-note">${
-      isRu
-        ? 'На сайте показана неполная витрина каталога: часть приложений и категорий скрыта из публичного веб-списка из-за региональных ограничений и законодательных требований. Полный актуальный список с автоматическим подбором сборок под ваше устройство доступен непосредственно в приложении Wy Store и в открытых репозиториях <a href="https://github.com/wyrtensi/wystore-library" target="_blank" rel="noopener">wyrtensi/wystore-library</a> и <a href="https://github.com/wyrtensi/wystore" target="_blank" rel="noopener">wyrtensi/wystore</a>.'
-        : 'This public web catalogue is an abridged showcase rather than the full directory: some apps and categories are omitted on the website due to regional regulatory restrictions. The full live index with automatic device matching is available inside the Wy Store app and open repositories (<a href="https://github.com/wyrtensi/wystore-library" target="_blank" rel="noopener">wyrtensi/wystore-library</a> and <a href="https://github.com/wyrtensi/wystore" target="_blank" rel="noopener">wyrtensi/wystore</a>).'
-    }</p>
   </section>
 
   <section class="pg-section" aria-labelledby="github-heading">
