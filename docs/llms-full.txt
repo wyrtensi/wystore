@@ -5,7 +5,7 @@
 
 ## Overview
 
-Wy Store (`app.wystore`, current version 0.8.3) is an independent, free, open-source (MIT) Android and Android TV application store written in Kotlin and Jetpack Compose. It requires no user account, displays no advertisements, and embeds no third-party analytics SDKs.
+Wy Store (`app.wystore`, current version 0.8.4) is an independent, free, open-source (MIT) Android and Android TV application store written in Kotlin and Jetpack Compose. It requires no user account, displays no advertisements, and embeds no third-party analytics SDKs.
 
 Wy Store unifies four app sources in a single catalog and update queue:
 1. **RuStore** — public catalog and APK download infrastructure for Russian apps (banks, Gosuslugi, marketplaces, transport, delivery) without RuStore's ads, push bloat, or login requirement. Wy Store is independent and not an official RuStore client.
