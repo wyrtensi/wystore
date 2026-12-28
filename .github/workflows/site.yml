@@ -9,10 +9,16 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
-      # The pages carry the app's version, written in at build time.
+      # The pages carry the app's version and curated GitHub catalog count, stamped at build time.
       - 'app/build.gradle.kts'
+      - 'app/src/main/java/dev/wystore/data/GitHubCatalog.kt'
+      - 'tools/generate_discovery_pages.mjs'
+      - 'tools/sync_docs_metrics.mjs'
       - '.github/workflows/site.yml'
       - '.github/scripts/site-*.mjs'
+  schedule:
+    # Daily refresh after wyrtensi/wystore-library sync (03:17 UTC) and sync-docs (05:47 UTC).
+    - cron: '17 6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -36,11 +42,22 @@ jobs:
         with:
           node-version: 24
 
+      - name: Refresh discovery catalog and AI feeds from wyrtensi/wystore-library
+        run: |
+          if ! node tools/generate_discovery_pages.mjs --remote; then
+            echo "::warning::Could not fetch live wyrtensi/wystore-library data; falling back to committed docs/ copies."
+          fi
+
       - name: Assemble dist/ from docs/
         run: node .github/scripts/site-build.mjs
 
-      - name: Check the VirusTotal report destination
-        run: node --test .github/scripts/virustotal-redirect.test.mjs
+      - name: Check site build, VirusTotal redirect, and discovery invariants
+        run: >-
+          node --test
+          .github/scripts/virustotal-redirect.test.mjs
+          .github/scripts/site-build.test.mjs
+          tools/pages-contact.test.mjs
+          tools/sync_docs_metrics.test.mjs
 
       - name: Upload checked site
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

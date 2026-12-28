@@ -10,6 +10,8 @@ import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promi
 import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
+import { parseGitHubCatalog, readGradleVersionInfo } from '../../tools/generate_discovery_pages.mjs';
+import { syncFaqHtml, syncGitHubCountInText, syncHomepageHtml } from '../../tools/sync_docs_metrics.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const docs = join(root, 'docs');
@@ -42,6 +44,7 @@ const HREFLANG_GROUPS = [
   ['/faq/', '/en/faq/']
 ];
 const HOMEPAGES = new Set(HREFLANG_GROUPS[0]);
+const FAQ_PAGES = new Set(HREFLANG_GROUPS[2]);
 const EXPECTED_PAGES = HREFLANG_GROUPS.flat();
 
 const RAW_EMAIL_PATTERN = ['wyrtensi', 'gmail\\.com'].join('@');
@@ -118,9 +121,24 @@ function checkCleanContent(text, label, problems) {
 }
 
 const problems = [];
-const gradle = await readFile(join(root, 'app', 'build.gradle.kts'), 'utf8');
-const version = gradle.match(/versionName\s*=\s*"([^"]+)"/)?.[1];
-if (!version) problems.push('app/build.gradle.kts: versionName not found');
+let version = '';
+let curatedGitHubCount = 0;
+try {
+  const gradle = await readFile(join(root, 'app', 'build.gradle.kts'), 'utf8');
+  version = readGradleVersionInfo(gradle).versionName;
+} catch (err) {
+  problems.push(`app/build.gradle.kts: ${err.message}`);
+}
+try {
+  const githubSource = await readFile(
+    join(root, 'app', 'src', 'main', 'java', 'dev', 'wystore', 'data', 'GitHubCatalog.kt'),
+    'utf8'
+  );
+  curatedGitHubCount = parseGitHubCatalog(githubSource).curatedCount;
+  if (!curatedGitHubCount) problems.push('GitHubCatalog.kt: curated GitHub app count not found');
+} catch (err) {
+  problems.push(`GitHubCatalog.kt: ${err.message}`);
+}
 
 const sitemap = await readFile(join(dist, 'sitemap.xml'), 'utf8');
 const pages = [...sitemap.matchAll(/<loc>https:\/\/wystore\.ru(\/[^<]*)<\/loc>/g)].map((match) => match[1]);
@@ -149,9 +167,13 @@ for (const page of pages) {
     const softwareVersion = /("softwareVersion":\s*)"[^"]*"/;
     if (!softwareVersion.test(html)) {
       problems.push(`${page}: no "softwareVersion" in its JSON-LD`);
+    } else if (version && curatedGitHubCount) {
+      html = syncHomepageHtml(html, { versionName: version, curatedGitHubCount });
     } else if (version) {
       html = html.replace(softwareVersion, `$1"${version}"`);
     }
+  } else if (FAQ_PAGES.has(page) && curatedGitHubCount) {
+    html = syncFaqHtml(html, { curatedGitHubCount });
   }
 
   validateJsonLd(html, page, problems);
@@ -204,7 +226,17 @@ for (const requiredFile of ['llms.txt', 'llms-full.txt', 'robots.txt', 'site.web
   if (!existsSync(target)) {
     problems.push(`${requiredFile} is missing from dist/`);
   } else if (requiredFile === 'llms.txt' || requiredFile === 'llms-full.txt') {
-    checkCleanContent(await readFile(target, 'utf8'), `/${requiredFile}`, problems);
+    let feed = await readFile(target, 'utf8');
+    if (version) {
+      feed = feed
+        .replace(/(- Current version:\s*)\S+/, `$1${version}`)
+        .replace(/(current version\s+)\d+\.\d+\.\d+/i, `$1${version}`);
+    }
+    if (curatedGitHubCount) {
+      feed = syncGitHubCountInText(feed, curatedGitHubCount);
+    }
+    checkCleanContent(feed, `/${requiredFile}`, problems);
+    await writeFile(target, feed);
   } else if (requiredFile === 'site.webmanifest') {
     try {
       JSON.parse(await readFile(target, 'utf8'));
@@ -226,4 +258,4 @@ if (problems.length > 0) {
   for (const problem of problems) console.error(`- ${problem}`);
   process.exit(1);
 }
-console.log(`Site OK: ${pages.length} pages in dist/, app version ${version}.`);
+console.log(`Site OK: ${pages.length} pages in dist/, app version ${version}, ${curatedGitHubCount}+ GitHub apps.`);

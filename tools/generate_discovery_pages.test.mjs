@@ -28,14 +28,21 @@ async function loadRealInputs() {
   return { appsConfig, catalogJson, indexJson, githubSource, appVersion };
 }
 
-test('buildShowcaseModel filters 7 excluded packages, applies text overrides, and counts 122 curated GitHub apps', async () => {
+test('buildShowcaseModel filters excluded packages, applies text overrides, and counts curated GitHub apps dynamically', async () => {
   const inputs = await loadRealInputs();
   const model = buildShowcaseModel(inputs);
 
+  const expectedTotalLibraryApps = inputs.appsConfig.apps.length;
+  const excludedInConfig = inputs.appsConfig.apps.filter((a) =>
+    RU_SHOWCASE_EXCLUDED_PACKAGES.includes(a.package)
+  ).length;
+  const expectedShowcaseApps = expectedTotalLibraryApps - excludedInConfig;
+  const expectedCuratedGitHub = (inputs.githubSource.match(/\bcurated\s*=\s*true\b/g) || []).length;
+
   assert.equal(RU_SHOWCASE_EXCLUDED_PACKAGES.length, 7);
-  assert.equal(model.totalLibraryApps, 68);
-  assert.equal(model.apps.length, 61);
-  assert.equal(model.curatedGitHubCount, 122);
+  assert.equal(model.totalLibraryApps, expectedTotalLibraryApps);
+  assert.equal(model.apps.length, expectedShowcaseApps);
+  assert.equal(model.curatedGitHubCount, expectedCuratedGitHub);
   assert.ok(model.totalVariants > 0);
   assert.ok(model.showcaseVariants > 0);
   assert.equal(model.appVersion, inputs.appVersion);
@@ -114,7 +121,7 @@ test('generated RU/EN catalog HTML and llms feeds pass clean .ru, JSON-LD, acces
     );
 
     const cardCount = (html.match(/data-app-card/g) || []).length;
-    assert.equal(cardCount, 61, `${lang} visible card count must be 61`);
+    assert.equal(cardCount, model.apps.length, `${lang} visible card count must match showcase model`);
 
     const ldMatches = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
     assert.equal(ldMatches.length, 1, `${lang} should have 1 JSON-LD script`);
@@ -127,8 +134,8 @@ test('generated RU/EN catalog HTML and llms feeds pass clean .ru, JSON-LD, acces
     assert.ok(collection, `${lang} CollectionPage`);
     assert.ok(itemList, `${lang} ItemList`);
     assert.ok(breadcrumb, `${lang} BreadcrumbList`);
-    assert.equal(itemList.numberOfItems, 61);
-    assert.equal(itemList.itemListElement.length, 61);
+    assert.equal(itemList.numberOfItems, model.apps.length);
+    assert.equal(itemList.itemListElement.length, model.apps.length);
   }
 
   assert.ok(llmsTxt.includes('33dcb50061a08190f68bbee2d743be38ad4f7307d98dc18dd7e76719c815a258'));

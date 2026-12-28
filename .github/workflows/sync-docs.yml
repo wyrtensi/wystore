@@ -1,0 +1,98 @@
+name: Sync docs versions and counts
+
+# Keeps versionName, versionCode, curated GitHub catalog counts, and generated
+# discovery pages (docs/catalog/, docs/en/catalog/, docs/llms*.txt) synchronized
+# in Git whenever app/build.gradle.kts, GitHubCatalog.kt, or wyrtensi/wystore-library
+# changes.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/build.gradle.kts'
+      - 'app/src/main/java/dev/wystore/data/GitHubCatalog.kt'
+      - 'tools/generate_discovery_pages.mjs'
+      - 'tools/sync_docs_metrics.mjs'
+      - '.github/workflows/sync-docs.yml'
+  schedule:
+    # Daily sync after wyrtensi/wystore-library APK/metadata refresh (03:17 UTC)
+    # and before the scheduled site deploy (06:17 UTC).
+    - cron: '47 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-docs
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync docs versions, counts, and catalog
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+
+      - name: Sync versions, counts, catalog pages, and AI feeds
+        run: node tools/sync_docs_metrics.mjs --with-discovery --remote
+
+      - name: Verify assembled site and docs tests
+        run: |
+          node tools/sync_docs_metrics.mjs --check
+          node .github/scripts/site-build.mjs
+          node --test \
+            .github/scripts/site-build.test.mjs \
+            .github/scripts/virustotal-redirect.test.mjs \
+            tools/pages-contact.test.mjs \
+            tools/sync_docs_metrics.test.mjs
+
+      - name: Commit and push updated docs if changed
+        run: |
+          if [ -z "$(git status --porcelain -- README*.md docs/)" ]; then
+            echo "No documentation changes to commit."
+            exit 0
+          fi
+          git config user.name "wyrtensi"
+          git config user.email "wyrtensi@gmail.com"
+          git add \
+            README.md \
+            README.en.md \
+            README.uk.md \
+            README.be.md \
+            README.kk.md \
+            README.lv.md \
+            README.sr.md \
+            README.uz.md \
+            README.zh.md \
+            docs/store-listing.md \
+            docs/index.html \
+            docs/en/index.html \
+            docs/uk/index.html \
+            docs/be/index.html \
+            docs/kk/index.html \
+            docs/lv/index.html \
+            docs/uz/index.html \
+            docs/zh/index.html \
+            docs/faq/index.html \
+            docs/en/faq/index.html \
+            docs/catalog/index.html \
+            docs/en/catalog/index.html \
+            docs/llms.txt \
+            docs/llms-full.txt
+          if git diff --cached --quiet; then
+            echo "No staged changes to commit."
+            exit 0
+          fi
+          git commit -m "chore(docs): sync app version and catalog counts"
+          git push origin HEAD:main

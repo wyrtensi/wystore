@@ -128,7 +128,7 @@ function makeMonogram(name) {
   return single.slice(0, 2).toUpperCase();
 }
 
-function parseGitHubCatalog(githubSource) {
+export function parseGitHubCatalog(githubSource) {
   const blocks = String(githubSource || '').split(/GitHubCatalogEntry\(/).slice(1);
   let curatedCount = 0;
   const safeEntries = [];
@@ -938,28 +938,26 @@ General anonymous feedback and app requests: https://wystore.ru/feedback/
 `;
 }
 
+export function readGradleVersionInfo(gradleSource) {
+  const versionName = String(gradleSource || '').match(/\bversionName\s*=\s*"([^"]+)"/)?.[1];
+  const versionCodeRaw = String(gradleSource || '').match(/\bversionCode\s*=\s*(\d+)/)?.[1];
+  if (!versionName) throw new Error('Could not read versionName from app/build.gradle.kts');
+  if (!versionCodeRaw) throw new Error('Could not read versionCode from app/build.gradle.kts');
+  return { versionName, versionCode: Number(versionCodeRaw) };
+}
+
 async function fetchJson(url) {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
   return res.json();
 }
 
-async function main() {
-  const args = process.argv.slice(2);
-  const useRemote = args.includes('--remote');
-  const libIdx = args.indexOf('--library-dir');
-  const scriptDir = dirname(fileURLToPath(import.meta.url));
-  const root = resolve(scriptDir, '..');
-  const libraryDir = libIdx >= 0 && args[libIdx + 1]
-    ? resolve(args[libIdx + 1])
-    : resolve(root, '../wystore-library');
-
+export async function generateDiscoveryPages({ root, libraryDir, useRemote = false }) {
   const [gradle, githubSource] = await Promise.all([
     readFile(resolve(root, 'app/build.gradle.kts'), 'utf8'),
     readFile(resolve(root, 'app/src/main/java/dev/wystore/data/GitHubCatalog.kt'), 'utf8')
   ]);
-  const appVersion = gradle.match(/versionName\s*=\s*"([^"]+)"/)?.[1];
-  if (!appVersion) throw new Error('Could not read versionName from app/build.gradle.kts');
+  const { versionName: appVersion } = readGradleVersionInfo(gradle);
 
   let appsConfig;
   let catalogJson;
@@ -989,15 +987,40 @@ async function main() {
     ['docs/llms-full.txt', renderLlmsFullTxt(model)]
   ];
 
+  const changed = [];
   for (const [relPath, content] of outputs) {
     const bad = content.match(FORBIDDEN_RU_SHOWCASE_RE);
     if (bad) {
       throw new Error(`Clean .ru showcase violation in ${relPath}: matched "${bad[0]}"`);
     }
     const outPath = resolve(root, relPath);
-    await mkdir(dirname(outPath), { recursive: true });
-    await writeFile(outPath, content, 'utf8');
+    let current = null;
+    try {
+      current = await readFile(outPath, 'utf8');
+    } catch {
+      current = null;
+    }
+    if (current !== content) {
+      await mkdir(dirname(outPath), { recursive: true });
+      await writeFile(outPath, content, 'utf8');
+      changed.push(relPath);
+    }
   }
+
+  return { model, changed };
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const useRemote = args.includes('--remote');
+  const libIdx = args.indexOf('--library-dir');
+  const scriptDir = dirname(fileURLToPath(import.meta.url));
+  const root = resolve(scriptDir, '..');
+  const libraryDir = libIdx >= 0 && args[libIdx + 1]
+    ? resolve(args[libIdx + 1])
+    : resolve(root, '../wystore-library');
+
+  const { model } = await generateDiscoveryPages({ root, libraryDir, useRemote });
 
   console.log(
     `Generated discovery pages: ${model.apps.length} showcase apps, ${model.curatedGitHubCount} curated GitHub apps, version ${model.appVersion}.`
