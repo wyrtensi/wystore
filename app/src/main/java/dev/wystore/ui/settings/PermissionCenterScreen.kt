@@ -185,14 +185,7 @@ fun PermissionCenterScreen(
                                 alreadyAsked = notificationsAsked
                             )
                             val openSettings = {
-                                val opened = runCatching {
-                                    context.startActivity(permissionRepository.notificationSettingsIntent())
-                                }.isSuccess
-                                if (!opened) {
-                                    runCatching {
-                                        context.startActivity(permissionRepository.applicationDetailsIntent())
-                                    }
-                                }
+                                openNotificationSettingsWithFallback(context)
                             }
                             if (action == NotificationPermissionAction.ASK_SYSTEM &&
                                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU

@@ -394,7 +394,7 @@ class AgentProvider : ContentProvider() {
             ?: return errorJson(packageName, source, "not queued")
         handoff.mark(row.id)
         if (created != null && row.state == QueueState.AVAILABLE.name) {
-            TransferDispatcher.dispatch(context, row.id)
+            TransferDispatcher.dispatch(context, row.id, label = row.label)
         }
         return queuedJson(
             packageName = row.packageName,
@@ -456,7 +456,7 @@ class AgentProvider : ContentProvider() {
             ?: return errorJson(target.packageName, ManagedSource.WY_STORE, "not queued")
         handoff.mark(row.id)
         if (created != null && row.state == QueueState.AVAILABLE.name) {
-            TransferDispatcher.dispatch(context, row.id)
+            TransferDispatcher.dispatch(context, row.id, label = row.label)
         }
         return queuedJson(
             packageName = row.packageName,
@@ -530,7 +530,7 @@ class AgentProvider : ContentProvider() {
             val row = repository.getEntityById(reusable.id) ?: reusable
             handoff.mark(row.id)
             if (row.state == QueueState.AVAILABLE.name) {
-                TransferDispatcher.dispatch(context, row.id)
+                TransferDispatcher.dispatch(context, row.id, label = row.label)
             }
             return queuedJson(
                 packageName = row.packageName,
@@ -566,7 +566,7 @@ class AgentProvider : ContentProvider() {
         }
         handoff.mark(row.id)
         if (row.state == QueueState.AVAILABLE.name) {
-            TransferDispatcher.dispatch(context, row.id)
+            TransferDispatcher.dispatch(context, row.id, label = row.label)
         }
         return queuedJson(
             packageName = row.packageName,

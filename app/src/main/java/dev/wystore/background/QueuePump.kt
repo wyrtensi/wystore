@@ -119,7 +119,7 @@ object QueuePump {
         // it - and, since the queue moves one item at a time, that is most of them.
         runCatching {
             if (QueueOrigin.isUserRequested(next.priority)) {
-                TransferDispatcher.dispatch(context.applicationContext, next.id)
+                TransferDispatcher.dispatch(context.applicationContext, next.id, label = next.label)
             } else {
                 TransferDispatcher.dispatchUnattended(
                     context = context.applicationContext,

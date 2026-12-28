@@ -1,10 +1,12 @@
 package dev.wystore.updates
 
+import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.FileProvider
 import dev.wystore.BuildConfig
@@ -43,6 +45,51 @@ sealed interface PreparedInstall {
         /** Asked Android to skip the dialog; see [SilentInstallRefusal]. */
         val silent: Boolean = false
     ) : PreparedInstall
+}
+
+/**
+ * API-gated [PackageInstaller.SessionParams] configuration computed independently of the Android
+ * framework so unit tests can assert every SDK boundary directly on the JVM.
+ */
+data class InstallSessionParamsSpec(
+    val packageName: String,
+    val installReason: Int,
+    val packageSource: Int?,
+    val requireUserAction: Int?,
+    val requestUpdateOwnership: Boolean,
+    val requestsSilence: Boolean
+)
+
+object InstallSessionParamsPolicy {
+    @SuppressLint("InlinedApi")
+    fun build(
+        sdkInt: Int,
+        packageName: String,
+        silent: Boolean,
+        requiresUpdateOwnership: Boolean
+    ): InstallSessionParamsSpec {
+        val requestsSilence = silent && !requiresUpdateOwnership && sdkInt >= Build.VERSION_CODES.S
+        val requireUserAction = when {
+            requiresUpdateOwnership && sdkInt >= Build.VERSION_CODES.S ->
+                PackageInstaller.SessionParams.USER_ACTION_REQUIRED
+            requestsSilence ->
+                PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED
+            else -> null
+        }
+        val packageSource = if (sdkInt >= Build.VERSION_CODES.TIRAMISU) {
+            PackageInstaller.PACKAGE_SOURCE_STORE
+        } else {
+            null
+        }
+        return InstallSessionParamsSpec(
+            packageName = packageName,
+            installReason = PackageManager.INSTALL_REASON_USER,
+            packageSource = packageSource,
+            requireUserAction = requireUserAction,
+            requestUpdateOwnership = sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
+            requestsSilence = requestsSilence
+        )
+    }
 }
 
 class InstallSessionWriter(private val context: Context) {
@@ -144,21 +191,28 @@ class InstallSessionWriter(private val context: Context) {
         silent: Boolean,
         requiresUpdateOwnership: Boolean
     ): PreparedInstall.Session {
-        val requestsSilence = silent && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        val spec = InstallSessionParamsPolicy.build(
+            sdkInt = Build.VERSION.SDK_INT,
+            packageName = packageName,
+            silent = silent,
+            requiresUpdateOwnership = requiresUpdateOwnership
+        )
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
-            setAppPackageName(packageName)
+            setAppPackageName(spec.packageName)
+            setInstallReason(spec.installReason)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                spec.packageSource?.let(::setPackageSource)
+            }
             // A request, not an instruction. When Android declines - the app targets too old an
             // API, someone else has since become its installer - the session reports that user
             // action is needed and the ordinary confirmation runs, exactly as it did before.
-            if (requiresUpdateOwnership && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
-            } else if (requestsSilence) {
-                setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                spec.requireUserAction?.let(::setRequireUserAction)
             }
             // Android 14 can assign update ownership on initial installation. This requests that
             // role; Android may decline it or exempt another installer from the ownership prompt,
             // including privileged installers operating in managed profiles.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && spec.requestUpdateOwnership) {
                 setRequestUpdateOwnership(true)
             }
         }
@@ -191,7 +245,7 @@ class InstallSessionWriter(private val context: Context) {
                 )
             )
 
-            return PreparedInstall.Session(queueId, packageName, sessionId, callbackToken, requestsSilence)
+            return PreparedInstall.Session(queueId, packageName, sessionId, callbackToken, spec.requestsSilence)
         } catch (e: Exception) {
             packageInstaller.abandonSession(sessionId)
             throw e

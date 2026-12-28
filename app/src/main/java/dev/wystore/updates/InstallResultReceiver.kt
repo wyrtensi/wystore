@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import androidx.core.content.IntentCompat
 import dev.wystore.background.QueuePump
 import dev.wystore.data.EventLog
 import dev.wystore.updates.model.QueueErrorCode
@@ -85,8 +86,11 @@ class InstallResultReceiver : BroadcastReceiver() {
         val silentRequested = intent.getBooleanExtra(InstallSessionWriter.EXTRA_SILENT, false)
 
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-            @Suppress("DEPRECATION")
-            val confirmation = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)?.apply {
+            val confirmation = IntentCompat.getParcelableExtra(
+                intent,
+                Intent.EXTRA_INTENT,
+                Intent::class.java
+            )?.apply {
                 addFlags(DIALOG_FLAGS)
             }
             val shown = confirmation != null && canConfirmNow(context) &&

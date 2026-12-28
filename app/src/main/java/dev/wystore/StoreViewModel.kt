@@ -1828,7 +1828,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                 if (shouldDisplace) {
                     queueCoordinator.downloadNow(row.id)
                 } else {
-                    dev.wystore.background.TransferDispatcher.dispatch(getApplication(), row.id)
+                    dev.wystore.background.TransferDispatcher.dispatch(getApplication(), row.id, label = row.label)
                 }
             } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
             catch (error: Exception) { _state.update { it.copy(message = SourceTextResolver.describe(localizedAppContext(), error) ?: string(R.string.vm_open_details_failed)) } }
@@ -3752,7 +3752,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
                             manual = true
                         )
                         if (row != null) {
-                            dev.wystore.background.TransferDispatcher.dispatch(getApplication(), row.id)
+                            dev.wystore.background.TransferDispatcher.dispatch(getApplication(), row.id, label = row.label)
                             libraryQueued++
                         }
                     } catch (cancel: kotlinx.coroutines.CancellationException) {

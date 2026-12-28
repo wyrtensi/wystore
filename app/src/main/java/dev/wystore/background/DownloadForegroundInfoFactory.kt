@@ -9,9 +9,30 @@ import androidx.work.ForegroundInfo
 import dev.wystore.R
 import dev.wystore.data.DownloadProgress
 import dev.wystore.localization.AppLocaleController
+import dev.wystore.settings.AppLanguage
 import dev.wystore.settings.SettingsRepository
 
 object DownloadForegroundInfoFactory {
+    /**
+     * Normalizes a transfer label so blank or whitespace-only values fall back to the generic
+     * downloading title instead of producing strings like `"Downloading "`.
+     */
+    fun normalizeLabel(label: String?): String? =
+        label?.trim()?.takeIf { it.isNotEmpty() }
+
+    internal fun resolveContentTitle(
+        label: String?,
+        formatWithLabel: (String) -> String,
+        genericTitle: () -> String
+    ): String {
+        val normalized = normalizeLabel(label)
+        return if (normalized != null) {
+            formatWithLabel(normalized)
+        } else {
+            genericTitle()
+        }
+    }
+
     /**
      * @param label the app being fetched, or null when the notification has to exist before the
      * queue row behind it has been read - WorkManager asks for one before the worker starts.
@@ -22,10 +43,14 @@ object DownloadForegroundInfoFactory {
         progress: DownloadProgress? = null,
         packageName: String? = null
     ): ForegroundInfo {
-        val localized = AppLocaleController.localizedContext(
-            context,
+        // On API 33+, LocaleManager already applies the per-app locale to applicationContext;
+        // avoid a cold-start runBlocking DataStore read on the main thread inside UIDT onStartJob.
+        val language = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             SettingsRepository(context).currentSettings().language
-        )
+        } else {
+            AppLanguage.SYSTEM
+        }
+        val localized = AppLocaleController.localizedContext(context, language)
         val percent = progress?.let { (it.fraction * 100).toInt().coerceIn(0, 100) }
         val contentText = if (progress != null && progress.totalBytes > 0) {
             val mbDownloaded = progress.downloadedBytes / 1_048_576.0
@@ -50,11 +75,11 @@ object DownloadForegroundInfoFactory {
             .setLargeIcon(packageName?.let { NotificationArt.iconFor(context, it) })
             .setColor(ContextCompat.getColor(context, R.color.notification_accent))
             .setContentTitle(
-                if (label != null) {
-                    localized.getString(R.string.notif_downloading_title, label)
-                } else {
-                    localized.getString(R.string.notif_downloading_title_generic)
-                }
+                resolveContentTitle(
+                    label = label,
+                    formatWithLabel = { localized.getString(R.string.notif_downloading_title, it) },
+                    genericTitle = { localized.getString(R.string.notif_downloading_title_generic) }
+                )
             )
             .setContentText(contentText)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)

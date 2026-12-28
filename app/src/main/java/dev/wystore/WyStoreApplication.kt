@@ -20,6 +20,8 @@ import dev.wystore.data.GoogleAdoptionPolicy
 import dev.wystore.settings.SettingsRepository
 import dev.wystore.settings.toStoreSettings
 import dev.wystore.updates.ManualInstallScheduler
+import dev.wystore.updates.PackageChangeDecision
+import dev.wystore.updates.PackageChangedReceiver
 import dev.wystore.updates.QueueCoordinator
 import dev.wystore.updates.PendingReinstallStore
 import dev.wystore.updates.UpdateScheduler
@@ -39,23 +41,74 @@ class WyStoreApplication : Application(), ImageLoaderFactory {
     /** Registered for the life of the process, so no package change is missed. */
     private val packageChangeReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            invalidateInstalledApps()
-            observeGooglePlayUpdates()
-            if (intent?.action == Intent.ACTION_PACKAGE_FULLY_REMOVED ||
-                (intent?.action == Intent.ACTION_PACKAGE_REMOVED && !intent.getBooleanExtra(Intent.EXTRA_REPLACING, false))) {
-                intent.data?.schemeSpecificPart?.let(::finishPendingReinstall)
-            }
-            if (intent?.action == Intent.ACTION_PACKAGE_ADDED || intent?.action == Intent.ACTION_PACKAGE_REPLACED) {
-                intent.data?.schemeSpecificPart?.let(::discardOutdatedDownloads)
+            val decision = PackageChangedReceiver.classify(
+                action = intent?.action,
+                packageName = intent?.data?.schemeSpecificPart,
+                replacing = intent?.getBooleanExtra(Intent.EXTRA_REPLACING, false) == true
+            )
+            when (decision) {
+                PackageChangeDecision.Ignore -> return
+                is PackageChangeDecision.Removed -> {
+                    invalidateInstalledApps()
+                    val pending = goAsync()
+                    applicationScope.launch(Dispatchers.IO) {
+                        try {
+                            runCatching { finishPendingReinstallNow(decision.packageName) }
+                                .onFailure { error ->
+                                    android.util.Log.w(
+                                        "WyStoreApplication",
+                                        "Could not finish pending reinstall for ${decision.packageName}",
+                                        error
+                                    )
+                                }
+                            refreshGooglePlayUpdates()
+                        } finally {
+                            pending?.finish()
+                        }
+                    }
+                }
+                is PackageChangeDecision.Installed -> {
+                    invalidateInstalledApps()
+                    val pending = goAsync()
+                    applicationScope.launch(Dispatchers.IO) {
+                        try {
+                            runCatching {
+                                PackageChangedReceiver.reconcileInstalledPackage(
+                                    this@WyStoreApplication,
+                                    decision.packageName
+                                )
+                            }.onFailure { error ->
+                                android.util.Log.w(
+                                    "WyStoreApplication",
+                                    "Could not reconcile installed package ${decision.packageName}",
+                                    error
+                                )
+                            }
+                            // Run after reconciliation so a verified ownership handover clears
+                            // googlePlayUpdatedAt before GooglePlayUpdateMonitor refreshes the shade.
+                            refreshGooglePlayUpdates()
+                        } finally {
+                            pending?.finish()
+                        }
+                    }
+                }
             }
         }
     }
 
     private fun observeGooglePlayUpdates() {
         applicationScope.launch(Dispatchers.IO) {
+            refreshGooglePlayUpdates()
+        }
+    }
+
+    private suspend fun refreshGooglePlayUpdates() {
+        runCatching {
             val repository = StoreRepository(this@WyStoreApplication)
             dev.wystore.data.GooglePlayUpdateMonitor(this@WyStoreApplication)
                 .refresh(repository.installedApps())
+        }.onFailure { error ->
+            android.util.Log.w("WyStoreApplication", "Could not refresh Google Play update monitor", error)
         }
     }
 
@@ -72,7 +125,12 @@ class WyStoreApplication : Application(), ImageLoaderFactory {
         // onReceive is the main thread, and both reads below go to disk - the settings one can
         // even block on a cold cache when the broadcast is what started the process.
         applicationScope.launch(Dispatchers.IO) {
-            pendingReinstallMutex.withLock {
+            finishPendingReinstallNow(removedPackage)
+        }
+    }
+
+    private suspend fun finishPendingReinstallNow(removedPackage: String) {
+        pendingReinstallMutex.withLock {
                 val store = PendingReinstallStore(this@WyStoreApplication)
                 val pending = store.read(removedPackage) ?: return@withLock
                 if (pending.removedPackageName != removedPackage) return@withLock
@@ -114,23 +172,6 @@ class WyStoreApplication : Application(), ImageLoaderFactory {
                     )
                 }
             }
-        }
-    }
-
-    /**
-     * Another store, or adb, may have just installed what Wy Store had downloaded for this app -
-     * see [dev.wystore.updates.OutdatedDownloadPolicy].
-     */
-    private fun discardOutdatedDownloads(changedPackage: String) {
-        applicationScope.launch(Dispatchers.IO) {
-            runCatching {
-                val discarded = dev.wystore.updates.QueueRepository.getInstance(this@WyStoreApplication)
-                    .discardOutdated(changedPackage) { packageName ->
-                        dev.wystore.data.InstalledPackageLookup.versionCode(packageManager, packageName)
-                    }
-                if (discarded) dev.wystore.updates.PendingUpdateNotifier(this@WyStoreApplication).refresh()
-            }
-        }
     }
 
     override fun onCreate() {
@@ -143,6 +184,8 @@ class WyStoreApplication : Application(), ImageLoaderFactory {
         // uninstall dialog is exactly what sends the Activity to onStop, so the one broadcast that
         // says "this app is gone" arrived while nobody was listening. The next onResume then read
         // a cache nothing had invalidated and showed the app as still installed.
+        // Protected system broadcasts (ACTION_PACKAGE_*) are delivered by system_server even with
+        // RECEIVER_NOT_EXPORTED, while preventing third-party apps from spoofing them on API 33+.
         ContextCompat.registerReceiver(
             this,
             packageChangeReceiver,

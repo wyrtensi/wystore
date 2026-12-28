@@ -83,21 +83,29 @@ class UpdateDownloadWorker(
         val queueId = inputData.getString(KEY_QUEUE_ID) ?: return Result.failure()
         val item = queueRepository.getById(queueId) ?: return Result.failure()
 
-        // Promotion can be refused - notifications turned off, a foreground service the system
-        // will not start right now - and that is not a reason to abandon a download the user
-        // asked for. Let it run without its notification instead of failing silently.
-        runCatching {
-            setForeground(
-                DownloadForegroundInfoFactory.createForegroundInfo(
-                    context = applicationContext,
-                    label = item.label,
-                    packageName = item.packageName
-                )
+        val allowForeground = inputData.getBoolean(KEY_ALLOW_FOREGROUND, true)
+        if (shouldPromoteToForeground(
+                sdkInt = Build.VERSION.SDK_INT,
+                allowForegroundFlag = allowForeground,
+                isAppForeground = TransferDispatcher.isProcessInForeground(),
+                isIgnoringBatteryOptimizations = TransferDispatcher.isIgnoringBatteryOptimizations(applicationContext)
             )
+        ) {
+            // Promotion can still be refused if the app transitions to background mid-race or
+            // notifications are blocked; let WorkManager continue the download instead of failing.
+            runCatching {
+                setForeground(
+                    DownloadForegroundInfoFactory.createForegroundInfo(
+                        context = applicationContext,
+                        label = item.label,
+                        packageName = item.packageName
+                    )
+                )
+            }
         }
 
         return try {
-            executor.execute(queueId)
+            executor.execute(queueId, priorAttempts = runAttemptCount)
             // The transfer slot is free again; whatever is queued behind this can have it. Without
             // this the next item would sit at AVAILABLE until someone pressed "start" by hand.
             QueuePump.startNext(applicationContext)
@@ -171,7 +179,7 @@ class UpdateDownloadWorker(
         private val coordinator = NotificationCoordinator(context)
         private val storeRepository = StoreRepository(context)
 
-        suspend fun execute(queueId: String) = withContext(Dispatchers.IO) {
+        suspend fun execute(queueId: String, priorAttempts: Int = 0) = withContext(Dispatchers.IO) {
             val entity = queueRepository.getEntityById(queueId)
                 ?: throw IllegalArgumentException("Queue item not found: $queueId")
 
@@ -311,7 +319,28 @@ class UpdateDownloadWorker(
                                         )
                                         reportProgress(queueId, reusedProgress, coordinator, transferGeneration)
                                         patchedOut
-                                    } else try {
+                                    } else {
+                                        val insufficientSpaceDetail = insufficientDeltaSpaceDetail(
+                                            declaredTargetBytes = artifact.size,
+                                            sourceApkBytes = sourceApk.length(),
+                                            workDir = deltaWorkDir,
+                                            fallbackDir = tempDir
+                                        )
+                                        if (insufficientSpaceDetail != null) {
+                                            runCatching {
+                                                EventLog(context).record(
+                                                    packageName = entity.packageName,
+                                                    code = "LIBRARY_DELTA_FALLBACK",
+                                                    detail = insufficientSpaceDetail
+                                                )
+                                            }
+                                            runCatching { deltaWorkDir.deleteRecursively() }
+                                            progressTracker.adjustForFallback(
+                                                oldItemPlannedBytes = delta.totalDownloadBytes,
+                                                newItemPlannedBytes = artifact.size
+                                            )
+                                            null
+                                        } else try {
                                         val patchFile = downloader.downloadGitHubApk(
                                             dev.wystore.data.GitHubAsset(
                                                 0,
@@ -392,6 +421,13 @@ class UpdateDownloadWorker(
                                         throw cancellation
                                     } catch (error: Throwable) {
                                         currentCoroutineContext().ensureActive()
+                                        if (dev.wystore.data.delta.DeltaPatchingPolicy.shouldRethrowDeltaErrorForRetry(
+                                                error = error,
+                                                priorAttempts = priorAttempts
+                                            )
+                                        ) {
+                                            throw error
+                                        }
                                         runCatching {
                                             EventLog(context).record(
                                                 packageName = entity.packageName,
@@ -406,6 +442,7 @@ class UpdateDownloadWorker(
                                             newItemPlannedBytes = artifact.size
                                         )
                                         null
+                                    }
                                     }
                                 } else {
                                     null
@@ -573,6 +610,7 @@ class UpdateDownloadWorker(
                                     installedByNormHash = installedByNormHash,
                                     queueId = queueId,
                                     transferGeneration = transferGeneration,
+                                    priorAttempts = priorAttempts,
                                     onFullArtifactsFallback = { wholeArtifacts ->
                                         sourceArtifactHash = wholeArtifacts.firstOrNull()?.sourceHash
                                     }
@@ -700,7 +738,8 @@ class UpdateDownloadWorker(
                                     release = selectedRelease!!,
                                     targetApkAsset = asset,
                                     tempDir = tempDir,
-                                    transferGeneration = transferGeneration
+                                    transferGeneration = transferGeneration,
+                                    priorAttempts = priorAttempts
                                 )
                             } else {
                                 null
@@ -1230,6 +1269,30 @@ class UpdateDownloadWorker(
             )
         }
 
+        private fun insufficientDeltaSpaceDetail(
+            declaredTargetBytes: Long,
+            sourceApkBytes: Long,
+            workDir: File,
+            fallbackDir: File
+        ): String? {
+            val availableSpaceBytes = (workDir.takeIf { it.exists() } ?: fallbackDir).usableSpace
+            if (dev.wystore.data.delta.DeltaPatchingPolicy.hasEnoughWorkSpace(
+                    declaredTargetBytes = declaredTargetBytes,
+                    sourceApkBytes = sourceApkBytes,
+                    availableSpaceBytes = availableSpaceBytes
+                )
+            ) {
+                return null
+            }
+            val requiredSpace = dev.wystore.data.delta.RuStoreDeltaPatcher.requiredWorkSpaceBytes(
+                dev.wystore.data.delta.DeltaPatchingPolicy.estimatedTargetSizeBytes(
+                    declaredTargetBytes,
+                    sourceApkBytes
+                )
+            )
+            return "Insufficient space before delta download: available=$availableSpaceBytes, required=$requiredSpace"
+        }
+
         /**
          * Attempts to assemble a Wy Store self-update APK from a ZSTD delta asset attached to
          * [release] (`wystore-deltas.json` + `.zst` + `.bin`). Returns the verified reconstructed
@@ -1240,7 +1303,8 @@ class UpdateDownloadWorker(
             release: dev.wystore.data.GitHubRelease,
             targetApkAsset: dev.wystore.data.GitHubAsset,
             tempDir: File,
-            transferGeneration: Long
+            transferGeneration: Long,
+            priorAttempts: Int = 0
         ): File? {
             val manifestAsset = dev.wystore.selfupdate.SelfUpdateDeltaPolicy.findManifestAsset(release)
                 ?: return null
@@ -1311,6 +1375,24 @@ class UpdateDownloadWorker(
                         )
                     }
                     return candidateOut
+                }
+
+                val insufficientSpaceDetail = insufficientDeltaSpaceDetail(
+                    declaredTargetBytes = matched.manifest.targetSize,
+                    sourceApkBytes = sourceApk.length(),
+                    workDir = workDir,
+                    fallbackDir = tempDir
+                )
+                if (insufficientSpaceDetail != null) {
+                    runCatching {
+                        EventLog(context).record(
+                            packageName = context.packageName,
+                            code = "SELF_UPDATE_DELTA_FALLBACK",
+                            detail = insufficientSpaceDetail
+                        )
+                    }
+                    runCatching { workDir.deleteRecursively() }
+                    return null
                 }
 
                 val patchFile = downloader.downloadGitHubApk(
@@ -1395,6 +1477,13 @@ class UpdateDownloadWorker(
                 throw cancellation
             } catch (error: Throwable) {
                 currentCoroutineContext().ensureActive()
+                if (dev.wystore.data.delta.DeltaPatchingPolicy.shouldRethrowDeltaErrorForRetry(
+                        error = error,
+                        priorAttempts = priorAttempts
+                    )
+                ) {
+                    throw error
+                }
                 runCatching {
                     EventLog(context).record(
                         packageName = context.packageName,
@@ -1419,6 +1508,7 @@ class UpdateDownloadWorker(
             installedByNormHash: Map<String, File>,
             queueId: String,
             transferGeneration: Long,
+            priorAttempts: Int = 0,
             onFullArtifactsFallback: (List<dev.wystore.data.DownloadArtifact>) -> Unit
         ): List<File> {
             val deltaBudget = readDeltaMemoryBudget()
@@ -1486,7 +1576,26 @@ class UpdateDownloadWorker(
                         continue
                     }
 
-                    try {
+                    val insufficientSpaceDetail = insufficientDeltaSpaceDetail(
+                        declaredTargetBytes = option.fileInfo.size,
+                        sourceApkBytes = sourceApk.length(),
+                        workDir = deltaWorkDir,
+                        fallbackDir = tempDir
+                    )
+                    if (insufficientSpaceDetail != null) {
+                        runCatching {
+                            EventLog(context).record(
+                                packageName = packageName,
+                                code = "RUSTORE_DELTA_FALLBACK",
+                                detail = insufficientSpaceDetail
+                            )
+                        }
+                        runCatching { deltaWorkDir.deleteRecursively() }
+                        progressTracker.adjustForFallback(
+                            oldItemPlannedBytes = expectedDeltaBytes,
+                            newItemPlannedBytes = option.fileInfo.size
+                        )
+                    } else try {
                         progressTracker.resetSpeedBaseline(progressTracker.completedBytes)
                         dev.wystore.data.delta.DeltaTransferSupport.downloadTrustedDeltaFile(
                             client = deltaHttpClient,
@@ -1574,6 +1683,13 @@ class UpdateDownloadWorker(
                         throw cancellation
                     } catch (error: Throwable) {
                         currentCoroutineContext().ensureActive()
+                        if (dev.wystore.data.delta.DeltaPatchingPolicy.shouldRethrowDeltaErrorForRetry(
+                                error = error,
+                                priorAttempts = priorAttempts
+                            )
+                        ) {
+                            throw error
+                        }
                         runCatching {
                             EventLog(context).record(
                                 packageName = packageName,
@@ -1722,7 +1838,31 @@ class UpdateDownloadWorker(
 
     companion object {
         const val KEY_QUEUE_ID = "queue_id"
+        const val KEY_ALLOW_FOREGROUND = "allow_foreground"
         const val MAX_RUN_ATTEMPTS = 5
+
+        /**
+         * Decides whether [doWork] should call `setForeground(...)`.
+         *
+         * Unattended background downloads ([allowForegroundFlag] == false) skip promotion so they
+         * do not trigger `ForegroundServiceStartNotAllowedException` on API 31+ or consume
+         * Android 15/16's 6-hour daily `dataSync` foreground service quota.
+         *
+         * Below API 31 background FGS starts are unrestricted, so user-initiated work promotes
+         * freely. On API 31+, promotion is attempted only while the app is in the foreground or
+         * exempted from battery optimizations; background retries and background queue continuations
+         * keep running inside WorkManager without attempting rejected FGS starts.
+         */
+        internal fun shouldPromoteToForeground(
+            sdkInt: Int = Build.VERSION.SDK_INT,
+            allowForegroundFlag: Boolean,
+            isAppForeground: Boolean,
+            isIgnoringBatteryOptimizations: Boolean
+        ): Boolean {
+            if (!allowForegroundFlag) return false
+            if (sdkInt < Build.VERSION_CODES.S) return true
+            return isAppForeground || isIgnoringBatteryOptimizations
+        }
 
         /**
          * Returns true only when third-party PackageInstaller sessions are refused AND the active

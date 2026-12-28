@@ -21,6 +21,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.graphics.Color
@@ -479,8 +483,19 @@ fun WyStoreRoot(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
+        // Onboarding paints its own full-bleed backdrop before applying horizontal cutout insets
+        // and max-width centering; keeping WyStoreRoot's Scaffold full-bleed avoids side strips
+        // and asymmetric cutout offsets on wide (>840dp) landscape screens.
+        val scaffoldModifier = if (destination == WyStoreDestination.Onboarding) {
+            Modifier.fillMaxSize()
+        } else {
+            Modifier
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+                .widthIn(max = 840.dp)
+                .fillMaxSize()
+        }
         Scaffold(
-            modifier = Modifier.widthIn(max = 840.dp).fillMaxSize(),
+            modifier = scaffoldModifier,
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onBackground,
             // Every screen carries its own Scaffold and top bar, and those already stand clear of

@@ -134,7 +134,7 @@ object GitHubInstallScheduler {
         } else if (requiresUpdateOwnership) {
             PreparedInstallDispatcher.dispatch(appContext, queueEntity.id)
         } else {
-            TransferDispatcher.dispatch(appContext, queueEntity.id)
+            TransferDispatcher.dispatch(appContext, queueEntity.id, label = queueEntity.label)
         }
         return queueEntity.id
     }

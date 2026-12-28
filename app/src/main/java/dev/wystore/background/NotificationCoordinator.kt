@@ -120,7 +120,13 @@ class NotificationCoordinator(
                 .setSmallIcon(R.drawable.ic_stat_wystore)
                 .setLargeIcon(NotificationArt.iconFor(appContext, item.packageName))
                 .setColor(accentColor())
-                .setContentTitle(localized.getString(R.string.notif_downloading_title, item.label))
+                .setContentTitle(
+                    DownloadForegroundInfoFactory.resolveContentTitle(
+                        label = item.label,
+                        formatWithLabel = { localized.getString(R.string.notif_downloading_title, it) },
+                        genericTitle = { localized.getString(R.string.notif_downloading_title_generic) }
+                    )
+                )
                 .setContentText(contentText)
                 .setSubText(etaText(localized, eta))
                 .setProgress(100, percent, totalBytes <= 0)
@@ -537,10 +543,15 @@ class NotificationCoordinator(
          */
         fun ensureChannels(context: Context) = synchronized(COORDINATION_LOCK) {
             val appContext = context.applicationContext
-            val localized = AppLocaleController.localizedContext(
-                appContext,
+            // On API 33+, LocaleManager already applies the per-app locale to applicationContext;
+            // skip reading SettingsRepository synchronously so cold-start UIDT onStartJob does no
+            // main-thread DataStore disk I/O.
+            val language = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
                 SettingsRepository(appContext).currentSettings().language
-            )
+            } else {
+                dev.wystore.settings.AppLanguage.SYSTEM
+            }
+            val localized = AppLocaleController.localizedContext(appContext, language)
             val notificationManager =
                 appContext.getSystemService(NotificationManager::class.java) ?: return
             runCatching {

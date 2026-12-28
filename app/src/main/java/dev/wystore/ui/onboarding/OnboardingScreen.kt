@@ -1,9 +1,7 @@
 package dev.wystore.ui.onboarding
 
 import android.Manifest
-import android.content.Intent
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,8 +28,14 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -122,6 +126,7 @@ import dev.wystore.ui.components.sourceTint
 import dev.wystore.ui.components.switchRow
 import dev.wystore.ui.library.InstalledAppIcon
 import dev.wystore.ui.settings.InstallMethodGroup
+import dev.wystore.ui.settings.openNotificationSettingsWithFallback
 import dev.wystore.ui.theme.LocalHubStyle
 import dev.wystore.updates.PreferredInstallMethod
 import dev.wystore.updates.ShizukuSnapshot
@@ -329,11 +334,18 @@ fun OnboardingScreen(
         }
     }
 
-    Scaffold(
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .background(gradientBackdrop),
-        containerColor = Color.Transparent,
+            .background(gradientBackdrop)
+            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Scaffold(
+            modifier = Modifier
+                .widthIn(max = 840.dp)
+                .fillMaxSize(),
+            containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             Column(
@@ -497,6 +509,7 @@ fun OnboardingScreen(
                 },
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
+        }
         }
     }
 }
@@ -790,17 +803,22 @@ private fun StepInstallAndPermissions(
                                         granted = snapshot.notificationsGranted,
                                         alreadyAsked = notificationsAsked
                                     )
+                                    val openSettings = {
+                                        openNotificationSettingsWithFallback(context)
+                                    }
                                     if (action == NotificationPermissionAction.ASK_SYSTEM &&
                                         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                                     ) {
                                         permissionStore.markAsked()
                                         notificationsAsked = true
-                                        notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                    } else {
-                                        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                                            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                        if (runCatching {
+                                                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                            }.isFailure
+                                        ) {
+                                            openSettings()
                                         }
-                                        runCatching { context.startActivity(intent) }
+                                    } else {
+                                        openSettings()
                                     }
                                 },
                                 modifier = Modifier.align(Alignment.End)

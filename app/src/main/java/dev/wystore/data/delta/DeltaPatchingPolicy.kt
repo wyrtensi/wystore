@@ -1,7 +1,16 @@
 package dev.wystore.data.delta
 
+import dev.wystore.data.SourceError
+import dev.wystore.data.SourceFormatException
+import dev.wystore.data.TransferFailure
+import dev.wystore.data.classifyHttpFailure
 import dev.wystore.data.library.LibraryDelta
+import dev.wystore.data.library.LibraryHttpException
+import kotlinx.coroutines.CancellationException
 import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.nio.file.FileSystemException
 
 /**
  * Pure decision logic governing when ZSTD delta patching is allowed, what native memory budget
@@ -17,6 +26,9 @@ object DeltaPatchingPolicy {
     const val MAX_BASE_APK_BYTES_LOW_RAM_64BIT = 128L * 1024L * 1024L
     const val MAX_BASE_APK_BYTES_64BIT = 512L * 1024L * 1024L
     const val IN_MEMORY_DICT_THRESHOLD_BYTES = 16L * 1024L * 1024L
+    const val MAX_DELTA_TRANSPORT_RETRIES = 2
+
+    private val HTTP_STATUS_REGEX = Regex("""\bHTTP\s+(\d{3})\b""", RegexOption.IGNORE_CASE)
 
     /**
      * Delta patching is only attempted when the user's [deltaPatchingEnabled] setting is on and
@@ -101,6 +113,65 @@ object DeltaPatchingPolicy {
         declaredTargetBytes: Long,
         sourceApkBytes: Long
     ): Long = maxOf(declaredTargetBytes.coerceAtLeast(0L), sourceApkBytes.coerceAtLeast(0L))
+
+    /**
+     * Checks whether [availableSpaceBytes] can accommodate normalizing the base APK, applying the
+     * delta patch, and reattaching the signing block before downloading any `.zst` or signing
+     * block assets.
+     */
+    fun hasEnoughWorkSpace(
+        declaredTargetBytes: Long,
+        sourceApkBytes: Long,
+        availableSpaceBytes: Long
+    ): Boolean {
+        val estimatedTarget = estimatedTargetSizeBytes(declaredTargetBytes, sourceApkBytes)
+        return availableSpaceBytes >= RuStoreDeltaPatcher.requiredWorkSpaceBytes(estimatedTarget)
+    }
+
+    /**
+     * Decides whether a failure thrown during delta transfer should be rethrown to the runner
+     * (WorkManager / UIDT) so the transfer retries and resumes the small delta via HTTP `Range`,
+     * instead of immediately discarding the partial delta and downloading the full APK.
+     *
+     * Retries are capped at [MAX_DELTA_TRANSPORT_RETRIES] so persistent delta-host issues still
+     * fall back cleanly to the full APK before the transfer exhausts its overall retry budget.
+     * Patch/verification errors ([DeltaPatchException]), permanent HTTP 4xx errors (such as 404),
+     * integrity/size mismatches, disk-full `ENOSPC`, and local filesystem failures always fall back
+     * immediately.
+     */
+    fun shouldRethrowDeltaErrorForRetry(error: Throwable, priorAttempts: Int): Boolean {
+        if (error is CancellationException) return true
+        if (priorAttempts !in 0 until MAX_DELTA_TRANSPORT_RETRIES) return false
+        if (error is DeltaPatchException) return false
+
+        return when (error) {
+            is TransferFailure -> error.retryable
+            is LibraryHttpException -> classifyHttpFailure(error.status).retryable
+            is SourceFormatException -> when (error.error) {
+                SourceError.GITHUB_RATE_LIMITED,
+                SourceError.GITHUB_UNAVAILABLE,
+                SourceError.RUSTORE_RATE_LIMITED,
+                SourceError.RUSTORE_UNAVAILABLE,
+                SourceError.RUSTORE_EMPTY_RESPONSE -> true
+                SourceError.DOWNLOAD_FAILED -> {
+                    val status = HTTP_STATUS_REGEX.find(error.message.orEmpty())
+                        ?.groupValues
+                        ?.getOrNull(1)
+                        ?.toIntOrNull()
+                    status != null && classifyHttpFailure(status).retryable
+                }
+                else -> false
+            }
+            is FileNotFoundException,
+            is FileSystemException -> false
+            is IOException -> {
+                val message = error.message.orEmpty()
+                !message.contains("No space left on device", ignoreCase = true) &&
+                    !message.contains("ENOSPC", ignoreCase = true)
+            }
+            else -> false
+        }
+    }
 
     /**
      * Selects the smallest usable static ZSTD delta targeting [targetArtifactSha256] whose
