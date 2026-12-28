@@ -5,87 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#15161a" id="theme-color-meta">
-<script>
-(function () {
-  try {
-    var root = document.documentElement;
-    var params = new URLSearchParams(window.location.search);
-    var urlTheme = (params.get("theme") || "").toLowerCase();
-    var stored = null;
-    try {
-      var s = localStorage.getItem("wystore-color-scheme");
-      if (s === "light" || s === "dark") stored = s;
-    } catch (e) {}
-    var activeTheme = (urlTheme === "light" || urlTheme === "dark") ? urlTheme : stored;
-    if (activeTheme === "light" || activeTheme === "dark") {
-      var cs = document.querySelector('meta[name="color-scheme"]');
-      if (cs) cs.content = activeTheme;
-      root.setAttribute("data-theme", activeTheme);
-    }
-    var isDark = activeTheme
-      ? activeTheme === "dark"
-      : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    var tc = document.getElementById("theme-color-meta");
-    if (tc) tc.content = isDark ? "#15161a" : "#f4f3ef";
-
-    var rawAccent = (params.get("accent") || "").trim().replace(/^#/, "");
-    if (/^[0-9a-f]{6}$/i.test(rawAccent)) {
-      var hex = "#" + rawAccent.toLowerCase();
-      var r = parseInt(rawAccent.slice(0, 2), 16);
-      var g = parseInt(rawAccent.slice(2, 4), 16);
-      var b = parseInt(rawAccent.slice(4, 6), 16);
-      var mix = function (a, c, t) { return Math.round(a + (c - a) * t); };
-      var toHex = function (x, y, z) {
-        return "#" + [x, y, z].map(function (n) {
-          return Math.max(0, Math.min(255, n)).toString(16).padStart(2, "0");
-        }).join("");
-      };
-      var srgb = function (c) { var v = c / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
-      var lum = function (x, y, z) { return 0.2126 * srgb(x) + 0.7152 * srgb(y) + 0.0722 * srgb(z); };
-      var ratio = function (l1, l2) { return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); };
-      var aLum = lum(r, g, b);
-      var ink = ratio(aLum, 1) >= ratio(aLum, lum(20, 21, 24)) ? "#ffffff" : "#141518";
-      var hTarget = isDark ? (aLum > 0.72 ? 0 : 255) : (aLum < 0.06 ? 255 : 0);
-      var hover = toHex(mix(r, hTarget, 0.14), mix(g, hTarget, 0.14), mix(b, hTarget, 0.14));
-      var surfLum = isDark ? lum(29, 30, 36) : 1;
-      var tTarget = isDark ? 255 : 20;
-      var tr = r, tg = g, tb = b;
-      for (var i = 0; i < 12 && ratio(lum(tr, tg, tb), surfLum) < 4.5; i++) {
-        tr = mix(tr, tTarget, 0.18); tg = mix(tg, tTarget, 0.18); tb = mix(tb, tTarget, 0.18);
-      }
-      var textCol = toHex(tr, tg, tb);
-      var soft = "rgba(" + r + ", " + g + ", " + b + ", " + (isDark ? "0.15" : "0.11") + ")";
-      var border = "rgba(" + r + ", " + g + ", " + b + ", 0.44)";
-      var glow = "rgba(" + r + ", " + g + ", " + b + ", " + (isDark ? "0.17" : "0.14") + ")";
-      var glowB = "rgba(" + r + ", " + g + ", " + b + ", 0.08)";
-      var st = root.style;
-      st.setProperty("--accent", hex);
-      st.setProperty("--accent-hover", hover);
-      st.setProperty("--accent-soft", soft);
-      st.setProperty("--accent-border", border);
-      st.setProperty("--accent-glow", glow);
-      st.setProperty("--accent-ink", ink);
-      st.setProperty("--dn-accent", hex);
-      st.setProperty("--dn-accent-btn", hex);
-      st.setProperty("--dn-accent-btn-hover", hover);
-      st.setProperty("--dn-accent-btn-ink", ink);
-      st.setProperty("--dn-accent-text", textCol);
-      st.setProperty("--dn-accent-wash", soft);
-      st.setProperty("--dn-accent-border", border);
-      st.setProperty("--dn-glow-a", glow);
-      st.setProperty("--dn-glow-b", glowB);
-    }
-  } catch (e) {}
-})();
-</script>
+<script src="../assets/theme-init.js"></script>
 <title>Дать на пончик — Wy Store</title>
 <meta name="description" content="Добровольно поддержать разработку Wy Store: перевод по СБП / Ozon Банку или в USDT / Gram в сети TON.">
 <meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
 <link rel="icon" href="../assets/img/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="../assets/img/icon-180.png">
-<link rel="preload" href="../assets/fonts/manrope-500.woff" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="../assets/fonts/manrope-400.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="../assets/fonts/manrope-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/manrope-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="stylesheet" href="./donate.css">
 </head>
@@ -316,6 +246,8 @@
       <a href="../" id="footer-home-link" data-i18n="backHome">На главную Wy Store</a>
       <span aria-hidden="true">·</span>
       <a href="../feedback/" id="footer-feedback-link" data-i18n="footerFeedback">Обратная связь</a>
+      <span aria-hidden="true">·</span>
+      <a href="../privacy/" id="footer-privacy-link" data-i18n="footerPrivacy">Политика конфиденциальности</a>
       <span aria-hidden="true">·</span>
       <a href="https://t.me/+_YytpJdDHgQ4OTYy" target="_blank" rel="noopener" data-i18n="footerChat">Чат в Telegram</a>
       <span aria-hidden="true">·</span>

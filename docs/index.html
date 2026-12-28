@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Wy Store — российские приложения и даже больше | Магазин для Android</title>
-<meta name="description" content="Российские приложения из RuStore и зарубежные, которых нет в российском Google Play и RuStore, плюс GitHub и F-Droid. Без входа, без рекламы, открытый код (MIT).">
+<title>Wy Store — российские приложения и даже больше</title>
+<meta name="description" content="Российские приложения RuStore и зарубежные, которых нет в RU Google Play и RuStore, GitHub и F-Droid. Без входа и рекламы (MIT).">
 <meta name="yandex-verification" content="3accb5438e19401f">
 <meta name="google-site-verification" content="yHZXDSP5u2I9OG7PZ434YDxWez3pRTu75kSXGBoT9a0">
 <meta name="keywords" content="Wy Store, российские приложения Android, магазин приложений Android, RuStore без рекламы, Wy Store Library, GitHub Releases, F-Droid, APK, Android TV">
@@ -30,7 +30,7 @@
 <meta property="og:locale:alternate" content="zh_CN">
 <meta property="og:site_name" content="Wy Store">
 <meta property="og:title" content="Wy Store — российские приложения и даже больше">
-<meta property="og:description" content="Российские приложения из RuStore и зарубежные, которых нет в российском Google Play и RuStore, плюс GitHub и F-Droid. Без входа, без рекламы, открытый код (MIT).">
+<meta property="og:description" content="Российские приложения RuStore и зарубежные, которых нет в RU Google Play и RuStore, GitHub и F-Droid. Без входа и рекламы (MIT).">
 <meta property="og:url" content="https://wystore.ru/">
 <meta property="og:image" content="https://wystore.ru/assets/img/og.png">
 <meta property="og:image:width" content="1200">
@@ -38,7 +38,7 @@
 <meta property="og:image:alt" content="Wy Store — российские приложения и даже больше, открытый магазин для Android и Android TV">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Wy Store — российские приложения и даже больше">
-<meta name="twitter:description" content="Российские приложения из RuStore и зарубежные, которых нет в российском Google Play и RuStore, плюс GitHub и F-Droid. Без входа и рекламы.">
+<meta name="twitter:description" content="Российские приложения RuStore и зарубежные, которых нет в RU Google Play и RuStore, GitHub и F-Droid. Без входа и рекламы (MIT).">
 <meta name="twitter:image" content="https://wystore.ru/assets/img/og.png">
 <meta name="twitter:image:alt" content="Wy Store — российские приложения и даже больше, открытый магазин для Android и Android TV">
 <link rel="icon" href="./favicon.ico" sizes="any">
@@ -47,11 +47,11 @@
 <link rel="icon" href="./assets/img/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="./assets/img/icon-180.png">
 <link rel="manifest" href="./site.webmanifest">
-<link rel="preload" href="./assets/fonts/manrope-500.woff" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="./assets/fonts/manrope-400.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="./assets/fonts/manrope-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./assets/fonts/manrope-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="./assets/img/shots/ru-home.webp" as="image">
 <link rel="preload" href="./assets/app.js" as="script">
-<script>document.documentElement.className += " js";</script>
+<script src="./assets/js-flag.js"></script>
 <link rel="stylesheet" href="./assets/style.css">
 <script type="application/ld+json">
 {
@@ -63,15 +63,15 @@
       "url": "https://wystore.ru/",
       "name": "Wy Store",
       "alternateName": "Российские приложения — и даже больше",
-      "description": "Российские приложения из RuStore и зарубежные, которых нет в российском Google Play и RuStore, плюс GitHub и F-Droid. Без входа, без рекламы, открытый код (MIT).",
+      "description": "Российские приложения RuStore и зарубежные, которых нет в RU Google Play и RuStore, GitHub и F-Droid. Без входа и рекламы (MIT).",
       "inLanguage": ["ru", "en", "uk", "be", "kk", "uz", "lv", "zh"]
     },
     {
       "@type": "WebPage",
       "@id": "https://wystore.ru/",
       "url": "https://wystore.ru/",
-      "name": "Wy Store — российские приложения и даже больше | Магазин для Android",
-      "description": "Российские приложения из RuStore и зарубежные, которых нет в российском Google Play и RuStore, плюс GitHub и F-Droid. Без входа, без рекламы, открытый код (MIT).",
+      "name": "Wy Store — российские приложения и даже больше",
+      "description": "Российские приложения RuStore и зарубежные, которых нет в RU Google Play и RuStore, GitHub и F-Droid. Без входа и рекламы (MIT).",
       "inLanguage": "ru",
       "isPartOf": { "@id": "https://wystore.ru/#website" },
       "about": { "@id": "https://wystore.ru/#app" }
@@ -140,6 +140,7 @@
 <header class="masthead">
   <nav class="nav-pages" aria-label="Разделы сайта">
     <a href="./catalog/">Каталог</a>
+    <a href="./android-tv/">Android&nbsp;TV</a>
     <a href="./faq/">Вопросы</a>
   </nav>
   <nav class="nav" aria-label="Ссылки">
@@ -166,110 +167,131 @@
   <div class="pane">
 
     <section class="scene is-on" id="hero" tabindex="-1" data-screen="home" data-label="Главная">
-      <p class="brandline" style="--i:0"><img src="./assets/img/icon-192.webp" width="192" height="192" alt="">Wy&nbsp;Store</p>
-      <h1 style="--i:1">Российские приложения — <em>и даже больше</em></h1>
-      <p style="--i:2">
+      <p class="brandline"><img src="./assets/img/icon-192.webp" width="192" height="192" alt="">Wy&nbsp;Store</p>
+      <h1>Российские приложения — <em>и даже больше</em></h1>
+      <p>
         Российские банки, сервисы и маркетплейсы из RuStore без рекламы и входа — плюс популярные
-        зарубежные приложения, недоступные в российском Google&nbsp;Play и RuStore (ChatGPT, Spotify,
-        Canva, DeepL и другие), а также открытые проекты с GitHub и F-Droid.
+        зарубежные программы, недоступные в российском Google&nbsp;Play (ChatGPT, Spotify, Canva,
+        DeepL и другие), а также открытые проекты с GitHub и F-Droid.
       </p>
-      <p class="cta" style="--i:3">
+      <p class="cta">
         <a class="btn" data-download href="https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8v8.4M4.6 6.9 8 10.3l3.4-3.4M2.4 13.2h11.2"/></svg>
           Скачать APK
         </a>
         <button class="link" type="button" data-go="next">Как это работает</button>
-        <img class="badge" fetchpriority="low" decoding="async" alt="Число загрузок с GitHub" width="120" height="20" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fstats.wyrtensi.ru%2Fdata%2Fwystore-downloads.json&amp;style=flat-square&amp;label=%D0%B7%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D0%BE%D0%BA&amp;labelColor=25262b&amp;color=a85a38">
-        <a class="scan-badge" href="https://wystore.ru/virustotal/" target="_blank" rel="noopener" title="Отчёт VirusTotal для последнего релиза"><img class="badge" fetchpriority="low" decoding="async" alt="VirusTotal" width="230" height="20" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwyrtensi%2Fwystore%2Frelease-reports%2Fvirustotal-latest.json&amp;style=flat&amp;logo=virustotal&amp;logoColor=white&amp;labelColor=202938&amp;cacheSeconds=300"></a>
+        <a class="stat-pill stat-pill--dl" href="https://stats.wyrtensi.ru/" target="_blank" rel="noopener" data-stat="downloads" title="Число загрузок с GitHub"><span class="stat-pill-k">загрузок</span><span class="stat-pill-v">stats</span></a>
+        <a class="stat-pill stat-pill--vt" href="./virustotal/" data-stat="virustotal" title="Отчёт VirusTotal для последнего релиза"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8 3 4v4.1c0 3.1 2.1 5.4 5 6.1 2.9-.7 5-3 5-6.1V4L8 1.8Z"/><path d="m5.8 8.1 1.5 1.5 3-3.1"/></svg><span class="stat-pill-k">VirusTotal</span><span class="stat-pill-v">отчёт</span></a>
       </p>
-      <p class="small" style="--i:4">Android 9.0+ · телефоны и Android&nbsp;TV · ~38 МБ · без входа и рекламы · MIT</p>
+      <p class="small">Android 9.0+ · смартфоны и ТВ · ~38 МБ · без входа и рекламы · MIT</p>
     </section>
 
     <section class="scene" id="search" tabindex="-1" data-screen="search" data-label="Поиск">
-      <h2 style="--i:0">Один поиск вместо четырёх магазинов</h2>
-      <p style="--i:1">
-        Ищите нужные российские, зарубежные и открытые приложения по названию, разработчику или
-        package ID сразу во всех источниках — не переключаясь между разными магазинами.
+      <h2>Один поиск вместо четырёх магазинов</h2>
+      <p>
+        Ищите нужные российские, зарубежные и открытые программы по названию, разработчику или
+        package ID сразу во всех источниках — не переключаясь между разными витринами.
       </p>
-      <p style="--i:2">
+      <p>
         Фильтры источника и категории собраны в одной строке, а в выдаче сразу видно, откуда придёт
-        файл и в каком статусе приложение: установлено, ждёт обновления или готово к установке.
+        файл и в каком статусе пакет: установлен, ждёт обновления или готов к установке.
       </p>
-      <p class="nav-links" style="--i:3">
+      <p>
+        В повседневных задачах это экономит минуты каждый день: банковский клиент, доставка,
+        навигатор, музыкальный плеер и нужные утилиты для телефона или ТВ-приставки находятся из
+        одного окна без ручного поиска APK по сторонним сайтам.
+      </p>
+      <p class="nav-links">
         <button class="link" type="button" data-go="prev">← Назад</button>
         <button class="link" type="button" data-go="next">Дальше →</button>
       </p>
     </section>
 
     <section class="scene" id="github" tabindex="-1" data-screen="github" data-label="Источники">
-      <h2 style="--i:0">Четыре источника — всё на месте</h2>
-      <p style="--i:1">
+      <h2>Четыре источника — всё на месте</h2>
+      <p>
         <strong>RuStore</strong> — российские банки и сервисы без лишней рекламы.
         <strong><a href="https://github.com/wyrtensi/wystore-library">Wy&nbsp;Store Library</a></strong> —
         популярные зарубежные приложения, которых нет в российском Google&nbsp;Play и RuStore, с оригинальными подписями и без входа в Google.
       </p>
-      <p style="--i:2">
+      <p>
         <strong>GitHub Releases</strong> — 122+ отобранных открытых проектов и кнопка <code>+</code> для любого
         репозитория <code>owner/repo</code>. <strong>F-Droid</strong> — официальный каталог, IzzyOnDroid и свои репозитории.
-        Посмотреть <a href="./catalog/">витрину каталога на сайте</a> (часть приложений и категорий скрыта из публичного веб-списка из-за региональных ограничений — полный каталог доступен в самом приложении и открытых репозиториях).
+        Посмотреть <a href="./catalog/">витрину каталога на сайте</a> (часть позиций и категорий скрыта из публичного веб-списка из-за региональных ограничений — полный индекс доступен в самом клиенте и открытых репозиториях).
       </p>
-      <p class="nav-links" style="--i:3">
+      <p>
+        Объединение четырёх экосистем удобно и на смартфоне, и на <a href="./android-tv/">телевизоре</a>:
+        повседневные сервисы, читалки, плееры и свободные инструменты обновляются в единой ленте без
+        регистраций и привязки к региону аккаунта.
+      </p>
+      <p class="nav-links">
         <button class="link" type="button" data-go="prev">← Назад</button>
         <button class="link" type="button" data-go="next">Дальше →</button>
       </p>
     </section>
 
     <section class="scene" id="app" tabindex="-1" data-screen="app" data-label="Карточка">
-      <h2 style="--i:0">Честная карточка приложения</h2>
-      <p style="--i:1">
-        Сразу видны версия, размер, требования Android, рейтинг и список изменений — ещё до скриншотов
+      <h2>Честная карточка приложения</h2>
+      <p>
+        Сразу видны версия, размер, требования системы, рейтинг и список изменений — ещё до скриншотов
         и без рекламных баннеров на пол-экрана.
       </p>
-      <p style="--i:2">
-        Перед запуском системного установщика Wy&nbsp;Store сверяет подпись разработчика и версию,
+      <p>
+        Перед запуском системного установщика клиент сверяет подпись разработчика и номер версии,
         а в разделе «Дополнительно» показывает package ID и контрольную сумму SHA-256.
       </p>
-      <p class="nav-links" style="--i:3">
+      <p>
+        Прозрачность проверки защищает от случайной подмены: если цифровой ключ скачанного файла не
+        совпадает с установленной сборкой, магазин заранее предупредит о конфликте, а хэш SHA-256
+        позволяет независимо сверить сборку с официальным релизом автора.
+      </p>
+      <p class="nav-links">
         <button class="link" type="button" data-go="prev">← Назад</button>
         <button class="link" type="button" data-go="next">Дальше →</button>
       </p>
     </section>
 
     <section class="scene" id="updates" tabindex="-1" data-screen="updates" data-label="Обновления">
-      <h2 style="--i:0">Обновления без лишней суеты</h2>
-      <p style="--i:1">
+      <h2>Обновления без лишней суеты</h2>
+      <p>
         Проверка по расписанию и дельта-патчи ZSTD для RuStore, Wy&nbsp;Store Library и самого
-        Wy&nbsp;Store: при обновлении скачиваются только сами изменения, а не перекачивается всё
-        приложение целиком. Это экономит трафик и время, а при любом сбое автоматически загружается
-        полный APK. Уведомления приходят без звука, а список за последние 24 часа всегда под рукой.
+        клиента: скачиваются только отличия между старой и новой версией, а не весь архив целиком.
+        Пакет на 120 МБ часто обновляется за несколько мегабайт — экономится мобильный трафик и
+        время, а при любом сбое автоматически загружается полный файл. Уведомления приходят без
+        звука, а журнал за последние 24 часа всегда под рукой.
       </p>
-      <table class="tbl" style="--i:2">
+      <table class="tbl">
         <caption class="vh">Способы установки и обновлений</caption>
         <tbody>
-          <tr><th scope="row">Системный установщик</th><td>работает сразу без спецправ; на Android 12+ обновления приложений из Wy&nbsp;Store часто ставятся без лишних окон</td></tr>
+          <tr><th scope="row">Системный установщик</th><td>работает сразу без спецправ; на Android 12+ обновления пакетов из этого магазина часто ставятся без лишних окон</td></tr>
           <tr><th scope="row">Shizuku</th><td>тихая установка и фоновые обновления без root-доступа</td></tr>
           <tr><th scope="row">Root</th><td>по желанию: установка, обновления и удаление без системных диалогов; включается в настройках</td></tr>
-          <tr><th scope="row">Android&nbsp;TV</th><td>тот же APK с интерфейсом под пульт, ТВ-каталогом и карточками готовых обновлений на главной</td></tr>
+          <tr><th scope="row">Android&nbsp;TV</th><td>тот же установочный файл с интерфейсом под пульт, ТВ-каталогом и карточками готовых обновлений на главной</td></tr>
         </tbody>
       </table>
-      <p class="nav-links" style="--i:3">
+      <p class="nav-links">
         <button class="link" type="button" data-go="prev">← Назад</button>
         <button class="link" type="button" data-go="next">Дальше →</button>
       </p>
     </section>
 
     <section class="scene" id="library" tabindex="-1" data-screen="library" data-label="Приложения">
-      <h2 style="--i:0">Полный порядок в установленных приложениях</h2>
-      <p style="--i:1">
-        Wy&nbsp;Store сам распознаёт, откуда поставлены ваши программы: Wy&nbsp;Store, RuStore,
+      <h2>Полный порядок в установленных приложениях</h2>
+      <p>
+        Клиент сам распознаёт, откуда поставлены ваши программы: Wy&nbsp;Store, RuStore,
         Google&nbsp;Play, AppGallery, Galaxy&nbsp;Store, GetApps или F-Droid. Удобные фильтры по
         источнику, статусу и автообновлению позволяют навести порядок в пару касаний.
       </p>
-      <p style="--i:2">
-        При первом запуске 4-шаговый мастер аккуратно подхватит установленные приложения из RuStore
-        без потери данных и с проверкой подписей, а затем предложит выбрать базовые программы по категориям.
+      <p>
+        При первом запуске 4-шаговый мастер аккуратно подхватит установленные программы из RuStore
+        без потери данных и с проверкой подписей, а затем предложит выбрать базовые наборы по категориям.
       </p>
-      <p class="nav-links" style="--i:3">
+      <p>
+        Чистая миграция особенно полезна при переходе на новый телефон или отказе от тяжёлых
+        фирменных витрин: локальные настройки, сессии и история внутри ваших программ сохраняются,
+        а автообновление можно отключить точечно для любой нужной версии.
+      </p>
+      <p class="nav-links">
         <button class="link" type="button" data-go="prev">← Назад</button>
         <button class="link" type="button" data-go="next">Дальше →</button>
       </p>
@@ -282,71 +304,75 @@
         <li><span>Без</span> слежки.</li>
         <li><span>Открытый</span> код (MIT).</li>
       </ul>
-      <p style="--i:5">
-        Приложение не просит аккаунт, не крутит рекламу и не собирает аналитику — запросы идут только
-        к выбранным вами источникам (<a href="https://github.com/wyrtensi/wystore/blob/main/PRIVACY.md">политика конфиденциальности</a>).
-        На сайте работает только публичный счётчик просмотров без cookie и хранения IP: <a href="https://stats.wyrtensi.ru/">stats.wyrtensi.ru</a>.
+      <p>
+        Приложение не просит аккаунт, не крутит рекламу и не собирает аналитику — сетевые запросы
+        идут напрямую к выбранным вами источникам, а весь исходный код открыт для проверки
+        (<a href="./privacy/">политика конфиденциальности</a>). На сайте работает только публичный
+        счётчик просмотров без cookie и хранения IP: <a href="https://stats.wyrtensi.ru/">stats.wyrtensi.ru</a>.
       </p>
-      <p style="--i:6">
-        <strong>Есть вопросы?</strong> Подробные ответы про безопасность, обновления и Android&nbsp;TV
-        собраны в <a href="./faq/">разделе «Вопросы и ответы»</a>, а сообщить об ошибке или запросить
-        приложение можно через <a href="./feedback/">форму обратной связи</a>.
+      <p>
+        <strong>Есть вопросы?</strong> Подробные ответы про безопасность, обновления и
+        <a href="./android-tv/">версию для телевизоров</a> собраны в
+        <a href="./faq/">разделе «Вопросы и ответы»</a>, а сообщить об ошибке или запросить программу
+        можно через <a href="./feedback/">форму обратной связи</a>.
       </p>
-      <p class="nav-links" style="--i:7">
+      <p class="nav-links">
         <button class="link" type="button" data-go="prev">← Назад</button>
         <button class="link" type="button" data-go="next">Установить →</button>
       </p>
     </section>
 
     <section class="scene" id="install" tabindex="-1" data-label="Установка">
-      <h2 style="--i:0">Установить Wy&nbsp;Store</h2>
-      <p class="cta" style="--i:1">
+      <h2>Установить Wy&nbsp;Store</h2>
+      <p class="cta">
         <a class="btn btn-xl" data-download href="https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk">
           <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8v8.4M4.6 6.9 8 10.3l3.4-3.4M2.4 13.2h11.2"/></svg>
           Скачать APK
         </a>
-        <img class="badge" fetchpriority="low" decoding="async" alt="Число загрузок с GitHub" width="120" height="20" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fstats.wyrtensi.ru%2Fdata%2Fwystore-downloads.json&amp;style=flat-square&amp;label=%D0%B7%D0%B0%D0%B3%D1%80%D1%83%D0%B7%D0%BE%D0%BA&amp;labelColor=25262b&amp;color=a85a38">
-        <a class="scan-badge" href="https://wystore.ru/virustotal/" target="_blank" rel="noopener" title="Отчёт VirusTotal для последнего релиза"><img class="badge" fetchpriority="low" decoding="async" alt="VirusTotal" width="230" height="20" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwyrtensi%2Fwystore%2Frelease-reports%2Fvirustotal-latest.json&amp;style=flat&amp;logo=virustotal&amp;logoColor=white&amp;labelColor=202938&amp;cacheSeconds=300"></a>
+        <a class="stat-pill stat-pill--dl" href="https://stats.wyrtensi.ru/" target="_blank" rel="noopener" data-stat="downloads" title="Число загрузок с GitHub"><span class="stat-pill-k">загрузок</span><span class="stat-pill-v">stats</span></a>
+        <a class="stat-pill stat-pill--vt" href="./virustotal/" data-stat="virustotal" title="Отчёт VirusTotal для последнего релиза"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8 3 4v4.1c0 3.1 2.1 5.4 5 6.1 2.9-.7 5-3 5-6.1V4L8 1.8Z"/><path d="m5.8 8.1 1.5 1.5 3-3.1"/></svg><span class="stat-pill-k">VirusTotal</span><span class="stat-pill-v">отчёт</span></a>
       </p>
-      <ol class="steps" style="--i:2">
+      <ol class="steps">
         <li>Откройте скачанный <code>wystore.apk</code>.</li>
-        <li>Android один раз спросит разрешение на установку из этого источника.</li>
-        <li>Дальше Wy&nbsp;Store обновляет себя сам — проверяет релизы на GitHub и скачивает только небольшой дельта-патч с изменениями, а не всё приложение целиком.</li>
+        <li>Система один раз спросит разрешение на установку из этого источника.</li>
+        <li>Дальше магазин обновляет себя сам — проверяет релизы на GitHub и скачивает только небольшой дельта-патч с изменениями, а не весь пакет целиком.</li>
         <li>На телевизор — скачайте APK файловым менеджером или поставьте с компьютера: <code>adb install wystore.apk</code>.</li>
       </ol>
-      <figure class="warn" style="--i:3">
+      <figure class="warn">
         <img decoding="async" data-src="./assets/img/play-protect-ru.webp" width="520" height="891" alt="Окно Google Play Защиты: «Подозрительное приложение заблокировано», внизу ссылка «Всё равно установить»">
         <figcaption>
           <strong>Может появиться такое окно.</strong> Google Play Защита предупреждает о любом
-          приложении, которого нет в Google&nbsp;Play: Wy&nbsp;Store — открытый проект, а файл
-          приходит из браузера или мессенджера. Нажмите «Всё равно установить».
+          приложении, которого нет в Google&nbsp;Play: это открытый проект, а файл приходит из
+          браузера или мессенджера. Нажмите «Всё равно установить».
         </figcaption>
       </figure>
-      <p class="fine" style="--i:4">
-        Все версии Wy&nbsp;Store подписаны одним ключом разработчика — Android не позволит подменить
-        приложение чужой сборкой при обновлении. Проверка подписи описана в
+      <p class="fine">
+        Все сборки подписаны одним ключом разработчика — система не позволит подменить клиент чужой
+        версией при обновлении. Проверка подписи описана в
         <a href="https://github.com/wyrtensi/wystore/blob/main/SECURITY.md">руководстве по безопасности</a>;
-        отчёт последнего релиза открыт на <a href="https://wystore.ru/virustotal/" target="_blank" rel="noopener">VirusTotal</a>.
+        отчёт последнего релиза открыт на <a href="./virustotal/">VirusTotal</a>.
       </p>
-      <nav class="links" style="--i:5" aria-label="Ссылки проекта">
+      <nav class="links" aria-label="Ссылки проекта">
         <a href="./catalog/">Каталог</a>
+        <a href="./android-tv/">Android&nbsp;TV</a>
         <a href="./faq/">Вопросы и ответы</a>
+        <a href="./privacy/">Приватность</a>
         <a href="https://github.com/wyrtensi/wystore">Исходный код</a>
         <a href="https://github.com/wyrtensi/wystore/releases">Релизы</a>
         <a href="https://github.com/wyrtensi/wystore/blob/main/CHANGELOG.md">Изменения</a>
         <a href="https://github.com/wyrtensi/wystore/blob/main/DISCLAIMER.md">О проекте</a>
-        <a href="https://wystore.ru/virustotal/" target="_blank" rel="noopener">VirusTotal</a>
+        <a href="./virustotal/">VirusTotal</a>
         <a class="link-donate" href="./donate/"><svg viewBox="0 0 32 32" width="14" height="14" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="13.8" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.28"/><circle cx="16" cy="16" r="9.75" stroke="currentColor" stroke-width="5.2"/><path d="M7.7 11.2A9.75 9.75 0 0 1 18.4 6.6" stroke="#fff7f0" stroke-width="1.9" stroke-linecap="round"/><path d="M23.1 9.6l1.7 1.3M25.0 19.1l-.7 2.0M10.9 24.5l2.0.6" stroke="#fff7f0" stroke-width="1.75" stroke-linecap="round" opacity="0.88"/></svg>Дать на пончик</a>
         <a class="link-feedback" href="./feedback/"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 4.2A2.2 2.2 0 0 1 4.4 2h7.2a2.2 2.2 0 0 1 2.2 2.2v5a2.2 2.2 0 0 1-2.2 2.2H6.8L3.6 14v-2.6a1.4 1.4 0 0 1-1.4-1.4V4.2Z"/><path d="M5.2 5.5h5.6M5.2 8.1h3.6"/></svg>Обратная связь</a>
         <a class="link-feedback" href="./feedback/?tab=app">Запросить приложение</a>
         <a href="https://t.me/+_YytpJdDHgQ4OTYy">Telegram</a>
       </nav>
-      <p class="nav-links" style="--i:6">
+      <p class="nav-links">
         <button class="link" type="button" data-go="hero">↑ В начало</button>
       </p>
-      <p class="fine" style="--i:7">
+      <p class="fine">
         Wy&nbsp;Store использует каталог и серверы RuStore, но разрабатывается независимо от его команды
-        и не является официальным клиентом RuStore. Поддерживаются бесплатные приложения.
+        и не является официальным клиентом площадки. Поддерживаются бесплатные программы.
         <a href="./faq/#rightsholders">Правообладателям</a>.
       </p>
     </section>
@@ -356,12 +382,12 @@
   <div class="stagepane" aria-hidden="true">
     <div class="phone">
       <div class="screen">
-        <img class="scr is-on" fetchpriority="high" data-name="home" src="./assets/img/shots/ru-home.webp" width="560" height="1245" alt="">
-        <img class="scr" decoding="async" data-name="search" data-src="./assets/img/shots/ru-search.webp" width="560" height="1245" alt="">
-        <img class="scr" decoding="async" data-name="github" data-src="./assets/img/shots/ru-github.webp" width="560" height="1245" alt="">
-        <img class="scr" decoding="async" data-name="app" data-src="./assets/img/shots/ru-app.webp" width="560" height="1245" alt="">
-        <img class="scr" decoding="async" data-name="updates" data-src="./assets/img/shots/ru-updates.webp" width="560" height="1245" alt="">
-        <img class="scr" decoding="async" data-name="library" data-src="./assets/img/shots/ru-library.webp" width="560" height="1245" alt="">
+        <img class="scr is-on" fetchpriority="high" data-name="home" src="./assets/img/shots/ru-home.webp" width="560" height="1245" alt="Главный экран Wy Store с подборкой российских и зарубежных приложений">
+        <img class="scr" decoding="async" data-name="search" data-src="./assets/img/shots/ru-search.webp" width="560" height="1245" alt="Единый поиск приложений по RuStore, GitHub Releases и F-Droid">
+        <img class="scr" decoding="async" data-name="github" data-src="./assets/img/shots/ru-github.webp" width="560" height="1245" alt="Каталог отобранных проектов GitHub Releases и репозиториев">
+        <img class="scr" decoding="async" data-name="app" data-src="./assets/img/shots/ru-app.webp" width="560" height="1245" alt="Карточка приложения с версией, описанием, скриншотами и SHA-256">
+        <img class="scr" decoding="async" data-name="updates" data-src="./assets/img/shots/ru-updates.webp" width="560" height="1245" alt="Экран доступных обновлений и история установленных версий за 24 часа">
+        <img class="scr" decoding="async" data-name="library" data-src="./assets/img/shots/ru-library.webp" width="560" height="1245" alt="Список установленных приложений с фильтрами по источнику и автообновлению">
       </div>
     </div>
   </div>

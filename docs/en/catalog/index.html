@@ -5,30 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#15161a" id="theme-color-meta">
-<script>
-(function () {
-  try {
-    var root = document.documentElement;
-    var stored = null;
-    try {
-      var s = localStorage.getItem("wystore-color-scheme");
-      if (s === "light" || s === "dark") stored = s;
-    } catch (e) {}
-    if (stored) {
-      var cs = document.querySelector('meta[name="color-scheme"]');
-      if (cs) cs.content = stored;
-      root.setAttribute("data-theme", stored);
-    }
-    var isDark = stored
-      ? stored === "dark"
-      : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    var tc = document.getElementById("theme-color-meta");
-    if (tc) tc.content = isDark ? "#15161a" : "#f4f3ef";
-  } catch (e) {}
-})();
-</script>
-<title>Wy Store App Catalog — Russian and International Android Apps</title>
-<meta name="description" content="Russian apps — and even more: explore Wy Store's 4 sources, 61 international apps in the Wy Store Library showcase, 122+ curated GitHub projects, and F-Droid with no login or ads.">
+<script src="../../assets/theme-init.js"></script>
+<title>Wy Store Catalog — Russian &amp; International Android Apps</title>
+<meta name="description" content="Explore Wy Store's 4 sources: RuStore, 61 international apps in Wy Store Library, 122+ GitHub Releases, and F-Droid with no login or ads.">
 <link rel="canonical" href="https://wystore.ru/en/catalog/">
 <link rel="alternate" hreflang="ru" href="https://wystore.ru/catalog/">
 <link rel="alternate" hreflang="en" href="https://wystore.ru/en/catalog/">
@@ -37,16 +16,16 @@
 <meta property="og:locale" content="en_GB">
 <meta property="og:locale:alternate" content="ru_RU">
 <meta property="og:site_name" content="Wy Store">
-<meta property="og:title" content="Wy Store App Catalog — Russian and International Android Apps">
-<meta property="og:description" content="Russian apps — and even more: explore Wy Store's 4 sources, 61 international apps in the Wy Store Library showcase, 122+ curated GitHub projects, and F-Droid with no login or ads.">
+<meta property="og:title" content="Wy Store Catalog — Russian &amp; International Android Apps">
+<meta property="og:description" content="Explore Wy Store's 4 sources: RuStore, 61 international apps in Wy Store Library, 122+ GitHub Releases, and F-Droid with no login or ads.">
 <meta property="og:url" content="https://wystore.ru/en/catalog/">
 <meta property="og:image" content="https://wystore.ru/assets/img/og-en.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Wy Store — Russian apps and even more">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Wy Store App Catalog — Russian and International Android Apps">
-<meta name="twitter:description" content="Russian apps — and even more: explore Wy Store's 4 sources, 61 international apps in the Wy Store Library showcase, 122+ curated GitHub projects, and F-Droid with no login or ads.">
+<meta name="twitter:title" content="Wy Store Catalog — Russian &amp; International Android Apps">
+<meta name="twitter:description" content="Explore Wy Store's 4 sources: RuStore, 61 international apps in Wy Store Library, 122+ GitHub Releases, and F-Droid with no login or ads.">
 <meta name="twitter:image" content="https://wystore.ru/assets/img/og-en.png">
 <meta name="twitter:image:alt" content="Wy Store — Russian apps and even more">
 <link rel="icon" href="../../favicon.ico" sizes="any">
@@ -55,8 +34,8 @@
 <link rel="icon" href="../../assets/img/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="../../assets/img/icon-180.png">
 <link rel="manifest" href="../../site.webmanifest">
-<link rel="preload" href="../../assets/fonts/manrope-500.woff" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="../../assets/fonts/manrope-400.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="../../assets/fonts/manrope-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/manrope-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../assets/style.css">
 <link rel="stylesheet" href="../../assets/pages.css">
 <script type="application/ld+json">
@@ -67,8 +46,8 @@
       "@type": "CollectionPage",
       "@id": "https://wystore.ru/en/catalog/",
       "url": "https://wystore.ru/en/catalog/",
-      "name": "Wy Store App Catalog — Russian and International Android Apps",
-      "description": "Russian apps — and even more: explore Wy Store's 4 sources, 61 international apps in the Wy Store Library showcase, 122+ curated GitHub projects, and F-Droid with no login or ads.",
+      "name": "Wy Store Catalog — Russian & International Android Apps",
+      "description": "Explore Wy Store's 4 sources: RuStore, 61 international apps in Wy Store Library, 122+ GitHub Releases, and F-Droid with no login or ads.",
       "inLanguage": "en",
       "isPartOf": {
         "@id": "https://wystore.ru/#website"
@@ -856,6 +835,7 @@
       <div class="pg-nav-links">
         <a class="pg-nav-link" href="../">Home</a>
         <a class="pg-nav-link" href="./" aria-current="page">Catalog</a>
+        <a class="pg-nav-link" href="../android-tv/">Android&nbsp;TV</a>
         <a class="pg-nav-link" href="../faq/">FAQ</a>
         <a class="pg-nav-link" href="../../feedback/?lang=en">Feedback</a>
       </div>
@@ -2498,7 +2478,11 @@
     <p class="pg-footer-links">
       <a href="../">Home</a>
       <span aria-hidden="true">·</span>
+      <a href="../android-tv/">Android&nbsp;TV</a>
+      <span aria-hidden="true">·</span>
       <a href="../faq/">FAQ</a>
+      <span aria-hidden="true">·</span>
+      <a href="../privacy/">Privacy Policy</a>
       <span aria-hidden="true">·</span>
       <a href="../../feedback/?lang=en">Feedback</a>
       <span aria-hidden="true">·</span>

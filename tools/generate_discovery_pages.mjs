@@ -285,36 +285,13 @@ export function buildShowcaseModel({ appsConfig, catalogJson, indexJson, githubS
   };
 }
 
-function renderPrePaintThemeScript() {
-  return `<script>
-(function () {
-  try {
-    var root = document.documentElement;
-    var stored = null;
-    try {
-      var s = localStorage.getItem("wystore-color-scheme");
-      if (s === "light" || s === "dark") stored = s;
-    } catch (e) {}
-    if (stored) {
-      var cs = document.querySelector('meta[name="color-scheme"]');
-      if (cs) cs.content = stored;
-      root.setAttribute("data-theme", stored);
-    }
-    var isDark = stored
-      ? stored === "dark"
-      : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    var tc = document.getElementById("theme-color-meta");
-    if (tc) tc.content = isDark ? "#15161a" : "#f4f3ef";
-  } catch (e) {}
-})();
-</script>`;
-}
-
 export function renderCatalogHtml(model, lang) {
   const isRu = lang === 'ru';
   const assetPrefix = isRu ? '../' : '../../';
-  const homeHref = isRu ? '../' : '../';
-  const faqHref = isRu ? '../faq/' : '../faq/';
+  const homeHref = '../';
+  const tvHref = '../android-tv/';
+  const faqHref = '../faq/';
+  const privacyHref = '../privacy/';
   const feedbackHref = isRu ? '../feedback/' : '../../feedback/?lang=en';
   const appRequestHref = isRu ? '../feedback/?tab=app' : '../../feedback/?tab=app&lang=en';
   const donateHref = isRu ? '../donate/' : '../../donate/?lang=en';
@@ -322,11 +299,11 @@ export function renderCatalogHtml(model, lang) {
   const canonical = isRu ? 'https://wystore.ru/catalog/' : 'https://wystore.ru/en/catalog/';
 
   const title = isRu
-    ? 'Каталог приложений Wy Store — российские и зарубежные приложения для Android'
-    : 'Wy Store App Catalog — Russian and International Android Apps';
+    ? 'Каталог Wy Store — российские и зарубежные приложения'
+    : 'Wy Store Catalog — Russian & International Android Apps';
   const description = isRu
-    ? `Российские приложения — и даже больше: обзор 4 источников Wy Store, ${model.apps.length} зарубежных приложений на витрине Wy Store Library, ${model.curatedGitHubCount}+ проектов с GitHub и F-Droid без входа и рекламы.`
-    : `Russian apps — and even more: explore Wy Store's 4 sources, ${model.apps.length} international apps in the Wy Store Library showcase, ${model.curatedGitHubCount}+ curated GitHub projects, and F-Droid with no login or ads.`;
+    ? `Каталог Wy Store: RuStore, витрина Wy Store Library (${model.apps.length}), ${model.curatedGitHubCount}+ проектов GitHub и F-Droid для Android и TV без входа и рекламы.`
+    : `Explore Wy Store's 4 sources: RuStore, ${model.apps.length} international apps in Wy Store Library, ${model.curatedGitHubCount}+ GitHub Releases, and F-Droid with no login or ads.`;
 
   const sortedCategories = [...model.categories].sort((a, b) =>
     (isRu ? a.ru : a.en).localeCompare(isRu ? b.ru : b.en, isRu ? 'ru' : 'en')
@@ -520,7 +497,7 @@ export function renderCatalogHtml(model, lang) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#15161a" id="theme-color-meta">
-${renderPrePaintThemeScript()}
+<script src="${assetPrefix}assets/theme-init.js"></script>
 <title>${escapeHtml(title)}</title>
 <meta name="description" content="${escapeHtml(description)}">
 <link rel="canonical" href="${canonical}">
@@ -549,8 +526,8 @@ ${renderPrePaintThemeScript()}
 <link rel="icon" href="${assetPrefix}assets/img/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="${assetPrefix}assets/img/icon-180.png">
 <link rel="manifest" href="${assetPrefix}site.webmanifest">
-<link rel="preload" href="${assetPrefix}assets/fonts/manrope-500.woff" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="${assetPrefix}assets/fonts/manrope-400.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="${assetPrefix}assets/fonts/manrope-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${assetPrefix}assets/fonts/manrope-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${assetPrefix}assets/style.css">
 <link rel="stylesheet" href="${assetPrefix}assets/pages.css">
 <script type="application/ld+json">
@@ -572,6 +549,7 @@ ${safeJsonLd(jsonLd)}
       <div class="pg-nav-links">
         <a class="pg-nav-link" href="${homeHref}">${isRu ? 'Главная' : 'Home'}</a>
         <a class="pg-nav-link" href="./" aria-current="page">${isRu ? 'Каталог' : 'Catalog'}</a>
+        <a class="pg-nav-link" href="${tvHref}">Android&nbsp;TV</a>
         <a class="pg-nav-link" href="${faqHref}">${isRu ? 'Вопросы' : 'FAQ'}</a>
         <a class="pg-nav-link" href="${feedbackHref}">${isRu ? 'Обратная связь' : 'Feedback'}</a>
       </div>
@@ -710,8 +688,8 @@ ${cardsHtml}
       <h2 id="github-heading">${isRu ? `Открытые проекты с GitHub (${model.curatedGitHubCount}+) и F-Droid` : `Open-source projects from GitHub (${model.curatedGitHubCount}+) & F-Droid`}</h2>
       <p>${
         isRu
-          ? 'В Wy Store уже собраны проверенные открытые приложения для медиа, чтения, заметок, браузеров, безопасности и работы с файлами. На сайте показана только часть категорий из-за региональных ограничений — полный список из 122+ проектов доступен в приложении Wy Store и на GitHub, а любой другой публичный репозиторий добавляется кнопкой «+».'
-          : 'Wy Store ships with curated open-source apps across media, reading, notes, browsers, security, and file tools. This website shows only a subset of categories due to regional regulatory restrictions — the full list of 122+ curated projects is available inside the Wy Store app and on GitHub, and any other public repository can be added via the "+" button.'
+          ? `В Wy Store уже собраны проверенные открытые приложения для медиа, чтения, заметок, браузеров, безопасности и работы с файлами. На сайте показана только часть категорий из-за региональных ограничений — полный список из ${model.curatedGitHubCount}+ проектов доступен в приложении Wy Store и на GitHub, а любой другой публичный репозиторий добавляется кнопкой «+».`
+          : `Wy Store ships with curated open-source apps across media, reading, notes, browsers, security, and file tools. This website shows only a subset of categories due to regional regulatory restrictions — the full list of ${model.curatedGitHubCount}+ curated projects is available inside the Wy Store app and on GitHub, and any other public repository can be added via the "+" button.`
       }</p>
     </div>
     <div class="pg-github-grid">
@@ -761,7 +739,11 @@ ${githubHighlightsHtml}
     <p class="pg-footer-links">
       <a href="${homeHref}">${isRu ? 'Главная' : 'Home'}</a>
       <span aria-hidden="true">·</span>
+      <a href="${tvHref}">Android&nbsp;TV</a>
+      <span aria-hidden="true">·</span>
       <a href="${faqHref}">${isRu ? 'Вопросы и ответы' : 'FAQ'}</a>
+      <span aria-hidden="true">·</span>
+      <a href="${privacyHref}">${isRu ? 'Политика конфиденциальности' : 'Privacy Policy'}</a>
       <span aria-hidden="true">·</span>
       <a href="${feedbackHref}">${isRu ? 'Обратная связь' : 'Feedback'}</a>
       <span aria-hidden="true">·</span>
@@ -839,8 +821,12 @@ Wy Store is a free, open-source (MIT) Android and Android TV app store with no a
 - [Home (EN)](https://wystore.ru/en/): Guided overview and direct APK download in English
 - [App Catalog (RU)](https://wystore.ru/catalog/): Searchable showcase of 4 sources and Wy Store Library
 - [App Catalog (EN)](https://wystore.ru/en/catalog/): English searchable showcase
+- [Android TV & Google TV Guide (RU)](https://wystore.ru/android-tv/): Remote-first TV UI, installation via USB/LocalSend/adb, delta updates, and TV FAQ
+- [Android TV & Google TV Guide (EN)](https://wystore.ru/en/android-tv/): English Android TV & Google TV setup and feature guide
 - [FAQ (RU)](https://wystore.ru/faq/): 19 plain-language answers, security guide, and 4-store comparison
 - [FAQ (EN)](https://wystore.ru/en/faq/): English FAQ and comparison table
+- [Privacy Policy (RU)](https://wystore.ru/privacy/): Website counter, localStorage theme setting, anonymous feedback, Android app privacy, and contact
+- [Privacy Policy (EN)](https://wystore.ru/en/privacy/): English privacy policy for the website and Android app
 - [Full Reference for AI](https://wystore.ru/llms-full.txt): Complete plain-Markdown documentation, showcase app index, and FAQ
 - [VirusTotal Latest Release Report](https://wystore.ru/virustotal/): Automated scan report for the latest release APK
 - [Anonymous Feedback & App Request](https://wystore.ru/feedback/): Report bugs, suggest ideas, or request Google Play apps without login
@@ -890,7 +876,7 @@ Wy Store unifies four app sources in a single catalog and update queue:
 - **ZSTD delta updates:** Supported for RuStore, Wy Store Library, and Wy Store self-updates (3-release window). Updates apps by downloading only the changed difference instead of re-downloading the entire app, saving traffic and time. Supports HTTP Range resume, verifies SHA-256 and certificate signature, and automatically falls back to a full APK download on any mismatch.
 - **First-launch setup wizard:** 4-step wizard that lets users choose sources, grant permissions, adopt existing RuStore apps in place without data loss, and pick starter apps by category.
 - **Work Profile / Shelter support:** Automatically reschedules background update checks on profile unlock and app update, runs catch-up checks if a schedule window was missed, and provides Work Profile battery optimization guidance.
-- **Android TV / Google TV:** Same APK includes a D-pad remote interface with top navigation tabs, voice/text search, and selectable TV / phone / combined catalogs.
+- **Android TV / Google TV:** Same APK includes a D-pad remote interface with top navigation tabs, voice/text search, and selectable TV / phone / combined catalogs. Full guides: https://wystore.ru/android-tv/ (RU) and https://wystore.ru/en/android-tv/ (EN).
 - **ADB automation:** Supports headless install/update workflows over \`adb\` without root.
 - **9 interface languages:** Russian, English, Ukrainian, Belarusian, Kazakh, Uzbek, Latvian, Simplified Chinese, Serbian.
 
@@ -900,7 +886,7 @@ Wy Store unifies four app sources in a single catalog and update queue:
 - **Release signing fingerprint (SHA-256):** \`33:dc:b5:00:61:a0:81:90:f6:8b:be:e2:d7:43:be:38:ad:4f:73:07:d9:8d:c1:8d:d7:e7:67:19:c8:15:a2:58\` (\`33dcb50061a08190f68bbee2d743be38ad4f7307d98dc18dd7e76719c815a258\`).
 - **VirusTotal checks:** Every release APK is scanned publicly; latest report is linked at https://wystore.ru/virustotal/.
 - **Google Play Protect:** Standard Android warning for sideloaded APKs outside Google Play; users can verify the SHA-256 certificate fingerprint via \`apksigner verify --print-certs\` and check the public VirusTotal report.
-- **Network & telemetry:** The Android app has no proprietary backend, sends no telemetry, and connects only to user-enabled app sources and GitHub Releases for self-updates. Website traffic on \`wystore.ru\` is measured by a self-hosted, cookie-free GoatCounter instance with public statistics at https://stats.wyrtensi.ru/.
+- **Network & telemetry:** The Android app has no proprietary backend, sends no telemetry, and connects only to user-enabled app sources and GitHub Releases for self-updates. Website traffic on \`wystore.ru\` is measured by a self-hosted, cookie-free GoatCounter instance with public statistics at https://stats.wyrtensi.ru/. Full privacy policies: https://wystore.ru/privacy/ (RU) and https://wystore.ru/en/privacy/ (EN).
 - **Boundaries:** Free apps only (no paid apps, no DRM bypass, no Google Play Billing). Wy Store verifies APK delivery and publisher signature integrity, not third-party app internals.
 
 ## Wy Store Library Showcase Index (${model.apps.length} Apps)
@@ -941,9 +927,15 @@ Full localized 19-question FAQ pages:
 
 ## Rights Holders & Contact
 
-For copyright, trademark, or catalog takedown requests, use the bot-protected direct contact control at:
+For copyright, trademark, privacy, or catalog takedown requests, use the bot-protected direct contact control at:
+- https://wystore.ru/privacy/#rightsholders (RU)
+- https://wystore.ru/en/privacy/#rightsholders (EN)
 - https://wystore.ru/faq/#rightsholders (RU)
 - https://wystore.ru/en/faq/#rightsholders (EN)
+
+Android TV & Google TV installation and feature guides:
+- https://wystore.ru/android-tv/ (RU)
+- https://wystore.ru/en/android-tv/ (EN)
 
 General anonymous feedback and app requests: https://wystore.ru/feedback/
 `;

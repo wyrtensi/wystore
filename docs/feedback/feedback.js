@@ -81,8 +81,9 @@
       ideaSubmit: 'Отправить идею',
       resetBtn: 'Очистить',
       sending: 'Отправка...',
-      privacyNoteHtml: 'Анонимно: без аккаунта и cookie. Обращение отправляется напрямую на wystore.ru и передаётся разработчику. Просмотры страниц считает наш собственный счётчик без сторонних сервисов и хранения IP-адресов: <a href="https://stats.wyrtensi.ru/" target="_blank" rel="noopener">stats.wyrtensi.ru</a>.',
+      privacyNotePrefix: 'Анонимно: без аккаунта и cookie. Обращение отправляется напрямую на wystore.ru и передаётся разработчику. Просмотры страниц считает наш собственный счётчик без сторонних сервисов и хранения IP-адресов: ',
       backHome: 'На главную Wy Store',
+      footerPrivacy: 'Политика конфиденциальности',
       footerChat: 'Чат в Telegram',
       footerIssues: 'GitHub Issues',
       rightsholdersLabel: 'Для правообладателей (удаление или вопросы по каталогу):',
@@ -178,8 +179,9 @@
       ideaSubmit: 'Send idea',
       resetBtn: 'Clear',
       sending: 'Sending...',
-      privacyNoteHtml: 'Anonymous: no account or cookies. Submissions go straight to wystore.ru and are forwarded to the maintainer. Page views are counted by our own server without third-party services or stored IP addresses: <a href="https://stats.wyrtensi.ru/" target="_blank" rel="noopener">stats.wyrtensi.ru</a>.',
+      privacyNotePrefix: 'Anonymous: no account or cookies. Submissions go straight to wystore.ru and are forwarded to the maintainer. Page views are counted by our own server without third-party services or stored IP addresses: ',
       backHome: 'Back to Wy Store home',
+      footerPrivacy: 'Privacy Policy',
       footerChat: 'Telegram chat',
       footerIssues: 'GitHub Issues',
       rightsholdersLabel: 'For rights holders (takedown or catalog inquiries):',
@@ -378,7 +380,21 @@
    * ---------------------------------------------------------------------- */
   const brandLink = document.getElementById('brand-link');
   const footerHomeLink = document.getElementById('footer-home-link');
+  const footerPrivacyLink = document.getElementById('footer-privacy-link');
   const langButtons = [...document.querySelectorAll('.fb-lang-btn')];
+
+  function renderPrivacyNote(el) {
+    const link = document.createElement('a');
+    link.href = 'https://stats.wyrtensi.ru/';
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = 'stats.wyrtensi.ru';
+    el.replaceChildren(
+      document.createTextNode(t('privacyNotePrefix')),
+      link,
+      document.createTextNode('.')
+    );
+  }
 
   function updateUrlParam(key, value) {
     try {
@@ -399,7 +415,7 @@
     for (const el of document.querySelectorAll('[data-i18n]')) {
       const key = el.dataset.i18n;
       if (key === 'privacyNote') {
-        el.innerHTML = t('privacyNoteHtml');
+        renderPrivacyNote(el);
       } else {
         el.textContent = t(key);
       }
@@ -415,8 +431,10 @@
     }
 
     const homeHref = currentLang === 'en' ? '../en/' : '../';
+    const privacyHref = currentLang === 'en' ? '../en/privacy/' : '../privacy/';
     if (brandLink) brandLink.setAttribute('href', homeHref);
     if (footerHomeLink) footerHomeLink.setAttribute('href', homeHref);
+    if (footerPrivacyLink) footerPrivacyLink.setAttribute('href', privacyHref);
 
     for (const btn of langButtons) {
       btn.setAttribute('aria-pressed', btn.dataset.lang === currentLang ? 'true' : 'false');
@@ -765,7 +783,7 @@
       const resultBox = document.getElementById(resultId);
       if (resultBox) {
         resultBox.hidden = true;
-        resultBox.innerHTML = '';
+        resultBox.replaceChildren();
       }
     }
     if (form.id === 'app-form') {
@@ -894,7 +912,7 @@
   }
 
   /* -------------------------------------------------------------------------
-   * Result panel rendering (safe DOM nodes, zero innerHTML of user input)
+   * Result panel rendering (safe DOM nodes, zero HTML string injection)
    * ---------------------------------------------------------------------- */
   function createSvg(paths) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -930,7 +948,7 @@
 
   function renderResult(container, state) {
     if (!container || !state) return;
-    container.innerHTML = '';
+    container.replaceChildren();
     container.className = 'fb-result';
 
     if (state.mode === 'ok') {
@@ -982,7 +1000,7 @@
       anotherBtn.addEventListener('click', () => {
         lastResults[state.kind] = null;
         container.hidden = true;
-        container.innerHTML = '';
+        container.replaceChildren();
         const formId = state.kind === 'bug' ? 'bug-form' : state.kind === 'idea' ? 'idea-form' : 'app-form';
         const form = document.getElementById(formId);
         if (form) {

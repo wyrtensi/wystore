@@ -297,6 +297,7 @@
   if (!deck) return;
 
   var scenes = Array.prototype.slice.call(deck.querySelectorAll(".scene"));
+  var stagepane = document.querySelector(".stagepane");
   var screens = Array.prototype.slice.call(document.querySelectorAll(".scr"));
   var index = 0;
   var locked = false;
@@ -497,6 +498,10 @@
   function syncMode(initial) {
     isMobile = mobileMq.matches;
     root.classList.toggle("is-mobile", isMobile);
+    if (stagepane) {
+      if (isMobile) stagepane.removeAttribute("aria-hidden");
+      else stagepane.setAttribute("aria-hidden", "true");
+    }
     if (isMobile) {
       root.classList.add("has-navigated");
       root.removeAttribute("data-scene");
@@ -734,4 +739,49 @@
       show(n, true);
     }
   });
+
+  /* ------------------------------------------------------------ stat pills */
+
+  function hydrateStats() {
+    if (typeof window.fetch !== "function") return;
+
+    var dlVals = document.querySelectorAll('[data-stat="downloads"] .stat-pill-v');
+    if (dlVals.length) {
+      fetch("/stats/downloads.json")
+        .then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.json();
+        })
+        .then(function (data) {
+          var msg = data && typeof data.message === "string" ? data.message.trim() : "";
+          if (!msg) return;
+          for (var i = 0; i < dlVals.length; i++) {
+            dlVals[i].textContent = msg;
+          }
+        })
+        .catch(function () {});
+    }
+
+    var vtPills = document.querySelectorAll('[data-stat="virustotal"]');
+    if (vtPills.length) {
+      fetch("https://raw.githubusercontent.com/wyrtensi/wystore/release-reports/virustotal-latest.json")
+        .then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.json();
+        })
+        .then(function (data) {
+          var msg = data && typeof data.message === "string" ? data.message.trim() : "";
+          if (!msg) return;
+          var isClean = /(?:^|[^0-9])0\/\d+/.test(msg);
+          for (var i = 0; i < vtPills.length; i++) {
+            var val = vtPills[i].querySelector(".stat-pill-v");
+            if (val) val.textContent = msg;
+            vtPills[i].classList.toggle("is-clean", isClean);
+          }
+        })
+        .catch(function () {});
+    }
+  }
+
+  hydrateStats();
 })();

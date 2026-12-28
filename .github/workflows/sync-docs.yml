@@ -54,6 +54,7 @@ jobs:
           node --test \
             .github/scripts/site-build.test.mjs \
             .github/scripts/virustotal-redirect.test.mjs \
+            tools/generate_discovery_pages.test.mjs \
             tools/pages-contact.test.mjs \
             tools/sync_docs_metrics.test.mjs
 
@@ -86,6 +87,10 @@ jobs:
             docs/zh/index.html \
             docs/faq/index.html \
             docs/en/faq/index.html \
+            docs/android-tv/index.html \
+            docs/en/android-tv/index.html \
+            docs/feedback/index.html \
+            docs/sitemap.xml \
             docs/catalog/index.html \
             docs/en/catalog/index.html \
             docs/llms.txt \

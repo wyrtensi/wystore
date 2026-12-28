@@ -56,6 +56,7 @@ jobs:
           node --test
           .github/scripts/virustotal-redirect.test.mjs
           .github/scripts/site-build.test.mjs
+          tools/generate_discovery_pages.test.mjs
           tools/pages-contact.test.mjs
           tools/sync_docs_metrics.test.mjs
 

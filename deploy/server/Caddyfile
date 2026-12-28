@@ -12,19 +12,38 @@
 
 	header {
 		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
-		Content-Security-Policy "frame-ancestors 'none'"
+		Cross-Origin-Opener-Policy "same-origin-allow-popups"
+		Cross-Origin-Resource-Policy "same-origin"
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://raw.githubusercontent.com; font-src 'self'; connect-src 'self' https://raw.githubusercontent.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 		-Server
+	}
+
+	@public_images path /assets/img/og.png /assets/img/og-en.png /assets/img/icon-512.png /logo*.png /logo*.svg /banner*.png /app_icon.png
+	header @public_images {
+		defer
+		Cross-Origin-Resource-Policy "cross-origin"
+	}
+
+	@speculation path /speculation-rules.json
+	header @speculation {
+		defer
+		Content-Type "application/speculationrules+json"
+		Cache-Control "public, max-age=3600"
 	}
 
 	# Pages name their assets with a content hash in the query (site-build.mjs), but
 	# fonts and the images other sites link to keep plain URLs, so caching stays at
 	# a day; pages revalidate.
-	@assets path /assets/*
+	@assets path /assets/* /feedback/*.css /feedback/*.js /donate/*.css /donate/*.js
 	header @assets Cache-Control "public, max-age=86400"
 	@pages path / */ *.html
-	header @pages Cache-Control "no-cache"
+	header @pages {
+		Cache-Control "no-cache"
+		Speculation-Rules "\"/speculation-rules.json\""
+	}
 
 	file_server
 

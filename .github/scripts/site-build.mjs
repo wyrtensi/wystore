@@ -9,9 +9,15 @@
 import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { parseGitHubCatalog, readGradleVersionInfo } from '../../tools/generate_discovery_pages.mjs';
-import { syncFaqHtml, syncGitHubCountInText, syncHomepageHtml } from '../../tools/sync_docs_metrics.mjs';
+import {
+  syncAndroidTvHtml,
+  syncFaqHtml,
+  syncFeedbackHtml,
+  syncGitHubCountInText,
+  syncHomepageHtml
+} from '../../tools/sync_docs_metrics.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const docs = join(root, 'docs');
@@ -23,6 +29,8 @@ const PUBLIC = [
   ...LANGS,
   'catalog',
   'faq',
+  'android-tv',
+  'privacy',
   'virustotal',
   'feedback',
   'donate',
@@ -34,6 +42,7 @@ const PUBLIC = [
   'sitemap.xml',
   'security.txt',
   'site.webmanifest',
+  'speculation-rules.json',
   'llms.txt',
   'llms-full.txt'
 ];
@@ -41,10 +50,15 @@ const PUBLIC = [
 const HREFLANG_GROUPS = [
   ['/', '/en/', '/uk/', '/be/', '/kk/', '/uz/', '/lv/', '/zh/'],
   ['/catalog/', '/en/catalog/'],
-  ['/faq/', '/en/faq/']
+  ['/faq/', '/en/faq/'],
+  ['/android-tv/', '/en/android-tv/'],
+  ['/privacy/', '/en/privacy/'],
+  ['/feedback/']
 ];
 const HOMEPAGES = new Set(HREFLANG_GROUPS[0]);
 const FAQ_PAGES = new Set(HREFLANG_GROUPS[2]);
+const ANDROID_TV_PAGES = new Set(HREFLANG_GROUPS[3]);
+const FEEDBACK_PAGES = new Set(HREFLANG_GROUPS[5]);
 const EXPECTED_PAGES = HREFLANG_GROUPS.flat();
 
 const RAW_EMAIL_PATTERN = ['wyrtensi', 'gmail\\.com'].join('@');
@@ -72,14 +86,15 @@ for (const name of await readdir(docs)) {
   }
 }
 
-// Stamp content hashes onto /assets/ references (including ./assets/, ../assets/, ../../assets/).
+// Stamp content hashes onto /assets/ references (including ./assets/, ../assets/, ../../assets/)
+// and local page CSS/JS (./feedback.css, ./feedback.js, ./donate.css, ./donate.js).
 // Fonts keep their plain URL because style.css references them without a query.
-const ASSET_REF = /((?:src|href|data-src)=")((?:\/|(?:\.\.?\/)+)[^"#?]*assets\/[^"#?]+)"/g;
+const ASSET_REF = /((?:src|href|data-src)=")((?:(?:\/(?!\/)|(?:\.\.?\/)+)[^"#?]*assets\/[^"#?]+|\.(?:\/[^/"#?]+)+\.(?:css|m?js)))"/gi;
 
 async function stampAssets(html, pageDir) {
   const hashes = new Map();
   for (const [, , ref] of html.matchAll(ASSET_REF)) {
-    if (/\.woff2?$/.test(ref) || hashes.has(ref)) continue;
+    if (/\.woff2?$/i.test(ref) || hashes.has(ref)) continue;
     const target = ref.startsWith('/') ? join(dist, ref) : resolve(pageDir, ref);
     // A missing file is the link check's to report.
     if (!existsSync(target)) continue;
@@ -118,6 +133,90 @@ function checkCleanContent(text, label, problems) {
   if (match) {
     problems.push(`${label}: forbidden .ru showcase or raw email token "${match[0]}"`);
   }
+}
+
+function checkCspHygiene(html, label, problems) {
+  const withoutComments = html.replace(/<!--[\s\S]*?-->/g, '');
+  const withoutJsonLd = withoutComments.replace(
+    /<script\b([^>]*)>([\s\S]*?)<\/script>/gi,
+    (match, attrs) => {
+      const hasSrc = /\bsrc\s*=\s*(?:"[^"]+"|'[^']+'|[^\s>]+)/i.test(attrs);
+      const isJsonLd = /\btype\s*=\s*(?:"application\/ld\+json"|'application\/ld\+json'|application\/ld\+json(?=\s|$))/i.test(attrs);
+      if (!hasSrc && !isJsonLd) {
+        problems.push(`${label}: forbidden inline <script> (violates strict CSP)`);
+      }
+      return isJsonLd ? '' : match;
+    }
+  );
+
+  if (/<style\b[^>]*>/i.test(withoutJsonLd)) {
+    problems.push(`${label}: forbidden <style> tag (violates strict CSP)`);
+  }
+
+  for (const [tag] of withoutJsonLd.matchAll(/<[a-z][a-z0-9-]*\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi)) {
+    if (/\sstyle\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i.test(tag)) {
+      problems.push(`${label}: forbidden inline style attribute on ${tag.slice(0, 60)} (violates strict CSP)`);
+      break;
+    }
+  }
+}
+
+function collectNegatedHrefMatches(node, inNot = false, out = new Set()) {
+  if (!node || typeof node !== 'object') return out;
+  if (Array.isArray(node)) {
+    for (const item of node) collectNegatedHrefMatches(item, inNot, out);
+    return out;
+  }
+  if (inNot && node.href_matches !== undefined) {
+    const patterns = Array.isArray(node.href_matches) ? node.href_matches : [node.href_matches];
+    for (const pattern of patterns) {
+      if (typeof pattern === 'string') out.add(pattern);
+    }
+  }
+  for (const [key, val] of Object.entries(node)) {
+    collectNegatedHrefMatches(val, key === 'not' ? !inNot : inNot, out);
+  }
+  return out;
+}
+
+function validateSpeculationRules(raw, problems) {
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (err) {
+    problems.push(`speculation-rules.json is not valid JSON: ${err.message}`);
+    return;
+  }
+  if (!Array.isArray(parsed?.prefetch) || parsed.prefetch.length === 0) {
+    problems.push('speculation-rules.json must contain a non-empty prefetch array');
+    return;
+  }
+  const documentRules = parsed.prefetch.filter(
+    (rule) => rule && typeof rule === 'object' && rule.source !== 'list' && !Array.isArray(rule.urls)
+  );
+  const rulesToCheck = documentRules.length > 0 ? documentRules : parsed.prefetch;
+  for (let i = 0; i < rulesToCheck.length; i += 1) {
+    const negated = collectNegatedHrefMatches(rulesToCheck[i]);
+    for (const required of ['/stats/*', '/api/*', '/virustotal/*']) {
+      if (!negated.has(required)) {
+        problems.push(`speculation-rules.json prefetch[${i}] must exclude ${required}`);
+      }
+    }
+  }
+}
+
+async function walkHtmlFiles(dir) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  const files = [];
+  for (const entry of entries) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...(await walkHtmlFiles(full)));
+    } else if (/\.html$/i.test(entry.name)) {
+      files.push(full);
+    }
+  }
+  return files;
 }
 
 const problems = [];
@@ -174,6 +273,15 @@ for (const page of pages) {
     }
   } else if (FAQ_PAGES.has(page) && curatedGitHubCount) {
     html = syncFaqHtml(html, { curatedGitHubCount });
+  } else if (ANDROID_TV_PAGES.has(page)) {
+    if (version || curatedGitHubCount) {
+      html = syncAndroidTvHtml(html, {
+        versionName: version || undefined,
+        curatedGitHubCount: curatedGitHubCount || undefined
+      });
+    }
+  } else if (FEEDBACK_PAGES.has(page) && version) {
+    html = syncFeedbackHtml(html, { versionName: version });
   }
 
   validateJsonLd(html, page, problems);
@@ -183,9 +291,11 @@ for (const page of pages) {
   }
 
   const peers = groupForPage.get(page) || [page];
-  for (const other of peers) {
-    if (!html.includes(`href="https://wystore.ru${other}"`)) {
-      problems.push(`${page}: no hreflang link to ${other}`);
+  if (peers.length > 1) {
+    for (const other of peers) {
+      if (!html.includes(`href="https://wystore.ru${other}"`)) {
+        problems.push(`${page}: no hreflang link to ${other}`);
+      }
     }
   }
 
@@ -209,7 +319,7 @@ if (!existsSync(reportPage)) {
   await writeFile(reportPage, await stampAssets(await readFile(reportPage, 'utf8'), join(dist, 'virustotal')));
 }
 
-for (const utilDir of ['feedback', 'donate']) {
+for (const utilDir of ['donate']) {
   const utilFile = join(dist, utilDir, 'index.html');
   if (!existsSync(utilFile)) {
     problems.push(`${utilDir}/index.html is missing`);
@@ -221,7 +331,14 @@ for (const utilDir of ['feedback', 'donate']) {
   }
 }
 
-for (const requiredFile of ['llms.txt', 'llms-full.txt', 'robots.txt', 'site.webmanifest', 'logo.svg']) {
+for (const requiredFile of [
+  'llms.txt',
+  'llms-full.txt',
+  'robots.txt',
+  'site.webmanifest',
+  'speculation-rules.json',
+  'logo.svg'
+]) {
   const target = join(dist, requiredFile);
   if (!existsSync(target)) {
     problems.push(`${requiredFile} is missing from dist/`);
@@ -243,14 +360,21 @@ for (const requiredFile of ['llms.txt', 'llms-full.txt', 'robots.txt', 'site.web
     } catch (err) {
       problems.push(`site.webmanifest is not valid JSON: ${err.message}`);
     }
+  } else if (requiredFile === 'speculation-rules.json') {
+    validateSpeculationRules(await readFile(target, 'utf8'), problems);
   }
 }
 
-for (const jsRel of ['assets/pages.js', 'feedback/feedback.js']) {
+for (const jsRel of ['assets/pages.js', 'feedback/feedback.js', 'donate/donate.js']) {
   const jsPath = join(dist, jsRel);
   if (existsSync(jsPath)) {
     checkCleanContent(await readFile(jsPath, 'utf8'), `/${jsRel}`, problems);
   }
+}
+
+for (const htmlFile of await walkHtmlFiles(dist)) {
+  const relLabel = `/${relative(dist, htmlFile).replace(/\\/g, '/')}`;
+  checkCspHygiene(await readFile(htmlFile, 'utf8'), relLabel, problems);
 }
 
 if (problems.length > 0) {

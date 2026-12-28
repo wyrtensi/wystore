@@ -43,8 +43,12 @@ Wy Store is a free, open-source (MIT) Android and Android TV app store with no a
 - [Home (EN)](https://wystore.ru/en/): Guided overview and direct APK download in English
 - [App Catalog (RU)](https://wystore.ru/catalog/): Searchable showcase of 4 sources and Wy Store Library
 - [App Catalog (EN)](https://wystore.ru/en/catalog/): English searchable showcase
+- [Android TV & Google TV Guide (RU)](https://wystore.ru/android-tv/): Remote-first TV UI, installation via USB/LocalSend/adb, delta updates, and TV FAQ
+- [Android TV & Google TV Guide (EN)](https://wystore.ru/en/android-tv/): English Android TV & Google TV setup and feature guide
 - [FAQ (RU)](https://wystore.ru/faq/): 19 plain-language answers, security guide, and 4-store comparison
 - [FAQ (EN)](https://wystore.ru/en/faq/): English FAQ and comparison table
+- [Privacy Policy (RU)](https://wystore.ru/privacy/): Website counter, localStorage theme setting, anonymous feedback, Android app privacy, and contact
+- [Privacy Policy (EN)](https://wystore.ru/en/privacy/): English privacy policy for the website and Android app
 - [Full Reference for AI](https://wystore.ru/llms-full.txt): Complete plain-Markdown documentation, showcase app index, and FAQ
 - [VirusTotal Latest Release Report](https://wystore.ru/virustotal/): Automated scan report for the latest release APK
 - [Anonymous Feedback & App Request](https://wystore.ru/feedback/): Report bugs, suggest ideas, or request Google Play apps without login

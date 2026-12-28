@@ -5,89 +5,52 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#15161a" id="theme-color-meta">
-<script>
-(function () {
-  try {
-    var root = document.documentElement;
-    var params = new URLSearchParams(window.location.search);
-    var urlTheme = (params.get("theme") || "").toLowerCase();
-    var stored = null;
-    try {
-      var s = localStorage.getItem("wystore-color-scheme");
-      if (s === "light" || s === "dark") stored = s;
-    } catch (e) {}
-    var activeTheme = (urlTheme === "light" || urlTheme === "dark") ? urlTheme : stored;
-    if (activeTheme === "light" || activeTheme === "dark") {
-      var cs = document.querySelector('meta[name="color-scheme"]');
-      if (cs) cs.content = activeTheme;
-      root.setAttribute("data-theme", activeTheme);
-    }
-    var isDark = activeTheme
-      ? activeTheme === "dark"
-      : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    var tc = document.getElementById("theme-color-meta");
-    if (tc) tc.content = isDark ? "#15161a" : "#f4f3ef";
-
-    var rawAccent = (params.get("accent") || "").trim().replace(/^#/, "");
-    if (/^[0-9a-f]{6}$/i.test(rawAccent)) {
-      var hex = "#" + rawAccent.toLowerCase();
-      var r = parseInt(rawAccent.slice(0, 2), 16);
-      var g = parseInt(rawAccent.slice(2, 4), 16);
-      var b = parseInt(rawAccent.slice(4, 6), 16);
-      var mix = function (a, c, t) { return Math.round(a + (c - a) * t); };
-      var toHex = function (x, y, z) {
-        return "#" + [x, y, z].map(function (n) {
-          return Math.max(0, Math.min(255, n)).toString(16).padStart(2, "0");
-        }).join("");
-      };
-      var srgb = function (c) { var v = c / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
-      var lum = function (x, y, z) { return 0.2126 * srgb(x) + 0.7152 * srgb(y) + 0.0722 * srgb(z); };
-      var ratio = function (l1, l2) { return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05); };
-      var aLum = lum(r, g, b);
-      var ink = ratio(aLum, 1) >= ratio(aLum, lum(20, 21, 24)) ? "#ffffff" : "#141518";
-      var hTarget = isDark ? (aLum > 0.72 ? 0 : 255) : (aLum < 0.06 ? 255 : 0);
-      var hover = toHex(mix(r, hTarget, 0.14), mix(g, hTarget, 0.14), mix(b, hTarget, 0.14));
-      var surfLum = isDark ? lum(29, 30, 36) : 1;
-      var tTarget = isDark ? 255 : 20;
-      var tr = r, tg = g, tb = b;
-      for (var i = 0; i < 12 && ratio(lum(tr, tg, tb), surfLum) < 4.5; i++) {
-        tr = mix(tr, tTarget, 0.18); tg = mix(tg, tTarget, 0.18); tb = mix(tb, tTarget, 0.18);
-      }
-      var textCol = toHex(tr, tg, tb);
-      var soft = "rgba(" + r + ", " + g + ", " + b + ", " + (isDark ? "0.15" : "0.11") + ")";
-      var border = "rgba(" + r + ", " + g + ", " + b + ", 0.44)";
-      var glow = "rgba(" + r + ", " + g + ", " + b + ", " + (isDark ? "0.16" : "0.14") + ")";
-      var glowB = "rgba(" + r + ", " + g + ", " + b + ", 0.08)";
-      var st = root.style;
-      st.setProperty("--accent", hex);
-      st.setProperty("--accent-hover", hover);
-      st.setProperty("--accent-soft", soft);
-      st.setProperty("--accent-border", border);
-      st.setProperty("--accent-glow", glow);
-      st.setProperty("--accent-ink", ink);
-      st.setProperty("--fb-accent", hex);
-      st.setProperty("--fb-accent-btn", hex);
-      st.setProperty("--fb-accent-btn-hover", hover);
-      st.setProperty("--fb-accent-btn-ink", ink);
-      st.setProperty("--fb-accent-text", textCol);
-      st.setProperty("--fb-accent-wash", soft);
-      st.setProperty("--fb-accent-border", border);
-      st.setProperty("--fb-glow-a", glow);
-      st.setProperty("--fb-glow-b", glowB);
-    }
-  } catch (e) {}
-})();
-</script>
+<script src="../assets/theme-init.js"></script>
 <title>Обратная связь — Wy Store</title>
 <meta name="description" content="Анонимная форма обратной связи Wy Store: сообщить об ошибке, предложить идею или запросить добавление приложения из Google Play без входа в аккаунт.">
-<meta name="robots" content="noindex">
+<link rel="canonical" href="https://wystore.ru/feedback/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:site_name" content="Wy Store">
+<meta property="og:title" content="Обратная связь — Wy Store">
+<meta property="og:description" content="Анонимная форма обратной связи Wy Store: сообщить об ошибке, предложить идею или запросить добавление приложения из Google Play без входа в аккаунт.">
+<meta property="og:url" content="https://wystore.ru/feedback/">
+<meta property="og:image" content="https://wystore.ru/assets/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Wy Store — российские приложения и даже больше">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Обратная связь — Wy Store">
+<meta name="twitter:description" content="Анонимная форма обратной связи Wy Store: сообщить об ошибке, предложить идею или запросить добавление приложения из Google Play без входа в аккаунт.">
+<meta name="twitter:image" content="https://wystore.ru/assets/img/og.png">
+<meta name="twitter:image:alt" content="Wy Store — российские приложения и даже больше">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
 <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
 <link rel="icon" href="../assets/img/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="../assets/img/icon-180.png">
-<link rel="preload" href="../assets/fonts/manrope-500.woff" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="../assets/fonts/manrope-400.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="../assets/fonts/manrope-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/manrope-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="stylesheet" href="./feedback.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "ContactPage",
+      "@id": "https://wystore.ru/feedback/",
+      "url": "https://wystore.ru/feedback/",
+      "name": "Обратная связь — Wy Store",
+      "description": "Анонимная форма обратной связи Wy Store: сообщить об ошибке, предложить идею или запросить добавление приложения из Google Play без входа в аккаунт.",
+      "inLanguage": ["ru", "en"],
+      "isPartOf": { "@id": "https://wystore.ru/#website" },
+      "about": { "@id": "https://wystore.ru/#app" }
+    }
+  ]
+}
+</script>
 </head>
 <body class="fb-page">
 
@@ -304,7 +267,7 @@
             spellcheck="false"
             enterkeyhint="next"
             aria-describedby="bug-version-hint"
-            placeholder="0.7.0"
+            placeholder="0.8.2"
           >
         </div>
 
@@ -580,6 +543,8 @@
     </div>
     <p class="fb-footer-links">
       <a href="../" id="footer-home-link" data-i18n="backHome">На главную Wy Store</a>
+      <span aria-hidden="true">·</span>
+      <a href="../privacy/" id="footer-privacy-link" data-i18n="footerPrivacy">Политика конфиденциальности</a>
       <span aria-hidden="true">·</span>
       <a href="https://t.me/+_YytpJdDHgQ4OTYy" target="_blank" rel="noopener" data-i18n="footerChat">Чат в Telegram</a>
       <span aria-hidden="true">·</span>

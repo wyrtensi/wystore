@@ -133,4 +133,36 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://wystore.ru/en/faq/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://wystore.ru/faq/"/>
   </url>
+  <url>
+    <loc>https://wystore.ru/android-tv/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://wystore.ru/android-tv/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wystore.ru/en/android-tv/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wystore.ru/android-tv/"/>
+  </url>
+  <url>
+    <loc>https://wystore.ru/en/android-tv/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://wystore.ru/android-tv/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wystore.ru/en/android-tv/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wystore.ru/android-tv/"/>
+  </url>
+  <url>
+    <loc>https://wystore.ru/privacy/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://wystore.ru/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wystore.ru/en/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wystore.ru/privacy/"/>
+  </url>
+  <url>
+    <loc>https://wystore.ru/en/privacy/</loc>
+    <lastmod>2026-12-28</lastmod>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://wystore.ru/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wystore.ru/en/privacy/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wystore.ru/privacy/"/>
+  </url>
+  <url>
+    <loc>https://wystore.ru/feedback/</loc>
+    <lastmod>2026-12-28</lastmod>
+  </url>
 </urlset>

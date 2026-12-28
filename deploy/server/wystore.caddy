@@ -6,8 +6,9 @@ www.wystore.ru {
 
 wystore.ru {
 	header {
-		Strict-Transport-Security "max-age=31536000"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		-Server
+		-Via
 	}
 
 	# The visit counter (shared GoatCounter, see wyrtensi/stats deploy/server)
@@ -19,6 +20,12 @@ wystore.ru {
 		reverse_proxy goatcounter:8080 {
 			header_up Host stats.wyrtensi.ru
 		}
+	}
+
+	@downloads path /stats/downloads.json
+	handle @downloads {
+		uri replace /stats/downloads.json /data/wystore-downloads.json
+		reverse_proxy stats-web:80
 	}
 
 	handle /api/feedback {

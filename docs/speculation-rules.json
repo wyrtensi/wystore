@@ -1,0 +1,18 @@
+{
+  "prefetch": [
+    {
+      "where": {
+        "and": [
+          { "href_matches": "/*" },
+          { "not": { "href_matches": "/stats" } },
+          { "not": { "href_matches": "/stats/*" } },
+          { "not": { "href_matches": "/api" } },
+          { "not": { "href_matches": "/api/*" } },
+          { "not": { "href_matches": "/virustotal" } },
+          { "not": { "href_matches": "/virustotal/*" } }
+        ]
+      },
+      "eagerness": "moderate"
+    }
+  ]
+}

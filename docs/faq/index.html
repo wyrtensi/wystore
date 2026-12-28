@@ -5,30 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#15161a" id="theme-color-meta">
-<script>
-(function () {
-  try {
-    var root = document.documentElement;
-    var stored = null;
-    try {
-      var s = localStorage.getItem("wystore-color-scheme");
-      if (s === "light" || s === "dark") stored = s;
-    } catch (e) {}
-    if (stored) {
-      var cs = document.querySelector('meta[name="color-scheme"]');
-      if (cs) cs.content = stored;
-      root.setAttribute("data-theme", stored);
-    }
-    var isDark = stored
-      ? stored === "dark"
-      : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    var tc = document.getElementById("theme-color-meta");
-    if (tc) tc.content = isDark ? "#15161a" : "#f4f3ef";
-  } catch (e) {}
-})();
-</script>
-<title>Вопросы и ответы о Wy Store — безопасность, обновления, каталог</title>
-<meta name="description" content="19 честных ответов о Wy Store: российские и зарубежные приложения, проверка подписей, Play Protect, дельта-обновления ZSTD, Shizuku, Android TV и сравнение магазинов.">
+<script src="../assets/theme-init.js"></script>
+<title>Вопросы и ответы о Wy Store — безопасность и обновления</title>
+<meta name="description" content="19 честных ответов о Wy Store: 4 источника, проверка подписей, Play Protect, дельта-патчи ZSTD, Shizuku, Android TV и сравнение магазинов.">
 <link rel="canonical" href="https://wystore.ru/faq/">
 <link rel="alternate" hreflang="ru" href="https://wystore.ru/faq/">
 <link rel="alternate" hreflang="en" href="https://wystore.ru/en/faq/">
@@ -37,16 +16,16 @@
 <meta property="og:locale" content="ru_RU">
 <meta property="og:locale:alternate" content="en_GB">
 <meta property="og:site_name" content="Wy Store">
-<meta property="og:title" content="Вопросы и ответы о Wy Store — безопасность, обновления, каталог">
-<meta property="og:description" content="19 честных ответов о Wy Store: как работают RuStore, Wy Store Library, GitHub и F-Droid, проверка подписей, дельта-обновления ZSTD, Shizuku и Android TV.">
+<meta property="og:title" content="Вопросы и ответы о Wy Store — безопасность и обновления">
+<meta property="og:description" content="19 честных ответов о Wy Store: 4 источника, проверка подписей, Play Protect, дельта-патчи ZSTD, Shizuku, Android TV и сравнение магазинов.">
 <meta property="og:url" content="https://wystore.ru/faq/">
 <meta property="og:image" content="https://wystore.ru/assets/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Wy Store — российские приложения и даже больше">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Вопросы и ответы о Wy Store — безопасность, обновления, каталог">
-<meta name="twitter:description" content="19 честных ответов о Wy Store: безопасность, проверка подписей, дельта-обновления ZSTD, Shizuku, Android TV и сравнение с RuStore, Google Play и F-Droid.">
+<meta name="twitter:title" content="Вопросы и ответы о Wy Store — безопасность и обновления">
+<meta name="twitter:description" content="19 честных ответов о Wy Store: 4 источника, проверка подписей, Play Protect, дельта-патчи ZSTD, Shizuku, Android TV и сравнение магазинов.">
 <meta name="twitter:image" content="https://wystore.ru/assets/img/og.png">
 <meta name="twitter:image:alt" content="Wy Store — российские приложения и даже больше">
 <link rel="icon" href="../favicon.ico" sizes="any">
@@ -55,8 +34,8 @@
 <link rel="icon" href="../assets/img/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="../assets/img/icon-180.png">
 <link rel="manifest" href="../site.webmanifest">
-<link rel="preload" href="../assets/fonts/manrope-500.woff" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="../assets/fonts/manrope-400.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="../assets/fonts/manrope-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/manrope-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="stylesheet" href="../assets/pages.css">
 <script type="application/ld+json">
@@ -262,6 +241,7 @@
       <div class="pg-nav-links">
         <a class="pg-nav-link" href="../">Главная</a>
         <a class="pg-nav-link" href="../catalog/">Каталог</a>
+        <a class="pg-nav-link" href="../android-tv/">Android&nbsp;TV</a>
         <a class="pg-nav-link" href="./" aria-current="page">Вопросы</a>
         <a class="pg-nav-link" href="../feedback/">Обратная связь</a>
       </div>
@@ -630,6 +610,10 @@
       <a href="../">Главная</a>
       <span aria-hidden="true">·</span>
       <a href="../catalog/">Каталог</a>
+      <span aria-hidden="true">·</span>
+      <a href="../android-tv/">Android&nbsp;TV</a>
+      <span aria-hidden="true">·</span>
+      <a href="../privacy/">Политика конфиденциальности</a>
       <span aria-hidden="true">·</span>
       <a href="../feedback/">Обратная связь</a>
       <span aria-hidden="true">·</span>

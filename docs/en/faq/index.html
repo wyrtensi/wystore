@@ -5,30 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#15161a" id="theme-color-meta">
-<script>
-(function () {
-  try {
-    var root = document.documentElement;
-    var stored = null;
-    try {
-      var s = localStorage.getItem("wystore-color-scheme");
-      if (s === "light" || s === "dark") stored = s;
-    } catch (e) {}
-    if (stored) {
-      var cs = document.querySelector('meta[name="color-scheme"]');
-      if (cs) cs.content = stored;
-      root.setAttribute("data-theme", stored);
-    }
-    var isDark = stored
-      ? stored === "dark"
-      : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    var tc = document.getElementById("theme-color-meta");
-    if (tc) tc.content = isDark ? "#15161a" : "#f4f3ef";
-  } catch (e) {}
-})();
-</script>
+<script src="../../assets/theme-init.js"></script>
 <title>Wy Store FAQ — Security, Updates, Catalog &amp; Android TV</title>
-<meta name="description" content="19 plain-language answers about Wy Store: Russian and international Android apps, signature verification, Play Protect, ZSTD delta updates, Shizuku, Android TV, and store comparison.">
+<meta name="description" content="19 honest answers on Wy Store: 4 app sources, APK signature checks, Play Protect, ZSTD delta updates, Shizuku, Android TV, and comparisons.">
 <link rel="canonical" href="https://wystore.ru/en/faq/">
 <link rel="alternate" hreflang="ru" href="https://wystore.ru/faq/">
 <link rel="alternate" hreflang="en" href="https://wystore.ru/en/faq/">
@@ -38,7 +17,7 @@
 <meta property="og:locale:alternate" content="ru_RU">
 <meta property="og:site_name" content="Wy Store">
 <meta property="og:title" content="Wy Store FAQ — Security, Updates, Catalog &amp; Android TV">
-<meta property="og:description" content="19 honest answers about Wy Store: RuStore, Wy Store Library, GitHub Releases, F-Droid, APK signature verification, ZSTD delta updates, Shizuku, and Android TV.">
+<meta property="og:description" content="19 honest answers on Wy Store: 4 app sources, APK signature checks, Play Protect, ZSTD delta updates, Shizuku, Android TV, and comparisons.">
 <meta property="og:url" content="https://wystore.ru/en/faq/">
 <meta property="og:image" content="https://wystore.ru/assets/img/og-en.png">
 <meta property="og:image:width" content="1200">
@@ -46,7 +25,7 @@
 <meta property="og:image:alt" content="Wy Store — Russian apps and even more">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Wy Store FAQ — Security, Updates, Catalog &amp; Android TV">
-<meta name="twitter:description" content="19 honest answers about Wy Store: security, APK verification, ZSTD delta updates, Shizuku, Android TV, and a 4-store comparison.">
+<meta name="twitter:description" content="19 honest answers on Wy Store: 4 app sources, APK signature checks, Play Protect, ZSTD delta updates, Shizuku, Android TV, and comparisons.">
 <meta name="twitter:image" content="https://wystore.ru/assets/img/og-en.png">
 <meta name="twitter:image:alt" content="Wy Store — Russian apps and even more">
 <link rel="icon" href="../../favicon.ico" sizes="any">
@@ -55,8 +34,8 @@
 <link rel="icon" href="../../assets/img/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="../../assets/img/icon-180.png">
 <link rel="manifest" href="../../site.webmanifest">
-<link rel="preload" href="../../assets/fonts/manrope-500.woff" as="font" type="font/woff" crossorigin>
-<link rel="preload" href="../../assets/fonts/manrope-400.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="../../assets/fonts/manrope-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/manrope-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../assets/style.css">
 <link rel="stylesheet" href="../../assets/pages.css">
 <script type="application/ld+json">
@@ -262,6 +241,7 @@
       <div class="pg-nav-links">
         <a class="pg-nav-link" href="../">Home</a>
         <a class="pg-nav-link" href="../catalog/">Catalog</a>
+        <a class="pg-nav-link" href="../android-tv/">Android&nbsp;TV</a>
         <a class="pg-nav-link" href="./" aria-current="page">FAQ</a>
         <a class="pg-nav-link" href="../../feedback/?lang=en">Feedback</a>
       </div>
@@ -630,6 +610,10 @@
       <a href="../">Home</a>
       <span aria-hidden="true">·</span>
       <a href="../catalog/">Catalog</a>
+      <span aria-hidden="true">·</span>
+      <a href="../android-tv/">Android&nbsp;TV</a>
+      <span aria-hidden="true">·</span>
+      <a href="../privacy/">Privacy Policy</a>
       <span aria-hidden="true">·</span>
       <a href="../../feedback/?lang=en">Feedback</a>
       <span aria-hidden="true">·</span>

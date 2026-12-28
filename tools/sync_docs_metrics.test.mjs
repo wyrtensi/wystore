@@ -1,13 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolve } from 'node:path';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import {
+  ANDROID_TV_FILES,
+  FAQ_FILES,
+  FEEDBACK_FILE,
+  HOMEPAGE_FILES,
+  README_FILES,
+  SITEMAP_FILE,
+  STORE_LISTING_FILE,
+  docPathToSitemapRoute,
   readSourceMetrics,
   syncAllDocs,
+  syncAndroidTvHtml,
   syncFaqHtml,
+  syncFeedbackHtml,
   syncGitHubCountInText,
   syncHomepageHtml,
   syncReadme,
+  syncSitemapLastmod,
   syncStoreListing
 } from './sync_docs_metrics.mjs';
 
@@ -93,6 +106,197 @@ test('syncFaqHtml and syncReadme are idempotent', () => {
   assert.equal(syncReadme(rOnce, { curatedGitHubCount: 128 }), rOnce);
   assert.ok(rOnce.includes('128+ curated GitHub Releases'));
   assert.ok(rOnce.includes('Android 9.0+ required'));
+});
+
+test('syncFeedbackHtml updates #bug-version placeholder without touching other fields', () => {
+  const html = [
+    '<input type="text" id="bug-title" placeholder="0.7.0">',
+    '<input',
+    '  type="text"',
+    '  id="bug-version"',
+    '  name="appVersion"',
+    '  placeholder="0.7.0"',
+    '>',
+    '<input type="text" id="bug-device" placeholder="Samsung S24, Android 15">'
+  ].join('\n');
+
+  const out = syncFeedbackHtml(html, { versionName: '0.8.2' });
+  assert.ok(out.includes('id="bug-title" placeholder="0.7.0"'));
+  assert.ok(out.includes('id="bug-version"\n  name="appVersion"\n  placeholder="0.8.2"'));
+  assert.ok(out.includes('id="bug-device" placeholder="Samsung S24, Android 15"'));
+  assert.equal(syncFeedbackHtml(out, { versionName: '0.8.2' }), out);
+});
+
+test('syncAndroidTvHtml updates all RU/EN version strings and multi-line GitHub count while preserving Android versions and IPs', () => {
+  const ruHtml = [
+    '"softwareVersion": "0.8.2",',
+    '"text": "Скачайте файл wystore.apk (версия 0.8.2, около 38 МБ) на телефон или компьютер."',
+    '<li><strong>v0.8.2</strong> универсальный APK (~38 МБ)</li>',
+    '<a class="pg-btn-primary" href="#">Скачать wystore.apk (0.8.2)</a>',
+    '<article class="pg-source-card">',
+    '  <span class="pg-source-tag">122+ проектов</span>',
+    '  <h3>GitHub Releases</h3>',
+    '</article>',
+    '<pre><code>adb connect 192.168.1.50:5555</code></pre>',
+    '<p>Работает на Android 9.0+ и Android 12+ (API 28+).</p>',
+    '<p>Скачайте универсальный APK 0.8.2 или посмотрите полный список вопросов.</p>'
+  ].join('\n');
+
+  const ruOut = syncAndroidTvHtml(ruHtml, { versionName: '0.9.3', curatedGitHubCount: 145 });
+  assert.ok(ruOut.includes('"softwareVersion": "0.9.3",'));
+  assert.ok(ruOut.includes('(версия 0.9.3, около 38 МБ)'));
+  assert.ok(ruOut.includes('<li><strong>v0.9.3</strong> универсальный APK (~38 МБ)</li>'));
+  assert.ok(ruOut.includes('Скачать wystore.apk (0.9.3)'));
+  assert.ok(ruOut.includes('<span class="pg-source-tag">145+ проектов</span>'));
+  assert.ok(ruOut.includes('Скачайте универсальный APK 0.9.3'));
+  assert.ok(ruOut.includes('adb connect 192.168.1.50:5555'));
+  assert.ok(ruOut.includes('Android 9.0+ и Android 12+ (API 28+)'));
+  assert.equal(ruOut.includes('0.8.2'), false);
+  assert.equal(ruOut.includes('122+'), false);
+  assert.equal(syncAndroidTvHtml(ruOut, { versionName: '0.9.3', curatedGitHubCount: 145 }), ruOut);
+
+  const enHtml = [
+    '"softwareVersion": "0.8.2",',
+    '"text": "Download wystore.apk (version 0.8.2, ~38 MB) onto your phone or computer."',
+    '<li><strong>v0.8.2</strong> single APK (~38 MB)</li>',
+    '<a class="pg-btn-primary" href="#">Download wystore.apk (0.8.2)</a>',
+    '<article class="pg-source-card">',
+    '  <span class="pg-source-tag">122+ curated projects</span>',
+    '  <h3>GitHub Releases</h3>',
+    '</article>',
+    '<p>Runs on Android 9.0+ and Android 12+.</p>',
+    '<p>Download the universal 0.8.2 APK, or explore the full FAQ.</p>'
+  ].join('\n');
+
+  const enOut = syncAndroidTvHtml(enHtml, { versionName: '1.0.0', curatedGitHubCount: 160 });
+  assert.ok(enOut.includes('"softwareVersion": "1.0.0",'));
+  assert.ok(enOut.includes('(version 1.0.0, ~38 MB)'));
+  assert.ok(enOut.includes('<li><strong>v1.0.0</strong> single APK (~38 MB)</li>'));
+  assert.ok(enOut.includes('Download wystore.apk (1.0.0)'));
+  assert.ok(enOut.includes('<span class="pg-source-tag">160+ curated projects</span>'));
+  assert.ok(enOut.includes('Download the universal 1.0.0 APK'));
+  assert.ok(enOut.includes('Android 9.0+ and Android 12+'));
+  assert.equal(enOut.includes('0.8.2'), false);
+  assert.equal(enOut.includes('122+'), false);
+  assert.equal(syncAndroidTvHtml(enOut, { versionName: '1.0.0', curatedGitHubCount: 160 }), enOut);
+});
+
+test('syncSitemapLastmod updates only changed routes and leaves untouched routes intact', () => {
+  const xml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    '  <url>',
+    '    <loc>https://wystore.ru/</loc>',
+    '    <lastmod>2026-12-28</lastmod>',
+    '  </url>',
+    '  <url>',
+    '    <loc>https://wystore.ru/android-tv/</loc>',
+    '    <lastmod>2026-12-28</lastmod>',
+    '  </url>',
+    '  <url>',
+    '    <loc>https://wystore.ru/en/android-tv/</loc>',
+    '    <lastmod>2026-12-28</lastmod>',
+    '  </url>',
+    '  <url>',
+    '    <loc>https://wystore.ru/feedback/</loc>',
+    '    <lastmod>2026-12-28</lastmod>',
+    '  </url>',
+    '</urlset>'
+  ].join('\n');
+
+  const out = syncSitemapLastmod(xml, ['/android-tv/', '/feedback/'], '2027-01-15');
+  assert.ok(out.includes('<loc>https://wystore.ru/</loc>\n    <lastmod>2026-12-28</lastmod>'));
+  assert.ok(out.includes('<loc>https://wystore.ru/android-tv/</loc>\n    <lastmod>2027-01-15</lastmod>'));
+  assert.ok(out.includes('<loc>https://wystore.ru/en/android-tv/</loc>\n    <lastmod>2026-12-28</lastmod>'));
+  assert.ok(out.includes('<loc>https://wystore.ru/feedback/</loc>\n    <lastmod>2027-01-15</lastmod>'));
+  assert.equal(syncSitemapLastmod(xml, [], '2027-01-15'), xml);
+});
+
+test('docPathToSitemapRoute maps site HTML paths to sitemap routes', () => {
+  assert.equal(docPathToSitemapRoute('docs/index.html'), '/');
+  assert.equal(docPathToSitemapRoute('docs/en/index.html'), '/en/');
+  assert.equal(docPathToSitemapRoute('docs/android-tv/index.html'), '/android-tv/');
+  assert.equal(docPathToSitemapRoute('docs/en/android-tv/index.html'), '/en/android-tv/');
+  assert.equal(docPathToSitemapRoute('docs/feedback/index.html'), '/feedback/');
+  assert.equal(docPathToSitemapRoute('README.md'), null);
+  assert.equal(docPathToSitemapRoute('docs/store-listing.md'), null);
+});
+
+test('syncAllDocs updates feedback, android-tv, and sitemap lastmod, while --check ignores date-only churn', async () => {
+  const tempRoot = await mkdtemp(join(tmpdir(), 'wystore-sync-test-'));
+  try {
+    const writeRel = async (rel, content) => {
+      const full = join(tempRoot, rel);
+      await mkdir(dirname(full), { recursive: true });
+      await writeFile(full, content, 'utf8');
+    };
+
+    await writeRel('app/build.gradle.kts', 'versionCode = 61\nversionName = "0.9.5"\n');
+    const catalogEntries = Array.from(
+      { length: 130 },
+      (_, i) => `GitHubCatalogEntry(repository = GitHubRepository("org${i}", "app${i}"), title = "App${i}", curated = true)`
+    ).join('\n');
+    await writeRel('app/src/main/java/dev/wystore/data/GitHubCatalog.kt', catalogEntries);
+
+    for (const rel of HOMEPAGE_FILES) {
+      await writeRel(rel, '"softwareVersion": "0.9.5"\nGitHub Releases: 130+ apps\n');
+    }
+    for (const rel of FAQ_FILES) {
+      await writeRel(rel, '<p>GitHub Releases: 130+ apps</p>\n');
+    }
+    for (const rel of ANDROID_TV_FILES) {
+      await writeRel(rel, '"softwareVersion": "0.8.2"\n<p>GitHub Releases: 122+ apps</p>\n');
+    }
+    await writeRel(FEEDBACK_FILE, '<input id="bug-version" placeholder="0.8.2">\n');
+    for (const rel of README_FILES) {
+      await writeRel(rel, '- **GitHub Releases.** 130+ apps\n');
+    }
+    await writeRel(
+      STORE_LISTING_FILE,
+      'карточки Wy Store 0.9.5.\n| Версия | 0.9.5 (versionCode 61) |\nAPK: `wystore-0.9.5.apk`\nGitHub: 130+\n'
+    );
+    await writeRel(
+      SITEMAP_FILE,
+      [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        '  <url><loc>https://wystore.ru/</loc><lastmod>2026-12-28</lastmod></url>',
+        '  <url><loc>https://wystore.ru/android-tv/</loc><lastmod>2026-12-28</lastmod></url>',
+        '  <url><loc>https://wystore.ru/en/android-tv/</loc><lastmod>2026-12-28</lastmod></url>',
+        '  <url><loc>https://wystore.ru/feedback/</loc><lastmod>2026-12-28</lastmod></url>',
+        '</urlset>'
+      ].join('\n')
+    );
+
+    // checkOnly ignores sitemap date updates unless checkSitemapDates is true.
+    const checkBefore = await syncAllDocs({ root: tempRoot, checkOnly: true, dateStr: '2027-01-20' });
+    assert.deepEqual(checkBefore.changed, [
+      'docs/android-tv/index.html',
+      'docs/en/android-tv/index.html',
+      'docs/feedback/index.html'
+    ]);
+
+    // Write run updates outdated HTML files and bumps sitemap <lastmod> for changed routes only.
+    const writeRun = await syncAllDocs({ root: tempRoot, checkOnly: false, dateStr: '2027-01-20' });
+    assert.deepEqual(writeRun.changed, [
+      'docs/android-tv/index.html',
+      'docs/en/android-tv/index.html',
+      'docs/feedback/index.html',
+      'docs/sitemap.xml'
+    ]);
+
+    const sitemapAfter = await readFile(join(tempRoot, SITEMAP_FILE), 'utf8');
+    assert.ok(sitemapAfter.includes('<loc>https://wystore.ru/</loc><lastmod>2026-12-28</lastmod>'));
+    assert.ok(sitemapAfter.includes('<loc>https://wystore.ru/android-tv/</loc><lastmod>2027-01-20</lastmod>'));
+    assert.ok(sitemapAfter.includes('<loc>https://wystore.ru/en/android-tv/</loc><lastmod>2027-01-20</lastmod>'));
+    assert.ok(sitemapAfter.includes('<loc>https://wystore.ru/feedback/</loc><lastmod>2027-01-20</lastmod>'));
+
+    // Subsequent --check with a later date reports zero changes (no date-only churn).
+    const checkAfter = await syncAllDocs({ root: tempRoot, checkOnly: true, dateStr: '2027-03-01' });
+    assert.deepEqual(checkAfter.changed, []);
+  } finally {
+    await rm(tempRoot, { recursive: true, force: true });
+  }
 });
 
 test('readSourceMetrics reads live app/build.gradle.kts and GitHubCatalog.kt', async () => {

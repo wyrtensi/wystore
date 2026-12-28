@@ -42,9 +42,10 @@
       tonCopyFail: 'Не удалось скопировать автоматически — выделите адрес вручную',
       tonCopyAria: 'Скопировать TON-адрес кошелька',
       tonNoscript: 'Для показа и копирования адреса кошелька включите JavaScript.',
-      privacyNoteHtml: 'Поддержка полностью добровольна и не даёт привилегий — все функции Wy&nbsp;Store открыты для всех. Просмотры страниц считает наш собственный счётчик без сторонних сервисов и хранения IP-адресов: <a href="https://stats.wyrtensi.ru/" target="_blank" rel="noopener">stats.wyrtensi.ru</a>.',
+      privacyNotePrefix: 'Поддержка полностью добровольна и не даёт привилегий — все функции Wy\u00A0Store открыты для всех. Просмотры страниц считает наш собственный счётчик без сторонних сервисов и хранения IP-адресов: ',
       backHome: 'На главную Wy Store',
       footerFeedback: 'Обратная связь',
+      footerPrivacy: 'Политика конфиденциальности',
       footerChat: 'Чат в Telegram'
     },
     en: {
@@ -76,9 +77,10 @@
       tonCopyFail: 'Could not copy automatically — select the address manually',
       tonCopyAria: 'Copy TON wallet address',
       tonNoscript: 'Enable JavaScript to reveal and copy the wallet address.',
-      privacyNoteHtml: 'Support is completely voluntary and unlocks no extra perks — all Wy&nbsp;Store features are open to everyone. Page views are counted by our own server without third-party services or stored IP addresses: <a href="https://stats.wyrtensi.ru/" target="_blank" rel="noopener">stats.wyrtensi.ru</a>.',
+      privacyNotePrefix: 'Support is completely voluntary and unlocks no extra perks — all Wy\u00A0Store features are open to everyone. Page views are counted by our own server without third-party services or stored IP addresses: ',
       backHome: 'Back to Wy Store home',
       footerFeedback: 'Feedback',
+      footerPrivacy: 'Privacy Policy',
       footerChat: 'Telegram chat'
     }
   };
@@ -253,9 +255,23 @@
   const brandLink = document.getElementById('brand-link');
   const footerHomeLink = document.getElementById('footer-home-link');
   const footerFeedbackLink = document.getElementById('footer-feedback-link');
+  const footerPrivacyLink = document.getElementById('footer-privacy-link');
   const langButtons = [...document.querySelectorAll('.dn-lang-btn')];
   const copyPill = document.getElementById('ton-copy-pill');
   const copyHint = document.getElementById('ton-copy-hint');
+
+  function renderPrivacyNote(el) {
+    const link = document.createElement('a');
+    link.href = 'https://stats.wyrtensi.ru/';
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = 'stats.wyrtensi.ru';
+    el.replaceChildren(
+      document.createTextNode(t('privacyNotePrefix')),
+      link,
+      document.createTextNode('.')
+    );
+  }
 
   function updateUrlParam(key, value) {
     try {
@@ -290,7 +306,7 @@
     for (const el of document.querySelectorAll('[data-i18n]')) {
       const key = el.dataset.i18n;
       if (key === 'privacyNote') {
-        el.innerHTML = t('privacyNoteHtml');
+        renderPrivacyNote(el);
       } else if (key === 'tonCopyHint') {
         renderCopyHint();
       } else {
@@ -309,9 +325,11 @@
 
     const homeHref = currentLang === 'en' ? '../en/' : '../';
     const feedbackHref = currentLang === 'en' ? '../feedback/?lang=en' : '../feedback/';
+    const privacyHref = currentLang === 'en' ? '../en/privacy/' : '../privacy/';
     if (brandLink) brandLink.setAttribute('href', homeHref);
     if (footerHomeLink) footerHomeLink.setAttribute('href', homeHref);
     if (footerFeedbackLink) footerFeedbackLink.setAttribute('href', feedbackHref);
+    if (footerPrivacyLink) footerPrivacyLink.setAttribute('href', privacyHref);
 
     for (const btn of langButtons) {
       btn.setAttribute('aria-pressed', btn.dataset.lang === currentLang ? 'true' : 'false');
@@ -384,7 +402,10 @@
     const helper = document.createElement('textarea');
     helper.value = text;
     helper.setAttribute('readonly', '');
-    helper.style.cssText = 'position:fixed;inset-block-start:0;inset-inline-start:-9999px;opacity:0';
+    helper.style.position = 'fixed';
+    helper.style.insetBlockStart = '0';
+    helper.style.insetInlineStart = '-9999px';
+    helper.style.opacity = '0';
     document.body.appendChild(helper);
     helper.select();
     let ok = false;

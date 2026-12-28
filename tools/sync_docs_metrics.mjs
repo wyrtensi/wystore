@@ -31,6 +31,14 @@ export const FAQ_FILES = [
   'docs/en/faq/index.html'
 ];
 
+export const ANDROID_TV_FILES = [
+  'docs/android-tv/index.html',
+  'docs/en/android-tv/index.html'
+];
+
+export const FEEDBACK_FILE = 'docs/feedback/index.html';
+export const SITEMAP_FILE = 'docs/sitemap.xml';
+
 export const README_FILES = [
   'README.md',
   'README.en.md',
@@ -79,6 +87,79 @@ export function syncFaqHtml(html, { curatedGitHubCount }) {
   return syncGitHubCountInText(html, curatedGitHubCount);
 }
 
+export function syncAndroidTvHtml(html, { versionName, curatedGitHubCount } = {}) {
+  let updated = String(html);
+  if (versionName) {
+    updated = updated.replace(/("softwareVersion":\s*)"[^"]*"/g, `$1"${versionName}"`);
+    updated = updated.replace(/((?:версия|version)\s+)\d+\.\d+\.\d+/gi, `$1${versionName}`);
+    updated = updated.replace(/(<strong>v)\d+\.\d+\.\d+(<\/strong>)/g, `$1${versionName}$2`);
+    updated = updated.replace(/(wystore\.apk\s*\()\d+\.\d+\.\d+(\))/gi, `$1${versionName}$2`);
+    updated = updated.replace(/(универсальный APK\s+)\d+\.\d+\.\d+/gi, `$1${versionName}`);
+    updated = updated.replace(/(universal\s+)\d+\.\d+\.\d+(\s+APK)/gi, `$1${versionName}$2`);
+    updated = updated.replace(
+      /(Wy(?:\s|&nbsp;)Store\s+)\d+\.\d+\.\d+(?=\s*(?:\(APK\)|<))/g,
+      `$1${versionName}`
+    );
+  }
+  if (curatedGitHubCount) {
+    updated = updated.replace(
+      /(<span\s+class="pg-source-tag">)\d+\+([^<]*<\/span>\s*<h3>GitHub Releases<\/h3>)/gi,
+      `$1${curatedGitHubCount}+$2`
+    );
+    updated = syncGitHubCountInText(updated, curatedGitHubCount);
+  }
+  return updated;
+}
+
+export function syncFeedbackHtml(html, { versionName } = {}) {
+  if (!versionName) return String(html);
+  return String(html).replace(/<input\b[^>]*\bid="bug-version"[^>]*>/i, (tag) =>
+    tag.replace(/(\bplaceholder=)"[^"]*"/i, `$1"${versionName}"`)
+  );
+}
+
+function normalizeSitemapRoute(route) {
+  let normalized = String(route || '').trim();
+  if (!normalized) return '';
+  normalized = normalized.replace(/^https?:\/\/wystore\.ru/i, '');
+  if (!normalized.startsWith('/')) normalized = `/${normalized}`;
+  if (normalized !== '/' && !normalized.endsWith('/')) normalized = `${normalized}/`;
+  return normalized;
+}
+
+export function docPathToSitemapRoute(relPath) {
+  const normalized = String(relPath || '').replace(/\\/g, '/');
+  if (normalized === 'docs/index.html') return '/';
+  const match = normalized.match(/^docs\/(.+)\/index\.html$/);
+  return match ? `/${match[1]}/` : null;
+}
+
+export function syncSitemapLastmod(
+  xml,
+  changedRoutes,
+  dateStr = new Date().toISOString().slice(0, 10)
+) {
+  const routeSet = new Set(
+    Array.from(changedRoutes || [], normalizeSitemapRoute).filter(Boolean)
+  );
+  if (routeSet.size === 0) return String(xml);
+  const source = String(xml);
+  const eol = source.includes('\r\n') ? '\r\n' : '\n';
+  return source.replace(/<url>([\s\S]*?)<\/url>/g, (block) => {
+    const locMatch = block.match(/<loc>https:\/\/wystore\.ru(\/[^<]*)<\/loc>/);
+    if (!locMatch) return block;
+    const route = normalizeSitemapRoute(locMatch[1]);
+    if (!routeSet.has(route)) return block;
+    if (/<lastmod>[^<]*<\/lastmod>/.test(block)) {
+      return block.replace(/<lastmod>[^<]*<\/lastmod>/, `<lastmod>${dateStr}</lastmod>`);
+    }
+    return block.replace(
+      /(<loc>[^<]*<\/loc>)/,
+      `$1${eol}    <lastmod>${dateStr}</lastmod>`
+    );
+  });
+}
+
 export function syncReadme(markdown, { curatedGitHubCount }) {
   return syncGitHubCountInText(markdown, curatedGitHubCount);
 }
@@ -122,7 +203,9 @@ export async function syncAllDocs({
   checkOnly = false,
   withDiscovery = false,
   useRemote = false,
-  libraryDir = resolve(root, '../wystore-library')
+  libraryDir = resolve(root, '../wystore-library'),
+  dateStr = new Date().toISOString().slice(0, 10),
+  checkSitemapDates = false
 }) {
   const metrics = await readSourceMetrics(root);
   const changed = [];
@@ -130,6 +213,8 @@ export async function syncAllDocs({
   const filePlans = [
     ...HOMEPAGE_FILES.map((rel) => [rel, (text) => syncHomepageHtml(text, metrics)]),
     ...FAQ_FILES.map((rel) => [rel, (text) => syncFaqHtml(text, metrics)]),
+    ...ANDROID_TV_FILES.map((rel) => [rel, (text) => syncAndroidTvHtml(text, metrics)]),
+    [FEEDBACK_FILE, (text) => syncFeedbackHtml(text, metrics)],
     ...README_FILES.map((rel) => [rel, (text) => syncReadme(text, metrics)]),
     [STORE_LISTING_FILE, (text) => syncStoreListing(text, metrics)]
   ];
@@ -153,12 +238,26 @@ export async function syncAllDocs({
     changed.push(...result.changed);
   }
 
+  const changedRoutes = changed.map(docPathToSitemapRoute).filter(Boolean);
+  if (changedRoutes.length > 0 && (!checkOnly || checkSitemapDates)) {
+    const sitemapPath = resolve(root, SITEMAP_FILE);
+    const currentSitemap = await readFile(sitemapPath, 'utf8');
+    const nextSitemap = syncSitemapLastmod(currentSitemap, changedRoutes, dateStr);
+    if (nextSitemap !== currentSitemap) {
+      changed.push(SITEMAP_FILE);
+      if (!checkOnly) {
+        await writeFile(sitemapPath, nextSitemap, 'utf8');
+      }
+    }
+  }
+
   return { metrics, changed, discoveryModel };
 }
 
 async function main() {
   const args = process.argv.slice(2);
   const checkOnly = args.includes('--check');
+  const checkSitemapDates = args.includes('--check-sitemap-dates');
   const withDiscovery = args.includes('--with-discovery');
   const useRemote = args.includes('--remote');
   const libIdx = args.indexOf('--library-dir');
@@ -171,6 +270,7 @@ async function main() {
   const { metrics, changed, discoveryModel } = await syncAllDocs({
     root,
     checkOnly,
+    checkSitemapDates,
     withDiscovery,
     useRemote,
     libraryDir

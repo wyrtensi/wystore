@@ -23,7 +23,7 @@ Wy Store unifies four app sources in a single catalog and update queue:
 - **ZSTD delta updates:** Supported for RuStore, Wy Store Library, and Wy Store self-updates (3-release window). Updates apps by downloading only the changed difference instead of re-downloading the entire app, saving traffic and time. Supports HTTP Range resume, verifies SHA-256 and certificate signature, and automatically falls back to a full APK download on any mismatch.
 - **First-launch setup wizard:** 4-step wizard that lets users choose sources, grant permissions, adopt existing RuStore apps in place without data loss, and pick starter apps by category.
 - **Work Profile / Shelter support:** Automatically reschedules background update checks on profile unlock and app update, runs catch-up checks if a schedule window was missed, and provides Work Profile battery optimization guidance.
-- **Android TV / Google TV:** Same APK includes a D-pad remote interface with top navigation tabs, voice/text search, and selectable TV / phone / combined catalogs.
+- **Android TV / Google TV:** Same APK includes a D-pad remote interface with top navigation tabs, voice/text search, and selectable TV / phone / combined catalogs. Full guides: https://wystore.ru/android-tv/ (RU) and https://wystore.ru/en/android-tv/ (EN).
 - **ADB automation:** Supports headless install/update workflows over `adb` without root.
 - **9 interface languages:** Russian, English, Ukrainian, Belarusian, Kazakh, Uzbek, Latvian, Simplified Chinese, Serbian.
 
@@ -33,7 +33,7 @@ Wy Store unifies four app sources in a single catalog and update queue:
 - **Release signing fingerprint (SHA-256):** `33:dc:b5:00:61:a0:81:90:f6:8b:be:e2:d7:43:be:38:ad:4f:73:07:d9:8d:c1:8d:d7:e7:67:19:c8:15:a2:58` (`33dcb50061a08190f68bbee2d743be38ad4f7307d98dc18dd7e76719c815a258`).
 - **VirusTotal checks:** Every release APK is scanned publicly; latest report is linked at https://wystore.ru/virustotal/.
 - **Google Play Protect:** Standard Android warning for sideloaded APKs outside Google Play; users can verify the SHA-256 certificate fingerprint via `apksigner verify --print-certs` and check the public VirusTotal report.
-- **Network & telemetry:** The Android app has no proprietary backend, sends no telemetry, and connects only to user-enabled app sources and GitHub Releases for self-updates. Website traffic on `wystore.ru` is measured by a self-hosted, cookie-free GoatCounter instance with public statistics at https://stats.wyrtensi.ru/.
+- **Network & telemetry:** The Android app has no proprietary backend, sends no telemetry, and connects only to user-enabled app sources and GitHub Releases for self-updates. Website traffic on `wystore.ru` is measured by a self-hosted, cookie-free GoatCounter instance with public statistics at https://stats.wyrtensi.ru/. Full privacy policies: https://wystore.ru/privacy/ (RU) and https://wystore.ru/en/privacy/ (EN).
 - **Boundaries:** Free apps only (no paid apps, no DRM bypass, no Google Play Billing). Wy Store verifies APK delivery and publisher signature integrity, not third-party app internals.
 
 ## Wy Store Library Showcase Index (61 Apps)
@@ -148,8 +148,14 @@ Full localized 19-question FAQ pages:
 
 ## Rights Holders & Contact
 
-For copyright, trademark, or catalog takedown requests, use the bot-protected direct contact control at:
+For copyright, trademark, privacy, or catalog takedown requests, use the bot-protected direct contact control at:
+- https://wystore.ru/privacy/#rightsholders (RU)
+- https://wystore.ru/en/privacy/#rightsholders (EN)
 - https://wystore.ru/faq/#rightsholders (RU)
 - https://wystore.ru/en/faq/#rightsholders (EN)
+
+Android TV & Google TV installation and feature guides:
+- https://wystore.ru/android-tv/ (RU)
+- https://wystore.ru/en/android-tv/ (EN)
 
 General anonymous feedback and app requests: https://wystore.ru/feedback/

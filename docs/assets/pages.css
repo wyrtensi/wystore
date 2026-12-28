@@ -1,6 +1,7 @@
-/* Wy Store discovery subpages (/catalog/, /faq/) — extends style.css with Wy Hub
-   Light & Dark theme tokens synced with donate.css, glass hairline surfaces,
-   responsive grids, and progressive ::details-content disclosure transitions. */
+/* Wy Store discovery & info subpages (/catalog/, /faq/, /privacy/, /android-tv/) —
+   extends style.css with Wy Hub Light & Dark theme tokens synced with donate.css,
+   glass hairline surfaces, responsive grids, and progressive ::details-content
+   disclosure transitions. */
 
 :root {
   color-scheme: light dark;
@@ -1360,13 +1361,16 @@ body.pg-page {
     overflow: hidden;
   }
 
-  .pg-compare-table tbody th,
-  .pg-compare-table tbody tr:last-child th:first-child {
+  .pg-compare-table tbody th {
     padding: 12px 14px;
     font-size: 14.5px;
     line-height: 1.35;
     background: color-mix(in oklab, var(--pg-quiet) 65%, transparent);
     border-bottom: 1px solid var(--pg-rule);
+    border-radius: 0;
+  }
+
+  .pg-compare-table tbody tr:last-child th:first-child {
     border-radius: 0;
   }
 
@@ -1422,6 +1426,317 @@ body.pg-page {
   .pg-compare-table tbody tr:last-child td:last-child {
     border-bottom: 0;
   }
+}
+
+/* Feature cards, numbered steps, prose cards, code blocks & callouts
+   (/privacy/, /android-tv/) */
+.pg-features-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.pg-feature-card {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--pg-rule);
+  border-radius: 20px;
+  background: linear-gradient(180deg, var(--pg-surface-hi), var(--pg-surface-lo));
+  box-shadow: inset 0 1px 0 var(--pg-specular), var(--pg-shadow);
+}
+
+.pg-feature-card h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--pg-ink);
+}
+
+.pg-feature-card p {
+  margin: 0;
+  font-size: 14.2px;
+  line-height: 1.56;
+  color: var(--pg-dim);
+  overflow-wrap: break-word;
+}
+
+.pg-prose-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.pg-prose-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  padding: 22px 24px;
+  border: 1px solid var(--pg-rule);
+  border-radius: 20px;
+  background: linear-gradient(180deg, var(--pg-surface-hi), var(--pg-surface-lo));
+  box-shadow: inset 0 1px 0 var(--pg-specular), var(--pg-shadow);
+  scroll-margin-top: 84px;
+}
+
+.pg-prose-card h2 {
+  margin: 0;
+  font-size: clamp(1.18rem, 2.4vw, 1.4rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--pg-ink);
+}
+
+.pg-prose-card h3 {
+  margin: 4px 0 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--pg-ink);
+}
+
+.pg-prose-card p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.62;
+  color: var(--pg-dim);
+  overflow-wrap: break-word;
+}
+
+.pg-list {
+  margin: 0;
+  padding-inline-start: 20px;
+  display: grid;
+  gap: 8px;
+  color: var(--pg-dim);
+  font-size: 14.8px;
+  line-height: 1.58;
+}
+
+.pg-list li {
+  overflow-wrap: break-word;
+}
+
+.pg-list strong {
+  color: var(--pg-ink);
+  font-weight: 600;
+}
+
+.pg-prose-card a,
+.pg-feature-card a,
+.pg-step a,
+.pg-callout a {
+  color: var(--pg-accent-text);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.pg-prose-card a:hover,
+.pg-feature-card a:hover,
+.pg-step a:hover,
+.pg-callout a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pg-prose-card code,
+.pg-feature-card code,
+.pg-step code,
+.pg-callout code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--pg-quiet);
+  color: var(--pg-ink);
+  overflow-wrap: anywhere;
+}
+
+.pg-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 15px 18px;
+  border: 1px solid var(--pg-rule);
+  border-inline-start: 3px solid var(--pg-accent);
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--pg-accent-wash) 55%, var(--pg-surface-lo));
+  color: var(--pg-ink);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+.pg-callout--ok {
+  border-color: var(--pg-ok-border);
+  border-inline-start-color: var(--pg-ok);
+  background: var(--pg-ok-bg);
+}
+
+.pg-callout-icon {
+  flex: none;
+  margin-block-start: 2px;
+  color: var(--pg-accent-text);
+}
+
+.pg-callout--ok .pg-callout-icon {
+  color: var(--pg-ok);
+}
+
+.pg-callout-body {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.pg-callout-body p {
+  margin: 0;
+  color: var(--pg-ink);
+  font-size: 14.5px;
+  line-height: 1.58;
+  overflow-wrap: break-word;
+}
+
+.pg-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.pg-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--pg-rule);
+  border-radius: 20px;
+  background: linear-gradient(180deg, var(--pg-surface-hi), var(--pg-surface-lo));
+  box-shadow: inset 0 1px 0 var(--pg-specular), var(--pg-shadow);
+}
+
+.pg-step-num {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--pg-accent-border);
+  background: var(--pg-accent-wash);
+  color: var(--pg-accent-text);
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.pg-step-body {
+  min-width: 0;
+  flex: 1 1 auto;
+  display: grid;
+  gap: 8px;
+}
+
+.pg-step-body h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--pg-ink);
+}
+
+.pg-step-body p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.58;
+  color: var(--pg-dim);
+  overflow-wrap: break-word;
+}
+
+.pg-code-block {
+  margin: 2px 0 0;
+  padding: 12px 14px;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--pg-rule);
+  border-radius: 12px;
+  background: var(--pg-input-bg);
+  color: var(--pg-ink);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.55;
+  -webkit-overflow-scrolling: touch;
+}
+
+.pg-code-block code {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  overflow-wrap: normal;
+  white-space: pre;
+}
+
+.pg-info-table-wrap {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--pg-rule);
+  border-radius: 16px;
+  background: var(--pg-surface-lo);
+}
+
+.pg-info-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: left;
+}
+
+.pg-info-table th,
+.pg-info-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--pg-rule);
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.pg-info-table thead th {
+  font-weight: 600;
+  color: var(--pg-ink);
+  background: color-mix(in oklab, var(--pg-quiet) 65%, transparent);
+}
+
+.pg-info-table tbody th {
+  font-weight: 600;
+  color: var(--pg-ink);
+  width: 34%;
+}
+
+.pg-info-table tbody td {
+  color: var(--pg-dim);
+}
+
+.pg-info-table tbody tr:last-child th,
+.pg-info-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.pg-meta-note {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--pg-faint);
 }
 
 /* Bot-protected rights-holder contact section */
@@ -1662,6 +1977,7 @@ body.pg-page {
 
   .pg-faq-group,
   .pg-rightsholders,
+  .pg-prose-card,
   .pg-section[id] {
     scroll-margin-top: 16px;
   }
@@ -1880,9 +2196,44 @@ body.pg-page {
   }
 
   .pg-catalog-grid,
-  .pg-github-grid {
+  .pg-github-grid,
+  .pg-features-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
+  }
+
+  .pg-feature-card,
+  .pg-prose-card {
+    padding: 16px 18px;
+    border-radius: 18px;
+  }
+
+  .pg-step {
+    padding: 15px 16px;
+    gap: 12px;
+    border-radius: 18px;
+  }
+
+  .pg-step-num {
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+  }
+
+  .pg-callout {
+    padding: 13px 14px;
+    gap: 10px;
+  }
+
+  .pg-code-block {
+    padding: 11px 12px;
+    font-size: 12.5px;
+  }
+
+  .pg-info-table th,
+  .pg-info-table td {
+    padding: 9px 11px;
+    font-size: 13.2px;
   }
 
   .pg-app-card {

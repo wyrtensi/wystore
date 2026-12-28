@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#15161a" id="theme-color-meta">
+<script src="../assets/theme-init.js"></script>
+<title>Wy Store для Android TV и Google TV — установка APK</title>
+<meta name="description" content="Один APK Wy Store для Android TV и Google TV: интерфейс под пульт, голосовой поиск, 4 источника, дельта-патчи ZSTD и установка по USB или adb.">
+<link rel="canonical" href="https://wystore.ru/android-tv/">
+<link rel="alternate" hreflang="ru" href="https://wystore.ru/android-tv/">
+<link rel="alternate" hreflang="en" href="https://wystore.ru/en/android-tv/">
+<link rel="alternate" hreflang="x-default" href="https://wystore.ru/android-tv/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:site_name" content="Wy Store">
+<meta property="og:title" content="Wy Store для Android TV и Google TV — установка APK">
+<meta property="og:description" content="Один APK Wy Store для Android TV и Google TV: интерфейс под пульт, голосовой поиск, 4 источника, дельта-патчи ZSTD и установка по USB или adb.">
+<meta property="og:url" content="https://wystore.ru/android-tv/">
+<meta property="og:image" content="https://wystore.ru/assets/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Wy Store — российские приложения и даже больше">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Wy Store для Android TV и Google TV — установка APK">
+<meta name="twitter:description" content="Один APK Wy Store для Android TV и Google TV: интерфейс под пульт, голосовой поиск, 4 источника, дельта-патчи ZSTD и установка по USB или adb.">
+<meta name="twitter:image" content="https://wystore.ru/assets/img/og.png">
+<meta name="twitter:image:alt" content="Wy Store — российские приложения и даже больше">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+<link rel="icon" href="../assets/img/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../assets/img/icon-180.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="preload" href="../assets/fonts/manrope-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/manrope-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://wystore.ru/#app",
+      "name": "Wy Store",
+      "description": "Бесплатный открытый магазин приложений для Android 9.0+, Android TV и Google TV с интерфейсом под пульт, 4 источниками и дельта-обновлениями ZSTD.",
+      "url": "https://wystore.ru/android-tv/",
+      "downloadUrl": "https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Android 9.0+, Android TV, Google TV",
+      "softwareVersion": "0.8.2",
+      "fileSize": "38MB",
+      "isAccessibleForFree": true,
+      "license": "https://github.com/wyrtensi/wystore/blob/main/LICENSE",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "RUB"
+      }
+    },
+    {
+      "@type": "HowTo",
+      "name": "Как установить Wy Store на Android TV и Google TV",
+      "description": "Пошаговая установка универсального файла wystore.apk на телевизор или ТВ-приставку через флешку, LocalSend, Send Files to TV или adb.",
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "Скачайте универсальный APK",
+          "text": "Скачайте файл wystore.apk (версия 0.8.2, около 38 МБ) на телефон или компьютер с официального релиза на GitHub. Отдельная сборка для телевизора не нужна."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "Передайте файл на телевизор или установите по adb",
+          "text": "Скопируйте wystore.apk на USB-флешку и откройте в файловом менеджере на ТВ, отправьте по локальному Wi-Fi через LocalSend или Send Files to TV, либо установите с компьютера командой adb connect <IP_ТВ>:5555 и adb install wystore.apk."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "Разрешите установку и запустите Wy Store",
+          "text": "При установке через файловый менеджер разрешите установку неизвестных приложений в настройках ТВ. После установки Wy Store появится в главном меню Android TV со своим TV-баннером и сразу откроется в интерфейсе под пульт."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "name": "Выберите источники и режим каталога",
+          "text": "В настройках выберите нужные источники (RuStore, Wy Store Library, GitHub Releases, F-Droid) и режим каталога для ТВ: только каталог для телевизора, каталог для телефона или оба вместе."
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://wystore.ru/android-tv/#faq",
+      "url": "https://wystore.ru/android-tv/",
+      "name": "Вопросы о Wy Store на Android TV и Google TV",
+      "inLanguage": "ru",
+      "isPartOf": { "@id": "https://wystore.ru/#website" },
+      "about": { "@id": "https://wystore.ru/#app" },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Нужна ли отдельная версия Wy Store для Android TV или Google TV?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Нет. Используется один универсальный файл wystore.apk для Android 9.0+ (API 28+). В манифесте уже объявлена поддержка Android TV (LEANBACK_LAUNCHER и баннер для ТВ-лончера), а при запуске на телевизоре автоматически включается интерфейс под пульт с отступами под оверскан экрана."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Как работает управление с пульта и голосовой поиск?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Верхняя панель объединяет три основных раздела (Главная, Поиск, Мои приложения) и кнопку Настройки. Кнопка «Назад» пошагово возвращает фокус с открытой страницы точно на карточку приложения, а кнопка поиска или микрофона на пульте сразу запускает системное распознавание речи с понятным переходом на экранную клавиатуру, если голос не распознан."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Можно ли устанавливать на телевизор и ТВ-приложения, и обычные мобильные?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Да. В настройках доступен переключатель каталога для ТВ: только ТВ-каталог, каталог для телефона или оба сразу. В объединённом режиме мобильные приложения получают отдельную метку на карточке, чтобы их нельзя было спутать с нативными ТВ-приложениями."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Почему на экране ТВ показывается карточка готовых обновлений?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "На Android TV нет привычной шторки уведомлений, как на телефоне. Поэтому Wy Store выводит сводку готовых обновлений, активных и приостановленных загрузок на верхнюю карточку главного экрана и счётчик прямо на вкладку «Мои приложения», а приложения с доступными действиями поднимает в первый ряд."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Что делать, если Google Play Protect показывает предупреждение при установке?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Google Play Protect часто предупреждает при установке любых APK вне Google Play. Вы можете проверить подлинность wystore.apk командой apksigner verify --print-certs (отпечаток SHA-256: 33:dc:b5:00:61:a0:81:90:f6:8b:be:e2:d7:43:be:38:ad:4f:73:07:d9:8d:c1:8d:d7:e7:67:19:c8:15:a2:58) и открыть публичный отчёт VirusTotal на странице wystore.ru/virustotal/."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Можно ли обновлять приложения на ТВ без подтверждений с пульта?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "По умолчанию используется стандартный системный установщик Android (на Android 12+ приложения, установленные самим Wy Store, обновляются без диалогов). Для тихой установки и обновления любых одиночных и split-APK без root можно подключить Shizuku, Shizuku Next или Sui в настройках; на приставках с root также доступен опциональный режим Root (Magisk и KernelSU)."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Wy Store",
+          "item": "https://wystore.ru/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Android TV",
+          "item": "https://wystore.ru/android-tv/"
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="pg-page">
+
+<div class="pg-glow" aria-hidden="true"></div>
+
+<header class="pg-header">
+  <div class="pg-header-inner">
+    <a class="pg-brand" href="../" aria-label="Wy Store — на главную">
+      <img src="../assets/img/icon-192.webp" width="32" height="32" alt="">
+      <span>Wy&nbsp;Store</span>
+    </a>
+
+    <nav class="pg-nav" aria-label="Навигация">
+      <div class="pg-nav-links">
+        <a class="pg-nav-link" href="../">Главная</a>
+        <a class="pg-nav-link" href="../catalog/">Каталог</a>
+        <a class="pg-nav-link" href="./" aria-current="page">Android&nbsp;TV</a>
+        <a class="pg-nav-link" href="../faq/">Вопросы</a>
+        <a class="pg-nav-link" href="../feedback/">Обратная связь</a>
+      </div>
+
+      <a class="pg-gh" href="https://github.com/wyrtensi/wystore" target="_blank" rel="noopener" aria-label="Исходный код на GitHub" title="Исходный код на GitHub">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
+        <span class="pg-gh-text">GitHub</span>
+      </a>
+
+      <a class="pg-lang-switch" href="../en/android-tv/" hreflang="en" aria-label="Switch to English">EN</a>
+
+      <button type="button" class="pg-theme-btn" id="theme-toggle">
+        <span class="pg-theme-icon pg-theme-to-light">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10" cy="10" r="3.6"/>
+            <path d="M10 2.2v1.8M10 16v1.8M2.2 10H4M16 10h1.8M4.5 4.5l1.3 1.3M14.2 14.2l1.3 1.3M15.5 4.5l-1.3 1.3M5.8 14.2l-1.3 1.3"/>
+          </svg>
+          <span class="vh">Включить светлую тему</span>
+        </span>
+        <span class="pg-theme-icon pg-theme-to-dark">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16.5 11.7A6.8 6.8 0 0 1 8.3 3.5a6.8 6.8 0 1 0 8.2 8.2Z"/>
+          </svg>
+          <span class="vh">Включить тёмную тему</span>
+        </span>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="pg-main">
+  <section class="pg-hero">
+    <p class="pg-eyebrow">Один универсальный APK для телефона и телевизора</p>
+    <h1><em>Wy&nbsp;Store</em> для Android&nbsp;TV и Google&nbsp;TV</h1>
+    <p class="pg-lead">
+      Тот же самый файл <code>wystore.apk</code> (Android&nbsp;9.0+) работает на телевизорах и ТВ-приставках без отдельной сборки: интерфейс под пульт D-pad, голосовой поиск, сводка готовых обновлений, четыре источника приложений и экономичные дельта-обновления ZSTD. Без аккаунта, рекламы и трекеров.
+    </p>
+    <ul class="pg-stats">
+      <li><strong>v0.8.2</strong> универсальный APK (~38 МБ)</li>
+      <li><strong>Android 9.0+</strong> / Android TV / Google TV</li>
+      <li><strong>4</strong> источника приложений</li>
+      <li><strong>D-pad</strong> и голосовой поиск</li>
+    </ul>
+    <div class="pg-cta-row">
+      <a class="pg-btn-primary" href="https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk">Скачать wystore.apk (0.8.2)</a>
+      <a class="pg-btn-secondary" href="#install">Как установить на ТВ</a>
+      <a class="pg-btn-secondary" href="../catalog/">Смотреть каталог</a>
+    </div>
+  </section>
+
+  <nav class="pg-faq-jump" aria-label="Разделы страницы">
+    <a href="#tv-ui">Интерфейс под пульт</a>
+    <a href="#sources">4 источника</a>
+    <a href="#delta">Дельта-обновления ZSTD</a>
+    <a href="#install">Установка на ТВ</a>
+    <a href="#security">Play Protect и Shizuku</a>
+    <a href="#faq">Частые вопросы</a>
+  </nav>
+
+  <section id="tv-ui" class="pg-section" aria-labelledby="tv-ui-title">
+    <div class="pg-section-head">
+      <h2 id="tv-ui-title">Интерфейс, спроектированный под пульт</h2>
+      <p>На телевизоре Wy&nbsp;Store не растягивает мобильный экран, а запускает отдельный TV-интерфейс с безопасными полями оверскана, тёмной темой по умолчанию для просмотра в комнате и понятной навигацией крестовиной.</p>
+    </div>
+
+    <div class="pg-features-grid">
+      <article class="pg-feature-card">
+        <span class="pg-source-tag">Навигация 3+1</span>
+        <h3>Верхнее меню и предсказуемая кнопка «Назад»</h3>
+        <p>Три основных раздела в верхней капсуле — <strong>Главная</strong>, <strong>Поиск</strong> и <strong>Мои приложения</strong> — плюс отдельная кнопка <strong>Настройки</strong>. Кнопка «Назад» возвращает фокус пошагово: со скриншота на карточку, с карточки точно на ту плитку, откуда вы её открыли, и далее к вкладке наверху.</p>
+      </article>
+
+      <article class="pg-feature-card">
+        <span class="pg-source-tag">Обновления на виду</span>
+        <h3>Карточка готовых обновлений и ряд «Готово»</h3>
+        <p>На Android&nbsp;TV нет мобильной шторки уведомлений, поэтому верхняя панель Главной и счётчик на вкладке «Мои приложения» сразу показывают, сколько обновлений готово к установке, сколько загружается или на паузе. Актуальные обновления и загрузки выносятся в первый ряд.</p>
+      </article>
+
+      <article class="pg-feature-card">
+        <span class="pg-source-tag">Гибкий каталог</span>
+        <h3>Три режима: ТВ, телефон или оба вместе</h3>
+        <p>ТВ-каталог RuStore загружается целиком и фильтруется мгновенно при наборе — без лишних запросов на каждую букву с пульта. В настройках можно переключиться на каталог для телефона или объединить оба: мобильные приложения в общем списке получают явную отметку, чтобы их не путать с ТВ-версиями.</p>
+      </article>
+
+      <article class="pg-feature-card">
+        <span class="pg-source-tag">Поиск с дивана</span>
+        <h3>Голосовой поиск и фильтры по источникам</h3>
+        <p>Кнопка поиска или микрофона на пульте сразу запускает системное распознавание речи, а если голос недоступен или не распознан — предлагает повтор или экранную клавиатуру. Поле ввода не перехватывает стрелки пульта, пока вы не нажмёте OK; ниже расположены фильтры по включённым источникам.</p>
+      </article>
+
+      <article class="pg-feature-card">
+        <span class="pg-source-tag">Мои приложения</span>
+        <h3>Очередь, «Обновить все» и фильтры установщиков</h3>
+        <p>Обновления, активная очередь загрузок (со скоростью, оставшимся временем и списком изменений «Что нового») и все отслеживаемые приложения собраны на одном экране, чтобы делать меньше нажатий пультом. Доступна кнопка «Обновить все», фильтрация по установщику и сортировка по имени или дате обновления.</p>
+      </article>
+
+      <article class="pg-feature-card">
+        <span class="pg-source-tag">Один файл</span>
+        <h3>Автоопределение ТВ и переключатель источника</h3>
+        <p>Один и тот же <code>wystore.apk</code> содержит <code>LEANBACK_LAUNCHER</code> и баннер для главного экрана Android&nbsp;TV / Google&nbsp;TV. Если одно приложение найдено сразу в нескольких источниках, прямо на его странице можно переключить источник обновлений.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="sources" class="pg-section" aria-labelledby="sources-title">
+    <div class="pg-section-head">
+      <h2 id="sources-title">Все 4 источника приложений на телевизоре</h2>
+      <p>Каждый источник работает без входа в аккаунт и без рекламы. Перед установкой Wy&nbsp;Store проверяет имя пакета, <code>versionCode</code>, полноту split-APK, контрольную сумму SHA-256 и сертификат подписи разработчика.</p>
+    </div>
+
+    <aside class="pg-catalog-note" role="note" aria-label="Примечание о составе веб-витрины">
+      <svg class="pg-catalog-note-icon" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="10" cy="10" r="7.5"/>
+        <path d="M10 9.2v4.3M10 6.5h.01"/>
+      </svg>
+      <p>На сайте в разделе <a href="../catalog/">Каталог</a> показана неполная витрина: часть приложений и категорий скрыта из публичного веб-списка из-за региональных ограничений и законодательных требований. Полный актуальный каталог с автоматическим подбором сборок под архитектуру вашей приставки доступен непосредственно в приложении Wy&nbsp;Store и в открытых репозиториях на GitHub.</p>
+    </aside>
+
+    <div class="pg-sources-grid">
+      <article class="pg-source-card">
+        <span class="pg-source-tag">ТВ и российские сервисы</span>
+        <h3>RuStore</h3>
+        <p>Онлайн-кинотеатры, ТВ-приложения и российские сервисы напрямую с инфраструктуры RuStore — с отдельным ТВ-каталогом по категориям, без рекламы и входа.</p>
+      </article>
+      <article class="pg-source-card">
+        <span class="pg-source-tag">Зарубежные приложения</span>
+        <h3>Wy Store Library</h3>
+        <p>Популярные зарубежные приложения, недоступные в российском Google Play и RuStore (например, Spotify, Netflix и десятки других): оригинальные подписи разработчиков и подбор split-APK под устройство.</p>
+      </article>
+      <article class="pg-source-card">
+        <span class="pg-source-tag">122+ проектов</span>
+        <h3>GitHub Releases</h3>
+        <p>Отобранные открытые проекты, включая <strong>SmartTube</strong>, <strong>Jellyfin for Android TV</strong>, <strong>mpv</strong> и <strong>LocalSend</strong>, а также добавление любого публичного репозитория <code>owner/repo</code>.</p>
+      </article>
+      <article class="pg-source-card">
+        <span class="pg-source-tag">Свободный софт</span>
+        <h3>F-Droid и IzzyOnDroid</h3>
+        <p>Нативная поддержка <code>index-v2</code>, официальный репозиторий F-Droid, пресет IzzyOnDroid в один клик и любые сторонние HTTPS-репозитории (<code>https://</code> или <code>fdroidrepos://</code>).</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="delta" class="pg-section" aria-labelledby="delta-title">
+    <div class="pg-prose-card">
+      <h2 id="delta-title">Дельта-обновления ZSTD — скачиваются только изменения</h2>
+      <p>
+        Обычно при выходе новой версии магазин заново скачивает всё приложение целиком — даже если изменилось несколько мегабайт. В Wy&nbsp;Store для RuStore, Wy&nbsp;Store Library и самообновления самого Wy&nbsp;Store работают <strong>дельта-патчи ZSTD</strong>: на телевизор загружаются только сами изменения обновления, после чего новая версия собирается на месте.
+      </p>
+      <ul class="pg-list">
+        <li><strong>Быстрее по ТВ-Wi-Fi:</strong> меньше объём загрузки и заметно меньше ожидания при массовом обновлении приложений.</li>
+        <li><strong>Полная проверка безопасности:</strong> после сборки обновлённого APK проверяются контрольная сумма SHA-256 и подпись издателя.</li>
+        <li><strong>Автоматический откат:</strong> если патч не подошёл или прервалась загрузка, Wy&nbsp;Store сам скачает обычный полный APK.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="install" class="pg-section" aria-labelledby="install-title">
+    <div class="pg-section-head">
+      <h2 id="install-title">Как установить Wy Store на Android TV и Google TV</h2>
+      <p>Выберите любой из трёх удобных способов — понадобится один файл <code>wystore.apk</code>.</p>
+    </div>
+
+    <ol class="pg-steps">
+      <li class="pg-step">
+        <span class="pg-step-num" aria-hidden="true">1</span>
+        <div class="pg-step-body">
+          <h3>Способ 1: USB-флешка и файловый менеджер на ТВ</h3>
+          <p>Скачайте <a href="https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk">wystore.apk</a> на компьютер или телефон и скопируйте на флешку. Подключите флешку к телевизору, откройте файл через любой файловый менеджер на Android&nbsp;TV, при запросе разрешите установку неизвестных приложений и подтвердите установку.</p>
+        </div>
+      </li>
+
+      <li class="pg-step">
+        <span class="pg-step-num" aria-hidden="true">2</span>
+        <div class="pg-step-body">
+          <h3>Способ 2: По Wi-Fi через LocalSend или Send Files to TV</h3>
+          <p>Установите <strong>LocalSend</strong> (открытый проект, есть и в каталоге Wy&nbsp;Store) или <strong>Send Files to TV</strong> на телефон и телевизор в одной сети Wi-Fi. Отправьте скачанный <code>wystore.apk</code> с телефона на ТВ, откройте полученный файл на телевизоре и завершите установку.</p>
+        </div>
+      </li>
+
+      <li class="pg-step">
+        <span class="pg-step-num" aria-hidden="true">3</span>
+        <div class="pg-step-body">
+          <h3>Способ 3: С компьютера по сети через <code>adb</code></h3>
+          <p>Включите на ТВ «Для разработчиков» (7 нажатий на «Номер сборки» в сведениях об устройстве) и активируйте «Отладка по USB» или «Отладка по сети». Узнайте IP-адрес телевизора в настройках сети и выполните на компьютере:</p>
+          <pre class="pg-code-block"><code>adb connect 192.168.1.50:5555
+adb install wystore.apk</code></pre>
+          <p>Подтвердите запрос отладки на экране телевизора пультом. После установки Wy&nbsp;Store появится в списке приложений на главном экране Android&nbsp;TV.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section id="security" class="pg-section" aria-labelledby="security-title">
+    <div class="pg-section-head">
+      <h2 id="security-title">Play Protect, проверка APK, Shizuku и Root</h2>
+      <p>Как проверить подлинность сборки и настроить обновление приложений без лишних нажатий пультом.</p>
+    </div>
+
+    <div class="pg-features-grid">
+      <article class="pg-feature-card">
+        <span class="pg-source-tag">Проверка подлинности</span>
+        <h3>Предупреждение Google Play Protect</h3>
+        <p>Android часто показывает стандартное предупреждение Play Protect для любого APK, установленного не из Google&nbsp;Play. Подлинность файла можно проверить локально командой <code>apksigner</code> и сравнить отпечаток сертификата SHA-256:</p>
+        <pre class="pg-code-block"><code>apksigner verify --print-certs wystore.apk</code></pre>
+        <p>Официальный отпечаток SHA-256: <code>33:dc:b5:00:61:a0:81:90:f6:8b:be:e2:d7:43:be:38:ad:4f:73:07:d9:8d:c1:8d:d7:e7:67:19:c8:15:a2:58</code>. Также для каждого релиза доступен публичный отчёт <a href="https://wystore.ru/virustotal/" target="_blank" rel="noopener">VirusTotal</a>.</p>
+      </article>
+
+      <article class="pg-feature-card">
+        <span class="pg-source-tag">Тихие обновления</span>
+        <h3>Системный установщик, Shizuku и опциональный Root</h3>
+        <p>По умолчанию Wy&nbsp;Store работает через стандартный системный установщик Android — на Android&nbsp;12+ обновления приложений, установленных самим Wy&nbsp;Store, уже проходят без подтверждений.</p>
+        <p>Чтобы устанавливать и обновлять любые одиночные и split-APK вообще без диалогов и без root, подключите <strong>Shizuku</strong>, <strong>Shizuku&nbsp;Next</strong> или <strong>Sui</strong> в настройках (при остановке службы Wy&nbsp;Store сам перейдёт на системный установщик). На приставках с Magisk или KernelSU также доступен опциональный режим <strong>Root</strong> (выключен по умолчанию).</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="faq" class="pg-faq-group" aria-labelledby="tv-faq-title">
+    <div class="pg-faq-controls">
+      <h2 id="tv-faq-title">Частые вопросы об Android TV</h2>
+      <button
+        type="button"
+        class="pg-btn-secondary"
+        data-faq-toggle-all
+        data-label-expand="Раскрыть все"
+        data-label-collapse="Свернуть все"
+        aria-expanded="false"
+      >Раскрыть все</button>
+    </div>
+
+    <details class="pg-faq-item" open>
+      <summary>
+        <span>Нужна ли отдельная версия Wy Store для Android TV или Google TV?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>Нет. Используется один универсальный файл <code>wystore.apk</code> для Android&nbsp;9.0+ (API&nbsp;28+). В манифесте уже объявлена поддержка Android&nbsp;TV (<code>LEANBACK_LAUNCHER</code> и баннер для ТВ-лончера), а при запуске на телевизоре автоматически включается интерфейс под пульт с отступами под оверскан экрана.</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>Как работает управление с пульта и голосовой поиск?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>Верхняя панель объединяет три основных раздела (Главная, Поиск, Мои приложения) и кнопку Настройки. Кнопка «Назад» пошагово возвращает фокус с открытой страницы точно на карточку приложения, а кнопка поиска или микрофона на пульте сразу запускает системное распознавание речи с понятным переходом на экранную клавиатуру, если голос не распознан.</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>Можно ли устанавливать на телевизор и ТВ-приложения, и обычные мобильные?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>Да. В настройках доступен переключатель каталога для ТВ: только ТВ-каталог, каталог для телефона или оба сразу. В объединённом режиме мобильные приложения получают отдельную метку на карточке, чтобы их нельзя было спутать с нативными ТВ-приложениями.</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>Почему на экране ТВ показывается карточка готовых обновлений?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>На Android&nbsp;TV нет привычной шторки уведомлений, как на телефоне. Поэтому Wy&nbsp;Store выводит сводку готовых обновлений, активных и приостановленных загрузок на верхнюю карточку главного экрана и счётчик прямо на вкладку «Мои приложения», а приложения с доступными действиями поднимает в первый ряд.</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>Что делать, если Google Play Protect показывает предупреждение при установке?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>Google Play Protect часто предупреждает при установке любых APK вне Google&nbsp;Play. Вы можете проверить подлинность <code>wystore.apk</code> командой <code>apksigner verify --print-certs</code> (отпечаток SHA-256: <code>33:dc:b5:00:61:a0:81:90:f6:8b:be:e2:d7:43:be:38:ad:4f:73:07:d9:8d:c1:8d:d7:e7:67:19:c8:15:a2:58</code>) и открыть публичный отчёт <a href="https://wystore.ru/virustotal/" target="_blank" rel="noopener">VirusTotal</a> на странице <code>wystore.ru/virustotal/</code>.</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>Можно ли обновлять приложения на ТВ без подтверждений с пульта?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>По умолчанию используется стандартный системный установщик Android (на Android&nbsp;12+ приложения, установленные самим Wy&nbsp;Store, обновляются без диалогов). Для тихой установки и обновления любых одиночных и split-APK без root можно подключить Shizuku, Shizuku&nbsp;Next или Sui в настройках; на приставках с root также доступен опциональный режим Root (Magisk и KernelSU).</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="pg-cta-card" aria-labelledby="download-tv-cta">
+    <div>
+      <h2 id="download-tv-cta">Готовы поставить Wy Store на телевизор?</h2>
+      <p>Скачайте универсальный APK 0.8.2 или посмотрите полный список вопросов, каталог приложений и политику конфиденциальности.</p>
+    </div>
+    <div class="pg-cta-row">
+      <a class="pg-btn-primary" href="https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk">Скачать wystore.apk</a>
+      <a class="pg-btn-secondary" href="../faq/">Все вопросы и ответы</a>
+    </div>
+  </section>
+
+  <footer class="pg-footer">
+    <p class="pg-footer-links">
+      <a href="../">Главная</a>
+      <span aria-hidden="true">·</span>
+      <a href="../catalog/">Каталог</a>
+      <span aria-hidden="true">·</span>
+      <a href="../faq/">Вопросы и ответы</a>
+      <span aria-hidden="true">·</span>
+      <a href="../privacy/">Политика конфиденциальности</a>
+      <span aria-hidden="true">·</span>
+      <a href="../feedback/">Обратная связь</a>
+      <span aria-hidden="true">·</span>
+      <a href="../donate/">Поддержать проект</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://wystore.ru/virustotal/" target="_blank" rel="noopener">VirusTotal</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/wyrtensi/wystore" target="_blank" rel="noopener">GitHub</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/wyrtensi/wystore-library" target="_blank" rel="noopener">Wy Store Library</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://t.me/+_YytpJdDHgQ4OTYy" target="_blank" rel="noopener">Telegram</a>
+    </p>
+    <p class="pg-footer-note">
+      Независимый open-source проект (MIT). Не является официальным клиентом RuStore, Google или VK. Счётчик просмотров без cookie и сторонних трекеров: <a href="https://stats.wyrtensi.ru/" target="_blank" rel="noopener">stats.wyrtensi.ru</a>.
+    </p>
+  </footer>
+</main>
+
+<script src="../assets/pages.js" defer></script>
+<!-- Visit counter: GoatCounter on our server, reached through this site. -->
+<script src="/assets/stats.js" defer></script>
+<script data-goatcounter="/stats/count" src="/stats/count.js" defer></script>
+
+</body>
+</html>
