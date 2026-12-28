@@ -9,6 +9,8 @@
   const GITHUB_BUG_NEW = 'https://github.com/wyrtensi/wystore/issues/new';
   const GITHUB_APP_NEW = 'https://github.com/wyrtensi/wystore-library/issues/new';
   const MAX_GH_BODY_CHARS = 5500;
+  const CONTACT_CODES = [126, 128, 121, 123, 108, 117, 122, 112, 71, 110, 116, 104, 112, 115, 53, 106, 118, 116];
+  const CONTACT_SHIFT = 7;
 
   const I18N = {
     ru: {
@@ -83,6 +85,11 @@
       backHome: 'На главную Wy Store',
       footerChat: 'Чат в Telegram',
       footerIssues: 'GitHub Issues',
+      rightsholdersLabel: 'Для правообладателей (удаление или вопросы по каталогу):',
+      rightsholdersReveal: 'Показать email',
+      rightsholdersCopy: 'Копировать',
+      rightsholdersCopied: 'Скопировано',
+      rightsholdersCopyFail: 'Скопируйте вручную',
       tooFastTitle: 'Слишком быстрая отправка',
       tooFastText: 'Подождите пару секунд и нажмите кнопку отправки ещё раз.',
       sentTitle: 'Обращение принято',
@@ -175,6 +182,11 @@
       backHome: 'Back to Wy Store home',
       footerChat: 'Telegram chat',
       footerIssues: 'GitHub Issues',
+      rightsholdersLabel: 'For rights holders (takedown or catalog inquiries):',
+      rightsholdersReveal: 'Show email',
+      rightsholdersCopy: 'Copy',
+      rightsholdersCopied: 'Copied',
+      rightsholdersCopyFail: 'Copy manually',
       tooFastTitle: 'Submitted too quickly',
       tooFastText: 'Please wait a couple of seconds and submit again.',
       sentTitle: 'Submission received',
@@ -417,6 +429,10 @@
     if (lastResults.bug) renderResult(document.getElementById('bug-result'), lastResults.bug);
     if (lastResults.app_request) renderResult(document.getElementById('app-result'), lastResults.app_request);
     if (lastResults.idea) renderResult(document.getElementById('idea-result'), lastResults.idea);
+    if (contactSlot && contactSlot.dataset.revealed === '1') {
+      const copyBtn = contactSlot.querySelector('.fb-contact-copy');
+      if (copyBtn) copyBtn.textContent = t('rightsholdersCopy');
+    }
 
     if (syncUrl) {
       updateUrlParam('lang', currentLang === 'en' ? 'en' : null);
@@ -1265,6 +1281,51 @@
   }
 
   applyBugPrefills();
+
+  /* -------------------------------------------------------------------------
+   * Bot-protected click-to-reveal rights-holder contact in footer
+   * ---------------------------------------------------------------------- */
+  const contactRevealBtn = document.getElementById('fb-contact-reveal');
+  const contactSlot = document.getElementById('fb-contact-slot');
+
+  if (contactRevealBtn && contactSlot) {
+    contactRevealBtn.addEventListener('click', () => {
+      if (contactSlot.dataset.revealed === '1') return;
+      const address = String.fromCharCode(...CONTACT_CODES.map((code) => code - CONTACT_SHIFT));
+      const scheme = ['mai', 'lto:'].join('');
+
+      contactSlot.textContent = '';
+      contactSlot.setAttribute('data-nosnippet', '');
+      contactSlot.dataset.revealed = '1';
+      contactSlot.hidden = false;
+
+      const link = document.createElement('a');
+      link.href = scheme + address;
+      link.textContent = address;
+      contactSlot.appendChild(link);
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'fb-contact-copy';
+      copyBtn.textContent = t('rightsholdersCopy');
+      contactSlot.appendChild(copyBtn);
+
+      const status = document.createElement('span');
+      status.className = 'fb-contact-status';
+      status.setAttribute('aria-live', 'polite');
+      contactSlot.appendChild(status);
+
+      copyBtn.addEventListener('click', async () => {
+        const ok = await copyText(address);
+        status.textContent = ok ? t('rightsholdersCopied') : t('rightsholdersCopyFail');
+        announcePolite(status.textContent);
+      });
+
+      contactRevealBtn.setAttribute('aria-expanded', 'true');
+      contactRevealBtn.hidden = true;
+      link.focus();
+    });
+  }
 
   applyLanguage(initialLang, false);
   activateTab(initialTab, { syncUrl: false });

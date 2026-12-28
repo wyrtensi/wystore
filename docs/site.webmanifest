@@ -1,0 +1,21 @@
+{
+  "name": "Wy Store",
+  "short_name": "Wy Store",
+  "description": "Российские приложения — и даже больше. Открытый магазин приложений для Android и Android TV без входа и рекламы.",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#15161a",
+  "background_color": "#15161a",
+  "icons": [
+    {
+      "src": "/assets/img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

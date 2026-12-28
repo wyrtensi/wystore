@@ -1,6 +1,6 @@
 # Описание для публикации в сторонних магазинах
 
-Готовые тексты и данные для карточки Wy Store 0.5.0. Копировать как есть, при необходимости
+Готовые тексты и данные для карточки Wy Store 0.8.2. Копировать как есть, при необходимости
 подрезая под лимиты конкретной площадки.
 
 ## Основное
@@ -9,12 +9,14 @@
 |---|---|
 | Название | Wy Store |
 | Имя пакета | `app.wystore` |
-| Версия | 0.5.0 (versionCode 44) |
+| Версия | 0.8.2 (versionCode 56) |
 | Минимальная версия Android | 9.0 (API 28) |
 | Целевой API | 36 |
 | Категория | Инструменты / Утилиты |
 | Разработчик | wyrtensi |
-| Сайт | https://github.com/wyrtensi/wystore |
+| Сайт | https://wystore.ru |
+| Каталог и FAQ | https://wystore.ru/catalog/ и https://wystore.ru/faq/ |
+| Исходный код | https://github.com/wyrtensi/wystore |
 | Политика конфиденциальности | https://github.com/wyrtensi/wystore/blob/main/PRIVACY.md |
 | Лицензия | MIT |
 | Цена | Бесплатно, без покупок внутри и без рекламы |
@@ -23,76 +25,80 @@
 ## Краткое описание (до 80 символов)
 
 ```
-Каталог RuStore и релизы с GitHub. Без аккаунта, рекламы и слежки.
+Российские приложения — и даже больше. Без входа, рекламы и слежки.
 ```
 
 Запасные варианты, если лимит меньше:
 
 ```
-Магазин приложений без аккаунта, рекламы и слежки
+RuStore, зарубежные приложения, GitHub и F-Droid — без входа и рекламы
 ```
 
 ```
-Российские приложения и релизы с GitHub в одном списке
+Единый магазин Android без аккаунта, рекламы и аналитики
 ```
 
 ## Полное описание
 
 ```
-Wy Store — магазин приложений для Android, который читает каталог RuStore и релизы открытых проектов с GitHub. Он скачивает APK и ставит их через системный установщик Android. Аккаунт не нужен: ни регистрации, ни входа, ни рекламы, ни аналитики.
+Wy Store — российские приложения и даже больше. Это открытый магазин приложений для Android и Android TV (MIT), который объединяет четыре источника в одном каталоге — без входа в аккаунт, без рекламы и без аналитики.
 
-ЧТО ВНУТРИ
+ЧЕТЫРЕ ИСТОЧНИКА В ОДНОМ КАТАЛОГЕ
 
-• Каталог RuStore целиком: банки, госсервисы, маркетплейсы, доставка, транспорт, развлечения — с разделами, поиском, описаниями и скриншотами.
-• Релизы с GitHub вторым источником: открытые приложения, которых в магазинах не бывает. Свой репозиторий добавляется ссылкой.
-• Отзывы и оценки из RuStore с разбором по звёздам и фильтром: плохие отзывы можно прочитать, не листая все хорошие.
-• Вкладка «Приложения»: всё установленное на телефоне, с фильтрами по источнику и значком установщика — обновление, запуск и удаление из одного списка.
-• Оформление Wy Hub на телефоне и телевизоре: графитовая тёмная тема, светлая и системная, девять цветов акцента на выбор, у каждого состояния свой цвет.
-• Резервная копия: настройки и списки приложений экспортируются в один файл и переносятся на новый телефон.
-• Android TV и Google TV: тот же APK, свой интерфейс под пульт в том же оформлении и каталог RuStore для телевизоров.
+• RuStore: российские банки, госсервисы, маркетплейсы, доставка, транспорт и развлечения — без рекламы и без необходимости входить в аккаунт.
+• Wy Store Library: популярные зарубежные приложения, недоступные в российском Google Play и RuStore (ChatGPT, Claude, Perplexity, Spotify, Netflix, Canva, DeepL, Firefox, Brave и др.), в виде оригинальных подписанных split-APK без входа в Google.
+• GitHub Releases: более 122 отобранных открытых приложений по категориям плюс кнопка «+» для добавления любого публичного репозитория (URL или owner/repo).
+• F-Droid и IzzyOnDroid: поддержка индекса index-v2, готовый пресет IzzyOnDroid и произвольные HTTPS-репозитории с проверкой SHA-256.
 
-ОБНОВЛЕНИЯ, КОТОРЫЕ ПРИХОДЯТ САМИ
+ОСОБЕННОСТИ
 
-Wy Store проверяет обновления в фоне по расписанию и скачивает найденное сам. Установка без окна подтверждения возможна на Android 12 и новее для приложений, которые Wy Store установил сам, — но не гарантирована: на телефонах с сервисами Google окно может показать Play Protect, если он видит этот файл впервые. На Android 9, 10 и 11 такой возможности нет ни у одного магазина. Без root первая установка подтверждается всегда. С root первая установка и обновления проходят без окон Android, а удаление по желанию — без подтверждения.
-
-Приложения, установленные другим магазином, можно передать под управление Wy Store одной кнопкой на карточке. Приложения из Google Play не трогаются, пока это не разрешено для конкретного приложения.
+• Экономичные дельта-обновления ZSTD: скачивается только изменённая часть APK для RuStore, Wy Store Library и самообновления самого Wy Store (окно из 3 последних стабильных версий), с автоматическим откатом к полному APK.
+• Три способа установки: системный установщик Android, Shizuku / Shizuku Next / Sui для тихой установки одиночных и split-APK без root, либо Root по желанию (Magisk, KernelSU и другие менеджеры).
+• Мастер первой установки: 4 шага настройки с принятием уже установленных приложений из RuStore на месте (без удаления и потери данных) и выбором стартовых приложений.
+• Умная вкладка «Приложения»: определяет магазины и установщики, показывает статус обновлений, фильтрацию и сортировку, блок «Обновлено за последние 24 часа» и массовые действия.
+• Оформление Wy Hub на телефоне и телевизоре: светлая, графитовая тёмная и системная темы, шрифт Manrope, 9 цветов акцента или Material You (Android 12+), студия масштаба и плотности.
+• Android TV и Google TV: тот же APK с интерфейсом под пульт, голосовым поиском и отдельным выбором каталога (для телевизора, для телефона или оба).
+• Резервная копия настроек, принятых приложений и добавленных репозиториев в один JSON-файл, режим «только Wi-Fi» и тихие уведомления об обновлениях по умолчанию.
+• Надёжные фоновые проверки, в том числе в рабочем профиле / Shelter, и установка без окон через adb с компьютера.
+• Девять языков интерфейса.
 
 ПРОВЕРКА ПЕРЕД УСТАНОВКОЙ
 
-Перед тем как файл уйдёт в установщик, сверяются имя пакета, номер версии, комплектность набора APK и сертификат подписи. Для уже установленного приложения подпись должна совпадать с установленной копией, а версия — расти. Не сошлось — установка отменяется с указанием причины.
+Перед передачей в установщик сверяются имя пакета, versionCode, комплектность набора split-APK и сертификат подписи (а для F-Droid — ещё и хэш SHA-256). Для уже установленного приложения подпись должна совпадать с установленной копией, а версия — расти. Несовпадение останавливает установку с понятным объяснением причины.
 
-БЕЗ СЛЕЖКИ
+БЕЗ ВХОДА И БЕЗ СЛЕЖКИ
 
-У проекта нет своего сервера. Запросы идут напрямую к RuStore и GitHub. Нет аккаунтов, аналитики, рекламных SDK и сбора статистики. Всё, что приложение хранит, остаётся на устройстве.
+У приложения нет аккаунтов, собственного бэкенда, рекламных SDK, аналитики и краш-репортёров. Запросы идут напрямую к включённым источникам. Всё, что Wy Store хранит, остаётся на устройстве.
+
+ВАЖНО О ВЕБ-ВИТРИНЕ
+
+На сайте wystore.ru/catalog/ показана неполная витрина каталога: часть приложений и категорий скрыта из публичного веб-списка из-за региональных ограничений и законодательных требований. Полный актуальный список доступен непосредственно в приложении Wy Store и в открытых репозиториях.
 
 ЧЕГО НЕТ
 
 • Платных приложений и покупок внутри — только бесплатное.
-• Каталога Google Play — Wy Store его не читает и не заменяет.
+• Обхода оплаты, лицензий или DRM.
 
-Wy Store — независимый проект с открытым исходным кодом (лицензия MIT). Wy Store использует каталог и серверы RuStore, но разрабатывается независимо от его команды и не является официальным клиентом RuStore. Приложение проверяет доставку файлов, но не отвечает за содержимое и работу установленных программ.
+Wy Store — независимый проект с открытым исходным кодом (MIT). Wy Store использует каталог и серверы RuStore, но разрабатывается независимо от его команды и не является официальным клиентом RuStore. Приложение проверяет доставку файлов, но не модерирует содержимое сторонних программ.
 
-Исходный код и релизы: github.com/wyrtensi/wystore
+Сайт: https://wystore.ru
+Исходный код и релизы: https://github.com/wyrtensi/wystore
 ```
 
-## Что нового (0.5.0)
+## Что нового (0.8.2)
 
 ```
-• Новое оформление Wy Hub на телефоне и телевизоре: графитовая тёмная тема, шрифт Manrope, стеклянные панели, у каждого состояния свой цвет — готово, пауза, ждёт вас, ошибка.
-• Цвет акцента на выбор из девяти в «Внешнем виде».
-• Вкладка и экран называются «Приложения» на всех языках, а не «Мои» и «Библиотека».
-• Панель «Апдейтов» показывает ход проверки: «Проверено 2 из 7» и кольцо, которое заполняется.
-• На телевизоре у плиток разделов появились значки, ряды карточек уходят за края экрана, названия на карточках занимают до трёх строк.
-• Кнопка «Что нового» в очереди, у скачанных обновлений и у принятых приложений: описание изменений видно, не уходя со списка. Карточки в очереди открывают страницу приложения.
-• Загрузка не застывает, если пропала сеть: она встаёт в очередь и докачивается с того же места. Без сети поиск и разделы говорят «Нет связи с сервером» и предлагают повторить.
-• Приложение, которому нужен более новый Android, сразу говорит, какой именно, вместо сбоя при загрузке.
-• Страница приложения с приостановленной загрузкой предлагает «Возобновить», а отказ Android из-за копии с другой подписью объяснён словами.
+• ZSTD дельта-патчинг для самообновления Wy Store (окно из 3 последних стабильных версий) с проверкой SHA-256, подписи и автоматическим откатом к полному APK.
+• Сворачиваемый список «Обновлено за последние 24 часа» во вкладке «Обновления» с версией, источником и временем обновления на всех 9 языках.
+• Тихая пакетная установка уже скачанных обновлений через Root с безопасным откатом к Shizuku и системному диалогу Android.
+• Исправлено зависание очереди пакетной тихой установки через Shizuku на готовых обновлениях.
+• Устранён повтор устаревшего уведомления о прошлой проверке обновлений при перезапуске приложения.
 ```
 
 ## Теги
 
 ```
-магазин приложений, каталог приложений, RuStore, GitHub, APK, обновления приложений, без рекламы, без регистрации, открытый исходный код, российские приложения
+магазин приложений, каталог приложений, RuStore, Wy Store Library, GitHub Releases, F-Droid, IzzyOnDroid, APK, дельта-обновления, ZSTD, Shizuku, Android TV, без рекламы, без регистрации, открытый исходный код, российские приложения
 ```
 
 ## Скриншоты
@@ -105,7 +111,7 @@ Wy Store — независимый проект с открытым исход�
 |---|---|
 | `01-home.png` | Главная: поиск, статус обновлений, разделы, подборка с GitHub |
 | `02-categories.png` | Все разделы каталога |
-| `03-search.png` | Поиск по каталогу RuStore |
+| `03-search.png` | Поиск по каталогу |
 | `04-app-page.png` | Карточка приложения: версия, размер, требуемый Android, отпечаток подписи |
 | `05-github.png` | Подборка проектов с GitHub |
 | `06-updates.png` | Обновления: ход проверки, готовые к установке и принятые приложения |
@@ -114,7 +120,7 @@ Wy Store — независимый проект с открытым исход�
 
 Экрана с отзывами в наборе нет намеренно: он целиком состоит из оценок и попадает под запрет
 показывать в скриншотах информацию о рейтинге. Карточка приложения выбрана такая, у которой в
-галерее RuStore обычные снимки интерфейса, а не рекламные баннеры с кешбэком.
+галерее обычные снимки интерфейса, а не рекламные баннеры с кешбэком.
 
 ## Баннер
 
@@ -123,68 +129,93 @@ Wy Store — независимый проект с открытым исход�
 
 ## Файлы релиза
 
-APK: `wystore-0.5.0.apk`, подписан тем же ключом, что и релизы на GitHub —
-отпечаток сертификата SHA-256 `33dcb50061a08190f68bbee2d743be38ad4f7307d98dc18dd7e76719c815a258`.
+APK: `wystore-0.8.2.apk` (и постоянная ссылка `wystore.apk`), подписаны тем же ключом, что и все
+релизы на GitHub — отпечаток сертификата SHA-256
+`33dcb50061a08190f68bbee2d743be38ad4f7307d98dc18dd7e76719c815a258`. Дополнительные файлы
+`wystore-deltas.json`, `sigblock-*.bin` и `delta-*.zst` нужны клиенту для экономичного
+дельта-самообновления.
 
 ---
 
 # Store listing (English)
 
-## Short description
+## Core metadata
+
+| Field | Value |
+|---|---|
+| Name | Wy Store |
+| Package name | `app.wystore` |
+| Version | 0.8.2 (versionCode 56) |
+| Minimum Android | 9.0 (API 28) |
+| Target API | 36 |
+| Category | Tools / Utilities |
+| Developer | wyrtensi |
+| Website | https://wystore.ru/en/ |
+| Catalog & FAQ | https://wystore.ru/en/catalog/ and https://wystore.ru/en/faq/ |
+| Source code | https://github.com/wyrtensi/wystore |
+| Privacy policy | https://github.com/wyrtensi/wystore/blob/main/PRIVACY.md |
+| Licence | MIT |
+| Price | Free, no in-app purchases, no ads |
+| Age rating | 12+ — installs third-party software whose content is not moderated |
+
+## Short description (up to 80 characters)
 
 ```
-The RuStore catalogue and GitHub releases. No account, no ads, no tracking.
+Russian apps — and even more. Zero login, zero ads, zero telemetry.
 ```
 
 ## Full description
 
 ```
-Wy Store is an Android app store that reads the RuStore catalogue and the releases of open-source projects on GitHub. It downloads APKs and installs them through Android's own package installer. No account is needed: no registration, no sign-in, no ads, no analytics.
+Wy Store — Russian apps, and even more. An open-source (MIT) app store for Android and Android TV that combines four sources in one catalogue — with zero login, zero ads, and zero telemetry.
 
-WHAT IS INSIDE
+FOUR SOURCES IN ONE CATALOGUE
 
-• The whole RuStore catalogue: banks, government services, marketplaces, delivery, transport, entertainment — with sections, search, descriptions and screenshots.
-• GitHub releases as a second source: open-source apps that stores do not carry. Any public repository can be added by URL.
-• RuStore reviews and ratings with a breakdown by star count and a filter, so the bad reviews can be read without scrolling past the good ones.
-• An Apps tab with everything installed on the phone, with filters by source and a badge saying who installed each app — update, open and uninstall from one list.
-• The Wy Hub look on phone and TV: a graphite dark theme, a light and a system one, nine accent colours to choose from, and a colour for every state.
-• Backup: settings and app lists export to a single file and move to a new phone.
-• Android TV and Google TV: the same APK, with its own remote-friendly interface in the same look and the RuStore TV catalogue.
+• RuStore: Russian banks, public services, marketplaces, delivery, transport, and entertainment — without RuStore's ads or account requirement.
+• Wy Store Library: popular international apps unavailable in Russian Google Play and RuStore (ChatGPT, Claude, Perplexity, Spotify, Netflix, Canva, DeepL, Firefox, Brave, and more), delivered as unmodified publisher-signed split APKs with no Google login.
+• GitHub Releases: 122+ curated open-source apps across categories plus a quick "+" button to add any public repository (URL or owner/repo).
+• F-Droid & IzzyOnDroid: index-v2 support, toggleable IzzyOnDroid preset, and custom HTTPS repositories with SHA-256 verification.
 
-UPDATES THAT ARRIVE ON THEIR OWN
+HIGHLIGHTS
 
-Wy Store checks for updates in the background on a schedule and downloads what it finds on its own. Installing without a confirmation dialog is possible on Android 12 and newer for apps Wy Store installed itself — but it is not guaranteed: on phones with Google services, Play Protect may raise a dialog of its own for a file it has not seen before. On Android 9, 10 and 11 no store has that option. Without root, a first install is always confirmed. With root, first installs and updates go through with no Android dialogs, and uninstalling can skip confirmation if you choose.
+• ZSTD delta updates: downloads only the changed portion of APKs for RuStore, Wy Store Library, and Wy Store self-updates (3-release window), with automatic fallback to full APKs.
+• Three install modes: standard Android system installer, Shizuku / Shizuku Next / Sui for silent single and split-APK installs without root, or optional Root (Magisk, KernelSU, and others).
+• 4-step first-install setup wizard: adopt existing RuStore apps in place without data loss and pick starter apps by category.
+• Smart Apps tab: detects installed stores and installers, offers compact sorting and filters, a collapsible "Updated in the last 24 hours" list, and bulk actions.
+• Wy Hub design on phone and TV: light, graphite dark, and system themes, Manrope typeface, 9 accent colours or Material You (Android 12+), plus a Scale & Density studio.
+• Android TV and Google TV: the same APK with a remote-friendly UI, voice search, and TV/phone/both catalogue selection.
+• Single-file JSON backup, Wi-Fi-only background downloads, silent-by-default update notifications, reliable Work Profile / Shelter scheduling, and dialog-free adb installs.
+• Nine interface languages.
 
-Apps installed by another store can be handed over to Wy Store with one button on the app page. Apps from Google Play are left alone until that is enabled for a specific app.
+VERIFICATION BEFORE INSTALL
 
-CHECKS BEFORE INSTALLING
+Before reaching the installer, package name, versionCode, split-APK completeness, and signing certificate (plus SHA-256 for F-Droid) are verified. For already installed apps, signatures must match and versionCode must increase.
 
-Before a file reaches the installer, the package name, version code, completeness of the APK set and the signing certificate are verified. For an already installed app the signature must match the installed copy and the version must increase. A mismatch cancels the install with a stated reason.
+ZERO LOGIN AND ZERO TRACKING
 
-NO TRACKING
+No accounts, no private backend, no ad SDKs, no analytics, and no crash reporters. Requests go straight to enabled sources. Everything Wy Store stores stays on the device.
 
-The project has no backend. Requests go straight to RuStore and GitHub. No accounts, no analytics, no ad SDKs, no statistics. Everything the app stores stays on the device.
+WEB CATALOGUE NOTE
+
+The public web catalogue at wystore.ru/en/catalog/ is an abridged showcase rather than the full directory: some apps and categories are omitted on the website due to regional regulatory restrictions. The full live index is available inside the Wy Store app and open repositories.
 
 WHAT IT DOES NOT DO
 
 • No paid apps or in-app purchases — free apps only.
-• No Google Play catalogue — Wy Store neither reads nor replaces it.
+• No payment, licence, or DRM circumvention.
 
-Wy Store is an independent open-source project (MIT licence). Wy Store uses RuStore's catalogue and servers, but is developed independently of the RuStore team and is not an official RuStore client. The app verifies file delivery but is not responsible for the content or behaviour of the programs it installs.
+Wy Store is an independent open-source project (MIT). It uses RuStore's catalogue and servers, but is developed independently of the RuStore team and is not an official RuStore client. The app verifies file delivery rather than moderating third-party app internals.
 
-Source code and releases: github.com/wyrtensi/wystore
+Website: https://wystore.ru/en/
+Source code and releases: https://github.com/wyrtensi/wystore
 ```
 
-## What's new (0.5.0)
+## What's new (0.8.2)
 
 ```
-• The new Wy Hub look on phone and TV: a graphite dark theme, the Manrope typeface, glass panels, and a colour for every state — done, paused, waiting on you, error.
-• Accent colour: a choice of nine in Appearance.
-• The tab and the screen are called "Apps" in every language, instead of "My apps" and "Library".
-• The Updates panel shows how the check is going: "Checked 2 of 7" and a ring that fills up.
-• On the TV, section tiles have glyphs, rows of cards run off the edges of the screen, and card names take up to three lines.
-• A "What is new" button in the queue, on downloaded updates and on accepted apps: the changes are readable without leaving the list. Cards in the queue open the app's page.
-• A download no longer freezes when the network drops: it joins the queue and resumes from the same place. Without a network, search and sections say "No connection to the server" and offer a retry.
-• An app that needs a newer Android says which one straight away, instead of failing at the download.
-• The page of an app with a paused download offers "Resume", and Android's refusal over a copy with a different signature is explained in words.
+• ZSTD delta patching for Wy Store self-updates (3-release window) with SHA-256, signature verification, and transparent full-APK fallback.
+• Collapsible "Updated in the last 24 hours" list on the Updates tab showing version, source, and timestamp in all 9 languages.
+• Silent batch installation of already-downloaded updates via Root with safe fallback to Shizuku and the Android system dialog.
+• Fixed a stall in Shizuku batch silent installation for ready-to-install updates.
+• Prevented stale previous update-check snackbars from reappearing after app restart.
 ```

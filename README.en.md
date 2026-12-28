@@ -2,7 +2,9 @@
 
 <img src="docs/banner-en.png" alt="Wy Store" width="760">
 
-**Unified Android app store: RuStore, international apps, GitHub Releases, and F-Droid — no login, no ads, open source (MIT)**
+**Russian apps — and even more**
+
+Unified Android app store: RuStore without ads or login, popular international apps (Wy Store Library), 122+ curated GitHub Releases, and F-Droid — zero login, zero ads, zero telemetry, open source (MIT)
 
 [![Download APK](https://img.shields.io/badge/Download%20APK-A85A38?style=for-the-badge&logo=android&logoColor=white)](https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk)
 [![Downloads](https://img.shields.io/endpoint?url=https%3A%2F%2Fstats.wyrtensi.ru%2Fdata%2Fwystore-downloads.json&style=for-the-badge&logo=github&logoColor=white&label=downloads&labelColor=A85A38&color=BC7048)](https://github.com/wyrtensi/wystore/releases)
@@ -14,7 +16,7 @@
 [![Telegram chat](https://img.shields.io/badge/Telegram-chat-4F83A6?style=flat-square&logo=telegram&logoColor=white)](https://t.me/+_YytpJdDHgQ4OTYy)
 [![Licence MIT](https://img.shields.io/github/license/wyrtensi/wystore?style=flat-square&color=6B7280&label=licence)](LICENSE)
 
-[Project site](https://wystore.ru/en/) · [Support the project](https://wystore.ru/donate/)
+[Project site](https://wystore.ru/en/) · [Catalog](https://wystore.ru/en/catalog/) · [FAQ](https://wystore.ru/en/faq/) · [Support the project](https://wystore.ru/donate/)
 
 [Русский](README.md) · **English** · [Українська](README.uk.md) · [Беларуская](README.be.md) · [Қазақша](README.kk.md) · [Oʻzbekcha](README.uz.md) · [Latviešu](README.lv.md) · [简体中文](README.zh.md) · [Српски](README.sr.md)
 
@@ -22,9 +24,9 @@
 
 </div>
 
-Wy Store is a unified open-source (MIT) Android app store. It brings together Russian apps from RuStore, popular international apps unavailable in the Russian region through the open [Wy Store Library](https://github.com/wyrtensi/wystore-library), GitHub Releases, and F-Droid repositories — with no login, no analytics, and no ads.
+Wy Store is a unified open-source (MIT) Android app store. It brings together Russian apps from RuStore (banks, public services, marketplaces, delivery, transport) without ads or login, popular international apps unavailable in Russian Google Play and RuStore through the open [Wy Store Library](https://github.com/wyrtensi/wystore-library) index, 122+ curated open-source projects from GitHub Releases, and F-Droid repositories — with zero login, zero ads, and zero telemetry.
 
-The [Wy Store Library](https://github.com/wyrtensi/wystore-library) index is static JSON hosted on GitHub: upstream credentials are not bundled in the client, and users do not need to sign in to Google.
+The [Wy Store Library](https://github.com/wyrtensi/wystore-library) index is static JSON hosted on GitHub: upstream credentials are not bundled in the client, and users do not need to sign in to Google. The public web catalogue at [wystore.ru/en/catalog/](https://wystore.ru/en/catalog/) is an abridged showcase rather than the full directory: some apps and categories are omitted on the website due to regional regulatory restrictions. The full live index is available inside the Wy Store app and open repositories.
 
 The primary catalogue is aimed at users in Russia, so much of the catalogue content is in Russian; the interface itself ships in all nine languages listed above.
 
@@ -49,7 +51,7 @@ Wy Store uses RuStore's catalogue and servers, but is developed independently of
 
 - **Four sources in one catalogue.** RuStore, [Wy Store Library](https://github.com/wyrtensi/wystore-library), GitHub Releases, and F-Droid merge by package name into a single card with source badges and per-app source selection.
 - **Wy Store Library.** Open static JSON index of popular international apps unavailable in the Russian region, requiring no Google login. Smart device compatibility matching accounts for Android SDK (`minSdk`/`maxSdk`), ABI (64/32-bit fallback), screen density, and locale splits. Includes an ordinary "Foreign" category (with optional per-app editorial exclusion), plus an app counter, last-updated timestamp, and "Refresh catalogue" button under **Settings → App sources → Wy Store** (with lightweight ETag background refreshes every 30 minutes and during manual update checks). Downloads the complete split-APK set with integrity, package, and signature checks before install.
-- **GitHub Releases.** 96+ curated open-source apps across categories plus an instant `+` custom repository dialog accepting either full GitHub URLs or `owner/repo` slugs. Automatically picks stable releases and matching ABI/variant APKs (skipping rolling nightly tags and releases without a usable APK).
+- **GitHub Releases.** 122+ curated open-source apps across categories plus an instant `+` custom repository dialog accepting either full GitHub URLs or `owner/repo` slugs. Automatically picks stable releases and matching ABI/variant APKs (skipping rolling nightly tags and releases without a usable APK).
 - **F-Droid.** Streaming `index-v2` support for the official F-Droid repository, a toggleable **IzzyOnDroid** preset, and custom HTTPS repositories (`https://` or `fdroidrepos://`). Includes a 6-hour TTL disk cache (ETag / `Last-Modified`), ABI/SDK version selection, and SHA-256 verification of downloaded APKs.
 - **Three install methods.** Standard Android system installer, **Shizuku / Shizuku Next / Sui** for silent single-APK and split-APK installs and updates without root with automatic fallback to the system installer, or optional **Root** (Magisk, KernelSU, and other managers with hardened `su` probing and session installs).
 - **First-Install Setup Wizard.** Guided 4-step onboarding on first launch: app sources, install method and permissions, smart RuStore-first adoption in place (zero uninstall or data loss; other sources stay collapsed and unchecked) with a recommendation to uninstall RuStore afterwards, and a 4th step to pick starter apps grouped by categories (noting that all other apps and games can be found in Search and Catalogue after setup). Skipped automatically on upgrades from older versions and re-runnable anytime from **Settings → Device & data → First-install setup wizard**.

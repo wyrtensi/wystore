@@ -2,7 +2,9 @@
 
 <img src="docs/banner-en.png" alt="Wy Store" width="760">
 
-**Vienots Android lietotņu veikals: RuStore, starptautiskās lietotnes, GitHub Releases un F-Droid — bez pieteikšanās, bez reklāmām, atvērtā pirmkoda (MIT)**
+**Krievijas lietotnes — un vēl vairāk**
+
+Vienots Android lietotņu veikals: RuStore, starptautiskās lietotnes, 122+ GitHub Releases lietotnes un F-Droid — bez pieteikšanās, bez reklāmām, atvērtā pirmkoda (MIT)
 
 [![Lejupielādēt APK](https://img.shields.io/badge/Lejupiel%C4%81d%C4%93t%20APK-A85A38?style=for-the-badge&logo=android&logoColor=white)](https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk)
 [![Lejupielādes](https://img.shields.io/endpoint?url=https%3A%2F%2Fstats.wyrtensi.ru%2Fdata%2Fwystore-downloads.json&style=for-the-badge&logo=github&logoColor=white&label=lejupiel%C4%81des&labelColor=A85A38&color=BC7048)](https://github.com/wyrtensi/wystore/releases)
@@ -14,7 +16,7 @@
 [![Telegram čats](https://img.shields.io/badge/Telegram-%C4%8Dats-4F83A6?style=flat-square&logo=telegram&logoColor=white)](https://t.me/+_YytpJdDHgQ4OTYy)
 [![MIT licence](https://img.shields.io/github/license/wyrtensi/wystore?style=flat-square&color=6B7280&label=licence)](LICENSE)
 
-[Projekta vietne](https://wystore.ru/lv/) · [Atbalstīt projektu](https://wystore.ru/donate/)
+[Projekta vietne](https://wystore.ru/lv/) · [Katalogs](https://wystore.ru/en/catalog/) · [BUJ](https://wystore.ru/en/faq/) · [Atbalstīt projektu](https://wystore.ru/donate/)
 
 [Русский](README.md) · [English](README.en.md) · [Українська](README.uk.md) · [Беларуская](README.be.md) · [Қазақша](README.kk.md) · [Oʻzbekcha](README.uz.md) · **Latviešu** · [简体中文](README.zh.md) · [Српски](README.sr.md)
 
@@ -24,7 +26,7 @@
 
 Wy Store ir vienots atvērtā pirmkoda (MIT) Android lietotņu veikals. Tas apvieno Krievijas lietotnes no RuStore, populāras starptautiskās lietotnes, kas nav pieejamas Krievijas reģionā, caur atvērto [Wy Store Library](https://github.com/wyrtensi/wystore-library) indeksu, GitHub laidienus un F-Droid repozitorijus — bez pieteikšanās kontā, bez analītikas un bez reklāmām.
 
-[Wy Store Library](https://github.com/wyrtensi/wystore-library) indekss ir statisks JSON fails GitHub: augšējo pakalpojumu piekļuves dati klientā neatrodas, un lietotājam nav jāpiesakās Google kontā.
+[Wy Store Library](https://github.com/wyrtensi/wystore-library) indekss ir statisks JSON fails GitHub: augšējo pakalpojumu piekļuves dati klientā neatrodas, un lietotājam nav jāpiesakās Google kontā. Publiskais tīmekļa katalogs vietnē [wystore.ru/en/catalog/](https://wystore.ru/en/catalog/) ir saīsināta vitrīna: daļa lietotņu un kategoriju reģionālu ierobežojumu dēļ tīmeklī nav parādītas. Pilns aktuālais saraksts pieejams lietotnē Wy Store un atvērtajos repozitorijos.
 
 Galvenais katalogs ir paredzēts lietotājiem Krievijā, tāpēc liela daļa satura ir krievu valodā; pats interfeiss ir pieejams visās deviņās iepriekš uzskaitītajās valodās.
 
@@ -49,7 +51,7 @@ Wy Store izmanto RuStore katalogu un serverus, taču tiek izstrādāts neatkarī
 
 - **Četri avoti vienā katalogā.** RuStore, [Wy Store Library](https://github.com/wyrtensi/wystore-library), GitHub Releases un F-Droid ieraksti pēc pakotnes nosaukuma tiek apvienoti vienā kartītē ar avotu atzīmēm un avota izvēli.
 - **Wy Store Library.** Atvērts statisks populāru starptautisko lietotņu indekss, kas nav pieejamas Krievijas reģionā, bez pieteikšanās Google. Vieda ierīces saderības atlase pēc Android SDK (`minSdk`/`maxSdk`), ABI arhitektūras (ar 64/32-bitu rezerves izvēli), ekrāna blīvuma un valodas resursiem. Iekļauj parastu „Ārvalstu“ kategoriju (ar iespēju redakcijai izslēgt atsevišķas lietotnes), kā arī sadaļā **Iestatījumi → Lietotņu avoti → Wy Store** parāda lietotņu skaitu, pēdējā atjauninājuma laiku un pogu „Atjaunināt katalogu“ (vieglā fona ETag pārbaude notiek ik pēc 30 minūtēm un manuālas atjauninājumu pārbaudes laikā). Lejupielādē pilnu split-APK kopu ar integritātes, pakotnes un paraksta pārbaudi pirms instalēšanas.
-- **GitHub Releases.** Vairāk nekā 96 atlasītas atvērtā pirmkoda lietotnes kategorijās un ātrs `+` dialogs sava repozitorija pievienošanai — pieņem gan pilnus URL, gan īso formu `owner/repo`. Automātiski atlasa stabilus laidienus un atbilstošos APK (izlaiž nightly tagus un laidienus bez izmantojama APK).
+- **GitHub Releases.** Vairāk nekā 122 atlasītas atvērtā pirmkoda lietotnes kategorijās un ātrs `+` dialogs sava repozitorija pievienošanai — pieņem gan pilnus URL, gan īso formu `owner/repo`. Automātiski atlasa stabilus laidienus un atbilstošos APK (izlaiž nightly tagus un laidienus bez izmantojama APK).
 - **F-Droid.** Straumēts `index-v2` atbalsts oficiālajam F-Droid repozitorijam, pārslēdzams **IzzyOnDroid** sagatavojums un pielāgoti HTTPS repozitoriji (`https://` un `fdroidrepos://`). 6 stundu TTL diska kešatmiņa (ETag / `Last-Modified`), ABI/SDK versiju atlase un lejupielādēto APK SHA-256 pārbaude.
 - **Trīs instalēšanas metodes.** Standarta Android sistēmas instalētājs, **Shizuku / Shizuku Next / Sui** klusai viena APK un split-APK instalēšanai un atjaunināšanai bez root ar automātisku atkāpšanos uz sistēmas instalētāju, vai izvēles **Root** (Magisk, KernelSU un citi pārvaldnieki ar nostiprinātu `su` pārbaudi un sesiju instalēšanu).
 - **Pirmās iestatīšanas vednis.** 4 soļu sākotnējā iestatīšana pirmajā palaišanas reizē: lietotņu avoti, instalēšanas metode un atļaujas, viedā RuStore lietotņu pārņemšana uz vietas (bez atinstalēšanas un datu zuduma; pārējie avoti paliek sakļauti un neatzīmēti) ar ieteikumu pēc tam atinstalēt RuStore, kā arī 4. solis — sākuma lietotņu izvēle pa kategorijām (ar norādi, ka pārējās lietotnes un spēles pēc iestatīšanas atrodamas Meklēšanā un Katalogā). Atjauninot no iepriekšējas versijas, vednis tiek izlaists automātiski; to jebkurā laikā var palaist atkārtoti sadaļā **Iestatījumi → Ierīce un dati → Pirmās iestatīšanas vednis**.

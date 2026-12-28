@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Wy Store — Unified Android App Store and Catalogue</title>
-<meta name="description" content="A unified Android app store and catalogue: Russian apps from RuStore, popular international apps via Wy Store Library, GitHub Releases, and F-Droid. No login, no ads, open source (MIT).">
-<meta name="keywords" content="Wy Store, Android app store, Android catalogue, RuStore, Wy Store Library, GitHub Releases, F-Droid, APK, Android TV">
+<title>Wy Store — Russian Apps and Even More | Open-Source Android Store</title>
+<meta name="description" content="Russian apps from RuStore plus popular international apps missing from Russian Google Play and RuStore, GitHub Releases, and F-Droid. No login, no ads, open source (MIT).">
+<meta name="keywords" content="Wy Store, Russian apps Android, Android app store, RuStore without ads, Wy Store Library, GitHub Releases, F-Droid, APK, Android TV">
 <link rel="canonical" href="https://wystore.ru/en/">
 <link rel="alternate" hreflang="ru" href="https://wystore.ru/">
 <link rel="alternate" hreflang="en" href="https://wystore.ru/en/">
@@ -19,17 +19,32 @@
 <meta name="theme-color" content="#15161a">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="uk_UA">
+<meta property="og:locale:alternate" content="be_BY">
+<meta property="og:locale:alternate" content="kk_KZ">
+<meta property="og:locale:alternate" content="uz_UZ">
+<meta property="og:locale:alternate" content="lv_LV">
+<meta property="og:locale:alternate" content="zh_CN">
 <meta property="og:site_name" content="Wy Store">
-<meta property="og:title" content="Wy Store — Unified Android App Store and Catalogue">
-<meta property="og:description" content="Russian apps from RuStore, international apps via Wy Store Library, GitHub Releases, and F-Droid. No login, no ads, open source (MIT).">
+<meta property="og:title" content="Wy Store — Russian Apps and Even More">
+<meta property="og:description" content="Russian apps from RuStore plus popular international apps missing from Russian Google Play and RuStore, GitHub Releases, and F-Droid. No login, no ads, open source (MIT).">
 <meta property="og:url" content="https://wystore.ru/en/">
 <meta property="og:image" content="https://wystore.ru/assets/img/og-en.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Wy Store — Russian apps and even more, open-source store for Android and Android TV">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Wy Store — Russian Apps and Even More">
+<meta name="twitter:description" content="Russian apps from RuStore plus international apps missing from Russian Google Play and RuStore, GitHub Releases, and F-Droid. No login, no ads.">
+<meta name="twitter:image" content="https://wystore.ru/assets/img/og-en.png">
+<meta name="twitter:image:alt" content="Wy Store — Russian apps and even more, open-source store for Android and Android TV">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
 <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
 <link rel="icon" href="../assets/img/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="../assets/img/icon-180.png">
+<link rel="manifest" href="../site.webmanifest">
 <link rel="preload" href="../assets/fonts/manrope-500.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="../assets/fonts/manrope-400.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="../assets/img/shots/en-home.webp" as="image">
@@ -42,30 +57,72 @@
   "@graph": [
     {
       "@type": "WebSite",
-      "@id": "https://wystore.ru/en/#website",
-      "url": "https://wystore.ru/en/",
+      "@id": "https://wystore.ru/#website",
+      "url": "https://wystore.ru/",
       "name": "Wy Store",
-      "alternateName": "Unified Android App Catalogue",
-      "description": "A unified Android app store and catalogue: Russian apps from RuStore, international apps via Wy Store Library, GitHub Releases, and F-Droid. No login, no ads, open source (MIT).",
-      "inLanguage": "en"
+      "alternateName": "Russian apps — and even more",
+      "description": "Russian apps from RuStore plus popular international apps missing from Russian Google Play and RuStore, GitHub Releases, and F-Droid. No login, no ads, open source (MIT).",
+      "inLanguage": ["ru", "en", "uk", "be", "kk", "uz", "lv", "zh"]
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://wystore.ru/en/",
+      "url": "https://wystore.ru/en/",
+      "name": "Wy Store — Russian Apps and Even More | Open-Source Android Store",
+      "description": "Russian apps from RuStore plus popular international apps missing from Russian Google Play and RuStore, GitHub Releases, and F-Droid. No login, no ads, open source (MIT).",
+      "inLanguage": "en",
+      "isPartOf": { "@id": "https://wystore.ru/#website" },
+      "about": { "@id": "https://wystore.ru/#app" }
     },
     {
       "@type": "SoftwareApplication",
       "@id": "https://wystore.ru/#app",
       "name": "Wy Store",
-      "alternateName": "Unified Android App Catalogue",
+      "alternateName": "Russian apps — and even more",
+      "description": "Open-source app store for Android and Android TV: Russian banking and everyday apps from RuStore without ads, international apps via Wy Store Library with no Google login, 122+ curated GitHub Releases, and F-Droid.",
       "url": "https://wystore.ru/en/",
       "applicationCategory": "UtilitiesApplication",
-      "operatingSystem": "Android 9.0+",
-      "softwareVersion": "0.5.0",
+      "applicationSubCategory": "Android App Store",
+      "operatingSystem": "Android 9.0+, Android TV, Google TV",
+      "softwareVersion": "0.8.2",
+      "fileSize": "38MB",
       "downloadUrl": "https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk",
+      "releaseNotes": "https://github.com/wyrtensi/wystore/blob/main/CHANGELOG.md",
+      "softwareHelp": "https://wystore.ru/en/faq/",
       "license": "https://github.com/wyrtensi/wystore/blob/main/LICENSE",
       "isAccessibleForFree": true,
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" },
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "featureList": [
+        "Russian apps from RuStore without ads or sign-in",
+        "International apps via Wy Store Library with original publisher signatures",
+        "122+ curated GitHub Releases apps plus any public repository",
+        "F-Droid, IzzyOnDroid, and custom repository support",
+        "Developer signature and SHA-256 verification before install",
+        "Background ZSTD delta updates, Shizuku, optional Root, and Android TV"
+      ],
       "image": "https://wystore.ru/assets/img/icon-512.png",
-      "screenshot": "https://wystore.ru/assets/img/shots/en-home.webp",
+      "screenshot": [
+        "https://wystore.ru/assets/img/shots/en-home.webp",
+        "https://wystore.ru/assets/img/shots/en-app.webp",
+        "https://wystore.ru/assets/img/shots/en-library.webp"
+      ],
+      "inLanguage": ["ru", "en", "uk", "be", "kk", "uz", "lv", "zh", "sr"],
       "author": { "@type": "Person", "name": "wyrtensi", "url": "https://github.com/wyrtensi" },
-      "sameAs": "https://github.com/wyrtensi/wystore"
+      "sameAs": [
+        "https://github.com/wyrtensi/wystore",
+        "https://github.com/wyrtensi/wystore-library",
+        "https://t.me/+_YytpJdDHgQ4OTYy"
+      ]
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://wystore.ru/#code",
+      "name": "Wy Store",
+      "codeRepository": "https://github.com/wyrtensi/wystore",
+      "programmingLanguage": "Kotlin",
+      "runtimePlatform": "Android",
+      "license": "https://github.com/wyrtensi/wystore/blob/main/LICENSE",
+      "targetProduct": { "@id": "https://wystore.ru/#app" }
     }
   ]
 }
@@ -76,6 +133,10 @@
 <canvas id="warp" aria-hidden="true"></canvas>
 
 <header class="masthead">
+  <nav class="nav-pages" aria-label="Site sections">
+    <a href="./catalog/">Catalog</a>
+    <a href="./faq/">FAQ</a>
+  </nav>
   <nav class="nav" aria-label="Links">
     <a class="nav-pill nav-donate" href="../donate/?lang=en" aria-label="Buy a donut" title="Buy a donut"><svg viewBox="0 0 32 32" width="16" height="16" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="13.8" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.28"/><circle cx="16" cy="16" r="9.75" stroke="currentColor" stroke-width="5.2"/><path d="M7.7 11.2A9.75 9.75 0 0 1 18.4 6.6" stroke="#fff7f0" stroke-width="1.9" stroke-linecap="round"/><path d="M23.1 9.6l1.7 1.3M25.0 19.1l-.7 2.0M10.9 24.5l2.0.6" stroke="#fff7f0" stroke-width="1.75" stroke-linecap="round" opacity="0.88"/></svg><span class="nav-pill-text">Buy a donut</span></a>
     <a class="nav-pill nav-feedback" href="../feedback/?lang=en" aria-label="Feedback" title="Feedback"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 4.2A2.2 2.2 0 0 1 4.4 2h7.2a2.2 2.2 0 0 1 2.2 2.2v5a2.2 2.2 0 0 1-2.2 2.2H6.8L3.6 14v-2.6a1.4 1.4 0 0 1-1.4-1.4V4.2Z"/><path d="M5.2 5.5h5.6M5.2 8.1h3.6"/></svg><span class="nav-pill-text">Feedback</span></a>
@@ -101,12 +162,11 @@
 
     <section class="scene is-on" id="hero" tabindex="-1" data-screen="home" data-label="Overview">
       <p class="brandline" style="--i:0"><img src="../assets/img/icon-192.webp" width="192" height="192" alt="">Wy&nbsp;Store</p>
-      <h1 style="--i:1">A unified Android app catalogue — <em>no login, no ads</em></h1>
+      <h1 style="--i:1">Russian apps — <em>and even more</em></h1>
       <p style="--i:2">
-        Russian apps from RuStore, popular international apps unavailable in the Russian region via the
-        open <a href="https://github.com/wyrtensi/wystore-library">Wy&nbsp;Store Library</a> catalogue,
-        plus open-source GitHub Releases and F-Droid. Downloaded and installed directly through Android's
-        system installer.
+        Russian banking, government, and everyday apps from RuStore without ads or sign-in — plus
+        popular international apps missing from Russian Google&nbsp;Play and RuStore (ChatGPT, Spotify,
+        Canva, DeepL, and more), alongside open-source apps from GitHub and F-Droid.
       </p>
       <p class="cta" style="--i:3">
         <a class="btn" data-download href="https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk">
@@ -117,18 +177,18 @@
         <img class="badge" fetchpriority="low" decoding="async" alt="GitHub download count" width="120" height="20" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fstats.wyrtensi.ru%2Fdata%2Fwystore-downloads.json&amp;style=flat-square&amp;label=downloads&amp;labelColor=25262b&amp;color=a85a38">
         <a class="scan-badge" href="https://wystore.ru/virustotal/" target="_blank" rel="noopener" title="VirusTotal report for the latest release"><img class="badge" fetchpriority="low" decoding="async" alt="VirusTotal" width="230" height="20" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwyrtensi%2Fwystore%2Frelease-reports%2Fvirustotal-latest.json&amp;style=flat&amp;logo=virustotal&amp;logoColor=white&amp;labelColor=202938&amp;cacheSeconds=300"></a>
       </p>
-      <p class="small" style="--i:4">Android 9.0 and newer · phones and Android&nbsp;TV · about 38 MB · open source (MIT)</p>
+      <p class="small" style="--i:4">Android 9.0+ · phones and Android&nbsp;TV · ~38 MB · no login, no ads · MIT</p>
     </section>
 
     <section class="scene" id="search" tabindex="-1" data-screen="home" data-label="Search">
-      <h2 style="--i:0">Unified search and categories</h2>
+      <h2 style="--i:0">One search instead of four stores</h2>
       <p style="--i:1">
-        Search by app name, developer, or package name across every source at once. Compact Source and
-        Category dropdowns sit cleanly in a single row, with the search button built right into the input bar.
+        Find Russian, international, and open-source apps by name, developer, or package ID across all
+        sources at once — no jumping between separate storefronts.
       </p>
       <p style="--i:2">
-        Browse categories directly inside Search without jumping between screens. Each result clearly marks
-        its source and install status — installed, update available, or ready to install.
+        Source and category dropdowns live cleanly in one row, and each result shows where the package
+        comes from and its status: installed, update ready, or ready to install.
       </p>
       <p class="nav-links" style="--i:3">
         <button class="link" type="button" data-go="prev">← Back</button>
@@ -137,16 +197,16 @@
     </section>
 
     <section class="scene" id="github" tabindex="-1" data-screen="home" data-label="Sources">
-      <h2 style="--i:0">Four app sources in one place</h2>
+      <h2 style="--i:0">Four sources, everything in place</h2>
       <p style="--i:1">
-        <strong>RuStore</strong> — Russian apps and services fetched straight from the catalogue servers.
+        <strong>RuStore</strong> — Russian banking and everyday apps without ad clutter.
         <strong><a href="https://github.com/wyrtensi/wystore-library">Wy&nbsp;Store Library</a></strong> —
-        an open catalogue of popular international apps unavailable in the Russian region.
+        popular international apps missing from Russian Google&nbsp;Play and RuStore, delivered with original signatures and no Google login.
       </p>
       <p style="--i:2">
-        <strong>GitHub Releases</strong> — 96+ curated open-source apps plus a quick <code>+</code> button
-        to add any public repo by link or <code>owner/repo</code>. <strong>F-Droid</strong> — the official
-        repository, plus toggleable IzzyOnDroid and custom repos.
+        <strong>GitHub Releases</strong> — 122+ curated open-source apps plus a <code>+</code> button for any
+        public <code>owner/repo</code>. <strong>F-Droid</strong> — official catalogue, toggleable IzzyOnDroid, and custom repos.
+        Browse the <a href="./catalog/">web catalog showcase</a> (this public web list is abridged due to regional regulatory restrictions — the full live index is inside the Wy&nbsp;Store app and open repositories).
       </p>
       <p class="nav-links" style="--i:3">
         <button class="link" type="button" data-go="prev">← Back</button>
@@ -155,16 +215,14 @@
     </section>
 
     <section class="scene" id="app" tabindex="-1" data-screen="app" data-label="App Card">
-      <h2 style="--i:0">Refined app card</h2>
+      <h2 style="--i:0">An honest app page</h2>
       <p style="--i:1">
-        Key details sit right up front: a downloads caption under the Install button, a balanced 2×2 specs
-        grid (version, size, Android version, and rating), and a “What's New” section placed right above
-        the screenshots.
+        Version, size, required Android version, rating, and release notes sit right above the
+        screenshots — clear details without promo clutter.
       </p>
       <p style="--i:2">
-        Files are verified against the developer signature and version before install. A collapsible
-        Additional Info block reveals the package ID and SHA-256 checksum, while downloads show a smooth
-        progress shimmer and clear pause reasons.
+        Before Android's installer opens, Wy&nbsp;Store checks the developer signature and version, and
+        puts the package ID and SHA-256 checksum inside the expandable Additional Info block.
       </p>
       <p class="nav-links" style="--i:3">
         <button class="link" type="button" data-go="prev">← Back</button>
@@ -173,20 +231,19 @@
     </section>
 
     <section class="scene" id="updates" tabindex="-1" data-screen="home" data-label="Updates">
-      <h2 style="--i:0">Background updates and install methods</h2>
+      <h2 style="--i:0">Updates without the fuss</h2>
       <p style="--i:1">
-        Wy&nbsp;Store checks for updates on a schedule, downloads them in the background, and supports
-        ZSTD delta updates for RuStore, Wy&nbsp;Store Library, and Wy&nbsp;Store's own self-updates
-        with automatic fallback to the full APK. The Updates tab includes a collapsible “Updated in
-        the last 24 hours” list, and notifications stay silent by default.
+        Scheduled background checks and ZSTD delta patches for RuStore, Wy&nbsp;Store Library, and
+        Wy&nbsp;Store self-updates save bandwidth and fall back automatically to the full APK if needed.
+        Notifications stay silent by default, with a 24-hour updated history ready to review.
       </p>
       <table class="tbl" style="--i:2">
         <caption class="vh">Install and update modes</caption>
         <tbody>
-          <tr><th scope="row">System installer</th><td>standard mode with no special privileges; on Android 12+, updates for apps installed by Wy&nbsp;Store often proceed without a prompt</td></tr>
+          <tr><th scope="row">System installer</th><td>works out of the box; on Android 12+, updates for apps installed via Wy&nbsp;Store often finish without a prompt</td></tr>
           <tr><th scope="row">Shizuku</th><td>silent installs and background updates without root access</td></tr>
-          <tr><th scope="row">Root</th><td>optional: unattended installs, updates, and uninstalls with no Android dialogs; turned on in settings</td></tr>
-          <tr><th scope="row">Android&nbsp;TV</th><td>the same APK, a remote-friendly interface and TV catalogue; ready updates appear on Home</td></tr>
+          <tr><th scope="row">Root</th><td>optional: unattended installs, updates, and uninstalls with no system dialogs; enabled in settings</td></tr>
+          <tr><th scope="row">Android&nbsp;TV</th><td>the same APK with a remote-friendly layout, TV catalogue, and ready updates right on Home</td></tr>
         </tbody>
       </table>
       <p class="nav-links" style="--i:3">
@@ -196,16 +253,15 @@
     </section>
 
     <section class="scene" id="library" tabindex="-1" data-screen="library" data-label="Apps">
-      <h2 style="--i:0">Apps</h2>
+      <h2 style="--i:0">Keep installed apps neatly organized</h2>
       <p style="--i:1">
-        The tab automatically detects installers and stores on your device — Wy&nbsp;Store, RuStore,
-        Google&nbsp;Play, AppGallery, Galaxy&nbsp;Store, GetApps, F-Droid, and more. Compact dropdown
-        menus control sorting (Name / Last Updated with reverse order), Source, and Status / Auto-update,
-        with a one-tap Reset button.
+        Wy&nbsp;Store detects which store installed each app — Wy&nbsp;Store, RuStore, Google&nbsp;Play,
+        AppGallery, Galaxy&nbsp;Store, GetApps, or F-Droid. Compact filters for source, status, and
+        auto-update keep your list tidy in a couple of taps.
       </p>
       <p style="--i:2">
-        On first launch, a 4-step Setup Wizard walks you through conflict-aware adoption that respects
-        signatures and other stores, plus selecting starter apps by category.
+        On first launch, a 4-step Setup Wizard adopts existing RuStore apps in place without losing
+        data while checking signatures, then lets you pick starter apps by category.
       </p>
       <p class="nav-links" style="--i:3">
         <button class="link" type="button" data-go="prev">← Back</button>
@@ -217,17 +273,18 @@
       <ul class="nos">
         <li><span>No</span> login.</li>
         <li><span>No</span> ads.</li>
-        <li><span>No</span> analytics.</li>
+        <li><span>No</span> tracking.</li>
         <li><span>Open</span> source (MIT).</li>
       </ul>
       <p style="--i:5">
-        Wy&nbsp;Store requires no account, displays no ads, and collects no analytics — it talks only to
-        your chosen sources for catalogues and files (<a href="https://github.com/wyrtensi/wystore/blob/main/PRIVACY.md">privacy policy</a>).
-        The website itself only counts page views without cookies or stored IP addresses: <a href="https://stats.wyrtensi.ru/">stats.wyrtensi.ru</a>.
+        Wy&nbsp;Store asks for no account, shows no ads, and collects no telemetry — it talks only to
+        the sources you choose (<a href="https://github.com/wyrtensi/wystore/blob/main/PRIVACY.md">privacy policy</a>).
+        The website uses only a public cookie-free visit counter with no IP storage: <a href="https://stats.wyrtensi.ru/">stats.wyrtensi.ru</a>.
       </p>
       <p style="--i:6">
-        <strong>Feedback.</strong> Report a bug, share an idea or suggestion, or request a Google&nbsp;Play
-        app through the <a href="../feedback/?lang=en">feedback form</a>.
+        <strong>Have questions?</strong> Plain answers on security, updates, and Android&nbsp;TV are in
+        the <a href="./faq/">FAQ</a>, and you can report bugs or request apps through the
+        <a href="../feedback/?lang=en">feedback form</a>.
       </p>
       <p class="nav-links" style="--i:7">
         <button class="link" type="button" data-go="prev">← Back</button>
@@ -236,7 +293,7 @@
     </section>
 
     <section class="scene" id="install" tabindex="-1" data-label="Install">
-      <h2 style="--i:0">Install</h2>
+      <h2 style="--i:0">Install Wy&nbsp;Store</h2>
       <p class="cta" style="--i:1">
         <a class="btn btn-xl" data-download href="https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk">
           <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8v8.4M4.6 6.9 8 10.3l3.4-3.4M2.4 13.2h11.2"/></svg>
@@ -248,7 +305,7 @@
       <ol class="steps" style="--i:2">
         <li>Open the downloaded <code>wystore.apk</code>.</li>
         <li>Android asks once for permission to install from this source.</li>
-        <li>From then on Wy&nbsp;Store tracks its own repository releases and updates itself via ZSTD delta patches.</li>
+        <li>From then on Wy&nbsp;Store checks its GitHub releases and updates itself via compact ZSTD delta patches.</li>
         <li>For Android&nbsp;TV — download the APK with a file manager, or install from a computer: <code>adb install wystore.apk</code>.</li>
       </ol>
       <figure class="warn" style="--i:3">
@@ -260,12 +317,14 @@
         </figcaption>
       </figure>
       <p class="fine" style="--i:4">
-        Every version of Wy&nbsp;Store is signed with the same developer key, so Android will not let an
-        update replace it with another build. Manual verification steps are in the
-        <a href="https://github.com/wyrtensi/wystore/blob/main/SECURITY.md">security notes</a>, and the
+        Every version of Wy&nbsp;Store is signed with the same developer key, so Android prevents an
+        update from replacing it with another build. Manual verification steps are in the
+        <a href="https://github.com/wyrtensi/wystore/blob/main/SECURITY.md">security guide</a>, and the
         latest scan report is on <a href="https://wystore.ru/virustotal/" target="_blank" rel="noopener">VirusTotal</a>.
       </p>
       <nav class="links" style="--i:5" aria-label="Project links">
+        <a href="./catalog/">Catalog</a>
+        <a href="./faq/">FAQ</a>
         <a href="https://github.com/wyrtensi/wystore">Source</a>
         <a href="https://github.com/wyrtensi/wystore/releases">Releases</a>
         <a href="https://github.com/wyrtensi/wystore/blob/main/CHANGELOG.md">Changelog</a>
@@ -282,6 +341,7 @@
       <p class="fine" style="--i:7">
         Wy&nbsp;Store uses RuStore's catalogue and servers, but is developed independently of the
         RuStore team and is not an official RuStore client. Free apps are supported.
+        <a href="./faq/#rightsholders">Rights holders</a>.
       </p>
     </section>
 
@@ -290,7 +350,7 @@
   <div class="stagepane" aria-hidden="true">
     <div class="phone">
       <div class="screen">
-        <img class="scr is-on" data-name="home" src="../assets/img/shots/en-home.webp" width="560" height="1245" alt="">
+        <img class="scr is-on" fetchpriority="high" data-name="home" src="../assets/img/shots/en-home.webp" width="560" height="1245" alt="">
         <img class="scr" decoding="async" data-name="app" data-src="../assets/img/shots/en-app.webp" width="560" height="1245" alt="">
         <img class="scr" decoding="async" data-name="library" data-src="../assets/img/shots/en-library.webp" width="560" height="1245" alt="">
       </div>

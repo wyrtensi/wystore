@@ -306,9 +306,39 @@ code {
   display: flex;
   align-items: center;
   gap: 16px;
-  justify-content: flex-end;
+  justify-content: space-between;
   height: var(--head);
   padding-inline: var(--gutter);
+}
+
+.nav-pages {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--dim);
+}
+
+.nav-pages a {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding-inline: 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--dim);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.nav-pages a:hover,
+.nav-pages a:focus-visible {
+  color: var(--paper);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--rule);
 }
 
 .nav {
@@ -1349,7 +1379,7 @@ html[data-scene="privacy"] .stagepane {
   }
 
   .masthead {
-    justify-content: flex-end;
+    justify-content: space-between;
   }
 
   .cta {
@@ -1581,6 +1611,20 @@ html:not(.js) .masthead {
 }
 
 @media (max-width: 720px) {
+  .masthead {
+    gap: 8px;
+  }
+
+  .nav-pages {
+    gap: 2px;
+    font-size: 13px;
+  }
+
+  .nav-pages a {
+    height: 32px;
+    padding-inline: 7px;
+  }
+
   .nav {
     gap: 8px;
   }
@@ -1621,5 +1665,42 @@ html:not(.js) .masthead {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+@media (max-width: 440px) {
+  .masthead {
+    gap: 6px;
+    padding-inline: 14px;
+  }
+
+  .nav-pages {
+    font-size: 12.5px;
+  }
+
+  .nav-pages a {
+    padding-inline: 5px;
+  }
+
+  .nav {
+    gap: 5px;
+    font-size: 13px;
+  }
+
+  .nav .nav-pill,
+  .nav .gh {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+  }
+
+  .nav .nav-pill svg,
+  .nav .gh svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .nav .lang {
+    margin-left: 2px;
   }
 }

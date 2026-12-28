@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Google Play app request (Wy Store Library — no login)
+    url: https://wystore.ru/feedback/?tab=app
+    about: Request an international Android app to be added to Wy Store Library without a GitHub account.
+  - name: Google Play app request (wystore-library repo)
+    url: https://github.com/wyrtensi/wystore-library/issues/new
+    about: Open an app request or report a broken package in the Wy Store Library repository.
+  - name: FAQ and documentation
+    url: https://wystore.ru/faq/
+    about: Plain-language answers about Wy Store, updates, security, Shizuku, Root, and Android TV.
+  - name: Telegram community chat
+    url: https://t.me/+_YytpJdDHgQ4OTYy
+    about: Ask questions, discuss releases, and share quick feedback with the community.

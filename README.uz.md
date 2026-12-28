@@ -2,7 +2,9 @@
 
 <img src="docs/banner.png" alt="Wy Store" width="760">
 
-**Android uchun yagona ilovalar doʻkoni: RuStore, xorijiy ilovalar, GitHub va F-Droid — kirishsiz, reklamasiz, ochiq kodli (MIT)**
+**Rossiya ilovalari — va undan ham koʻproq**
+
+Android uchun yagona ilovalar doʻkoni: RuStore, xorijiy ilovalar, GitHub’dagi 122+ loyiha va F-Droid — kirishsiz, reklamasiz, ochiq kodli (MIT)
 
 [![APK yuklab olish](https://img.shields.io/badge/APK%20yuklab%20olish-A85A38?style=for-the-badge&logo=android&logoColor=white)](https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk)
 [![Yuklashlar](https://img.shields.io/endpoint?url=https%3A%2F%2Fstats.wyrtensi.ru%2Fdata%2Fwystore-downloads.json&style=for-the-badge&logo=github&logoColor=white&label=yuklashlar&labelColor=A85A38&color=BC7048)](https://github.com/wyrtensi/wystore/releases)
@@ -14,7 +16,7 @@
 [![Telegram-suhbat](https://img.shields.io/badge/Telegram-suhbat-4F83A6?style=flat-square&logo=telegram&logoColor=white)](https://t.me/+_YytpJdDHgQ4OTYy)
 [![MIT litsenziyasi](https://img.shields.io/github/license/wyrtensi/wystore?style=flat-square&color=6B7280&label=litsenziya)](LICENSE)
 
-[Loyiha sayti](https://wystore.ru/uz/) · [Loyihani qoʻllab-quvvatlash](https://wystore.ru/donate/)
+[Loyiha sayti](https://wystore.ru/uz/) · [Katalog](https://wystore.ru/catalog/) · [Savollar va javoblar](https://wystore.ru/faq/) · [Loyihani qoʻllab-quvvatlash](https://wystore.ru/donate/)
 
 [Русский](README.md) · [English](README.en.md) · [Українська](README.uk.md) · [Беларуская](README.be.md) · [Қазақша](README.kk.md) · **Oʻzbekcha** · [Latviešu](README.lv.md) · [简体中文](README.zh.md) · [Српски](README.sr.md)
 
@@ -24,7 +26,7 @@
 
 Wy Store — Android uchun ochiq kodli (MIT) yagona ilovalar doʻkoni. U RuStore’dagi Rossiya ilovalarini, Rossiya mintaqasida mavjud boʻlmagan mashhur xorijiy ilovalarni ochiq [Wy Store Library](https://github.com/wyrtensi/wystore-library) indeksi orqali, GitHub relizlarini va F-Droid repozitoriylarini bitta joyda birlashtiradi — akkauntga kirishsiz, analitikasiz va reklamasiz.
 
-[Wy Store Library](https://github.com/wyrtensi/wystore-library) indeksi GitHub’dagi statik JSON sifatida saqlanadi: yuqori xizmatlarning hisob ma’lumotlari klientga kiritilmagan, foydalanuvchidan Google akkauntiga kirish talab qilinmaydi.
+[Wy Store Library](https://github.com/wyrtensi/wystore-library) indeksi GitHub’dagi statik JSON sifatida saqlanadi: yuqori xizmatlarning hisob ma’lumotlari klientga kiritilmagan, foydalanuvchidan Google akkauntiga kirish talab qilinmaydi. [wystore.ru/catalog/](https://wystore.ru/catalog/) saytida katalogning toʻliq boʻlmagan vitrinasi koʻrsatilgan: ayrim ilovalar va toifalar mintaqaviy cheklovlar sababli yashirilgan. Toʻliq dolzarb roʻyxat bevosita Wy Store ilovasida va ochiq repozitoriylarda mavjud.
 
 Wy Store RuStore katalogi va serverlaridan foydalanadi, ammo uning jamoasidan mustaqil ravishda ishlab chiqiladi va RuStore’ning rasmiy mijozi emas. Tafsilotlar — [DISCLAIMER.md](DISCLAIMER.md) faylida.
 
@@ -47,7 +49,7 @@ Wy Store RuStore katalogi va serverlaridan foydalanadi, ammo uning jamoasidan mu
 
 - **Bitta katalogda toʻrtta manba.** RuStore, [Wy Store Library](https://github.com/wyrtensi/wystore-library), GitHub Releases va F-Droid yozuvlari paket nomi boʻyicha manba belgilari hamda tanlovi bor bitta kartochkaga birlashtiriladi.
 - **Wy Store Library.** Rossiya mintaqasida mavjud boʻlmagan mashhur xorijiy ilovalarning Google’ga kirishni talab qilmaydigan ochiq statik indeksi. Qurilma mosligini Android SDK (`minSdk`/`maxSdk`), ABI arxitekturasi (64/32-bit zaxirasi bilan), ekran zichligi va til resurslari boʻyicha aqlli aniqlaydi. Katalogda oddiy «Xorijiy» boʻlimi bor (tahririyat ayrim ilovalarni undan chiqarishi mumkin), shuningdek **Sozlamalar → Ilova manbalari** da Wy Store ostida ilovalar soni, oxirgi yangilanish vaqti va «Katalogni yangilash» tugmasi mavjud (fonda yengil ETag tekshiruvi har 30 daqiqada va qoʻlda yangilanish tekshiruvida ishlaydi). Toʻliq split-APK toʻplami yuklanadi va oʻrnatishdan oldin yaxlitlik, paket hamda imzo tekshiriladi.
-- **GitHub Releases.** Toifalar boʻyicha 96 dan ortiq saralangan ochiq kodli ilova hamda `+` tugmasi orqali shaxsiy repozitoriy qoʻshish dialogi — toʻliq URL ham, qisqa `owner/repo` yozuvi ham qabul qilinadi. Barqaror relizlar va mos APK fayllari avtomatik tanlanadi (nightly teglari va yaroqli APK’si yoʻq relizlar oʻtkazib yuboriladi).
+- **GitHub Releases.** Toifalar boʻyicha 122 dan ortiq saralangan ochiq kodli ilova hamda `+` tugmasi orqali shaxsiy repozitoriy qoʻshish dialogi — toʻliq URL ham, qisqa `owner/repo` yozuvi ham qabul qilinadi. Barqaror relizlar va mos APK fayllari avtomatik tanlanadi (nightly teglari va yaroqli APK’si yoʻq relizlar oʻtkazib yuboriladi).
 - **F-Droid.** `index-v2` indeksini qoʻllab-quvvatlash, rasmiy F-Droid repozitoriysi, alohida yoqiladigan **IzzyOnDroid** preseti va istalgan HTTPS repozitoriylar (`https://` va `fdroidrepos://`). 6 soatlik TTL disk keshi (ETag / `Last-Modified`), ABI/SDK boʻyicha versiya tanlash va yuklab olingan APK’larning SHA-256 tekshiruvi.
 - **Uchta oʻrnatish usuli.** Android’ning standart tizim oʻrnatgichi, root’siz bitta va split-APK’larni jimgina oʻrnatish va yangilash uchun **Shizuku / Shizuku Next / Sui** — xizmat tayyor boʻlmasa tizim oʻrnatgichiga avtomatik qaytadi, yoki ixtiyoriy **Root** (Magisk, KernelSU va boshqa menejerlar, kuchaytirilgan `su` tekshiruvi va sessiyali oʻrnatish bilan).
 - **Birinchi oʻrnatish ustasi.** Birinchi ishga tushirishda 4 bosqichli sozlash: ilova manbalari, oʻrnatish usuli va ruxsatlar, RuStore ilovalarini oʻchirmasdan va ma’lumotlarni yoʻqotmasdan joyida aqlli qabul qilish (qolgan manbalar yigʻilgan va tanlanmagan) va keyin RuStore’ni oʻchirish tavsiyasi, hamda toʻrtinchi bosqichda — toifalar boʻyicha asosiy ilovalarni tanlash (qolgan ilova va oʻyinlarni sozlashdan soʻng Qidiruv va Katalogdan topish mumkinligi haqidagi eslatma bilan). Oldingi versiyadan yangilashda usta avtomatik oʻtkazib yuboriladi; uni istalgan payt **Sozlamalar → Qurilma va ma’lumotlar → Birinchi oʻrnatish ustasi** orqali qayta ishga tushirish mumkin.

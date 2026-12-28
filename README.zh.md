@@ -2,7 +2,9 @@
 
 <img src="docs/banner-en.png" alt="Wy Store" width="760">
 
-**一站式 Android 应用商店：RuStore、国际热门应用、GitHub Releases 与 F-Droid —— 无需登录、无广告、开源（MIT）**
+**俄罗斯应用 —— 以及更多**
+
+一站式 Android 应用商店：RuStore、国际热门应用、122+ 款 GitHub Releases 精选项目与 F-Droid —— 无需登录、无广告、开源（MIT）
 
 [![下载 APK](https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%20APK-A85A38?style=for-the-badge&logo=android&logoColor=white)](https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk)
 [![下载量](https://img.shields.io/endpoint?url=https%3A%2F%2Fstats.wyrtensi.ru%2Fdata%2Fwystore-downloads.json&style=for-the-badge&logo=github&logoColor=white&label=%E4%B8%8B%E8%BD%BD%E9%87%8F&labelColor=A85A38&color=BC7048)](https://github.com/wyrtensi/wystore/releases)
@@ -14,7 +16,7 @@
 [![Telegram 交流群](https://img.shields.io/badge/Telegram-%E4%BA%A4%E6%B5%81%E7%BE%A4-4F83A6?style=flat-square&logo=telegram&logoColor=white)](https://t.me/+_YytpJdDHgQ4OTYy)
 [![MIT 许可证](https://img.shields.io/github/license/wyrtensi/wystore?style=flat-square&color=6B7280&label=%E8%AE%B8%E5%8F%AF%E8%AF%81)](LICENSE)
 
-[项目网站](https://wystore.ru/zh/) · [支持项目](https://wystore.ru/donate/)
+[项目网站](https://wystore.ru/zh/) · [目录](https://wystore.ru/en/catalog/) · [常见问题](https://wystore.ru/en/faq/) · [支持项目](https://wystore.ru/donate/)
 
 [Русский](README.md) · [English](README.en.md) · [Українська](README.uk.md) · [Беларуская](README.be.md) · [Қазақша](README.kk.md) · [Oʻzbekcha](README.uz.md) · [Latviešu](README.lv.md) · **简体中文** · [Српски](README.sr.md)
 
@@ -24,7 +26,7 @@
 
 Wy Store 是一款开源（MIT）的一站式 Android 应用商店。它将来自 RuStore 的俄罗斯应用、通过开放索引 [Wy Store Library](https://github.com/wyrtensi/wystore-library) 提供的俄罗斯地区不可用的热门国际应用、GitHub Releases 以及 F-Droid 仓库整合在一起 —— 无需登录账号、无统计分析、无广告。
 
-[Wy Store Library](https://github.com/wyrtensi/wystore-library) 索引以静态 JSON 形式托管在 GitHub 上：客户端不包含上游服务凭据，用户也无需登录 Google 账号。
+[Wy Store Library](https://github.com/wyrtensi/wystore-library) 索引以静态 JSON 形式托管在 GitHub 上：客户端不包含上游服务凭据，用户也无需登录 Google 账号。[wystore.ru/en/catalog/](https://wystore.ru/en/catalog/) 展示的是精简版公开目录：受地区法规限制，部分应用与分类未在网站上列出；完整实时索引可在 Wy Store 应用内及开放仓库中查看。
 
 主目录面向俄罗斯用户，因此目录中大部分内容为俄语；界面本身提供上述全部九种语言。
 
@@ -49,7 +51,7 @@ Wy Store 使用 RuStore 的目录和服务器，但其开发独立于 RuStore �
 
 - **四个来源整合于同一目录。** RuStore、[Wy Store Library](https://github.com/wyrtensi/wystore-library)、GitHub Releases 和 F-Droid 的条目按软件包名合并为一张卡片，清晰标明来源并支持按应用切换来源。
 - **Wy Store Library。** 面向俄罗斯地区不可用的热门国际应用的开放静态 JSON 索引，无需登录 Google。按 Android SDK（`minSdk`/`maxSdk`）、ABI 架构（支持 64/32 位回退）、屏幕密度与语言分包进行智能设备匹配。提供常规「国际应用」分类（编辑可针对单个应用排除），并在 **设置 → 应用来源 → Wy Store** 下显示应用数量、上次更新时间与「刷新目录」按钮（每 30 分钟及手动检查更新时通过轻量 ETag 刷新）。下载完整 split-APK 组合并在安装前校验完整性、包名与签名。
-- **GitHub Releases。** 内置 96+ 款精选开源应用分类目录，并提供便捷的 `+` 自定义仓库弹窗，支持直接输入完整仓库 URL 或 `owner/repo` 短格式。自动筛选稳定版本与匹配的 ABI/变体 APK（自动跳过 nightly 标签及无可用 APK 的发布）。
+- **GitHub Releases。** 内置 122+ 款精选开源应用分类目录，并提供便捷的 `+` 自定义仓库弹窗，支持直接输入完整仓库 URL 或 `owner/repo` 短格式。自动筛选稳定版本与匹配的 ABI/变体 APK（自动跳过 nightly 标签及无可用 APK 的发布）。
 - **F-Droid。** 流式 `index-v2` 解析，支持官方 F-Droid 仓库、可独立开关的 **IzzyOnDroid** 预设以及自定义 HTTPS 仓库（`https://` 或 `fdroidrepos://`）。配备 6 小时 TTL 磁盘缓存（ETag / `Last-Modified`）、ABI/SDK 版本匹配以及下载 APK 的 SHA-256 校验。
 - **三种安装方式。** 标准 Android 系统安装器、免 Root 的 **Shizuku / Shizuku Next / Sui** 静默安装与更新（支持单个及 split-APK，服务不可用时自动回退到系统安装器），以及可选的 **Root** 模式（Magisk、KernelSU 等管理器，增强的 `su` 探测与会话安装）。
 - **首次安装向导。** 首次启动时的 4 步引导设置：选择应用来源、安装方式与权限、RuStore 优先的就地智能接管（无需卸载、零数据丢失，其他来源默认折叠且未勾选）并在迁移后建议卸载 RuStore，以及第 4 步按分类挑选常用基础应用（并提示其余应用与游戏可在设置完成后于搜索和目录中查找）。从旧版本升级时自动跳过，随时可在 **设置 → 设备与数据 → 首次安装向导** 重新运行。

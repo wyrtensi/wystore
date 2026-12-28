@@ -1,0 +1,28 @@
+name: Feature request / Идея улучшения
+description: Suggest a new feature or improvement for Wy Store
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        To request an app from Google Play for Wy Store Library, please use [wystore.ru/feedback/?tab=app](https://wystore.ru/feedback/?tab=app) or [wyrtensi/wystore-library](https://github.com/wyrtensi/wystore-library/issues/new).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or motivation
+      description: What problem would this feature solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe how you envision this working.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or extra context
+      description: Optional screenshots, examples, or related links.

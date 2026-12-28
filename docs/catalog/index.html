@@ -1,0 +1,2508 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#15161a" id="theme-color-meta">
+<script>
+(function () {
+  try {
+    var root = document.documentElement;
+    var stored = null;
+    try {
+      var s = localStorage.getItem("wystore-color-scheme");
+      if (s === "light" || s === "dark") stored = s;
+    } catch (e) {}
+    if (stored) {
+      var cs = document.querySelector('meta[name="color-scheme"]');
+      if (cs) cs.content = stored;
+      root.setAttribute("data-theme", stored);
+    }
+    var isDark = stored
+      ? stored === "dark"
+      : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    var tc = document.getElementById("theme-color-meta");
+    if (tc) tc.content = isDark ? "#15161a" : "#f4f3ef";
+  } catch (e) {}
+})();
+</script>
+<title>Каталог приложений Wy Store — российские и зарубежные приложения для Android</title>
+<meta name="description" content="Российские приложения — и даже больше: обзор 4 источников Wy Store, 61 зарубежных приложений на витрине Wy Store Library, 122+ проектов с GitHub и F-Droid без входа и рекламы.">
+<link rel="canonical" href="https://wystore.ru/catalog/">
+<link rel="alternate" hreflang="ru" href="https://wystore.ru/catalog/">
+<link rel="alternate" hreflang="en" href="https://wystore.ru/en/catalog/">
+<link rel="alternate" hreflang="x-default" href="https://wystore.ru/catalog/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:site_name" content="Wy Store">
+<meta property="og:title" content="Каталог приложений Wy Store — российские и зарубежные приложения для Android">
+<meta property="og:description" content="Российские приложения — и даже больше: обзор 4 источников Wy Store, 61 зарубежных приложений на витрине Wy Store Library, 122+ проектов с GitHub и F-Droid без входа и рекламы.">
+<meta property="og:url" content="https://wystore.ru/catalog/">
+<meta property="og:image" content="https://wystore.ru/assets/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Wy Store — российские приложения и даже больше">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Каталог приложений Wy Store — российские и зарубежные приложения для Android">
+<meta name="twitter:description" content="Российские приложения — и даже больше: обзор 4 источников Wy Store, 61 зарубежных приложений на витрине Wy Store Library, 122+ проектов с GitHub и F-Droid без входа и рекламы.">
+<meta name="twitter:image" content="https://wystore.ru/assets/img/og.png">
+<meta name="twitter:image:alt" content="Wy Store — российские приложения и даже больше">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
+<link rel="icon" href="../assets/img/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../assets/img/icon-180.png">
+<link rel="manifest" href="../site.webmanifest">
+<link rel="preload" href="../assets/fonts/manrope-500.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="../assets/fonts/manrope-400.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pages.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "CollectionPage",
+      "@id": "https://wystore.ru/catalog/",
+      "url": "https://wystore.ru/catalog/",
+      "name": "Каталог приложений Wy Store — российские и зарубежные приложения для Android",
+      "description": "Российские приложения — и даже больше: обзор 4 источников Wy Store, 61 зарубежных приложений на витрине Wy Store Library, 122+ проектов с GitHub и F-Droid без входа и рекламы.",
+      "inLanguage": "ru",
+      "isPartOf": {
+        "@id": "https://wystore.ru/#website"
+      },
+      "about": {
+        "@id": "https://wystore.ru/#app"
+      },
+      "mainEntity": {
+        "@id": "https://wystore.ru/catalog/#catalog-list"
+      }
+    },
+    {
+      "@type": "ItemList",
+      "@id": "https://wystore.ru/catalog/#catalog-list",
+      "name": "Витрина Wy Store Library",
+      "numberOfItems": 61,
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "ABC News: Live & Breaking",
+            "applicationCategory": "Новости",
+            "operatingSystem": "Android",
+            "softwareVersion": "8.103.0",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.abc.abcnews-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "adidas Running: Run tracker",
+            "applicationCategory": "Здоровье и фитнес",
+            "operatingSystem": "Android",
+            "softwareVersion": "14.14.0",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.runtastic.android-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Amazon Alexa",
+            "applicationCategory": "Умный дом",
+            "operatingSystem": "Android",
+            "softwareVersion": "2.2.739222.0",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.dee.app-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Amazon Fire TV",
+            "applicationCategory": "Развлечения",
+            "operatingSystem": "Android",
+            "softwareVersion": "4.10.0",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.storm.lightning.client.aosp-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Amazon Flex",
+            "applicationCategory": "Работа",
+            "operatingSystem": "Android",
+            "softwareVersion": "3.145.2.46.0",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.flex.rabbit-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 6,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Amazon Kindle: Reading App",
+            "applicationCategory": "Книги",
+            "operatingSystem": "Android",
+            "softwareVersion": "8.161.0.100(2.0.127636.0)",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.kindle-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 7,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Amazon Music: Songs & Podcasts",
+            "applicationCategory": "Музыка",
+            "operatingSystem": "Android",
+            "softwareVersion": "26.44.1",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.mp3-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 8,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Prime Video",
+            "applicationCategory": "Видео",
+            "operatingSystem": "Android",
+            "softwareVersion": "3.0.485.3047",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.avod.thirdpartyclient-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 9,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Amazon Shopping",
+            "applicationCategory": "Покупки",
+            "operatingSystem": "Android",
+            "softwareVersion": "32.21.0.100",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.mShop.android.shopping-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 10,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Avast антивирус & Безопасность",
+            "applicationCategory": "Безопасность",
+            "operatingSystem": "Android",
+            "softwareVersion": "26.23.2.261217268",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.avast.android.mobilesecurity-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 11,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "AVG антивирус & Безопасность",
+            "applicationCategory": "Безопасность",
+            "operatingSystem": "Android",
+            "softwareVersion": "26.18.1.261215872",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.antivirus-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 12,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Badoo — знакомства и чат",
+            "applicationCategory": "Знакомства",
+            "operatingSystem": "Android",
+            "softwareVersion": "5.496.1",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.badoo.mobile-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 13,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "bilibili - Anime · Video HD",
+            "applicationCategory": "Видео",
+            "operatingSystem": "Android",
+            "softwareVersion": "6.11.0",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.bilibili.app.in-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 14,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Brave: Браузер и Поиск Веб",
+            "applicationCategory": "Браузеры",
+            "operatingSystem": "Android",
+            "softwareVersion": "1.101.68",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.brave.browser-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 15,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Bumble — Знакомства и общение",
+            "applicationCategory": "Знакомства",
+            "operatingSystem": "Android",
+            "softwareVersion": "5.497.0",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.bumble.app-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 16,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Canva: AI Photo & Video Editor",
+            "applicationCategory": "Творчество",
+            "operatingSystem": "Android",
+            "softwareVersion": "2.392.0",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.canva.editor-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 17,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Cash App",
+            "applicationCategory": "Финансы",
+            "operatingSystem": "Android",
+            "softwareVersion": "5.82.0",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.squareup.cash-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 18,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "ChatGPT",
+            "applicationCategory": "ИИ-помощники",
+            "operatingSystem": "Android",
+            "softwareVersion": "1.2026.349",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.openai.chatgpt-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 19,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Claude by Anthropic",
+            "applicationCategory": "ИИ-помощники",
+            "operatingSystem": "Android",
+            "softwareVersion": "1.261223.19",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.anthropic.claude-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 20,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "DeepL Переводчик",
+            "applicationCategory": "Продуктивность",
+            "operatingSystem": "Android",
+            "softwareVersion": "26.51",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.deepl.mobiletranslator-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 21,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Deezer: Music & Podcast Player",
+            "applicationCategory": "Музыка",
+            "operatingSystem": "Android",
+            "softwareVersion": "9.0.29.2",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/deezer.android.app-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 22,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Disney+",
+            "applicationCategory": "Видео",
+            "operatingSystem": "Android",
+            "softwareVersion": "26.23.1+rc1-2026.12.17",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.disney.disneyplus-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 23,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Создатель видео с музыкой",
+            "applicationCategory": "Творчество",
+            "operatingSystem": "Android",
+            "softwareVersion": "6.7.9.3",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.funcamerastudio.videomaker-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 24,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Firefox приватный браузер",
+            "applicationCategory": "Браузеры",
+            "operatingSystem": "Android",
+            "softwareVersion": "162.0.2",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/org.mozilla.firefox-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 25,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Google Health (Fitbit)",
+            "applicationCategory": "Здоровье и фитнес",
+            "operatingSystem": "Android",
+            "softwareVersion": "5.14.1.health-mobile-1104154608-1038138226",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.fitbit.FitbitMobile-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 26,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Gemini Notebook",
+            "applicationCategory": "ИИ-помощники",
+            "operatingSystem": "Android",
+            "softwareVersion": "1.71.7.1042557306",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.google.android.apps.labs.language.tailwind-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 27,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Google Antigravity",
+            "applicationCategory": "ИИ-помощники",
+            "operatingSystem": "Android",
+            "softwareVersion": "2026.12.18.1048586977",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.google.android.apps.antigravity-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 28,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Google Планета Земля",
+            "applicationCategory": "Карты",
+            "operatingSystem": "Android",
+            "softwareVersion": "10.131.84.01",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.google.earth-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 29,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Google Flow",
+            "applicationCategory": "Творчество",
+            "operatingSystem": "Android",
+            "softwareVersion": "1.649.1",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.google.android.apps.labs.whisk-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 30,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Google Gemini",
+            "applicationCategory": "ИИ-помощники",
+            "operatingSystem": "Android",
+            "softwareVersion": "1.0.411.1041356000.0-release",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.google.android.apps.bard-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 31,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Google Home",
+            "applicationCategory": "Умный дом",
+            "operatingSystem": "Android",
+            "softwareVersion": "4.43.13.2",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.google.android.apps.chromecast.app-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 32,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Google Кошелек",
+            "applicationCategory": "Финансы",
+            "operatingSystem": "Android",
+            "softwareVersion": "26.49.1044427984",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.google.android.apps.walletnfcrel-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 33,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Grok",
+            "applicationCategory": "ИИ-помощники",
+            "operatingSystem": "Android",
+            "softwareVersion": "1.2.67-release.01",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/ai.x.grok-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 34,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "HBO Max: Stream TV & Movies",
+            "applicationCategory": "Видео",
+            "operatingSystem": "Android",
+            "softwareVersion": "22.2.1.2",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.wbd.stream-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 35,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Klarna: Smarter everyday money",
+            "applicationCategory": "Покупки",
+            "operatingSystem": "Android",
+            "softwareVersion": "26.51.406",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.myklarnamobile-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 36,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Kwai - cмотри интересные видео",
+            "applicationCategory": "Видео",
+            "operatingSystem": "Android",
+            "softwareVersion": "13.11.30.647801",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.kwai.video-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 37,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "LINE: звонки и сообщения",
+            "applicationCategory": "Мессенджеры",
+            "operatingSystem": "Android",
+            "softwareVersion": "26.20.0",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/jp.naver.line.android-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 38,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "McDonald's",
+            "applicationCategory": "Еда и напитки",
+            "operatingSystem": "Android",
+            "softwareVersion": "3.55.1",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.mcdonalds.mobileapp-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 39,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Microsoft Copilot",
+            "applicationCategory": "ИИ-помощники",
+            "operatingSystem": "Android",
+            "softwareVersion": "16.0.20813.20018",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.microsoft.office.officehubrow-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 40,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "myChevrolet",
+            "applicationCategory": "Авто",
+            "operatingSystem": "Android",
+            "softwareVersion": "8.24.0",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.gm.chevrolet.nomad.ownership-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 41,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "MyFitnessPal: Счетчик калорий",
+            "applicationCategory": "Здоровье и фитнес",
+            "operatingSystem": "Android",
+            "softwareVersion": "26.50.0",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.myfitnesspal.android-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 42,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Netflix",
+            "applicationCategory": "Видео",
+            "operatingSystem": "Android",
+            "softwareVersion": "9.96.1 build 16 74920",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.netflix.mediaclient-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 43,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "NewsBreak: Local News & Alerts",
+            "applicationCategory": "Новости",
+            "operatingSystem": "Android",
+            "softwareVersion": "26.52.0",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.particlenews.newsbreak-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 44,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Norton360 Antivirus & Security",
+            "applicationCategory": "Безопасность",
+            "operatingSystem": "Android",
+            "softwareVersion": "26.23.3.261216467",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.symantec.mobilesecurity-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 45,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Perplexity - Ask Anything",
+            "applicationCategory": "ИИ-помощники",
+            "operatingSystem": "Android",
+            "softwareVersion": "2.109.1",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/ai.perplexity.app.android-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 46,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Planfix",
+            "applicationCategory": "Продуктивность",
+            "operatingSystem": "Android",
+            "softwareVersion": "0.75.8",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.planfixng-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 47,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Reuters - Breaking World News",
+            "applicationCategory": "Новости",
+            "operatingSystem": "Android",
+            "softwareVersion": "8.2.1",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.thomsonreuters.reuters-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 48,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Simply Guitar -Играй на Гитаре",
+            "applicationCategory": "Музыка и обучение",
+            "operatingSystem": "Android",
+            "softwareVersion": "9.8.4",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.joytunes.simplyguitar-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 49,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Simply Piano: Learn Piano Fast",
+            "applicationCategory": "Музыка и обучение",
+            "operatingSystem": "Android",
+            "softwareVersion": "7.33.12",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.joytunes.simplypiano-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 50,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "SmartNews: Local Breaking News",
+            "applicationCategory": "Новости",
+            "operatingSystem": "Android",
+            "softwareVersion": "26.12.30",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/jp.gocro.smartnews.android-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 51,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Spotify: Music and Podcasts",
+            "applicationCategory": "Музыка",
+            "operatingSystem": "Android",
+            "softwareVersion": "9.2.10.3040",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.spotify.music-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 52,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Starbucks",
+            "applicationCategory": "Еда и напитки",
+            "operatingSystem": "Android",
+            "softwareVersion": "6.138",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.starbucks.mobilecard-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 53,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Strava: бег, велоезда, хайкинг",
+            "applicationCategory": "Здоровье и фитнес",
+            "operatingSystem": "Android",
+            "softwareVersion": "494.14",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.strava-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 54,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Temu: Покупай как миллиардер",
+            "applicationCategory": "Покупки",
+            "operatingSystem": "Android",
+            "softwareVersion": "5.7.0",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.einnovation.temu-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 55,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "TikTok - Videos, Shop & LIVE",
+            "applicationCategory": "Сообщества",
+            "operatingSystem": "Android",
+            "softwareVersion": "48.3.3",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.zhiliaoapp.musically-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 56,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Tinder - знакомства и чат",
+            "applicationCategory": "Знакомства",
+            "operatingSystem": "Android",
+            "softwareVersion": "17.48.2",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.tinder-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 57,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Vivaldi - Мощный веб-браузер",
+            "applicationCategory": "Браузеры",
+            "operatingSystem": "Android",
+            "softwareVersion": "8.3.4192.165",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.vivaldi.browser-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 58,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Walmart: Shopping & Savings",
+            "applicationCategory": "Покупки",
+            "operatingSystem": "Android",
+            "softwareVersion": "26.49.1",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.walmart.android-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 59,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "WeightWatchers Program",
+            "applicationCategory": "Здоровье и фитнес",
+            "operatingSystem": "Android",
+            "softwareVersion": "11.35.1",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.weightwatchers.mobile-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 60,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Wish: покупай и экономь",
+            "applicationCategory": "Покупки",
+            "operatingSystem": "Android",
+            "softwareVersion": "27.0.0",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/com.contextlogic.wish-library"
+          }
+        },
+        {
+          "@type": "ListItem",
+          "position": 61,
+          "item": {
+            "@type": "SoftwareApplication",
+            "name": "Xender - Quick Share, Transfer",
+            "applicationCategory": "Инструменты",
+            "operatingSystem": "Android",
+            "softwareVersion": "19.5.1.prime",
+            "url": "https://github.com/wyrtensi/wystore-library/releases/tag/cn.xender-library"
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Wy Store",
+          "item": "https://wystore.ru/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Каталог",
+          "item": "https://wystore.ru/catalog/"
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="pg-page">
+
+<div class="pg-glow" aria-hidden="true"></div>
+
+<header class="pg-header">
+  <div class="pg-header-inner">
+    <a class="pg-brand" href="../" aria-label="Wy Store — на главную">
+      <img src="../assets/img/icon-192.webp" width="32" height="32" alt="">
+      <span>Wy&nbsp;Store</span>
+    </a>
+
+    <nav class="pg-nav" aria-label="Навигация">
+      <div class="pg-nav-links">
+        <a class="pg-nav-link" href="../">Главная</a>
+        <a class="pg-nav-link" href="./" aria-current="page">Каталог</a>
+        <a class="pg-nav-link" href="../faq/">Вопросы</a>
+        <a class="pg-nav-link" href="../feedback/">Обратная связь</a>
+      </div>
+
+      <a class="pg-gh" href="https://github.com/wyrtensi/wystore" target="_blank" rel="noopener" aria-label="Исходный код на GitHub" title="Исходный код на GitHub">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
+        <span class="pg-gh-text">GitHub</span>
+      </a>
+
+      <a class="pg-lang-switch" href="../en/catalog/" hreflang="en" aria-label="Switch to English">EN</a>
+
+      <button type="button" class="pg-theme-btn" id="theme-toggle">
+        <span class="pg-theme-icon pg-theme-to-light">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10" cy="10" r="3.6"/>
+            <path d="M10 2.2v1.8M10 16v1.8M2.2 10H4M16 10h1.8M4.5 4.5l1.3 1.3M14.2 14.2l1.3 1.3M15.5 4.5l-1.3 1.3M5.8 14.2l-1.3 1.3"/>
+          </svg>
+          <span class="vh">Включить светлую тему</span>
+        </span>
+        <span class="pg-theme-icon pg-theme-to-dark">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16.5 11.7A6.8 6.8 0 0 1 8.3 3.5a6.8 6.8 0 1 0 8.2 8.2Z"/>
+          </svg>
+          <span class="vh">Включить тёмную тему</span>
+        </span>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="pg-main">
+  <section class="pg-hero">
+    <p class="pg-eyebrow">Российские приложения — и даже больше</p>
+    <h1>Каталог <em>Wy&nbsp;Store</em></h1>
+    <p class="pg-lead">Четыре источника приложений в одном бесплатном магазине для Android и Android TV: российские сервисы из RuStore, зарубежные приложения, недоступные в российском Google Play и RuStore, а также открытые проекты с GitHub и F-Droid. Без входа, рекламы и слежки.</p>
+    <ul class="pg-stats">
+      <li><strong>4</strong> источника</li>
+      <li><strong>61</strong> зарубежных приложений на витрине</li>
+      <li><strong>916</strong> проверенных сборок</li>
+      <li><strong>122+</strong> проектов с GitHub</li>
+    </ul>
+    <div class="pg-cta-row">
+      <a class="pg-btn-primary" href="https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk">Скачать Wy Store 0.8.2 (APK)</a>
+      <a class="pg-btn-secondary" href="../feedback/?tab=app">Запросить приложение</a>
+    </div>
+  </section>
+
+  <section class="pg-section" aria-labelledby="sources-heading">
+    <div class="pg-section-head">
+      <h2 id="sources-heading">Четыре источника — одна проверка подписи</h2>
+      <p>Перед каждой установкой Wy Store сверяет имя пакета, versionCode, комплектность split-APK и сертификат подписи разработчика до передачи файлов в системный установщик Android.</p>
+    </div>
+    <div class="pg-sources-grid">
+      <article class="pg-source-card">
+        <span class="pg-source-tag">Российские сервисы</span>
+        <h3>RuStore</h3>
+        <p>Банки, Госуслуги, маркетплейсы, доставка и транспорт напрямую с инфраструктуры RuStore — без его рекламы, аккаунта и фоновой нагрузки.</p>
+      </article>
+      <article class="pg-source-card">
+        <span class="pg-source-tag">Зарубежные приложения</span>
+        <h3>Wy Store Library</h3>
+        <p>Популярные зарубежные приложения, которых нет в российском Google Play и RuStore: оригинальные подписи разработчиков, split-APK под устройство, без входа в Google.</p>
+      </article>
+      <article class="pg-source-card">
+        <span class="pg-source-tag">122+ проектов</span>
+        <h3>GitHub Releases</h3>
+        <p>Отобранные открытые приложения с GitHub и быстрое добавление любого публичного репозитория owner/repo кнопкой «+».</p>
+      </article>
+      <article class="pg-source-card">
+        <span class="pg-source-tag">Свободный софт</span>
+        <h3>F-Droid и IzzyOnDroid</h3>
+        <p>Поддержка index-v2, официальный репозиторий F-Droid, пресет IzzyOnDroid в один клик и любые сторонние HTTPS-репозитории с проверкой SHA-256.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="pg-section" aria-labelledby="library-heading">
+    <div class="pg-section-head">
+      <h2 id="library-heading">Витрина Wy Store Library</h2>
+      <p>Популярные зарубежные приложения, которых нет в российском Google Play и RuStore. Распространяются как оригинальные подписанные комплекты split-APK под конкретную архитектуру и экран — без аккаунта Google.</p>
+    </div>
+
+    <search class="pg-search-panel" aria-label="Поиск и фильтр по каталогу">
+      <div class="pg-search-row">
+        <div class="pg-search-field">
+          <svg class="pg-search-icon" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="9" cy="9" r="5.8"/>
+            <path d="m13.5 13.5 3.6 3.6"/>
+          </svg>
+          <label class="vh" for="catalog-search">Поиск по названию, разработчику или пакету</label>
+          <input
+            type="search"
+            id="catalog-search"
+            class="pg-search-input"
+            placeholder="Поиск: ChatGPT, Spotify, Canva, com.spotify.music..."
+            autocomplete="off"
+          >
+        </div>
+        <p id="catalog-count" class="pg-result-meta" aria-live="polite" data-template="Показано {visible} из {total}">Показано 61 из 61</p>
+      </div>
+      <div class="pg-pills" role="group" aria-label="Категории приложений">
+        <button type="button" class="pg-pill" data-cat-filter="all" aria-pressed="true">Все <span class="pg-pill-count">61</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Auto &amp; vehicles" aria-pressed="false">Авто <span class="pg-pill-count">1</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Security" aria-pressed="false">Безопасность <span class="pg-pill-count">3</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Browsers" aria-pressed="false">Браузеры <span class="pg-pill-count">3</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Video" aria-pressed="false">Видео <span class="pg-pill-count">6</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Food &amp; drink" aria-pressed="false">Еда и напитки <span class="pg-pill-count">2</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Health &amp; fitness" aria-pressed="false">Здоровье и фитнес <span class="pg-pill-count">5</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Dating" aria-pressed="false">Знакомства <span class="pg-pill-count">3</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="AI assistants" aria-pressed="false">ИИ-помощники <span class="pg-pill-count">8</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Tools" aria-pressed="false">Инструменты <span class="pg-pill-count">1</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Maps" aria-pressed="false">Карты <span class="pg-pill-count">1</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Books" aria-pressed="false">Книги <span class="pg-pill-count">1</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Messaging" aria-pressed="false">Мессенджеры <span class="pg-pill-count">1</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Music" aria-pressed="false">Музыка <span class="pg-pill-count">3</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Music education" aria-pressed="false">Музыка и обучение <span class="pg-pill-count">2</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="News" aria-pressed="false">Новости <span class="pg-pill-count">4</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Shopping" aria-pressed="false">Покупки <span class="pg-pill-count">5</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Productivity" aria-pressed="false">Продуктивность <span class="pg-pill-count">2</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Work" aria-pressed="false">Работа <span class="pg-pill-count">1</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Entertainment" aria-pressed="false">Развлечения <span class="pg-pill-count">1</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Social" aria-pressed="false">Сообщества <span class="pg-pill-count">1</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Creativity" aria-pressed="false">Творчество <span class="pg-pill-count">3</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Smart home" aria-pressed="false">Умный дом <span class="pg-pill-count">2</span></button>
+        <button type="button" class="pg-pill" data-cat-filter="Finance" aria-pressed="false">Финансы <span class="pg-pill-count">2</span></button>
+      </div>
+    </search>
+
+    <div class="pg-catalog-grid">
+      <article class="pg-app-card" data-app-card data-category="News" data-search="abc news abc news: live &amp; breaking abc news: live &amp; breaking disney com.abc.abcnews новости news получайте ежедневные новости, самые свежие сообщения, вертикальные видеоролики, оповещения и прямые трансляции телеканалов. get daily news, the latest breaking news, vertical video, alerts &amp; live tv">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.abc.abcnews/images/2ee0f1bdeb43abc5e673fe66e7edf180934baee86c115609d6f6320e7c91feb2.png" alt="ABC News: Live &amp; Breaking" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">AN</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">ABC News: Live &amp; Breaking</h3>
+            <p class="pg-app-dev">Disney</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Получайте ежедневные новости, самые свежие сообщения, вертикальные видеоролики, оповещения и прямые трансляции телеканалов.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Новости</span>
+          <span class="pg-app-ver">v8.103.0</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.abc.abcnews">com.abc.abcnews</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.abc.abcnews-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Health &amp; fitness" data-search="adidas running adidas running: run tracker adidas running: run tracker adidas com.runtastic.android здоровье и фитнес health &amp; fitness от пешей ходьбы до подготовки к марафону from walk to marathon training">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.runtastic.android/images/c1b4c68484b936dbdcb66ab3131f25beca97c24c43c3aef58de69967a9fd8a55.png" alt="adidas Running: Run tracker" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">AR</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">adidas Running: Run tracker</h3>
+            <p class="pg-app-dev">adidas</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">От пешей ходьбы до подготовки к марафону</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Здоровье и фитнес</span>
+          <span class="pg-app-ver">v14.14.0</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.runtastic.android">com.runtastic.android</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.runtastic.android-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Smart home" data-search="amazon alexa amazon alexa amazon alexa amazon mobile llc com.amazon.dee.app умный дом smart home всегда готов, связи, а быстро. просто спросите. always ready, connected, and fast. just ask.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.amazon.dee.app/images/9307d8251ba20b3c1afa61eb0b99f1fd5e5e4ab43ede49bd9a2788b4d6e715e9.png" alt="Amazon Alexa" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">AA</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Amazon Alexa</h3>
+            <p class="pg-app-dev">Amazon Mobile LLC</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">ВСЕГДА ГОТОВ, связи, а БЫСТРО. Просто спросите.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Умный дом</span>
+          <span class="pg-app-ver">v2.2.739222.0</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.amazon.dee.app">com.amazon.dee.app</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.dee.app-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Entertainment" data-search="amazon fire tv amazon fire tv amazon fire tv amazon mobile llc com.amazon.storm.lightning.client.aosp развлечения entertainment простая навигация, клавиатура, плюс голосовой поиск для тушения телевизора. simple navigation, a keyboard, plus voice search for fire tv.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.amazon.storm.lightning.client.aosp/images/83845f516202a023c5c2cd8f899b9101badc764c9b2a2c148e909419ee008e43.png" alt="Amazon Fire TV" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">AF</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Amazon Fire TV</h3>
+            <p class="pg-app-dev">Amazon Mobile LLC</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Простая навигация, клавиатура, плюс голосовой поиск для тушения телевизора.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Развлечения</span>
+          <span class="pg-app-ver">v4.10.0</span>
+          <span>20 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.amazon.storm.lightning.client.aosp">com.amazon.storm.lightning.client.aosp</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.storm.lightning.client.aosp-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Work" data-search="amazon flex amazon flex amazon flex amazon mobile llc com.amazon.flex.rabbit работа work приложение, позволяющее осуществлять доставку с помощью amazon. the app that lets you deliver with amazon.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.amazon.flex.rabbit/images/92e2add0e91b5db43e5f9280b6eed3518891de922bb880229b5750c55c0699ef.png" alt="Amazon Flex" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">AF</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Amazon Flex</h3>
+            <p class="pg-app-dev">Amazon Mobile LLC</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Приложение, позволяющее осуществлять доставку с помощью Amazon.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Работа</span>
+          <span class="pg-app-ver">v3.145.2.46.0</span>
+          <span>10 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.amazon.flex.rabbit">com.amazon.flex.rabbit</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.flex.rabbit-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Books" data-search="amazon kindle amazon kindle: reading app amazon kindle: reading app amazon mobile llc com.amazon.kindle книги books читайте книги. миллионы электронных книг. ваша библиотека в кармане, в любое время и в любом месте. read books. millions of ebooks. your library in your pocket, anytime, anywhere.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.amazon.kindle/images/6882972f599423717ec82661775747586c780f7659c121602dc3c1b123230ac0.png" alt="Amazon Kindle: Reading App" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">AK</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Amazon Kindle: Reading App</h3>
+            <p class="pg-app-dev">Amazon Mobile LLC</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Читайте книги. Миллионы электронных книг. Ваша библиотека в кармане, в любое время и в любом месте.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Книги</span>
+          <span class="pg-app-ver">v8.161.0.100(2.0.127636.0)</span>
+          <span>20 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.amazon.kindle">com.amazon.kindle</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.kindle-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Music" data-search="amazon music amazon music: songs &amp; podcasts amazon music: songs &amp; podcasts amazon mobile llc com.amazon.mp3 музыка music слушайте подкасты, популярные плейлисты, хиты и любимые песни. listen to podcasts, trending playlists, hit music and your favorite songs">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.amazon.mp3/images/a58043d5116ae2118b227eb51728eed5bf807c2bd4ffc82e0c28dbc3a81aca94.png" alt="Amazon Music: Songs &amp; Podcasts" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">AM</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Amazon Music: Songs &amp; Podcasts</h3>
+            <p class="pg-app-dev">Amazon Mobile LLC</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Слушайте подкасты, популярные плейлисты, хиты и любимые песни.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Музыка</span>
+          <span class="pg-app-ver">v26.44.1</span>
+          <span>22 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.amazon.mp3">com.amazon.mp3</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.mp3-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Video" data-search="amazon prime video prime video prime video amazon mobile llc com.amazon.avod.thirdpartyclient видео video смотрите фильмы, сериалы, прямые трансляции и спортивные соревнования watch movies, tv shows, live programming, and sports">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.amazon.avod.thirdpartyclient/images/a1342a92272a245310904d5c6c2fe8196b032f668f345ef0fdcebded979ef97e.png" alt="Prime Video" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">AP</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Prime Video</h3>
+            <p class="pg-app-dev">Amazon Mobile LLC</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Смотрите фильмы, сериалы, прямые трансляции и спортивные соревнования</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Видео</span>
+          <span class="pg-app-ver">v3.0.485.3047</span>
+          <span>18 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.amazon.avod.thirdpartyclient">com.amazon.avod.thirdpartyclient</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.avod.thirdpartyclient-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Shopping" data-search="amazon shopping amazon shopping amazon shopping amazon mobile llc com.amazon.mshop.android.shopping покупки shopping просмотр, поиск и купить миллионы продуктов прямо с вашего android устройства. browse, search &amp; buy millions of products right from your android device.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.amazon.mShop.android.shopping/images/83e2070daf3d74d2e801286961e2f621bf48ec512502baa9470a8108716fed65.png" alt="Amazon Shopping" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">AS</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Amazon Shopping</h3>
+            <p class="pg-app-dev">Amazon Mobile LLC</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Просмотр, поиск и купить миллионы продуктов прямо с вашего Android устройства.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Покупки</span>
+          <span class="pg-app-ver">v32.21.0.100</span>
+          <span>12 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.amazon.mShop.android.shopping">com.amazon.mShop.android.shopping</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.mShop.android.shopping-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Security" data-search="avast one avast антивирус &amp; безопасность avast antivirus &amp; security avast software com.avast.android.mobilesecurity безопасность security мобильная защита эл. почты, sms и от мошенников и вирусов, блокировщик вызовов. mobile scam protection with call blocker, email and sms guard &amp; virus cleaner.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.avast.android.mobilesecurity/images/6b6d09e26751ef51c1c0363ab96c94f4adafd33cb4cac75a9fe1e59af4656361.png" alt="Avast антивирус &amp; Безопасность" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">AO</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Avast антивирус &amp; Безопасность</h3>
+            <p class="pg-app-dev">Avast Software</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Мобильная защита эл. почты, SMS и от мошенников и вирусов, блокировщик вызовов.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Безопасность</span>
+          <span class="pg-app-ver">v26.23.2.261217268</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.avast.android.mobilesecurity">com.avast.android.mobilesecurity</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.avast.android.mobilesecurity-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Security" data-search="avg antivirus avg антивирус &amp; безопасность avg antivirus &amp; security avg mobile com.antivirus безопасность security защита телефона, проверка на вирусы, блокировка приложений, кибербезопасности scam &amp; malware protection, virus cleaner, hack alerts, app locker, photo vault">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.antivirus/images/b25c8b4127d74cb9e42c07e20c8d6277a315666f5351a304a8d298702ec5693f.png" alt="AVG антивирус &amp; Безопасность" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">AA</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">AVG антивирус &amp; Безопасность</h3>
+            <p class="pg-app-dev">AVG Mobile</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Защита телефона, Проверка на вирусы, блокировка приложений, Кибербезопасности</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Безопасность</span>
+          <span class="pg-app-ver">v26.18.1.261215872</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.antivirus">com.antivirus</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.antivirus-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Dating" data-search="badoo badoo — знакомства и чат badoo dating app: meet &amp; date badoo com.badoo.mobile знакомства dating приложение для знакомств №1. уже более 460 млн пользователей! date with confidence. chat, match, and meet your kind of people on badoo.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.badoo.mobile/images/73f9fda2ef5ee8fbf53468910df5c61572789e4f15d0da14a6cad52059e2bea7.png" alt="Badoo — знакомства и чат" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">BA</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Badoo — знакомства и чат</h3>
+            <p class="pg-app-dev">Badoo</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Приложение для знакомств №1. Уже более 460 млн пользователей!</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Знакомства</span>
+          <span class="pg-app-ver">v5.496.1</span>
+          <span>12 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.badoo.mobile">com.badoo.mobile</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.badoo.mobile-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Video" data-search="bilibili bilibili - anime · video hd bilibili - anime · video hd bilibili inc. com.bilibili.app.in видео video сообщество для всех фэндомов community for every fandom">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.bilibili.app.in/images/af49a61cd63677afec22ae379ab26bd63111b18a87df5c448e1dc47edd5c3a88.png" alt="bilibili - Anime · Video HD" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">BI</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">bilibili - Anime · Video HD</h3>
+            <p class="pg-app-dev">BILIBILI INC.</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Сообщество для всех фэндомов</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Видео</span>
+          <span class="pg-app-ver">v6.11.0</span>
+          <span>12 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.bilibili.app.in">com.bilibili.app.in</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.bilibili.app.in-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Browsers" data-search="brave brave: браузер и поиск веб brave private web browser brave software com.brave.browser браузеры browsers лучший приватный и бесплатный браузер: быстро, безопасно и без всплывающих окон. fast, private web browser with built-in ad and tracker blocking.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.brave.browser/images/5a5c283664afc841640a88263733c0fc525ac3810e2a7d4490bede874e5b02e8.png" alt="Brave: Браузер и Поиск Веб" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">BR</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Brave: Браузер и Поиск Веб</h3>
+            <p class="pg-app-dev">Brave Software</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Лучший приватный и бесплатный браузер: быстро, безопасно и без всплывающих окон.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Браузеры</span>
+          <span class="pg-app-ver">v1.101.68</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.brave.browser">com.brave.browser</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.brave.browser-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Dating" data-search="bumble bumble — знакомства и общение bumble dating app: meet &amp; date bumble holding limited com.bumble.app знакомства dating bumble знакомит вас с новыми людьми, предлагая девушкам сделать первый шаг. dating app to meet new people, chat and date with singles irl or make friends.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.bumble.app/images/9fd17b015964d02c470f422e58a9dda7609331dd571b284906744fabc3f689d4.png" alt="Bumble — Знакомства и общение" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">BU</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Bumble — Знакомства и общение</h3>
+            <p class="pg-app-dev">Bumble Holding Limited</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Bumble знакомит вас с новыми людьми, предлагая девушкам сделать первый шаг.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Знакомства</span>
+          <span class="pg-app-ver">v5.497.0</span>
+          <span>12 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.bumble.app">com.bumble.app</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.bumble.app-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Creativity" data-search="canva canva: ai photo &amp; video editor canva: ai photo &amp; video editor canva com.canva.editor творчество creativity generate with a prompt. turn your ideas into actual videos, photos, or elements. generate with a prompt. turn your ideas into actual videos, photos, or elements.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.canva.editor/images/179348d6e76201b010b94722691a696736b00ec885961054843e7eb3dcc88dd3.png" alt="Canva: AI Photo &amp; Video Editor" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">CA</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Canva: AI Photo &amp; Video Editor</h3>
+            <p class="pg-app-dev">Canva</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Generate with a prompt. Turn your ideas into actual videos, photos, or elements.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Творчество</span>
+          <span class="pg-app-ver">v2.392.0</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.canva.editor">com.canva.editor</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.canva.editor-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Finance" data-search="cash app cash app cash app block, inc. com.squareup.cash финансы finance легко отправляйте деньги и биткойны. инвестируйте, вкладывайте деньги и делайте больше со своими деньгами send money and bitcoin easily. invest, bank and do more with your money">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.squareup.cash/images/0476d81de14b01f5631859076959ef4a7e545e3181ab84415cb3558325a6e3eb.png" alt="Cash App" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">CA</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Cash App</h3>
+            <p class="pg-app-dev">Block, Inc.</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Легко отправляйте деньги и биткойны. Инвестируйте, вкладывайте деньги и делайте больше со своими деньгами</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Финансы</span>
+          <span class="pg-app-ver">v5.82.0</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.squareup.cash">com.squareup.cash</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.squareup.cash-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="AI assistants" data-search="chatgpt chatgpt chatgpt openai com.openai.chatgpt ии-помощники ai assistants ваш ии-ассистент для текстов, поиска, генерации изображений и не только your ai assistant for writing, search, image generation, and more">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.openai.chatgpt/images/4e2fd1df4ed6e215262bdfff54c272c83176ba8bf58e0392b2123d6acb762d14.png" alt="ChatGPT" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">CH</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">ChatGPT</h3>
+            <p class="pg-app-dev">OpenAI</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Ваш ИИ-ассистент для текстов, поиска, генерации изображений и не только</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">ИИ-помощники</span>
+          <span class="pg-app-ver">v1.2026.349</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.openai.chatgpt">com.openai.chatgpt</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.openai.chatgpt-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="AI assistants" data-search="claude claude by anthropic claude by anthropic anthropic pbc com.anthropic.claude ии-помощники ai assistants общайтесь с ии: ваш умный помощник в написании текстов, генератор искусственного интеллекта и партнер по программированию. chat with ai: your smart writing assistant, ai generator, and coding partner.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.anthropic.claude/images/f06c8dd977118107909fd81a376fed319f134df8674bfc329b9dd7a4d8b01098.png" alt="Claude by Anthropic" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">CL</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Claude by Anthropic</h3>
+            <p class="pg-app-dev">Anthropic PBC</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Общайтесь с ИИ: ваш умный помощник в написании текстов, генератор искусственного интеллекта и партнер по программированию.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">ИИ-помощники</span>
+          <span class="pg-app-ver">v1.261223.19</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.anthropic.claude">com.anthropic.claude</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.anthropic.claude-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Productivity" data-search="deepl translate deepl переводчик deepl translate deepl se com.deepl.mobiletranslator продуктивность productivity переводите более чем на 100 языков с помощью самого точного ии-переводчика translate into 100+ languages with the world’s most accurate ai translator.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.deepl.mobiletranslator/images/95f700c7309e9dc214673e0814db05f7c7fc14ecb76920fc3aae991f8950d793.png" alt="DeepL Переводчик" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">DT</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">DeepL Переводчик</h3>
+            <p class="pg-app-dev">DeepL SE</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Переводите более чем на 100 языков с помощью самого точного ИИ-переводчика</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Продуктивность</span>
+          <span class="pg-app-ver">v26.51</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.deepl.mobiletranslator">com.deepl.mobiletranslator</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.deepl.mobiletranslator-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Music" data-search="deezer deezer: music &amp; podcast player deezer: music &amp; podcast player deezer music deezer.android.app музыка music your music, your playlists, and more—offline and unlimited. your music, your playlists, and more—offline and unlimited.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/deezer.android.app/images/8b98d7f3ceacfaebd0085a05bd3c1f22ef8f44d55a7e1de01d68708288716900.png" alt="Deezer: Music &amp; Podcast Player" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">DE</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Deezer: Music &amp; Podcast Player</h3>
+            <p class="pg-app-dev">Deezer Music</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Your music, your playlists, and more—offline and unlimited.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Музыка</span>
+          <span class="pg-app-ver">v9.0.29.2</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="deezer.android.app">deezer.android.app</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/deezer.android.app-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Video" data-search="disney+ disney+ disney+ disney com.disney.disneyplus видео video смотрите и загружайте свои любимые фильмы, телешоу и оригинальные фильмы на disney+ stream and download your favorite movies, tv shows &amp; originals on disney+">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.disney.disneyplus/images/e4050d289d79d300debcf072a210482469404102a88243242766e87c9bdcde2a.png" alt="Disney+" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">DI</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Disney+</h3>
+            <p class="pg-app-dev">Disney</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Смотрите и загружайте свои любимые фильмы, телешоу и оригинальные фильмы на Disney+</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Видео</span>
+          <span class="pg-app-ver">v26.23.1+rc1-2026.12.17</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.disney.disneyplus">com.disney.disneyplus</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.disney.disneyplus-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Creativity" data-search="filmigo создатель видео с музыкой filmigo: ai video maker videoshow video editor &amp; maker &amp; ai chat generator com.funcamerastudio.videomaker творчество creativity создатель видео filmigo с анимационными эффектами turn everyday moments into videos worth sharing—with music, effects, and ai.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.funcamerastudio.videomaker/images/1be59de58dabfd51fbc74d1454a005f39e31f1d2a47a03df0c9b2ab3e6425331.jpg" alt="Создатель видео с музыкой" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">FI</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Создатель видео с музыкой</h3>
+            <p class="pg-app-dev">VIDEOSHOW Video Editor &amp; Maker &amp; AI Chat Generator</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Создатель видео Filmigo с анимационными эффектами</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Творчество</span>
+          <span class="pg-app-ver">v6.7.9.3</span>
+          <span>12 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.funcamerastudio.videomaker">com.funcamerastudio.videomaker</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.funcamerastudio.videomaker-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Browsers" data-search="firefox firefox приватный браузер firefox fast &amp; private browser mozilla org.mozilla.firefox браузеры browsers приватность по умолчанию. меньше отслеживания. встроенное спокойствие. private by default. less tracking. peace of mind built in.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/org.mozilla.firefox/images/f8a1c9c8fe396386fb02f632f929884ad2d3e47fc7b9a961d1e72ffce9528989.png" alt="Firefox приватный браузер" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">FI</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Firefox приватный браузер</h3>
+            <p class="pg-app-dev">Mozilla</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Приватность по умолчанию. Меньше отслеживания. Встроенное спокойствие.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Браузеры</span>
+          <span class="pg-app-ver">v162.0.2</span>
+          <span>22 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="org.mozilla.firefox">org.mozilla.firefox</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/org.mozilla.firefox-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Health &amp; fitness" data-search="fitbit google health (fitbit) google health (fitbit) google llc com.fitbit.fitbitmobile здоровье и фитнес health &amp; fitness назначение fitbit – помогать людям вести здоровый и активный образ жизни. your personalized health coach">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.fitbit.FitbitMobile/images/21c56453b3a6b7f214186a7def365223623f92414a957b739ecdd6ba8c94330c.png" alt="Google Health (Fitbit)" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">FI</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Google Health (Fitbit)</h3>
+            <p class="pg-app-dev">Google LLC</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Назначение Fitbit – помогать людям вести здоровый и активный образ жизни.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Здоровье и фитнес</span>
+          <span class="pg-app-ver">v5.14.1.health-mobile-1104154608-1038138226</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.fitbit.FitbitMobile">com.fitbit.FitbitMobile</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.fitbit.FitbitMobile-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="AI assistants" data-search="gemini notebook gemini notebook gemini notebook google llc com.google.android.apps.labs.language.tailwind ии-помощники ai assistants поймите что угодно с персонализированным помощником по исследованиям в области искусственного интеллекта understand anything with a personalized ai research assistant">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.google.android.apps.labs.language.tailwind/images/de7d3ed96ff6dedcfcb2643460b453b83379035a45b821c24e64b70630cb8b8c.png" alt="Gemini Notebook" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">GN</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Gemini Notebook</h3>
+            <p class="pg-app-dev">Google LLC</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Поймите что угодно с персонализированным помощником по исследованиям в области искусственного интеллекта</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">ИИ-помощники</span>
+          <span class="pg-app-ver">v1.71.7.1042557306</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.google.android.apps.labs.language.tailwind">com.google.android.apps.labs.language.tailwind</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.google.android.apps.labs.language.tailwind-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="AI assistants" data-search="google antigravity google antigravity google antigravity google llc com.google.android.apps.antigravity ии-помощники ai assistants создавайте проекты с помощью агентов где угодно: начинайте, направляйте и утверждайте их работу на ходу. build with agents anywhere: start, guide, and approve their work on the go.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.google.android.apps.antigravity/images/66be312e4de48d388d3c28350ae2c7d8a04e6e6960dfbb850b994081dbee7bf5.png" alt="Google Antigravity" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">GA</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Google Antigravity</h3>
+            <p class="pg-app-dev">Google LLC</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Создавайте проекты с помощью агентов где угодно: начинайте, направляйте и утверждайте их работу на ходу.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">ИИ-помощники</span>
+          <span class="pg-app-ver">v2026.12.18.1048586977</span>
+          <span>8 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.google.android.apps.antigravity">com.google.android.apps.antigravity</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.google.android.apps.antigravity-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Maps" data-search="google earth google планета земля google earth google llc com.google.earth карты maps знакомство с планетой work and collaborate with an interactive model of our world.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.google.earth/images/ea19697e082f9531fff13756d4f5787afe7c0f5c8384a1efd51112eed6364973.png" alt="Google Планета Земля" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">GE</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Google Планета Земля</h3>
+            <p class="pg-app-dev">Google LLC</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Знакомство с планетой</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Карты</span>
+          <span class="pg-app-ver">v10.131.84.01</span>
+          <span>22 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.google.earth">com.google.earth</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.google.earth-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Creativity" data-search="google flow google flow google flow google labs com.google.android.apps.labs.whisk творчество creativity ваша креативная студия с использованием искусственного интеллекта your ai creative studio">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.google.android.apps.labs.whisk/images/fa7f341030991e982c24b4947fc395dfe948c2cface10f00bab9b4dc7c788bb2.png" alt="Google Flow" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">GF</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Google Flow</h3>
+            <p class="pg-app-dev">Google Labs</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Ваша креативная студия с использованием искусственного интеллекта</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Творчество</span>
+          <span class="pg-app-ver">v1.649.1</span>
+          <span>12 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.google.android.apps.labs.whisk">com.google.android.apps.labs.whisk</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.google.android.apps.labs.whisk-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="AI assistants" data-search="google gemini google gemini google gemini google llc com.google.android.apps.bard ии-помощники ai assistants пишите, планируйте, учитесь и не только – в чате с ии от google chat to start writing, planning, creating, learning and more with google ai">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.google.android.apps.bard/images/a666127dfa4818971e09696bfca63227811465d7b9f5fb77c26c5774ea939876.png" alt="Google Gemini" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">GG</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Google Gemini</h3>
+            <p class="pg-app-dev">Google LLC</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Пишите, планируйте, учитесь и не только – в чате с ИИ от Google</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">ИИ-помощники</span>
+          <span class="pg-app-ver">v1.0.411.1041356000.0-release</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.google.android.apps.bard">com.google.android.apps.bard</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.google.android.apps.bard-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Smart home" data-search="google home google home google home google llc com.google.android.apps.chromecast.app умный дом smart home настройка устройств nest, chromecast, google home и управление ими set up and control your compatible nest, chromecast, and google home devices.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.google.android.apps.chromecast.app/images/91461ebf3ce079e88764a70f8eda5f8c67745c95e28b6ae6fdcb323d18fbcb2e.png" alt="Google Home" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">GH</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Google Home</h3>
+            <p class="pg-app-dev">Google LLC</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Настройка устройств Nest, Chromecast, Google Home и управление ими</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Умный дом</span>
+          <span class="pg-app-ver">v4.43.13.2</span>
+          <span>22 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.google.android.apps.chromecast.app">com.google.android.apps.chromecast.app</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.google.android.apps.chromecast.app-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Finance" data-search="google wallet google кошелек google wallet google llc com.google.android.apps.walletnfcrel финансы finance быстрый и безопасный доступ к картам и билетам tap to pay with google pay (gpay), plus secure access to passes, ids &amp; tickets.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.google.android.apps.walletnfcrel/images/118a5d4b6385d3900a34b40eb4c3aea7e40e503d829887c2d2100c15fe6ffb66.png" alt="Google Кошелек" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">GW</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Google Кошелек</h3>
+            <p class="pg-app-dev">Google LLC</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Быстрый и безопасный доступ к картам и билетам</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Финансы</span>
+          <span class="pg-app-ver">v26.49.1044427984</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.google.android.apps.walletnfcrel">com.google.android.apps.walletnfcrel</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.google.android.apps.walletnfcrel-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="AI assistants" data-search="grok grok grok spacex super intelligence ai.x.grok ии-помощники ai assistants ответьте на любой вопрос и создайте яркие изображения. ии-ассистент от spacexsi answer any question &amp; generate striking images. ai assistant by spacexsi">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/ai.x.grok/images/c53cae41965132aa41d2a43a4369b46c556af751389b21b8b45d01ad550f9198.png" alt="Grok" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">GR</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Grok</h3>
+            <p class="pg-app-dev">SpaceX Super Intelligence</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Ответьте на любой вопрос и создайте яркие изображения. ИИ-ассистент от SpaceXSI</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">ИИ-помощники</span>
+          <span class="pg-app-ver">v1.2.67-release.01</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="ai.x.grok">ai.x.grok</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/ai.x.grok-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Video" data-search="hbo max hbo max: stream tv &amp; movies hbo max: stream tv &amp; movies warnermedia global digital services, llc com.wbd.stream видео video watch hit original series, films, reality, and more on hbo max. watch hit original series, films, reality, and more on hbo max.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.wbd.stream/images/eccb94511a3b6682c8590572bc068bda2e230b6bda5372ce4e64f513c1a273e3.png" alt="HBO Max: Stream TV &amp; Movies" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">HM</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">HBO Max: Stream TV &amp; Movies</h3>
+            <p class="pg-app-dev">WarnerMedia Global Digital Services, LLC</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Watch hit original series, films, reality, and more on HBO Max.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Видео</span>
+          <span class="pg-app-ver">v22.2.1.2</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.wbd.stream">com.wbd.stream</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.wbd.stream-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Shopping" data-search="klarna klarna: smarter everyday money klarna: smarter everyday money klarna bank ab (publ) com.myklarnamobile покупки shopping делайте покупки где угодно, управляйте платежами, получайте кэшбэк, откройте для себя карту klarna и многое другое. manage money, grow savings, earn cashback, and discover klarna card.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.myklarnamobile/images/4ceaef5213bad0a883a72fbd9cd71a6742d2198b28a90396bce4242d3e109e9e.png" alt="Klarna: Smarter everyday money" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">KL</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Klarna: Smarter everyday money</h3>
+            <p class="pg-app-dev">Klarna Bank AB (publ)</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Делайте покупки где угодно, управляйте платежами, получайте кэшбэк, откройте для себя карту Klarna и многое другое.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Покупки</span>
+          <span class="pg-app-ver">v26.51.406</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.myklarnamobile">com.myklarnamobile</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.myklarnamobile-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Video" data-search="kwai kwai - cмотри интересные видео kwai - video &amp; drama joyo technology pte ltd com.kwai.video видео video смотри и создавай крутые видеоролики и заведи новых друзей в kwai！ edit videos, download videos, earn rewards when watching videos.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.kwai.video/images/dfbe5bc1a404ab2e5ffdd2d0c57fc25f2278abe8fd79058cf298b4f67786b2f5.jpg" alt="Kwai - cмотри интересные видео" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">KW</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Kwai - cмотри интересные видео</h3>
+            <p class="pg-app-dev">Joyo Technology Pte Ltd</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Смотри и создавай крутые видеоролики и заведи новых друзей в Kwai！</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Видео</span>
+          <span class="pg-app-ver">v13.11.30.647801</span>
+          <span>12 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.kwai.video">com.kwai.video</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.kwai.video-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Messaging" data-search="line line: звонки и сообщения line: calls &amp; messages line (ly corporation) jp.naver.line.android мессенджеры messaging line - это приложение для бесплатных звонков и sms в любое время и любом месте! stay in touch with your friends and family using line!">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/jp.naver.line.android/images/d7e22f6d6996a0157e41e27123e146f4c32551cb8581a5a91a2818c6e8c14409.png" alt="LINE: звонки и сообщения" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">LI</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">LINE: звонки и сообщения</h3>
+            <p class="pg-app-dev">LINE (LY Corporation)</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">LINE - это приложение для БЕСПЛАТНЫХ звонков и SMS в любое время и любом месте!</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Мессенджеры</span>
+          <span class="pg-app-ver">v26.20.0</span>
+          <span>20 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="jp.naver.line.android">jp.naver.line.android</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/jp.naver.line.android-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Food &amp; drink" data-search="mcdonald's mcdonald's mcdonald's mcdonald's apps com.mcdonalds.mobileapp еда и напитки food &amp; drink добро пожаловать в новое официальное приложение mcdonald's. download the mcdonald’s app to have all the offers in the palm of your hand!">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.mcdonalds.mobileapp/images/318232a446974da3f70fe1e91e626158c3ffbfa686461c86a57152d953f89124.png" alt="McDonald's" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">MS</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">McDonald's</h3>
+            <p class="pg-app-dev">McDonald's Apps</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Добро пожаловать в новое официальное приложение McDonald's.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Еда и напитки</span>
+          <span class="pg-app-ver">v3.55.1</span>
+          <span>18 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.mcdonalds.mobileapp">com.mcdonalds.mobileapp</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.mcdonalds.mobileapp-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="AI assistants" data-search="microsoft copilot microsoft copilot microsoft copilot microsoft corporation com.microsoft.office.officehubrow ии-помощники ai assistants work smarter with intelligence for writing, planning, organizing &amp; productivity. work smarter with intelligence for writing, planning, organizing &amp; productivity.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.microsoft.office.officehubrow/images/40a798be0d88075c0bfb49e3576e74303d1e873ed214209a20a982eff98b6e77.png" alt="Microsoft Copilot" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">MC</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Microsoft Copilot</h3>
+            <p class="pg-app-dev">Microsoft Corporation</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Work smarter with intelligence for writing, planning, organizing &amp; productivity.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">ИИ-помощники</span>
+          <span class="pg-app-ver">v16.0.20813.20018</span>
+          <span>12 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.microsoft.office.officehubrow">com.microsoft.office.officehubrow</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.microsoft.office.officehubrow-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Auto &amp; vehicles" data-search="mychevrolet mychevrolet mychevrolet general motors (gm) com.gm.chevrolet.nomad.ownership авто auto &amp; vehicles владение автомобилем упрощено. загрузите приложение mychevrolet® сегодня. vehicle ownership simplified. get the mychevrolet® app today.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.gm.chevrolet.nomad.ownership/images/ec40a6725e404556e320110136fc7d6a042fc0f0eb73cff94b76a3b4c2c9163a.png" alt="myChevrolet" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">MY</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">myChevrolet</h3>
+            <p class="pg-app-dev">General Motors (GM)</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Владение автомобилем упрощено. Загрузите приложение myChevrolet® сегодня.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Авто</span>
+          <span class="pg-app-ver">v8.24.0</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.gm.chevrolet.nomad.ownership">com.gm.chevrolet.nomad.ownership</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.gm.chevrolet.nomad.ownership-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Health &amp; fitness" data-search="myfitnesspal myfitnesspal: счетчик калорий myfitnesspal: calorie counter myfitnesspal, inc. com.myfitnesspal.android здоровье и фитнес health &amp; fitness считайте калории и следите за весом. эксперт по питанию у вас в смартфоне. track calories, macros &amp; nutrition with ai. coaching tailored to your goals.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.myfitnesspal.android/images/3b55df28edc9fe7b3a38171fec40843a7d917b08d3e398dec2f273d9b88f4756.png" alt="MyFitnessPal: Счетчик калорий" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">MY</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">MyFitnessPal: Счетчик калорий</h3>
+            <p class="pg-app-dev">MyFitnessPal, Inc.</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Считайте калории и следите за весом. Эксперт по питанию у вас в смартфоне.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Здоровье и фитнес</span>
+          <span class="pg-app-ver">v26.50.0</span>
+          <span>12 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.myfitnesspal.android">com.myfitnesspal.android</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.myfitnesspal.android-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Video" data-search="netflix netflix netflix netflix, inc. com.netflix.mediaclient видео video netflix — ведущий сервис для просмотра фильмов и сериалов по подписке. netflix is the leading subscription service for watching tv episodes and movies.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.netflix.mediaclient/images/e07a41e8afc91b3ff66ddd02e6b8378e786034721acfa948e43de85449c7971b.png" alt="Netflix" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">NE</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Netflix</h3>
+            <p class="pg-app-dev">Netflix, Inc.</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Netflix — ведущий сервис для просмотра фильмов и сериалов по подписке.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Видео</span>
+          <span class="pg-app-ver">v9.96.1 build 16 74920</span>
+          <span>20 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.netflix.mediaclient">com.netflix.mediaclient</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.netflix.mediaclient-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="News" data-search="newsbreak newsbreak: local news &amp; alerts newsbreak: local news &amp; alerts particle media inc. com.particlenews.newsbreak новости news ваш район, ваши предпочтения: события, погода, цены на бензин, карта преступности и оповещения. your neighborhood, your way: events, weather, gas prices, crime map &amp; alerts">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.particlenews.newsbreak/images/c2d40ad103aff2528d6d90eba568748070f721a5cb72e2599de3544954309c8c.png" alt="NewsBreak: Local News &amp; Alerts" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">NE</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">NewsBreak: Local News &amp; Alerts</h3>
+            <p class="pg-app-dev">Particle Media Inc.</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Ваш район, ваши предпочтения: события, погода, цены на бензин, карта преступности и оповещения.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Новости</span>
+          <span class="pg-app-ver">v26.52.0</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.particlenews.newsbreak">com.particlenews.newsbreak</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.particlenews.newsbreak-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Security" data-search="norton 360 norton360 antivirus &amp; security norton360 antivirus &amp; security nortonmobile com.symantec.mobilesecurity безопасность security защита устройства от вредоносных программ, антивирусный сканер и проверка безопасности wi-fi. device protection against malware, virus scanner, and wi-fi security checks.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.symantec.mobilesecurity/images/b85f1f14f6324c3cb678f8526b582e38473be12c3d24d88979ac76c78f98b3f3.jpg" alt="Norton360 Antivirus &amp; Security" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">N3</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Norton360 Antivirus &amp; Security</h3>
+            <p class="pg-app-dev">NortonMobile</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Защита устройства от вредоносных программ, антивирусный сканер и проверка безопасности Wi-Fi.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Безопасность</span>
+          <span class="pg-app-ver">v26.23.3.261216467</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.symantec.mobilesecurity">com.symantec.mobilesecurity</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.symantec.mobilesecurity-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="AI assistants" data-search="perplexity perplexity - ask anything perplexity - ask anything perplexityai ai.perplexity.app.android ии-помощники ai assistants получите достоверные ответы на любой вопрос get trusted answers to any question">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/ai.perplexity.app.android/images/5bda56d5f6d22466ccb1e0c5fad7fff02ac749d1971d7dc0a0e76b8f8f709789.png" alt="Perplexity - Ask Anything" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">PE</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Perplexity - Ask Anything</h3>
+            <p class="pg-app-dev">PerplexityAI</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Получите достоверные ответы на любой вопрос</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">ИИ-помощники</span>
+          <span class="pg-app-ver">v2.109.1</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="ai.perplexity.app.android">ai.perplexity.app.android</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/ai.perplexity.app.android-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Productivity" data-search="planfix planfix planfix: teamwork management planfix inc. com.planfixng продуктивность productivity planfix— это платформа для создания системы управления предприятием planfix is a platform for creating enterprise management systems">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.planfixng/images/cb5fb1cd1554835a10e4c26e70c506dd85f6a9eaab9c295408238b1c0abed8dd.png" alt="Planfix" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">PL</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Planfix</h3>
+            <p class="pg-app-dev">Planfix Inc.</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Planfix— это платформа для создания системы управления предприятием</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Продуктивность</span>
+          <span class="pg-app-ver">v0.75.8</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.planfixng">com.planfixng</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.planfixng-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="News" data-search="reuters reuters - breaking world news reuters - breaking world news thomson reuters com.thomsonreuters.reuters новости news глобальное освещение, отмеченное наградами award-winning global coverage">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.thomsonreuters.reuters/images/1151b3b8ec25c3e3ec32cd1da6e51560b3b5070171b0bf3098c9db85b3292d30.png" alt="Reuters - Breaking World News" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">RE</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Reuters - Breaking World News</h3>
+            <p class="pg-app-dev">Thomson Reuters</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Глобальное освещение, отмеченное наградами</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Новости</span>
+          <span class="pg-app-ver">v8.2.1</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.thomsonreuters.reuters">com.thomsonreuters.reuters</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.thomsonreuters.reuters-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Music education" data-search="simply guitar simply guitar -играй на гитаре simply guitar - learn guitar simply ltd com.joytunes.simplyguitar музыка и обучение music education игра на гитаре быстро и с интересом — для любой гитары. a fast and fun way to learn guitar - works with any guitar.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.joytunes.simplyguitar/images/36f9e3fccf7ddcbdd9fd078a06d058cef6253aa7b4d6df05496200645682b982.png" alt="Simply Guitar -Играй на Гитаре" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">SG</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Simply Guitar -Играй на Гитаре</h3>
+            <p class="pg-app-dev">Simply Ltd</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Игра на гитаре быстро и с интересом — для любой гитары.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Музыка и обучение</span>
+          <span class="pg-app-ver">v9.8.4</span>
+          <span>12 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.joytunes.simplyguitar">com.joytunes.simplyguitar</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.joytunes.simplyguitar-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Music education" data-search="simply piano simply piano: learn piano fast simply piano: learn piano fast simply ltd com.joytunes.simplypiano музыка и обучение music education the fast and easy way to master piano skills - learn piano with songs you love the fast and easy way to master piano skills - learn piano with songs you love">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.joytunes.simplypiano/images/f2372ad98a0e53157a7114d34295ea7e7e4b16d50ec2de2a40737c48735baf2b.png" alt="Simply Piano: Learn Piano Fast" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">SP</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Simply Piano: Learn Piano Fast</h3>
+            <p class="pg-app-dev">Simply Ltd</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">The fast and easy way to master piano skills - Learn piano with songs you love</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Музыка и обучение</span>
+          <span class="pg-app-ver">v7.33.12</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.joytunes.simplypiano">com.joytunes.simplypiano</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.joytunes.simplypiano-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="News" data-search="smartnews smartnews: local breaking news smartnews: local breaking news smartnews, inc. jp.gocro.smartnews.android новости news политические новости, результаты выборов, развлечения, спорт и местные истории. political news, election results, entertainment, sports and local stories.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/jp.gocro.smartnews.android/images/41164742a6d2778144efe6012905074753f9727a3debceee3213b3c21b3f472c.png" alt="SmartNews: Local Breaking News" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">SM</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">SmartNews: Local Breaking News</h3>
+            <p class="pg-app-dev">SmartNews, Inc.</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Политические новости, результаты выборов, развлечения, спорт и местные истории.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Новости</span>
+          <span class="pg-app-ver">v26.12.30</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="jp.gocro.smartnews.android">jp.gocro.smartnews.android</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/jp.gocro.smartnews.android-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Music" data-search="spotify spotify: music and podcasts spotify: music and podcasts spotify ab com.spotify.music музыка music listen to songs, play podcasts, create playlists and discover music you'll love listen to songs, play podcasts, create playlists and discover music you'll love">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.spotify.music/images/07d50e3c8417774c57f097f1e5cf44c9c1d0b45b2b711122a18b266155d172ae.jpg" alt="Spotify: Music and Podcasts" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">SP</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Spotify: Music and Podcasts</h3>
+            <p class="pg-app-dev">Spotify AB</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Listen to songs, play podcasts, create playlists and discover music you'll love</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Музыка</span>
+          <span class="pg-app-ver">v9.2.10.3040</span>
+          <span>22 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.spotify.music">com.spotify.music</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.spotify.music-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Food &amp; drink" data-search="starbucks (us) starbucks starbucks starbucks coffee company com.starbucks.mobilecard еда и напитки food &amp; drink заказывайте, оплачивайте и получайте вознаграждение order, pay and get rewarded">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.starbucks.mobilecard/images/ca4d44f7868fd788da84199e6e0c57cc8ccd5fa10b16d696d575f41da4b83e4e.png" alt="Starbucks" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">SU</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Starbucks</h3>
+            <p class="pg-app-dev">Starbucks Coffee Company</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Заказывайте, оплачивайте и получайте вознаграждение</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Еда и напитки</span>
+          <span class="pg-app-ver">v6.138</span>
+          <span>18 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.starbucks.mobilecard">com.starbucks.mobilecard</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.starbucks.mobilecard-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Health &amp; fitness" data-search="strava strava: бег, велоезда, хайкинг strava: run, bike, walk strava inc. com.strava здоровье и фитнес health &amp; fitness тренируйтесь и делитесь спортивными успехами с друзьями в одном приложении. track your active life in one place and share the journey with friends.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.strava/images/5eca650ebfcece7b35f881f1fa5531a6ea274fbc6b84584c6b7560121b19198c.png" alt="Strava: бег, велоезда, хайкинг" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">ST</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Strava: бег, велоезда, хайкинг</h3>
+            <p class="pg-app-dev">Strava Inc.</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Тренируйтесь и делитесь спортивными успехами с друзьями в одном приложении.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Здоровье и фитнес</span>
+          <span class="pg-app-ver">v494.14</span>
+          <span>12 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.strava">com.strava</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.strava-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Shopping" data-search="temu temu: покупай как миллиардер temu: shop like a billionaire temu com.einnovation.temu покупки shopping делайте покупки на temu и получайте эксклюзивные предложения shop on temu for amazing offers">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.einnovation.temu/images/151c37762af271f7bab259c0ffbc3f88fa774fdac9ed687cd2d4f71f97fdbfe4.png" alt="Temu: Покупай как миллиардер" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">TE</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Temu: Покупай как миллиардер</h3>
+            <p class="pg-app-dev">Temu</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Делайте покупки на Temu и получайте эксклюзивные предложения</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Покупки</span>
+          <span class="pg-app-ver">v5.7.0</span>
+          <span>20 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.einnovation.temu">com.einnovation.temu</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.einnovation.temu-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Social" data-search="tiktok tiktok - videos, shop &amp; live tiktok - videos, shop &amp; live tiktok pte. ltd. com.zhiliaoapp.musically сообщества social join your friends and discover videos you love, only on tiktok join your friends and discover videos you love, only on tiktok">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.zhiliaoapp.musically/images/f1460d10ef1929d8494b8e049aa045ab8b913f193a39fcf6a25e1c5afdfb0d5d.png" alt="TikTok - Videos, Shop &amp; LIVE" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">TI</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">TikTok - Videos, Shop &amp; LIVE</h3>
+            <p class="pg-app-dev">TikTok Pte. Ltd.</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Join your friends and discover videos you love, only on TikTok</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Сообщества</span>
+          <span class="pg-app-ver">v48.3.3</span>
+          <span>20 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.zhiliaoapp.musically">com.zhiliaoapp.musically</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.zhiliaoapp.musically-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Dating" data-search="tinder tinder - знакомства и чат tinder: match &amp; meet singles tinder llc com.tinder знакомства dating попробуйте онлайн-знакомств для общение, знакомств рядом или новых знакомств! online dating app to swipe &amp; chat your way from new friend to forever person.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.tinder/images/a3b20e898bb52dfd761f9d0330e7bce28641834317cde4c83fd7cca5ece9694e.png" alt="Tinder - знакомства и чат" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">TI</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Tinder - знакомства и чат</h3>
+            <p class="pg-app-dev">Tinder LLC</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Попробуйте онлайн-знакомств для общение, знакомств рядом или новых знакомств!</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Знакомства</span>
+          <span class="pg-app-ver">v17.48.2</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.tinder">com.tinder</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.tinder-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Browsers" data-search="vivaldi vivaldi - мощный веб-браузер vivaldi browser: fast, private vivaldi technologies com.vivaldi.browser браузеры browsers мощный браузер: блокирует рекламу и трекеры, с расширениями. создан в европе. fast, powerful browser: blocks ads &amp; trackers, runs extensions. made in europe.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.vivaldi.browser/images/1d8bc7c7ed087bde30c84a41b84fafe81f0e8c9ada29922ad974f1656800f981.png" alt="Vivaldi - Мощный веб-браузер" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">VI</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Vivaldi - Мощный веб-браузер</h3>
+            <p class="pg-app-dev">Vivaldi Technologies</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Мощный браузер: блокирует рекламу и трекеры, с расширениями. Создан в Европе.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Браузеры</span>
+          <span class="pg-app-ver">v8.3.4192.165</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.vivaldi.browser">com.vivaldi.browser</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.vivaldi.browser-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Shopping" data-search="walmart walmart: shopping &amp; savings walmart: shopping &amp; savings walmart com.walmart.android покупки shopping выгодные предложения из вашего рождественского списка: игрушки, ювелирные изделия, электроника и другие идеи подарков. deals on your christmas list: toys, jewelry, electronics &amp; more gift ideas.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.walmart.android/images/71f13be4f74f59b77f3836746b0e3504e7d318d75b0758a5fb84b1b1ac2712da.png" alt="Walmart: Shopping &amp; Savings" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">WA</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Walmart: Shopping &amp; Savings</h3>
+            <p class="pg-app-dev">Walmart</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Выгодные предложения из вашего рождественского списка: игрушки, ювелирные изделия, электроника и другие идеи подарков.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Покупки</span>
+          <span class="pg-app-ver">v26.49.1</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.walmart.android">com.walmart.android</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.walmart.android-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Health &amp; fitness" data-search="weightwatchers weightwatchers program weightwatchers program ww international, inc com.weightwatchers.mobile здоровье и фитнес health &amp; fitness рекомендованная врачами программа снижения веса. отслеживайте приемы пищи, лекарства glp-1, физическую активность и сон. dr-recommended weight loss program. track meals, glp-1 meds, activity, sleep.">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.weightwatchers.mobile/images/8162a901b6146f2532549c8526b20de1cf9bc390378ef3ac8f508192677e596e.png" alt="WeightWatchers Program" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">WE</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">WeightWatchers Program</h3>
+            <p class="pg-app-dev">WW INTERNATIONAL, INC</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Рекомендованная врачами программа снижения веса. Отслеживайте приемы пищи, лекарства GLP-1, физическую активность и сон.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Здоровье и фитнес</span>
+          <span class="pg-app-ver">v11.35.1</span>
+          <span>12 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.weightwatchers.mobile">com.weightwatchers.mobile</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.weightwatchers.mobile-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Shopping" data-search="wish wish: покупай и экономь wish: shop and save wish us holdings llc com.contextlogic.wish покупки shopping оригинальные товары по отличной цене. защита клиентов, гарантия возврата денег. home &amp; life, fashion, electronics">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/com.contextlogic.wish/images/8a8aab0bcb435b72d75452af15748c0d4729a91b0ad010b3b659aaf04addd96e.png" alt="Wish: покупай и экономь" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">WI</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Wish: покупай и экономь</h3>
+            <p class="pg-app-dev">Wish US Holdings LLC</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Оригинальные товары по отличной цене. Защита клиентов, гарантия возврата денег.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Покупки</span>
+          <span class="pg-app-ver">v27.0.0</span>
+          <span>14 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="com.contextlogic.wish">com.contextlogic.wish</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/com.contextlogic.wish-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+      <article class="pg-app-card" data-app-card data-category="Tools" data-search="xender xender - quick share, transfer xender - quick share, transfer xender file sharing team cn.xender инструменты tools быстрый обмен! делитесь видео, улучшенный airdrop, кроссплатформенность, подключение пк и mac. quick share! share video, better airdrop, cross-platform, connect pc and mac">
+        <div class="pg-app-head">
+          <div class="pg-app-icon-wrap">
+            <img class="pg-app-icon" data-app-icon src="https://raw.githubusercontent.com/wyrtensi/wystore-library/main/library/apps/cn.xender/images/925b07ea6cbc8583fc6a008ef18580f25bc7521552bb65f9e1dea26df5d9babd.png" alt="Xender - Quick Share, Transfer" width="44" height="44" loading="lazy" decoding="async">
+            <span class="pg-app-monogram" aria-hidden="true">XE</span>
+          </div>
+          <div class="pg-app-titles">
+            <h3 class="pg-app-title">Xender - Quick Share, Transfer</h3>
+            <p class="pg-app-dev">Xender File Sharing Team</p>
+          </div>
+        </div>
+        <p class="pg-app-desc">Быстрый обмен! Делитесь видео, улучшенный AirDrop, кроссплатформенность, подключение ПК и Mac.</p>
+        <div class="pg-app-meta">
+          <span class="pg-app-badge">Инструменты</span>
+          <span class="pg-app-ver">v19.5.1.prime</span>
+          <span>22 сб.</span>
+        </div>
+        <div class="pg-app-foot">
+          <span class="pg-app-pkg" title="cn.xender">cn.xender</span>
+          <a class="pg-app-link" href="https://github.com/wyrtensi/wystore-library/releases/tag/cn.xender-library" target="_blank" rel="noopener">Релиз GitHub</a>
+        </div>
+      </article>
+    </div>
+
+    <div id="catalog-empty" class="pg-empty" hidden>
+      <p>По вашему запросу на витрине ничего не нашлось.</p>
+      <button type="button" id="catalog-reset" class="pg-btn-secondary">Сбросить фильтр</button>
+    </div>
+
+    <p class="pg-catalog-note">На сайте показана неполная витрина каталога: часть приложений и категорий скрыта из публичного веб-списка из-за региональных ограничений и законодательных требований. Полный актуальный список с автоматическим подбором сборок под ваше устройство доступен непосредственно в приложении Wy Store и в открытых репозиториях <a href="https://github.com/wyrtensi/wystore-library" target="_blank" rel="noopener">wyrtensi/wystore-library</a> и <a href="https://github.com/wyrtensi/wystore" target="_blank" rel="noopener">wyrtensi/wystore</a>.</p>
+  </section>
+
+  <section class="pg-section" aria-labelledby="github-heading">
+    <div class="pg-section-head">
+      <h2 id="github-heading">Открытые проекты с GitHub (122+) и F-Droid</h2>
+      <p>В Wy Store уже собраны проверенные открытые приложения для медиа, чтения, заметок, браузеров, безопасности и работы с файлами. На сайте показана только часть категорий из-за региональных ограничений — полный список из 122+ проектов доступен в приложении Wy Store и на GitHub, а любой другой публичный репозиторий добавляется кнопкой «+».</p>
+    </div>
+    <div class="pg-github-grid">
+      <a class="pg-github-card" href="https://github.com/TeamNewPipe/NewPipe" target="_blank" rel="noopener">
+        <div class="pg-github-card-head">
+          <h3>NewPipe</h3>
+        </div>
+        <span class="pg-github-repo">TeamNewPipe/NewPipe</span>
+        <p>Лёгкий клиент YouTube без рекламы и аккаунта Google, с фоновым воспроизведением и загрузкой видео.</p>
+      </a>
+      <a class="pg-github-card" href="https://github.com/yuliskov/SmartTube" target="_blank" rel="noopener">
+        <div class="pg-github-card-head">
+          <h3>SmartTube</h3>
+        </div>
+        <span class="pg-github-repo">yuliskov/SmartTube</span>
+        <p>YouTube без рекламы для Android TV и ТВ-приставок.</p>
+      </a>
+      <a class="pg-github-card" href="https://github.com/mpv-android/mpv-android" target="_blank" rel="noopener">
+        <div class="pg-github-card-head">
+          <h3>mpv</h3>
+        </div>
+        <span class="pg-github-repo">mpv-android/mpv-android</span>
+        <p>Видеоплеер на mpv: играет почти любые форматы, субтитры и сетевые потоки.</p>
+      </a>
+      <a class="pg-github-card" href="https://github.com/OxygenCobalt/Auxio" target="_blank" rel="noopener">
+        <div class="pg-github-card-head">
+          <h3>Auxio</h3>
+        </div>
+        <span class="pg-github-repo">OxygenCobalt/Auxio</span>
+        <p>Простой и быстрый плеер музыки на телефоне, без рекламы и без доступа в интернет.</p>
+      </a>
+      <a class="pg-github-card" href="https://github.com/uazo/cromite" target="_blank" rel="noopener">
+        <div class="pg-github-card-head">
+          <h3>Cromite</h3>
+        </div>
+        <span class="pg-github-repo">uazo/cromite</span>
+        <p>Браузер на Chromium со встроенной блокировкой рекламы и трекеров.</p>
+      </a>
+      <a class="pg-github-card" href="https://github.com/koreader/koreader" target="_blank" rel="noopener">
+        <div class="pg-github-card-head">
+          <h3>KOReader</h3>
+        </div>
+        <span class="pg-github-repo">koreader/koreader</span>
+        <p>Читалка книг для PDF, DjVu и EPUB с тонкой настройкой отображения.</p>
+      </a>
+      <a class="pg-github-card" href="https://github.com/localsend/localsend" target="_blank" rel="noopener">
+        <div class="pg-github-card-head">
+          <h3>LocalSend</h3>
+        </div>
+        <span class="pg-github-repo">localsend/localsend</span>
+        <p>Передача файлов между устройствами по локальной сети — без облака и без регистрации.</p>
+      </a>
+      <a class="pg-github-card" href="https://github.com/zhanghai/MaterialFiles" target="_blank" rel="noopener">
+        <div class="pg-github-card-head">
+          <h3>Material Files</h3>
+        </div>
+        <span class="pg-github-repo">zhanghai/MaterialFiles</span>
+        <p>Файловый менеджер в стиле Material без рекламы, с доступом по SFTP, SMB и FTP.</p>
+      </a>
+      <a class="pg-github-card" href="https://github.com/immich-app/immich" target="_blank" rel="noopener">
+        <div class="pg-github-card-head">
+          <h3>Immich</h3>
+        </div>
+        <span class="pg-github-repo">immich-app/immich</span>
+        <p>Клиент своего фотосервера Immich: копирует фото и видео с телефона на ваш сервер вместо чужого облака.</p>
+      </a>
+      <a class="pg-github-card" href="https://github.com/deckerst/aves" target="_blank" rel="noopener">
+        <div class="pg-github-card-head">
+          <h3>Aves</h3>
+        </div>
+        <span class="pg-github-repo">deckerst/aves</span>
+        <p>Продвинутая галерея для фото и видео: карты, теги, метаданные EXIF и поддержка RAW/SVG.</p>
+      </a>
+      <a class="pg-github-card" href="https://github.com/Kunzisoft/KeePassDX" target="_blank" rel="noopener">
+        <div class="pg-github-card-head">
+          <h3>KeePassDX</h3>
+        </div>
+        <span class="pg-github-repo">Kunzisoft/KeePassDX</span>
+        <p>Менеджер паролей для баз KeePass: всё хранится в зашифрованном файле на телефоне, без облака.</p>
+      </a>
+      <a class="pg-github-card" href="https://github.com/organicmaps/organicmaps" target="_blank" rel="noopener">
+        <div class="pg-github-card-head">
+          <h3>Organic Maps</h3>
+        </div>
+        <span class="pg-github-repo">organicmaps/organicmaps</span>
+        <p>Офлайн-карты на OpenStreetMap с навигацией, без рекламы и слежки.</p>
+      </a>
+      <a class="pg-github-card" href="https://github.com/ankidroid/Anki-Android" target="_blank" rel="noopener">
+        <div class="pg-github-card-head">
+          <h3>AnkiDroid</h3>
+        </div>
+        <span class="pg-github-repo">ankidroid/Anki-Android</span>
+        <p>Карточки с интервальным повторением для языков и запоминания, синхронизация с Anki.</p>
+      </a>
+      <a class="pg-github-card" href="https://github.com/home-assistant/android" target="_blank" rel="noopener">
+        <div class="pg-github-card-head">
+          <h3>Home Assistant</h3>
+        </div>
+        <span class="pg-github-repo">home-assistant/android</span>
+        <p>Официальный клиент умного дома Home Assistant: датчики, уведомления и управление устройствами.</p>
+      </a>
+      <a class="pg-github-card" href="https://github.com/termux/termux-app" target="_blank" rel="noopener">
+        <div class="pg-github-card-head">
+          <h3>Termux</h3>
+        </div>
+        <span class="pg-github-repo">termux/termux-app</span>
+        <p>Эмулятор терминала и окружение Linux с пакетным менеджером прямо на Android.</p>
+      </a>
+    </div>
+  </section>
+
+  <section class="pg-cta-card" aria-labelledby="request-heading">
+    <div>
+      <h2 id="request-heading">Не нашли нужное приложение?</h2>
+      <p>Отправьте название или ссылку из Google Play через анонимную форму — аккаунт и регистрация не нужны.</p>
+    </div>
+    <a class="pg-btn-primary" href="../feedback/?tab=app">Запросить приложение</a>
+  </section>
+
+  <section id="rightsholders" class="pg-rightsholders" aria-labelledby="rightsholders-heading">
+    <h2 id="rightsholders-heading">Правообладателям и разработчикам</h2>
+    <p>Wy Store — независимый некоммерческий проект с открытым исходным кодом. По вопросам удаления позиции из каталога или сотрудничества свяжитесь с автором напрямую. Адрес электронной почты скрыт от автоматического сбора ботами и показывается по нажатию кнопки.</p>
+    <div class="pg-contact-row">
+      <button
+        type="button"
+        class="pg-contact-btn"
+        data-contact-reveal
+        data-copy-label="Копировать"
+        data-copied-label="Скопировано"
+        data-copy-fail-label="Скопируйте вручную"
+        aria-expanded="false"
+      >Показать контактный email</button>
+      <span data-contact-slot data-nosnippet hidden></span>
+      <noscript><span>JavaScript отключён — отправьте обращение через <a href="../feedback/">форму обратной связи</a>.</span></noscript>
+    </div>
+  </section>
+
+  <footer class="pg-footer">
+    <p class="pg-footer-links">
+      <a href="../">Главная</a>
+      <span aria-hidden="true">·</span>
+      <a href="../faq/">Вопросы и ответы</a>
+      <span aria-hidden="true">·</span>
+      <a href="../feedback/">Обратная связь</a>
+      <span aria-hidden="true">·</span>
+      <a href="../donate/">Поддержать проект</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://wystore.ru/virustotal/" target="_blank" rel="noopener">VirusTotal</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/wyrtensi/wystore" target="_blank" rel="noopener">GitHub</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/wyrtensi/wystore-library" target="_blank" rel="noopener">Wy Store Library</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://t.me/+_YytpJdDHgQ4OTYy" target="_blank" rel="noopener">Telegram</a>
+    </p>
+    <p class="pg-footer-note">Независимый open-source проект (MIT). Не является официальным клиентом RuStore, Google или VK. Счётчик просмотров без cookie и сторонних трекеров: <a href="https://stats.wyrtensi.ru/" target="_blank" rel="noopener">stats.wyrtensi.ru</a>.</p>
+  </footer>
+</main>
+
+<script src="../assets/pages.js" defer></script>
+<!-- Visit counter: GoatCounter on our server, reached through this site. -->
+<script src="/assets/stats.js" defer></script>
+<script data-goatcounter="/stats/count" src="/stats/count.js" defer></script>
+
+</body>
+</html>

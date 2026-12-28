@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#15161a" id="theme-color-meta">
+<script>
+(function () {
+  try {
+    var root = document.documentElement;
+    var stored = null;
+    try {
+      var s = localStorage.getItem("wystore-color-scheme");
+      if (s === "light" || s === "dark") stored = s;
+    } catch (e) {}
+    if (stored) {
+      var cs = document.querySelector('meta[name="color-scheme"]');
+      if (cs) cs.content = stored;
+      root.setAttribute("data-theme", stored);
+    }
+    var isDark = stored
+      ? stored === "dark"
+      : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    var tc = document.getElementById("theme-color-meta");
+    if (tc) tc.content = isDark ? "#15161a" : "#f4f3ef";
+  } catch (e) {}
+})();
+</script>
+<title>Wy Store FAQ — Security, Updates, Catalog &amp; Android TV</title>
+<meta name="description" content="19 plain-language answers about Wy Store: Russian and international Android apps, signature verification, Play Protect, ZSTD delta updates, Shizuku, Android TV, and store comparison.">
+<link rel="canonical" href="https://wystore.ru/en/faq/">
+<link rel="alternate" hreflang="ru" href="https://wystore.ru/faq/">
+<link rel="alternate" hreflang="en" href="https://wystore.ru/en/faq/">
+<link rel="alternate" hreflang="x-default" href="https://wystore.ru/faq/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:site_name" content="Wy Store">
+<meta property="og:title" content="Wy Store FAQ — Security, Updates, Catalog &amp; Android TV">
+<meta property="og:description" content="19 honest answers about Wy Store: RuStore, Wy Store Library, GitHub Releases, F-Droid, APK signature verification, ZSTD delta updates, Shizuku, and Android TV.">
+<meta property="og:url" content="https://wystore.ru/en/faq/">
+<meta property="og:image" content="https://wystore.ru/assets/img/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Wy Store — Russian apps and even more">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Wy Store FAQ — Security, Updates, Catalog &amp; Android TV">
+<meta name="twitter:description" content="19 honest answers about Wy Store: security, APK verification, ZSTD delta updates, Shizuku, Android TV, and a 4-store comparison.">
+<meta name="twitter:image" content="https://wystore.ru/assets/img/og-en.png">
+<meta name="twitter:image:alt" content="Wy Store — Russian apps and even more">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" href="../../logo.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/img/favicon-32.png" sizes="32x32">
+<link rel="icon" href="../../assets/img/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="../../assets/img/icon-180.png">
+<link rel="manifest" href="../../site.webmanifest">
+<link rel="preload" href="../../assets/fonts/manrope-500.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="../../assets/fonts/manrope-400.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="../../assets/pages.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "FAQPage",
+      "@id": "https://wystore.ru/en/faq/",
+      "url": "https://wystore.ru/en/faq/",
+      "name": "Wy Store Frequently Asked Questions",
+      "inLanguage": "en",
+      "isPartOf": { "@id": "https://wystore.ru/#website" },
+      "about": { "@id": "https://wystore.ru/#app" },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is Wy Store and who is it for?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Wy Store is a free, open-source (MIT) app store for Android 9.0+ and Android TV with no ads, no tracking, and no account login. It is built for Android users in Russia and Russian-speaking users who want Russian services from RuStore, popular international apps unavailable in Russian Google Play and RuStore, plus open-source apps from GitHub Releases and F-Droid in one clean interface."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does Wy Store differ from official RuStore and Google Play in Russia?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Unlike the official RuStore client, Wy Store has no ads, no bloat, and no sign-in requirement, and it adds international apps via Wy Store Library, GitHub Releases, and F-Droid alongside Russian apps. Unlike Google Play in Russia, Wy Store requires no Google account and lets you install and update sanctioned Russian banking and everyday services."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which international apps are available through Wy Store Library?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Through the open Wy Store Library index, Wy Store provides popular international apps unavailable in Russian Google Play and RuStore, such as ChatGPT, Claude, Perplexity, Google Gemini, Spotify, Netflix, Canva, DeepL, Firefox, Brave, Strava, Amazon Kindle, and dozens more. Every package is delivered as an unmodified publisher-signed split-APK set with no Google login. The public web catalogue on wystore.ru/en/catalog/ is an abridged showcase rather than the full directory: some apps and categories are omitted on the website due to regional regulatory restrictions, while the full live index is available inside the Wy Store app and open repositories."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why is no Google or RuStore account login required?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "All four Wy Store sources distribute free apps through public endpoints or open static JSON indexes. Searching, downloading, and checking for updates never require registration, a phone number, or signing in to Google, VK, or RuStore."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does Wy Store compare to F-Droid, Aurora Store, and Obtainium?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "F-Droid focuses exclusively on FOSS builds, Aurora Store mirrors Google Play, and Obtainium tracks release links one by one. Wy Store unifies Russian apps (RuStore), device-matched international split APKs (Wy Store Library), 122+ curated GitHub Releases, and F-Droid repositories in a single store with unified search and ZSTD delta updates."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Are paid apps or in-app purchases supported?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Wy Store handles free apps only and never bypasses DRM, licensing, or Google Play / RuStore billing. For paid apps or in-app purchases, use the corresponding official store client."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it safe to install apps through Wy Store?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Wy Store is fully open source under the MIT license. Before every installation, it verifies the package ID, versionCode, split-APK completeness, SHA-256 checksum, and publisher signing certificate before handing files to the Android installer. Original developer signatures remain untouched, and every Wy Store release APK is publicly scanned on VirusTotal."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why might Google Play Protect show a warning and how can I verify the APK?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Google Play Protect routinely displays a warning for apps installed outside Google Play. You can verify the Wy Store APK yourself by checking its SHA-256 signing certificate fingerprint (33:dc:b5:00:61:a0:81:90:f6:8b:be:e2:d7:43:be:38:ad:4f:73:07:d9:8d:c1:8d:d7:e7:67:19:c8:15:a2:58) with apksigner verify --print-certs and reviewing the public VirusTotal report at wystore.ru/virustotal/."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where do the APK files actually come from?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Russian apps download directly from RuStore's own infrastructure using its official links. International apps in Wy Store Library download from GitHub Releases in the open wyrtensi/wystore-library repository with original developer signatures preserved. GitHub and F-Droid apps download directly from upstream GitHub Releases and the respective repository servers."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Wy Store contain ads, telemetry, or a proprietary backend?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The Wy Store Android app has zero ads, zero third-party analytics SDKs, and no proprietary backend server — it only contacts the app sources you enable and GitHub Releases for its own updates. The website wystore.ru uses a self-hosted, cookie-free visit counter with public stats at stats.wyrtensi.ru."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What happens if RuStore changes its public endpoints or requires login?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Wy Store only accesses publicly available RuStore endpoints without authentication and will never circumvent login walls or service protections. If public access ends, RuStore reading will stop while Wy Store Library, GitHub Releases, and F-Droid continue working normally."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do background updates and ZSTD delta patches work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Wy Store runs scheduled background update checks with silent notifications by default. RuStore, Wy Store Library, and Wy Store self-updates support ZSTD binary delta patches that download only changed APK bytes, verify SHA-256 and signature after patching, and automatically fall back to a full APK download if anything fails."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I install and update apps silently without root?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. By default Wy Store uses the standard Android system installer (on Android 12+, apps installed by Wy Store update without prompts). For silent installation and updates of any single or split APK without root, connect Shizuku, Shizuku Next, or Sui in settings; an optional Root mode for Magisk and KernelSU is also available."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does Wy Store behave in a Work Profile or Shelter?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Wy Store is built for reliable background checks in Android Work Profile and Shelter: it automatically reschedules periodic jobs when the profile unlocks or the app updates, runs catch-up checks if a window was missed, and provides dedicated Work Profile battery optimization guidance."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I migrate existing RuStore apps without losing data?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The 4-step first-launch wizard (or the Apps tab) detects apps installed from RuStore and adopts them in place. Because signing certificates match, you never have to uninstall apps or lose local data — Wy Store starts tracking updates right away."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Wy Store work on Android TV, Google TV, and via adb?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The exact same APK works on Android TV and Google TV with a D-pad remote interface, voice search, and selectable TV, phone, or combined catalogs. Wy Store also supports headless installation flows over adb without root."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How can I request a Google Play app for Wy Store Library without an account?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use the anonymous request form at wystore.ru/feedback/?tab=app&lang=en — simply provide the app name or paste a Google Play share link. You can also open an issue directly in the wyrtensi/wystore-library GitHub repository."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I add a custom GitHub or F-Droid repository?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "For GitHub, tap the + button and enter owner/repo or a full repository URL — Wy Store automatically selects stable releases and compatible APK assets. For F-Droid, open Settings -> App sources to toggle the IzzyOnDroid preset in one tap or add any custom HTTPS repository (https:// or fdroidrepos://)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What happens to installed apps if I uninstall Wy Store?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "All installed apps remain on your device with their data untouched and keep working normally, because Android installs them directly as standard apps signed by their original publishers."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Wy Store",
+          "item": "https://wystore.ru/en/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "FAQ",
+          "item": "https://wystore.ru/en/faq/"
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body class="pg-page">
+
+<div class="pg-glow" aria-hidden="true"></div>
+
+<header class="pg-header">
+  <div class="pg-header-inner">
+    <a class="pg-brand" href="../" aria-label="Wy Store — home">
+      <img src="../../assets/img/icon-192.webp" width="32" height="32" alt="">
+      <span>Wy&nbsp;Store</span>
+    </a>
+
+    <nav class="pg-nav" aria-label="Navigation">
+      <div class="pg-nav-links">
+        <a class="pg-nav-link" href="../">Home</a>
+        <a class="pg-nav-link" href="../catalog/">Catalog</a>
+        <a class="pg-nav-link" href="./" aria-current="page">FAQ</a>
+        <a class="pg-nav-link" href="../../feedback/?lang=en">Feedback</a>
+      </div>
+
+      <a class="pg-gh" href="https://github.com/wyrtensi/wystore" target="_blank" rel="noopener" aria-label="Source code on GitHub" title="Source code on GitHub">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
+        <span class="pg-gh-text">GitHub</span>
+      </a>
+
+      <a class="pg-lang-switch" href="../../faq/" hreflang="ru" aria-label="Переключить на русский">RU</a>
+
+      <button type="button" class="pg-theme-btn" id="theme-toggle">
+        <span class="pg-theme-icon pg-theme-to-light">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10" cy="10" r="3.6"/>
+            <path d="M10 2.2v1.8M10 16v1.8M2.2 10H4M16 10h1.8M4.5 4.5l1.3 1.3M14.2 14.2l1.3 1.3M15.5 4.5l-1.3 1.3M5.8 14.2l-1.3 1.3"/>
+          </svg>
+          <span class="vh">Switch to light theme</span>
+        </span>
+        <span class="pg-theme-icon pg-theme-to-dark">
+          <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16.5 11.7A6.8 6.8 0 0 1 8.3 3.5a6.8 6.8 0 1 0 8.2 8.2Z"/>
+          </svg>
+          <span class="vh">Switch to dark theme</span>
+        </span>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="pg-main pg-main--narrow">
+  <section class="pg-hero">
+    <p class="pg-eyebrow">Russian apps — and even more</p>
+    <h1><em>Wy&nbsp;Store</em> FAQ</h1>
+    <p class="pg-lead">
+      Clear, plain-language answers on how Wy&nbsp;Store works: where APKs come from, how signatures are checked, how ZSTD delta updates and Shizuku work, Android&nbsp;TV support, and how Wy&nbsp;Store compares to other app stores.
+    </p>
+  </section>
+
+  <div class="pg-faq-controls">
+    <nav class="pg-faq-jump" aria-label="FAQ sections">
+      <a href="#about">About &amp; catalog</a>
+      <a href="#security">Security &amp; privacy</a>
+      <a href="#updates">Updates, Shizuku &amp; TV</a>
+      <a href="#help">Requests &amp; help</a>
+      <a href="#compare">Store comparison</a>
+      <a href="#rightsholders">Rights holders</a>
+    </nav>
+    <button
+      type="button"
+      class="pg-btn-secondary"
+      data-faq-toggle-all
+      data-label-expand="Expand all"
+      data-label-collapse="Collapse all"
+      aria-expanded="false"
+    >Expand all</button>
+  </div>
+
+  <section id="about" class="pg-faq-group" aria-labelledby="about-title">
+    <h2 id="about-title">About Wy Store &amp; Catalog</h2>
+
+    <details class="pg-faq-item" open>
+      <summary>
+        <span>What is Wy Store and who is it for?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>Wy&nbsp;Store is a free, open-source (MIT) app store for Android&nbsp;9.0+ and Android&nbsp;TV with no ads, no tracking, and no account login. It is built for Android users in Russia and Russian-speaking users who want Russian services from RuStore, popular international apps unavailable in Russian Google&nbsp;Play and RuStore, plus open-source apps from GitHub Releases and F-Droid in one clean interface.</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item" open>
+      <summary>
+        <span>How does Wy Store differ from official RuStore and Google Play in Russia?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>Unlike the official RuStore client, Wy&nbsp;Store has no ads, no bloat, and no sign-in requirement, and it adds international apps via Wy&nbsp;Store Library, GitHub Releases, and F-Droid alongside Russian apps. Unlike Google&nbsp;Play in Russia, Wy&nbsp;Store requires no Google account and lets you install and update sanctioned Russian banking and everyday services.</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>Which international apps are available through Wy Store Library?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>Through the open Wy&nbsp;Store Library index, Wy&nbsp;Store provides popular international apps unavailable in Russian Google&nbsp;Play and RuStore, such as ChatGPT, Claude, Perplexity, Google&nbsp;Gemini, Spotify, Netflix, Canva, DeepL, Firefox, Brave, Strava, Amazon&nbsp;Kindle, and dozens more. Every package is delivered as an unmodified publisher-signed split-APK set with no Google login.</p>
+        <p>The public web <a href="../catalog/">Catalog</a> is an abridged showcase rather than the full directory: some apps and categories are omitted on the website due to regional regulatory restrictions, while the full live index is available inside the Wy&nbsp;Store app and open repositories.</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>Why is no Google or RuStore account login required?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>All four Wy&nbsp;Store sources distribute free apps through public endpoints or open static JSON indexes. Searching, downloading, and checking for updates never require registration, a phone number, or signing in to Google, VK, or RuStore.</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>How does Wy Store compare to F-Droid, Aurora Store, and Obtainium?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>F-Droid focuses exclusively on FOSS builds, Aurora&nbsp;Store mirrors Google&nbsp;Play, and Obtainium tracks release links one by one. Wy&nbsp;Store unifies Russian apps (RuStore), device-matched international split APKs (Wy&nbsp;Store Library), 122+ curated GitHub Releases, and F-Droid repositories in a single store with unified search and ZSTD delta updates.</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>Are paid apps or in-app purchases supported?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>No. Wy&nbsp;Store handles free apps only and never bypasses DRM, licensing, or Google&nbsp;Play / RuStore billing. For paid apps or in-app purchases, use the corresponding official store client.</p>
+      </div>
+    </details>
+  </section>
+
+  <section id="security" class="pg-faq-group" aria-labelledby="security-title">
+    <h2 id="security-title">Security &amp; Privacy</h2>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>Is it safe to install apps through Wy Store?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>Wy&nbsp;Store is fully open source under the MIT license. Before every installation, it verifies the package ID, <code>versionCode</code>, split-APK completeness, SHA-256 checksum, and publisher signing certificate before handing files to the Android installer. Original developer signatures remain untouched, and every Wy&nbsp;Store release APK is publicly scanned on <a href="https://wystore.ru/virustotal/" target="_blank" rel="noopener">VirusTotal</a>.</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>Why might Google Play Protect show a warning and how can I verify the APK?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>Google Play Protect routinely displays a warning for apps installed outside Google&nbsp;Play. You can verify the Wy&nbsp;Store APK yourself by checking its SHA-256 signing certificate fingerprint <code>33:dc:b5:00:61:a0:81:90:f6:8b:be:e2:d7:43:be:38:ad:4f:73:07:d9:8d:c1:8d:d7:e7:67:19:c8:15:a2:58</code> with <code>apksigner verify --print-certs</code> and reviewing the public <a href="https://wystore.ru/virustotal/" target="_blank" rel="noopener">VirusTotal report</a>.</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>Where do the APK files actually come from?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>Russian apps download directly from RuStore's own infrastructure using its official links. International apps in Wy&nbsp;Store Library download from GitHub Releases in the open <a href="https://github.com/wyrtensi/wystore-library" target="_blank" rel="noopener">wyrtensi/wystore-library</a> repository with original developer signatures preserved. GitHub and F-Droid apps download directly from upstream GitHub Releases and the respective repository servers.</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>Does Wy Store contain ads, telemetry, or a proprietary backend?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>The Wy&nbsp;Store Android app has zero ads, zero third-party analytics SDKs, and no proprietary backend server — it only contacts the app sources you enable and GitHub Releases for its own updates. The website wystore.ru uses a self-hosted, cookie-free visit counter with public stats at <a href="https://stats.wyrtensi.ru/" target="_blank" rel="noopener">stats.wyrtensi.ru</a>.</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>What happens if RuStore changes its public endpoints or requires login?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>Wy&nbsp;Store only accesses publicly available RuStore endpoints without authentication and will never circumvent login walls or service protections. If public access ends, RuStore reading will stop while Wy&nbsp;Store Library, GitHub Releases, and F-Droid continue working normally.</p>
+      </div>
+    </details>
+  </section>
+
+  <section id="updates" class="pg-faq-group" aria-labelledby="updates-title">
+    <h2 id="updates-title">Updates, Shizuku, Root &amp; Android TV</h2>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>How do background updates and ZSTD delta patches work?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>Wy&nbsp;Store runs scheduled background update checks with silent notifications by default. RuStore, Wy&nbsp;Store Library, and Wy&nbsp;Store self-updates support ZSTD binary delta patches that download only changed APK bytes, verify SHA-256 and signature after patching, and automatically fall back to a full APK download if anything fails.</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>Can I install and update apps silently without root?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>Yes. By default Wy&nbsp;Store uses the standard Android system installer (on Android&nbsp;12+, apps installed by Wy&nbsp;Store update without prompts). For silent installation and updates of any single or split APK without root, connect Shizuku, Shizuku&nbsp;Next, or Sui in settings; an optional Root mode for Magisk and KernelSU is also available.</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>How does Wy Store behave in a Work Profile or Shelter?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>Wy&nbsp;Store is built for reliable background checks in Android Work Profile and Shelter: it automatically reschedules periodic jobs when the profile unlocks or the app updates, runs catch-up checks if a window was missed, and provides dedicated Work Profile battery optimization guidance.</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>How do I migrate existing RuStore apps without losing data?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>The 4-step first-launch wizard (or the Apps tab) detects apps installed from RuStore and adopts them in place. Because signing certificates match, you never have to uninstall apps or lose local data — Wy&nbsp;Store starts tracking updates right away.</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>Does Wy Store work on Android TV, Google TV, and via adb?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>Yes. The exact same APK works on Android&nbsp;TV and Google&nbsp;TV with a D-pad remote interface, voice search, and selectable TV, phone, or combined catalogs. Wy&nbsp;Store also supports headless installation flows over <code>adb</code> without root.</p>
+      </div>
+    </details>
+  </section>
+
+  <section id="help" class="pg-faq-group" aria-labelledby="help-title">
+    <h2 id="help-title">App Requests &amp; Help</h2>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>How can I request a Google Play app for Wy Store Library without an account?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>Use the anonymous <a href="../../feedback/?tab=app&amp;lang=en">App Request form</a> — simply provide the app name or paste a Google&nbsp;Play share link. You can also open an issue directly in the <a href="https://github.com/wyrtensi/wystore-library/issues/new" target="_blank" rel="noopener">wyrtensi/wystore-library</a> GitHub repository.</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>How do I add a custom GitHub or F-Droid repository?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>For GitHub, tap the <strong>+</strong> button and enter <code>owner/repo</code> or a full repository URL — Wy&nbsp;Store automatically selects stable releases and compatible APK assets. For F-Droid, open <strong>Settings → App sources</strong> to toggle the IzzyOnDroid preset in one tap or add any custom HTTPS repository (<code>https://</code> or <code>fdroidrepos://</code>).</p>
+      </div>
+    </details>
+
+    <details class="pg-faq-item">
+      <summary>
+        <span>What happens to installed apps if I uninstall Wy Store?</span>
+        <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
+      </summary>
+      <div class="pg-faq-answer">
+        <p>All installed apps remain on your device with their data untouched and keep working normally, because Android installs them directly as standard apps signed by their original publishers.</p>
+      </div>
+    </details>
+  </section>
+
+  <section id="compare" class="pg-section" aria-labelledby="compare-title">
+    <div class="pg-section-head">
+      <h2 id="compare-title">Honest App Store Comparison</h2>
+      <p>Each store serves a distinct role — here is how they compare side by side.</p>
+    </div>
+    <div class="pg-compare-wrap">
+      <table class="pg-compare-table">
+        <thead>
+          <tr>
+            <th scope="col">Feature</th>
+            <th scope="col" class="is-wy">Wy Store</th>
+            <th scope="col">RuStore</th>
+            <th scope="col">Google Play (in Russia)</th>
+            <th scope="col">F-Droid</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Russian apps (banks, Gosuslugi)</th>
+            <td class="is-wy">Yes (from RuStore)</td>
+            <td>Yes</td>
+            <td>Partial, missing sanctioned banks</td>
+            <td>No</td>
+          </tr>
+          <tr>
+            <th scope="row">International apps (ChatGPT, Spotify, etc.)</th>
+            <td class="is-wy">Yes (Wy Store Library)</td>
+            <td>No</td>
+            <td>Many unavailable in Russia</td>
+            <td>No</td>
+          </tr>
+          <tr>
+            <th scope="row">Open-source (GitHub &amp; F-Droid)</th>
+            <td class="is-wy">Yes (122+ GitHub + F-Droid / IzzyOnDroid)</td>
+            <td>No</td>
+            <td>Limited</td>
+            <td>Yes (FOSS only)</td>
+          </tr>
+          <tr>
+            <th scope="row">Account login</th>
+            <td class="is-wy">Not required</td>
+            <td>Required for some features &amp; purchases</td>
+            <td>Google account required</td>
+            <td>Not required</td>
+          </tr>
+          <tr>
+            <th scope="row">Ads &amp; trackers in client</th>
+            <td class="is-wy">None (MIT open source)</td>
+            <td>Ads &amp; analytics present</td>
+            <td>Ads &amp; analytics present</td>
+            <td>None</td>
+          </tr>
+          <tr>
+            <th scope="row">Delta updates (ZSTD)</th>
+            <td class="is-wy">Yes (RuStore, Library, self-updates)</td>
+            <td>Partial</td>
+            <td>Yes</td>
+            <td>No</td>
+          </tr>
+          <tr>
+            <th scope="row">Android TV / Google TV</th>
+            <td class="is-wy">Yes (same APK)</td>
+            <td>Separate build</td>
+            <td>Yes</td>
+            <td>Limited</td>
+          </tr>
+          <tr>
+            <th scope="row">Paid apps &amp; in-app purchases</th>
+            <td class="is-wy">No (free apps only)</td>
+            <td>Yes</td>
+            <td>Restricted in Russia</td>
+            <td>No</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="rightsholders" class="pg-rightsholders" aria-labelledby="rightsholders-title">
+    <h2 id="rightsholders-title">For Rights Holders &amp; Developers</h2>
+    <p>
+      Wy&nbsp;Store is an independent non-commercial open-source project. If you are a rights holder or developer with a catalog takedown or listing inquiry, contact the maintainer directly. The email address is hidden from automated crawlers and spam harvesters — click the button below to reveal it.
+    </p>
+    <div class="pg-contact-row">
+      <button
+        type="button"
+        class="pg-contact-btn"
+        data-contact-reveal
+        data-copy-label="Copy"
+        data-copied-label="Copied"
+        data-copy-fail-label="Copy manually"
+        aria-expanded="false"
+      >Reveal contact email</button>
+      <span data-contact-slot data-nosnippet hidden></span>
+      <noscript><span>JavaScript is disabled — please use the <a href="../../feedback/?lang=en">feedback page</a>.</span></noscript>
+    </div>
+  </section>
+
+  <footer class="pg-footer">
+    <p class="pg-footer-links">
+      <a href="../">Home</a>
+      <span aria-hidden="true">·</span>
+      <a href="../catalog/">Catalog</a>
+      <span aria-hidden="true">·</span>
+      <a href="../../feedback/?lang=en">Feedback</a>
+      <span aria-hidden="true">·</span>
+      <a href="../../donate/?lang=en">Support project</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://wystore.ru/virustotal/" target="_blank" rel="noopener">VirusTotal</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/wyrtensi/wystore" target="_blank" rel="noopener">GitHub</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/wyrtensi/wystore-library" target="_blank" rel="noopener">Wy Store Library</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://t.me/+_YytpJdDHgQ4OTYy" target="_blank" rel="noopener">Telegram</a>
+    </p>
+    <p class="pg-footer-note">
+      Independent open-source project (MIT). Not an official RuStore, Google, or VK client. Cookie-free self-hosted visit counter: <a href="https://stats.wyrtensi.ru/" target="_blank" rel="noopener">stats.wyrtensi.ru</a>.
+    </p>
+  </footer>
+</main>
+
+<script src="../../assets/pages.js" defer></script>
+<!-- Visit counter: GoatCounter on our server, reached through this site. -->
+<script src="/assets/stats.js" defer></script>
+<script data-goatcounter="/stats/count" src="/stats/count.js" defer></script>
+
+</body>
+</html>

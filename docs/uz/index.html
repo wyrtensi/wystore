@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Wy Store — Android uchun yagona ilovalar katalogi</title>
-<meta name="description" content="Android uchun yagona doʻkon va ilovalar katalogi: RuStore’dagi Rossiya ilovalari, Wy Store Library orqali ommabop xorijiy ilovalar, GitHub relizlari va F-Droid. Avtorizatsiyasiz, reklamasiz, ochiq kod (MIT).">
-<meta name="keywords" content="Wy Store, Android ilovalar katalogi, RuStore, Wy Store Library, GitHub Releases, F-Droid, APK, Android TV">
+<title>Wy Store — Rossiya ilovalari va undan ham koʻprogʻi | Android doʻkoni</title>
+<meta name="description" content="RuStore’dagi Rossiya ilovalari hamda Rossiya Google Play va RuStore’da yoʻq ommabop xorijiy ilovalar, plus GitHub va F-Droid. Kirishsiz, reklamasiz, ochiq kod (MIT).">
+<meta name="keywords" content="Wy Store, Rossiya ilovalari Android, Android ilovalar doʻkoni, RuStore reklamasiz, Wy Store Library, GitHub Releases, F-Droid, APK, Android TV">
 <link rel="canonical" href="https://wystore.ru/uz/">
 <link rel="alternate" hreflang="ru" href="https://wystore.ru/">
 <link rel="alternate" hreflang="en" href="https://wystore.ru/en/">
@@ -19,17 +19,32 @@
 <meta name="theme-color" content="#15161a">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="uz_UZ">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:locale:alternate" content="uk_UA">
+<meta property="og:locale:alternate" content="be_BY">
+<meta property="og:locale:alternate" content="kk_KZ">
+<meta property="og:locale:alternate" content="lv_LV">
+<meta property="og:locale:alternate" content="zh_CN">
 <meta property="og:site_name" content="Wy Store">
-<meta property="og:title" content="Wy Store — Android uchun yagona ilovalar katalogi">
-<meta property="og:description" content="RuStore’dagi Rossiya ilovalari, Wy Store Library orqali xorijiy ilovalar, GitHub relizlari va F-Droid. Avtorizatsiyasiz, reklamasiz, ochiq kod (MIT).">
+<meta property="og:title" content="Wy Store — Rossiya ilovalari va undan ham koʻprogʻi">
+<meta property="og:description" content="RuStore’dagi Rossiya ilovalari va Rossiya Google Play hamda RuStore’da yoʻq xorijiy ilovalar, plus GitHub va F-Droid. Kirishsiz, reklamasiz, ochiq kod (MIT).">
 <meta property="og:url" content="https://wystore.ru/uz/">
 <meta property="og:image" content="https://wystore.ru/assets/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Wy Store — Rossiya ilovalari va undan ham koʻprogʻi, Android hamda Android TV uchun ochiq doʻkon">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Wy Store — Rossiya ilovalari va undan ham koʻprogʻi">
+<meta name="twitter:description" content="RuStore’dagi Rossiya ilovalari va Wy Store Library orqali xorijiy ilovalar, plus GitHub va F-Droid. Kirishsiz va reklamasiz.">
+<meta name="twitter:image" content="https://wystore.ru/assets/img/og.png">
+<meta name="twitter:image:alt" content="Wy Store — Rossiya ilovalari va undan ham koʻprogʻi, Android hamda Android TV uchun ochiq doʻkon">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
 <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
 <link rel="icon" href="../assets/img/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="../assets/img/icon-180.png">
+<link rel="manifest" href="../site.webmanifest">
 <link rel="preload" href="../assets/fonts/manrope-500.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="../assets/fonts/manrope-400.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="../assets/img/shots/ru-home.webp" as="image">
@@ -42,30 +57,75 @@
   "@graph": [
     {
       "@type": "WebSite",
-      "@id": "https://wystore.ru/uz/#website",
-      "url": "https://wystore.ru/uz/",
+      "@id": "https://wystore.ru/#website",
+      "url": "https://wystore.ru/",
       "name": "Wy Store",
-      "alternateName": "Android uchun yagona ilovalar katalogi",
-      "description": "Android uchun yagona doʻkon va ilovalar katalogi: RuStore’dagi Rossiya ilovalari, Wy Store Library orqali xorijiy ilovalar, GitHub relizlari va F-Droid. Avtorizatsiyasiz, reklamasiz, ochiq kod (MIT).",
-      "inLanguage": "uz"
+      "alternateName": "Rossiya ilovalari — va undan ham koʻprogʻi",
+      "description": "RuStore’dagi Rossiya ilovalari hamda Rossiya Google Play va RuStore’da yoʻq ommabop xorijiy ilovalar, plus GitHub va F-Droid. Kirishsiz, reklamasiz, ochiq kod (MIT).",
+      "inLanguage": ["ru", "en", "uk", "be", "kk", "uz", "lv", "zh"]
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://wystore.ru/uz/",
+      "url": "https://wystore.ru/uz/",
+      "name": "Wy Store — Rossiya ilovalari va undan ham koʻprogʻi | Android doʻkoni",
+      "description": "RuStore’dagi Rossiya ilovalari hamda Rossiya Google Play va RuStore’da yoʻq ommabop xorijiy ilovalar, plus GitHub va F-Droid. Kirishsiz, reklamasiz, ochiq kod (MIT).",
+      "inLanguage": "uz",
+      "isPartOf": { "@id": "https://wystore.ru/#website" },
+      "about": { "@id": "https://wystore.ru/#app" }
     },
     {
       "@type": "SoftwareApplication",
       "@id": "https://wystore.ru/#app",
       "name": "Wy Store",
-      "alternateName": "Android uchun yagona ilovalar katalogi",
+      "alternateName": "Rossiya ilovalari — va undan ham koʻprogʻi",
+      "description": "Android va Android TV uchun ochiq ilovalar doʻkoni: RuStore’dagi Rossiya xizmatlari reklamasiz, Wy Store Library orqali xorijiy ilovalar Google hisobisiz, GitHub Releases’dagi 122+ loyiha va F-Droid.",
       "url": "https://wystore.ru/uz/",
       "applicationCategory": "UtilitiesApplication",
-      "operatingSystem": "Android 9.0+",
-      "softwareVersion": "0.5.0",
+      "applicationSubCategory": "Android App Store",
+      "operatingSystem": "Android 9.0+, Android TV, Google TV",
+      "softwareVersion": "0.8.2",
+      "fileSize": "38MB",
       "downloadUrl": "https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk",
+      "releaseNotes": "https://github.com/wyrtensi/wystore/blob/main/CHANGELOG.md",
+      "softwareHelp": "https://wystore.ru/faq/",
       "license": "https://github.com/wyrtensi/wystore/blob/main/LICENSE",
       "isAccessibleForFree": true,
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" },
+      "featureList": [
+        "RuStore’dagi Rossiya ilovalari reklamasiz va avtorizatsiyasiz",
+        "Asl imzolar bilan Wy Store Library xorijiy ilovalari",
+        "GitHub Releases’dagi 122+ saralangan loyiha va istalgan repozitoriyni qoʻshish",
+        "F-Droid, IzzyOnDroid va foydalanuvchi repozitoriylarini qoʻllab-quvvatlash",
+        "Oʻrnatishdan oldin ishlab chiquvchi imzosi va SHA-256 tekshiruvi",
+        "Fonda ZSTD delta yangilanishlar, Shizuku, ixtiyoriy Root va Android TV"
+      ],
       "image": "https://wystore.ru/assets/img/icon-512.png",
-      "screenshot": "https://wystore.ru/assets/img/shots/ru-home.webp",
+      "screenshot": [
+        "https://wystore.ru/assets/img/shots/ru-home.webp",
+        "https://wystore.ru/assets/img/shots/ru-search.webp",
+        "https://wystore.ru/assets/img/shots/ru-github.webp",
+        "https://wystore.ru/assets/img/shots/ru-app.webp",
+        "https://wystore.ru/assets/img/shots/ru-updates.webp",
+        "https://wystore.ru/assets/img/shots/ru-library.webp"
+      ],
+      "inLanguage": ["ru", "en", "uk", "be", "kk", "uz", "lv", "zh", "sr"],
       "author": { "@type": "Person", "name": "wyrtensi", "url": "https://github.com/wyrtensi" },
-      "sameAs": "https://github.com/wyrtensi/wystore"
+      "sameAs": [
+        "https://github.com/wyrtensi/wystore",
+        "https://github.com/wyrtensi/wystore-library",
+        "https://t.me/+_YytpJdDHgQ4OTYy"
+      ]
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://wystore.ru/#code",
+      "name": "Wy Store",
+      "codeRepository": "https://github.com/wyrtensi/wystore",
+      "programmingLanguage": "Kotlin",
+      "runtimePlatform": "Android",
+      "license": "https://github.com/wyrtensi/wystore/blob/main/LICENSE",
+      "targetProduct": { "@id": "https://wystore.ru/#app" }
     }
   ]
 }
@@ -76,6 +136,10 @@
 <canvas id="warp" aria-hidden="true"></canvas>
 
 <header class="masthead">
+  <nav class="nav-pages" aria-label="Sayt boʻlimlari">
+    <a href="../catalog/">Katalog</a>
+    <a href="../faq/">Savollar</a>
+  </nav>
   <nav class="nav" aria-label="Havolalar">
     <a class="nav-pill nav-donate" href="../donate/" aria-label="Donut uchun qo'llab-quvvatlash" title="Donut uchun qo'llab-quvvatlash"><svg viewBox="0 0 32 32" width="16" height="16" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="13.8" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.28"/><circle cx="16" cy="16" r="9.75" stroke="currentColor" stroke-width="5.2"/><path d="M7.7 11.2A9.75 9.75 0 0 1 18.4 6.6" stroke="#fff7f0" stroke-width="1.9" stroke-linecap="round"/><path d="M23.1 9.6l1.7 1.3M25.0 19.1l-.7 2.0M10.9 24.5l2.0.6" stroke="#fff7f0" stroke-width="1.75" stroke-linecap="round" opacity="0.88"/></svg><span class="nav-pill-text">Donut uchun qo'llab-quvvatlash</span></a>
     <a class="nav-pill nav-feedback" href="../feedback/" aria-label="Fikr-mulohaza" title="Fikr-mulohaza"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 4.2A2.2 2.2 0 0 1 4.4 2h7.2a2.2 2.2 0 0 1 2.2 2.2v5a2.2 2.2 0 0 1-2.2 2.2H6.8L3.6 14v-2.6a1.4 1.4 0 0 1-1.4-1.4V4.2Z"/><path d="M5.2 5.5h5.6M5.2 8.1h3.6"/></svg><span class="nav-pill-text">Fikr-mulohaza</span></a>
@@ -101,11 +165,11 @@
 
     <section class="scene is-on" id="hero" tabindex="-1" data-screen="home" data-label="Asosiy">
       <p class="brandline" style="--i:0"><img src="../assets/img/icon-192.webp" width="192" height="192" alt="">Wy&nbsp;Store</p>
-      <h1 style="--i:1">Android uchun yagona ilovalar katalogi — <em>avtorizatsiyasiz va reklamasiz</em></h1>
+      <h1 style="--i:1">Rossiya ilovalari — <em>va undan ham koʻprogʻi</em></h1>
       <p style="--i:2">
-        RuStore’dagi Rossiya ilovalari, Rossiya hududida mavjud boʻlmagan ommabop xorijiy ilovalar
-        (<a href="https://github.com/wyrtensi/wystore-library">Wy&nbsp;Store Library</a> ochiq katalogi orqali),
-        shuningdek ochiq GitHub relizlari va F-Droid. Android tizim oʻrnatgichi orqali toʻgʻridan-toʻgʻri yuklab olish va oʻrnatish.
+        RuStore’dagi Rossiya banklari, xizmatlari va marketpleyslari reklamasiz va kirishsiz —
+        shuningdek Rossiya Google&nbsp;Play hamda RuStore’da yoʻq ommabop xorijiy ilovalar (ChatGPT,
+        Spotify, Canva, DeepL va boshqalar), plus GitHub va F-Droid ochiq loyihalari.
       </p>
       <p class="cta" style="--i:3">
         <a class="btn" data-download href="https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk">
@@ -116,18 +180,18 @@
         <img class="badge" fetchpriority="low" decoding="async" alt="GitHub’dan yuklab olishlar soni" width="120" height="20" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fstats.wyrtensi.ru%2Fdata%2Fwystore-downloads.json&amp;style=flat-square&amp;label=yuklashlar&amp;labelColor=25262b&amp;color=a85a38">
         <a class="scan-badge" href="https://wystore.ru/virustotal/" target="_blank" rel="noopener" title="Soʻnggi reliz uchun VirusTotal hisoboti"><img class="badge" fetchpriority="low" decoding="async" alt="VirusTotal" width="230" height="20" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwyrtensi%2Fwystore%2Frelease-reports%2Fvirustotal-latest.json&amp;style=flat&amp;logo=virustotal&amp;logoColor=white&amp;labelColor=202938&amp;cacheSeconds=300"></a>
       </p>
-      <p class="small" style="--i:4">Android 9.0 va undan yangi · telefonlar va Android&nbsp;TV · taxminan 38 MB · ochiq kod (MIT)</p>
+      <p class="small" style="--i:4">Android 9.0+ · telefonlar va Android&nbsp;TV · ~38 MB · kirishsiz va reklamasiz · MIT</p>
     </section>
 
     <section class="scene" id="search" tabindex="-1" data-screen="search" data-label="Qidiruv">
-      <h2 style="--i:0">Yagona qidiruv va toifalar</h2>
+      <h2 style="--i:0">Toʻrtta doʻkon oʻrniga bitta qidiruv</h2>
       <p style="--i:1">
-        Nomi, ishlab chiquvchisi yoki package name boʻyicha barcha manbalardan bir vaqtda qidiring.
-        Bitta ixcham qatorda — manba va toifa ochiluvchi roʻyxatlari, qidiruv tugmasi esa kiritish maydonining oʻziga joylashtirilgan.
+        Kerakli Rossiya, xorijiy va ochiq kodli ilovalarni nomi, ishlab chiquvchisi yoki package ID
+        boʻyicha barcha manbalardan bir vaqtda toping — turli doʻkonlar orasida almashmasdan.
       </p>
       <p style="--i:2">
-        Toifalarni boʻlimlar orasida oʻtmasdan toʻgʻridan-toʻgʻri qidiruv ekranida koʻrish mumkin.
-        Natijalarda manba va holat darhol koʻrinadi: oʻrnatilgan, yangilanishi bor yoki oʻrnatishga tayyor.
+        Manba va toifa filtrlari bir qatorga joylashtirilgan, natijalarda esa fayl qayerdan kelishi
+        va ilova holati darhol koʻrinadi: oʻrnatilgan, yangilanishi bor yoki oʻrnatishga tayyor.
       </p>
       <p class="nav-links" style="--i:3">
         <button class="link" type="button" data-go="prev">← Orqaga</button>
@@ -136,16 +200,16 @@
     </section>
 
     <section class="scene" id="github" tabindex="-1" data-screen="github" data-label="Manbalar">
-      <h2 style="--i:0">Toʻrtta ilova manbasi</h2>
+      <h2 style="--i:0">Toʻrtta manba — hammasi bir joyda</h2>
       <p style="--i:1">
-        <strong>RuStore</strong> — Rossiya ilovalari va xizmatlari toʻgʻridan-toʻgʻri katalog serverlaridan.
+        <strong>RuStore</strong> — Rossiya banklari va xizmatlari ortiqcha reklamasiz.
         <strong><a href="https://github.com/wyrtensi/wystore-library">Wy&nbsp;Store Library</a></strong> —
-        Rossiya hududida mavjud boʻlmagan ommabop xorijiy ilovalarning ochiq katalogi.
+        Rossiya Google&nbsp;Play va RuStore’da yoʻq ommabop xorijiy ilovalar, asl imzolar bilan va Google’ga kirmasdan.
       </p>
       <p style="--i:2">
-        <strong>GitHub Releases</strong> — 96+ ochiq kodli ilovalar toʻplami hamda har qanday repozitoriyni
-        havola yoki <code>owner/repo</code> orqali qoʻshish uchun tezkor <code>+</code> tugmasi.
-        <strong>F-Droid</strong> — rasmiy repozitoriy, yoqiladigan IzzyOnDroid va foydalanuvchi repozitoriylari.
+        <strong>GitHub Releases</strong> — 122+ saralangan ochiq loyiha va istalgan <code>owner/repo</code>
+        uchun <code>+</code> tugmasi. <strong>F-Droid</strong> — rasmiy katalog, IzzyOnDroid va shaxsiy repozitoriylar.
+        <a href="../catalog/">Saytdagi katalog vitrinasini</a> koʻring (mintaqaviy cheklovlar sabab ayrim ilovalar va toifalar ochiq veb-roʻyxatdan yashirilgan — toʻliq katalog Wy&nbsp;Store ilovasi va ochiq repozitoriylarda mavjud).
       </p>
       <p class="nav-links" style="--i:3">
         <button class="link" type="button" data-go="prev">← Orqaga</button>
@@ -154,14 +218,14 @@
     </section>
 
     <section class="scene" id="app" tabindex="-1" data-screen="app" data-label="Kartochka">
-      <h2 style="--i:0">Yangilangan ilova kartochkasi</h2>
+      <h2 style="--i:0">Halol va tushunarli kartochka</h2>
       <p style="--i:1">
-        Barcha muhim ma’lumotlar koʻz oldingizda: «Oʻrnatish» tugmasi ostida yuklab olishlar soni,
-        muvozanatli 2×2 xususiyatlar jadvali (versiya, hajm, Android va reyting) va skrinshotlar ustidagi «Yangiliklar» boʻlimi.
+        Versiya, hajm, Android talablari, reyting va oʻzgarishlar roʻyxati skrinshotlardan avval va
+        reklama bannerlarisiz darhol koʻrinadi.
       </p>
       <p style="--i:2">
-        Oʻrnatishdan oldin ishlab chiquvchi imzosi va versiyasi tekshiriladi. Yigʻiladigan «Qoʻshimcha» boʻlimida
-        package ID va SHA-256 nazorat summasi mavjud, yuklash paytida esa ravon indikator hamda toʻxtatish sabablari koʻrsatiladi.
+        Tizim oʻrnatgichini ochishdan oldin Wy&nbsp;Store ishlab chiquvchi imzosi va versiyasini
+        tekshiradi, «Qoʻshimcha» boʻlimida esa package ID va SHA-256 nazorat summasini koʻrsatadi.
       </p>
       <p class="nav-links" style="--i:3">
         <button class="link" type="button" data-go="prev">← Orqaga</button>
@@ -170,20 +234,19 @@
     </section>
 
     <section class="scene" id="updates" tabindex="-1" data-screen="updates" data-label="Yangilanishlar">
-      <h2 style="--i:0">Fonda yangilanish va oʻrnatish usullari</h2>
+      <h2 style="--i:0">Ortiqcha ovoragarchiliksiz yangilanishlar</h2>
       <p style="--i:1">
-        Wy&nbsp;Store yangilanishlarni jadval boʻyicha tekshiradi, fonda yuklab oladi hamda RuStore,
-        Wy&nbsp;Store Library va Wy&nbsp;Store’ning oʻzini yangilashi uchun toʻliq APK’ga avtomatik
-        qaytuvchi ZSTD delta yangilanishlarni qoʻllab-quvvatlaydi. «Yangilanishlar» yorligʻida
-        «Oxirgi 24 soatda yangilangan» yigʻiluvchi roʻyxati mavjud, bildirishnomalar esa sukut boʻyicha ovozsiz.
+        Jadval boʻyicha tekshirish hamda RuStore, Wy&nbsp;Store Library va Wy&nbsp;Store’ning oʻzi uchun
+        ZSTD delta patchlari trafikni tejaydi va xatolikda avtomatik ravishda toʻliq APK’ga qaytadi.
+        Bildirishnomalar sukut boʻyicha ovozsiz, 24 soatlik tarix esa doim qoʻl ostida.
       </p>
       <table class="tbl" style="--i:2">
         <caption class="vh">Oʻrnatish va yangilash usullari</caption>
         <tbody>
-          <tr><th scope="row">Tizim oʻrnatgichi</th><td>maxsus huquqlarsiz standart usul; Android 12+ tizimida Wy&nbsp;Store oʻrnatgan ilovalar koʻpincha tasdiqsiz yangilanadi</td></tr>
+          <tr><th scope="row">Tizim oʻrnatgichi</th><td>maxsus huquqlarsiz darhol ishlaydi; Android 12+ tizimida Wy&nbsp;Store ilovalari koʻpincha ortiqcha oynasiz yangilanadi</td></tr>
           <tr><th scope="row">Shizuku</th><td>root huquqisiz jim oʻrnatish va fon yangilanishlari</td></tr>
-          <tr><th scope="row">Root</th><td>xohishga koʻra: Android oynalarisiz oʻrnatish, yangilash va oʻchirish; sozlamalarda yoqiladi</td></tr>
-          <tr><th scope="row">Android&nbsp;TV</th><td>aynan shu APK, pult uchun interfeys va TV katalogi; oʻrnatishga tayyor yangilanishlar asosiy sahifada koʻrsatiladi</td></tr>
+          <tr><th scope="row">Root</th><td>ixtiyoriy: tizim oynalarisiz oʻrnatish, yangilash va oʻchirish; sozlamalarda yoqiladi</td></tr>
+          <tr><th scope="row">Android&nbsp;TV</th><td>aynan shu APK, pult uchun interfeys, TV katalogi va bosh ekrandagi tayyor yangilanishlar</td></tr>
         </tbody>
       </table>
       <p class="nav-links" style="--i:3">
@@ -193,16 +256,15 @@
     </section>
 
     <section class="scene" id="library" tabindex="-1" data-screen="library" data-label="Ilovalar">
-      <h2 style="--i:0">Ilovalar</h2>
+      <h2 style="--i:0">Oʻrnatilgan ilovalarda toʻliq tartib</h2>
       <p style="--i:1">
-        Boʻlim qurilmadagi oʻrnatgich va doʻkonlarni avtomatik aniqlaydi: Wy&nbsp;Store, RuStore,
-        Google&nbsp;Play, AppGallery, Galaxy&nbsp;Store, GetApps, F-Droid va boshqalar. Ixcham ochiluvchi
-        menyular saralashni (nomi yoki yangilanish sanasi, teskari tartib bilan), manbani hamda holat /
-        avtoyangilanishni boshqaradi, «Tiklash» tugmasi esa filtrlarni bir bosishda tozalaydi.
+        Wy&nbsp;Store dasturlar qayerdan oʻrnatilganini oʻzi aniqlaydi: Wy&nbsp;Store, RuStore,
+        Google&nbsp;Play, AppGallery, Galaxy&nbsp;Store, GetApps yoki F-Droid. Manba, holat va
+        avtoyangilanish filtrlari bir necha bosishda tartib keltirish imkonini beradi.
       </p>
       <p style="--i:2">
-        Birinchi ishga tushirishda 4 bosqichli sozlash ustasi imzolar va boshqa doʻkonlarni inobatga olib
-        ilovalarni ehtiyotkorlik bilan qabul qilishga va oxirgi bosqichda toifalar boʻyicha asosiy ilovalarni tanlashga yordam beradi.
+        Birinchi ishga tushirishda 4 bosqichli usta RuStore ilovalarini ma’lumotlarni yoʻqotmasdan va
+        imzolarni tekshirgan holda qabul qiladi, soʻng toifalar boʻyicha asosiy ilovalarni taklif qiladi.
       </p>
       <p class="nav-links" style="--i:3">
         <button class="link" type="button" data-go="prev">← Orqaga</button>
@@ -212,19 +274,20 @@
 
     <section class="scene" id="privacy" tabindex="-1" data-label="Maxfiylik">
       <ul class="nos">
-        <li>Avtorizatsiya <span>yoʻq</span>.</li>
+        <li>Kirish <span>yoʻq</span>.</li>
         <li>Reklama <span>yoʻq</span>.</li>
-        <li>Analitika <span>yoʻq</span>.</li>
+        <li>Kuzatuv <span>yoʻq</span>.</li>
         <li><span>Ochiq</span> kod (MIT).</li>
       </ul>
       <p style="--i:5">
-        Wy&nbsp;Store akkaunt talab qilmaydi, reklama koʻrsatmaydi va analitika yigʻmaydi — ilova faqat
-        tanlangan manbalardan katalog va fayllarni oladi (<a href="https://github.com/wyrtensi/wystore/blob/main/PRIVACY.md">maxfiylik siyosati</a>).
-        Saytning oʻzida cookie va IP manzillarsiz faqat koʻrishlar hisoblagichi ishlaydi: <a href="https://stats.wyrtensi.ru/">stats.wyrtensi.ru</a>.
+        Ilova akkaunt soʻramaydi, reklama koʻrsatmaydi va analitika yigʻmaydi — soʻrovlar faqat
+        siz tanlagan manbalarga yuboriladi (<a href="https://github.com/wyrtensi/wystore/blob/main/PRIVACY.md">maxfiylik siyosati</a>).
+        Saytda cookie va IP saqlamasdan faqat ochiq koʻrishlar hisoblagichi ishlaydi: <a href="https://stats.wyrtensi.ru/">stats.wyrtensi.ru</a>.
       </p>
       <p style="--i:6">
-        <strong>Fikr-mulohaza.</strong> Xatolik haqida xabar berish, gʻoya ulashish yoki Google&nbsp;Play’dan
-        ilova qoʻshishni soʻrash uchun <a href="../feedback/">fikr-mulohaza shaklidan</a> foydalaning.
+        <strong>Savollaringiz bormi?</strong> Xavfsizlik, yangilanishlar va Android&nbsp;TV boʻyicha
+        batafsil javoblar <a href="../faq/">«Savollar va javoblar» boʻlimida</a>, xatolik haqida xabar
+        berish yoki ilova soʻrash uchun esa <a href="../feedback/">fikr-mulohaza shakli</a> mavjud.
       </p>
       <p class="nav-links" style="--i:7">
         <button class="link" type="button" data-go="prev">← Orqaga</button>
@@ -233,7 +296,7 @@
     </section>
 
     <section class="scene" id="install" tabindex="-1" data-label="Oʻrnatish">
-      <h2 style="--i:0">Oʻrnatish</h2>
+      <h2 style="--i:0">Wy&nbsp;Store’ni oʻrnatish</h2>
       <p class="cta" style="--i:1">
         <a class="btn btn-xl" data-download href="https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk">
           <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8v8.4M4.6 6.9 8 10.3l3.4-3.4M2.4 13.2h11.2"/></svg>
@@ -245,7 +308,7 @@
       <ol class="steps" style="--i:2">
         <li>Yuklab olingan <code>wystore.apk</code> faylini oching.</li>
         <li>Android bir marta shu manbadan oʻrnatishga ruxsat soʻraydi.</li>
-        <li>Keyin Wy&nbsp;Store repozitoriydagi yangi relizlarni kuzatib, ZSTD delta patchlari orqali oʻzini oʻzi yangilaydi.</li>
+        <li>Keyin Wy&nbsp;Store GitHub relizlarini tekshirib, ixcham ZSTD delta patchi orqali oʻzini oʻzi yangilaydi.</li>
         <li>Televizorga — APK ni fayl menejeri bilan yuklab oling yoki kompyuterdan oʻrnating: <code>adb install wystore.apk</code>.</li>
       </ol>
       <figure class="warn" style="--i:3">
@@ -257,12 +320,14 @@
         </figcaption>
       </figure>
       <p class="fine" style="--i:4">
-        Wy&nbsp;Store’ning barcha versiyalari bitta ishlab chiquvchi kaliti bilan imzolangan, va
-        Android yangilanish paytida ilovani begona yigʻmaga almashtirishga yoʻl qoʻymaydi. Imzoni
-        qoʻlda tekshirish tartibi — <a href="https://github.com/wyrtensi/wystore/blob/main/SECURITY.md">xavfsizlik tavsifida</a>;
-        soʻnggi reliz hisoboti <a href="https://wystore.ru/virustotal/" target="_blank" rel="noopener">VirusTotal</a> sahifasida mavjud.
+        Wy&nbsp;Store’ning barcha versiyalari bitta ishlab chiquvchi kaliti bilan imzolangan — Android
+        yangilanish paytida ilovani begona yigʻmaga almashtirishga yoʻl qoʻymaydi. Imzoni qoʻlda
+        tekshirish — <a href="https://github.com/wyrtensi/wystore/blob/main/SECURITY.md">xavfsizlik tavsifida</a>;
+        soʻnggi reliz hisoboti <a href="https://wystore.ru/virustotal/" target="_blank" rel="noopener">VirusTotal</a> sahifasida ochiq.
       </p>
       <nav class="links" style="--i:5" aria-label="Loyiha havolalari">
+        <a href="../catalog/">Katalog</a>
+        <a href="../faq/">Savollar va javoblar</a>
         <a href="https://github.com/wyrtensi/wystore">Manba kodi</a>
         <a href="https://github.com/wyrtensi/wystore/releases">Relizlar</a>
         <a href="https://github.com/wyrtensi/wystore/blob/main/CHANGELOG.md">Oʻzgarishlar</a>
@@ -279,6 +344,7 @@
       <p class="fine" style="--i:7">
         Wy&nbsp;Store RuStore katalogi va serverlaridan foydalanadi, ammo uning jamoasidan mustaqil
         ravishda ishlab chiqiladi va RuStore’ning rasmiy mijozi emas. Bepul ilovalar qoʻllab-quvvatlanadi.
+        <a href="../faq/#rightsholders">Huquq egalariga</a>.
       </p>
     </section>
 
@@ -287,7 +353,7 @@
   <div class="stagepane" aria-hidden="true">
     <div class="phone">
       <div class="screen">
-        <img class="scr is-on" data-name="home" src="../assets/img/shots/ru-home.webp" width="560" height="1245" alt="">
+        <img class="scr is-on" fetchpriority="high" data-name="home" src="../assets/img/shots/ru-home.webp" width="560" height="1245" alt="">
         <img class="scr" decoding="async" data-name="search" data-src="../assets/img/shots/ru-search.webp" width="560" height="1245" alt="">
         <img class="scr" decoding="async" data-name="github" data-src="../assets/img/shots/ru-github.webp" width="560" height="1245" alt="">
         <img class="scr" decoding="async" data-name="app" data-src="../assets/img/shots/ru-app.webp" width="560" height="1245" alt="">

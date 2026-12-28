@@ -1,0 +1,69 @@
+name: Bug report / Сообщение об ошибке
+description: Report a bug or crash in the Wy Store Android or Android TV app
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report security vulnerabilities here — see [SECURITY.md](https://github.com/wyrtensi/wystore/blob/main/SECURITY.md).
+        For Google Play app requests (Wy Store Library), use [wystore.ru/feedback/?tab=app](https://wystore.ru/feedback/?tab=app) or [wyrtensi/wystore-library](https://github.com/wyrtensi/wystore-library/issues/new).
+  - type: input
+    id: app_version
+    attributes:
+      label: Wy Store version
+      description: Found in Settings -> About
+      placeholder: "0.8.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: device_type
+    attributes:
+      label: Device type
+      options:
+        - Phone / Tablet
+        - Android TV / Google TV
+        - Work Profile / Shelter
+    validations:
+      required: true
+  - type: input
+    id: android_info
+    attributes:
+      label: Android version and device model
+      placeholder: "Android 15, Pixel 8"
+    validations:
+      required: true
+  - type: dropdown
+    id: install_mode
+    attributes:
+      label: Install mode
+      options:
+        - System installer
+        - Shizuku / Shizuku Next / Sui
+        - Root (Magisk / KernelSU / other)
+        - adb
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. See error
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics report (optional)
+      description: "Settings -> About -> Diagnostics report (contains no accounts, links, or file paths)."
+      render: text

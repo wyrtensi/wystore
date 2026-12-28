@@ -1,0 +1,155 @@
+# Wy Store — Complete Reference
+
+> Российские приложения — и даже больше.
+> Russian apps — and even more.
+
+## Overview
+
+Wy Store (`app.wystore`, current version 0.8.2) is an independent, free, open-source (MIT) Android and Android TV application store written in Kotlin and Jetpack Compose. It requires no user account, displays no advertisements, and embeds no third-party analytics SDKs.
+
+Wy Store unifies four app sources in a single catalog and update queue:
+1. **RuStore** — public catalog and APK download infrastructure for Russian apps (banks, Gosuslugi, marketplaces, transport, delivery) without RuStore's ads, push bloat, or login requirement. Wy Store is independent and not an official RuStore client.
+2. **Wy Store Library** (`https://github.com/wyrtensi/wystore-library`) — open static JSON catalog of popular international Android apps unavailable in Russian Google Play and RuStore. Delivers unmodified, original publisher-signed split-APK sets matched to each device's Android SDK, CPU ABI (64-bit / 32-bit fallback), screen density, and language without Google sign-in.
+3. **GitHub Releases** — 122+ curated open-source Android apps plus a quick "+" action to add any public `owner/repo` or GitHub URL, automatically selecting stable releases and matching APK artifacts.
+4. **F-Droid & IzzyOnDroid** — native `index-v2` support, official F-Droid repository, one-tap IzzyOnDroid preset, and custom HTTPS repositories (`https://` and `fdroidrepos://`) with ETag caching and SHA-256 verification.
+
+## Installation, Updates, and Platform Support
+
+- **Minimum OS:** Android 9.0 (API 28), targeting Android 16 (API 36), single APK (~38 MB) for phones, tablets, Android TV, and Google TV.
+- **Three installation modes:**
+  1. Standard Android system installer (default, zero special permissions beyond "Install unknown apps").
+  2. Shizuku / Shizuku Next / Sui for silent dialog-free single and split-APK installs and updates without root, with automatic fallback to the system installer if the service is stopped.
+  3. Optional Root mode (Magisk, KernelSU, etc., disabled by default) with session-based installation.
+- **ZSTD delta updates:** Supported for RuStore, Wy Store Library, and Wy Store self-updates (3-release window). Downloads only changed APK bytes, supports HTTP Range resume, verifies SHA-256 and certificate signature, and automatically falls back to a full APK download on any mismatch.
+- **First-launch setup wizard:** 4-step wizard that lets users choose sources, grant permissions, adopt existing RuStore apps in place without data loss, and pick starter apps by category.
+- **Work Profile / Shelter support:** Automatically reschedules background update checks on profile unlock and app update, runs catch-up checks if a schedule window was missed, and provides Work Profile battery optimization guidance.
+- **Android TV / Google TV:** Same APK includes a D-pad remote interface with top navigation tabs, voice/text search, and selectable TV / phone / combined catalogs.
+- **ADB automation:** Supports headless install/update workflows over `adb` without root.
+- **9 interface languages:** Russian, English, Ukrainian, Belarusian, Kazakh, Uzbek, Latvian, Simplified Chinese, Serbian.
+
+## Security & Privacy Model
+
+- **Pre-install verification:** Before handing files to Android, Wy Store verifies package ID, `versionCode`, split-APK set completeness, SHA-256 checksums, and signing certificate compatibility with any installed version. Signature conflicts or downgrades are never applied silently.
+- **Release signing fingerprint (SHA-256):** `33:dc:b5:00:61:a0:81:90:f6:8b:be:e2:d7:43:be:38:ad:4f:73:07:d9:8d:c1:8d:d7:e7:67:19:c8:15:a2:58` (`33dcb50061a08190f68bbee2d743be38ad4f7307d98dc18dd7e76719c815a258`).
+- **VirusTotal checks:** Every release APK is scanned publicly; latest report is linked at https://wystore.ru/virustotal/.
+- **Google Play Protect:** Standard Android warning for sideloaded APKs outside Google Play; users can verify the SHA-256 certificate fingerprint via `apksigner verify --print-certs` and check the public VirusTotal report.
+- **Network & telemetry:** The Android app has no proprietary backend, sends no telemetry, and connects only to user-enabled app sources and GitHub Releases for self-updates. Website traffic on `wystore.ru` is measured by a self-hosted, cookie-free GoatCounter instance with public statistics at https://stats.wyrtensi.ru/.
+- **Boundaries:** Free apps only (no paid apps, no DRM bypass, no Google Play Billing). Wy Store verifies APK delivery and publisher signature integrity, not third-party app internals.
+
+## Wy Store Library Showcase Index (61 Apps)
+
+This public web catalogue is an abridged showcase rather than the full directory (916 verified device variants shown here): some apps and categories are omitted on the website due to regional regulatory restrictions. На сайте показана неполная витрина каталога: часть приложений и категорий скрыта из публичного веб-списка из-за региональных ограничений и законодательных требований. The complete live index (68 apps / 1018 variants) is available inside the Wy Store app and in the open repositories https://github.com/wyrtensi/wystore-library and https://github.com/wyrtensi/wystore.
+
+- **ABC News: Live & Breaking** (ABC News: Live & Breaking) — `com.abc.abcnews` | Category: News (Новости) | Developer: Disney | Version: 8.103.0 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.abc.abcnews-library
+- **adidas Running: Run tracker** (adidas Running: Run tracker) — `com.runtastic.android` | Category: Health & fitness (Здоровье и фитнес) | Developer: adidas | Version: 14.14.0 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.runtastic.android-library
+- **Amazon Alexa** (Amazon Alexa) — `com.amazon.dee.app` | Category: Smart home (Умный дом) | Developer: Amazon Mobile LLC | Version: 2.2.739222.0 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.dee.app-library
+- **Amazon Fire TV** (Amazon Fire TV) — `com.amazon.storm.lightning.client.aosp` | Category: Entertainment (Развлечения) | Developer: Amazon Mobile LLC | Version: 4.10.0 (20 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.storm.lightning.client.aosp-library
+- **Amazon Flex** (Amazon Flex) — `com.amazon.flex.rabbit` | Category: Work (Работа) | Developer: Amazon Mobile LLC | Version: 3.145.2.46.0 (10 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.flex.rabbit-library
+- **Amazon Kindle: Reading App** (Amazon Kindle: Reading App) — `com.amazon.kindle` | Category: Books (Книги) | Developer: Amazon Mobile LLC | Version: 8.161.0.100(2.0.127636.0) (20 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.kindle-library
+- **Amazon Music: Songs & Podcasts** (Amazon Music: Songs & Podcasts) — `com.amazon.mp3` | Category: Music (Музыка) | Developer: Amazon Mobile LLC | Version: 26.44.1 (22 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.mp3-library
+- **Prime Video** (Prime Video) — `com.amazon.avod.thirdpartyclient` | Category: Video (Видео) | Developer: Amazon Mobile LLC | Version: 3.0.485.3047 (18 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.avod.thirdpartyclient-library
+- **Amazon Shopping** (Amazon Shopping) — `com.amazon.mShop.android.shopping` | Category: Shopping (Покупки) | Developer: Amazon Mobile LLC | Version: 32.21.0.100 (12 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.amazon.mShop.android.shopping-library
+- **Avast Antivirus & Security** (Avast антивирус & Безопасность) — `com.avast.android.mobilesecurity` | Category: Security (Безопасность) | Developer: Avast Software | Version: 26.23.2.261217268 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.avast.android.mobilesecurity-library
+- **AVG AntiVirus & Security** (AVG антивирус & Безопасность) — `com.antivirus` | Category: Security (Безопасность) | Developer: AVG Mobile | Version: 26.18.1.261215872 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.antivirus-library
+- **Badoo Dating App: Meet & Date** (Badoo — знакомства и чат) — `com.badoo.mobile` | Category: Dating (Знакомства) | Developer: Badoo | Version: 5.496.1 (12 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.badoo.mobile-library
+- **bilibili - Anime · Video HD** (bilibili - Anime · Video HD) — `com.bilibili.app.in` | Category: Video (Видео) | Developer: BILIBILI INC. | Version: 6.11.0 (12 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.bilibili.app.in-library
+- **Brave Private Web Browser** (Brave: Браузер и Поиск Веб) — `com.brave.browser` | Category: Browsers (Браузеры) | Developer: Brave Software | Version: 1.101.68 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.brave.browser-library
+- **Bumble Dating App: Meet & Date** (Bumble — Знакомства и общение) — `com.bumble.app` | Category: Dating (Знакомства) | Developer: Bumble Holding Limited | Version: 5.497.0 (12 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.bumble.app-library
+- **Canva: AI Photo & Video Editor** (Canva: AI Photo & Video Editor) — `com.canva.editor` | Category: Creativity (Творчество) | Developer: Canva | Version: 2.392.0 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.canva.editor-library
+- **Cash App** (Cash App) — `com.squareup.cash` | Category: Finance (Финансы) | Developer: Block, Inc. | Version: 5.82.0 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.squareup.cash-library
+- **ChatGPT** (ChatGPT) — `com.openai.chatgpt` | Category: AI assistants (ИИ-помощники) | Developer: OpenAI | Version: 1.2026.349 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.openai.chatgpt-library
+- **Claude by Anthropic** (Claude by Anthropic) — `com.anthropic.claude` | Category: AI assistants (ИИ-помощники) | Developer: Anthropic PBC | Version: 1.261223.19 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.anthropic.claude-library
+- **DeepL Translate** (DeepL Переводчик) — `com.deepl.mobiletranslator` | Category: Productivity (Продуктивность) | Developer: DeepL SE | Version: 26.51 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.deepl.mobiletranslator-library
+- **Deezer: Music & Podcast Player** (Deezer: Music & Podcast Player) — `deezer.android.app` | Category: Music (Музыка) | Developer: Deezer Music | Version: 9.0.29.2 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/deezer.android.app-library
+- **Disney+** (Disney+) — `com.disney.disneyplus` | Category: Video (Видео) | Developer: Disney | Version: 26.23.1+rc1-2026.12.17 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.disney.disneyplus-library
+- **Filmigo: AI Video Maker** (Создатель видео с музыкой) — `com.funcamerastudio.videomaker` | Category: Creativity (Творчество) | Developer: VIDEOSHOW Video Editor & Maker & AI Chat Generator | Version: 6.7.9.3 (12 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.funcamerastudio.videomaker-library
+- **Firefox Fast & Private Browser** (Firefox приватный браузер) — `org.mozilla.firefox` | Category: Browsers (Браузеры) | Developer: Mozilla | Version: 162.0.2 (22 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/org.mozilla.firefox-library
+- **Google Health (Fitbit)** (Google Health (Fitbit)) — `com.fitbit.FitbitMobile` | Category: Health & fitness (Здоровье и фитнес) | Developer: Google LLC | Version: 5.14.1.health-mobile-1104154608-1038138226 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.fitbit.FitbitMobile-library
+- **Gemini Notebook** (Gemini Notebook) — `com.google.android.apps.labs.language.tailwind` | Category: AI assistants (ИИ-помощники) | Developer: Google LLC | Version: 1.71.7.1042557306 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.google.android.apps.labs.language.tailwind-library
+- **Google Antigravity** (Google Antigravity) — `com.google.android.apps.antigravity` | Category: AI assistants (ИИ-помощники) | Developer: Google LLC | Version: 2026.12.18.1048586977 (8 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.google.android.apps.antigravity-library
+- **Google Earth** (Google Планета Земля) — `com.google.earth` | Category: Maps (Карты) | Developer: Google LLC | Version: 10.131.84.01 (22 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.google.earth-library
+- **Google Flow** (Google Flow) — `com.google.android.apps.labs.whisk` | Category: Creativity (Творчество) | Developer: Google Labs | Version: 1.649.1 (12 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.google.android.apps.labs.whisk-library
+- **Google Gemini** (Google Gemini) — `com.google.android.apps.bard` | Category: AI assistants (ИИ-помощники) | Developer: Google LLC | Version: 1.0.411.1041356000.0-release (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.google.android.apps.bard-library
+- **Google Home** (Google Home) — `com.google.android.apps.chromecast.app` | Category: Smart home (Умный дом) | Developer: Google LLC | Version: 4.43.13.2 (22 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.google.android.apps.chromecast.app-library
+- **Google Wallet** (Google Кошелек) — `com.google.android.apps.walletnfcrel` | Category: Finance (Финансы) | Developer: Google LLC | Version: 26.49.1044427984 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.google.android.apps.walletnfcrel-library
+- **Grok** (Grok) — `ai.x.grok` | Category: AI assistants (ИИ-помощники) | Developer: SpaceX Super Intelligence | Version: 1.2.67-release.01 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/ai.x.grok-library
+- **HBO Max: Stream TV & Movies** (HBO Max: Stream TV & Movies) — `com.wbd.stream` | Category: Video (Видео) | Developer: WarnerMedia Global Digital Services, LLC | Version: 22.2.1.2 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.wbd.stream-library
+- **Klarna: Smarter everyday money** (Klarna: Smarter everyday money) — `com.myklarnamobile` | Category: Shopping (Покупки) | Developer: Klarna Bank AB (publ) | Version: 26.51.406 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.myklarnamobile-library
+- **Kwai - Video & Drama** (Kwai - cмотри интересные видео) — `com.kwai.video` | Category: Video (Видео) | Developer: Joyo Technology Pte Ltd | Version: 13.11.30.647801 (12 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.kwai.video-library
+- **LINE: Calls & Messages** (LINE: звонки и сообщения) — `jp.naver.line.android` | Category: Messaging (Мессенджеры) | Developer: LINE (LY Corporation) | Version: 26.20.0 (20 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/jp.naver.line.android-library
+- **McDonald's** (McDonald's) — `com.mcdonalds.mobileapp` | Category: Food & drink (Еда и напитки) | Developer: McDonald's Apps | Version: 3.55.1 (18 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.mcdonalds.mobileapp-library
+- **Microsoft Copilot** (Microsoft Copilot) — `com.microsoft.office.officehubrow` | Category: AI assistants (ИИ-помощники) | Developer: Microsoft Corporation | Version: 16.0.20813.20018 (12 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.microsoft.office.officehubrow-library
+- **myChevrolet** (myChevrolet) — `com.gm.chevrolet.nomad.ownership` | Category: Auto & vehicles (Авто) | Developer: General Motors (GM) | Version: 8.24.0 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.gm.chevrolet.nomad.ownership-library
+- **MyFitnessPal: Calorie Counter** (MyFitnessPal: Счетчик калорий) — `com.myfitnesspal.android` | Category: Health & fitness (Здоровье и фитнес) | Developer: MyFitnessPal, Inc. | Version: 26.50.0 (12 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.myfitnesspal.android-library
+- **Netflix** (Netflix) — `com.netflix.mediaclient` | Category: Video (Видео) | Developer: Netflix, Inc. | Version: 9.96.1 build 16 74920 (20 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.netflix.mediaclient-library
+- **NewsBreak: Local News & Alerts** (NewsBreak: Local News & Alerts) — `com.particlenews.newsbreak` | Category: News (Новости) | Developer: Particle Media Inc. | Version: 26.52.0 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.particlenews.newsbreak-library
+- **Norton360 Antivirus & Security** (Norton360 Antivirus & Security) — `com.symantec.mobilesecurity` | Category: Security (Безопасность) | Developer: NortonMobile | Version: 26.23.3.261216467 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.symantec.mobilesecurity-library
+- **Perplexity - Ask Anything** (Perplexity - Ask Anything) — `ai.perplexity.app.android` | Category: AI assistants (ИИ-помощники) | Developer: PerplexityAI | Version: 2.109.1 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/ai.perplexity.app.android-library
+- **Planfix: Teamwork Management** (Planfix) — `com.planfixng` | Category: Productivity (Продуктивность) | Developer: Planfix Inc. | Version: 0.75.8 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.planfixng-library
+- **Reuters - Breaking World News** (Reuters - Breaking World News) — `com.thomsonreuters.reuters` | Category: News (Новости) | Developer: Thomson Reuters | Version: 8.2.1 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.thomsonreuters.reuters-library
+- **Simply Guitar - Learn Guitar** (Simply Guitar -Играй на Гитаре) — `com.joytunes.simplyguitar` | Category: Music education (Музыка и обучение) | Developer: Simply Ltd | Version: 9.8.4 (12 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.joytunes.simplyguitar-library
+- **Simply Piano: Learn Piano Fast** (Simply Piano: Learn Piano Fast) — `com.joytunes.simplypiano` | Category: Music education (Музыка и обучение) | Developer: Simply Ltd | Version: 7.33.12 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.joytunes.simplypiano-library
+- **SmartNews: Local Breaking News** (SmartNews: Local Breaking News) — `jp.gocro.smartnews.android` | Category: News (Новости) | Developer: SmartNews, Inc. | Version: 26.12.30 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/jp.gocro.smartnews.android-library
+- **Spotify: Music and Podcasts** (Spotify: Music and Podcasts) — `com.spotify.music` | Category: Music (Музыка) | Developer: Spotify AB | Version: 9.2.10.3040 (22 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.spotify.music-library
+- **Starbucks** (Starbucks) — `com.starbucks.mobilecard` | Category: Food & drink (Еда и напитки) | Developer: Starbucks Coffee Company | Version: 6.138 (18 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.starbucks.mobilecard-library
+- **Strava: Run, Bike, Walk** (Strava: бег, велоезда, хайкинг) — `com.strava` | Category: Health & fitness (Здоровье и фитнес) | Developer: Strava Inc. | Version: 494.14 (12 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.strava-library
+- **Temu: Shop Like a Billionaire** (Temu: Покупай как миллиардер) — `com.einnovation.temu` | Category: Shopping (Покупки) | Developer: Temu | Version: 5.7.0 (20 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.einnovation.temu-library
+- **TikTok - Videos, Shop & LIVE** (TikTok - Videos, Shop & LIVE) — `com.zhiliaoapp.musically` | Category: Social (Сообщества) | Developer: TikTok Pte. Ltd. | Version: 48.3.3 (20 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.zhiliaoapp.musically-library
+- **Tinder: Match & Meet Singles** (Tinder - знакомства и чат) — `com.tinder` | Category: Dating (Знакомства) | Developer: Tinder LLC | Version: 17.48.2 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.tinder-library
+- **Vivaldi Browser: Fast, Private** (Vivaldi - Мощный веб-браузер) — `com.vivaldi.browser` | Category: Browsers (Браузеры) | Developer: Vivaldi Technologies | Version: 8.3.4192.165 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.vivaldi.browser-library
+- **Walmart: Shopping & Savings** (Walmart: Shopping & Savings) — `com.walmart.android` | Category: Shopping (Покупки) | Developer: Walmart | Version: 26.49.1 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.walmart.android-library
+- **WeightWatchers Program** (WeightWatchers Program) — `com.weightwatchers.mobile` | Category: Health & fitness (Здоровье и фитнес) | Developer: WW INTERNATIONAL, INC | Version: 11.35.1 (12 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.weightwatchers.mobile-library
+- **Wish: Shop and Save** (Wish: покупай и экономь) — `com.contextlogic.wish` | Category: Shopping (Покупки) | Developer: Wish US Holdings LLC | Version: 27.0.0 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.contextlogic.wish-library
+- **Xender - Quick Share, Transfer** (Xender - Quick Share, Transfer) — `cn.xender` | Category: Tools (Инструменты) | Developer: Xender File Sharing Team | Version: 19.5.1.prime (22 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/cn.xender-library
+
+## Selected Curated GitHub Open-Source Highlights (out of 122+)
+
+- **NewPipe** (`TeamNewPipe/NewPipe`): Light YouTube client with no ads and no Google account, with background play and video downloads. (https://github.com/TeamNewPipe/NewPipe)
+- **SmartTube** (`yuliskov/SmartTube`): Ad-free YouTube for Android TV and TV boxes. (https://github.com/yuliskov/SmartTube)
+- **mpv** (`mpv-android/mpv-android`): Video player on mpv: plays almost any format, subtitles and network streams. (https://github.com/mpv-android/mpv-android)
+- **Auxio** (`OxygenCobalt/Auxio`): Simple, fast music player for files on the phone, with no ads and no internet access. (https://github.com/OxygenCobalt/Auxio)
+- **Cromite** (`uazo/cromite`): Chromium-based browser with built-in ad and tracker blocking. (https://github.com/uazo/cromite)
+- **KOReader** (`koreader/koreader`): Book reader for PDF, DjVu and EPUB with fine-grained display settings. (https://github.com/koreader/koreader)
+- **LocalSend** (`localsend/localsend`): Sends files between devices over the local network — no cloud, no sign-up. (https://github.com/localsend/localsend)
+- **Material Files** (`zhanghai/MaterialFiles`): Ad-free Material file manager with SFTP, SMB and FTP access. (https://github.com/zhanghai/MaterialFiles)
+- **Immich** (`immich-app/immich`): Client for your own Immich photo server: copies photos and videos from the phone to your server instead of someone else's cloud. (https://github.com/immich-app/immich)
+- **Aves** (`deckerst/aves`): Advanced photo and video gallery with maps, tags, EXIF metadata and RAW/SVG support. (https://github.com/deckerst/aves)
+- **KeePassDX** (`Kunzisoft/KeePassDX`): Password manager for KeePass databases: everything is kept in an encrypted file on the phone, no cloud. (https://github.com/Kunzisoft/KeePassDX)
+- **Organic Maps** (`organicmaps/organicmaps`): Offline OpenStreetMap maps with navigation, no ads and no tracking. (https://github.com/organicmaps/organicmaps)
+- **AnkiDroid** (`ankidroid/Anki-Android`): Spaced-repetition flashcards for languages and memorising, synced with Anki. (https://github.com/ankidroid/Anki-Android)
+- **Home Assistant** (`home-assistant/android`): Official Home Assistant companion app: sensors, notifications and smart-home control. (https://github.com/home-assistant/android)
+- **Termux** (`termux/termux-app`): Terminal emulator and Linux environment with a package manager right on Android. (https://github.com/termux/termux-app)
+
+## Frequently Asked Questions (Summary)
+
+Full localized 19-question FAQ pages:
+- Russian: https://wystore.ru/faq/
+- English: https://wystore.ru/en/faq/
+
+1. **What is Wy Store?** An open-source (MIT), ad-free, no-login Android and Android TV app store combining RuStore, Wy Store Library, GitHub Releases, and F-Droid.
+2. **How does it differ from official RuStore and Google Play in Russia?** Unlike RuStore, Wy Store has no ads, no account requirement, and adds region-unavailable international apps, GitHub Releases, and F-Droid. Unlike Google Play in Russia, it works without a Google account and includes sanctioned Russian banking apps.
+3. **Which international apps are available?** Popular free apps unavailable in Russian Google Play and RuStore such as ChatGPT, Claude, Perplexity, Google Gemini, Spotify, Netflix, Canva, DeepL, Firefox, Brave, Strava, Amazon Kindle, and dozens more.
+4. **Why is no login required?** All four sources serve free apps through public endpoints or static JSON indexes, so no user account is ever needed.
+5. **How does it compare to F-Droid, Aurora Store, and Obtainium?** F-Droid only covers FOSS; Aurora Store mirrors Google Play; Obtainium tracks release links. Wy Store combines Russian apps (RuStore), curated international split-APKs (Wy Store Library), GitHub Releases, and F-Droid in one unified interface with ZSTD delta updates.
+6. **Are paid apps supported?** No. Only free apps are supported; Wy Store does not process payments or bypass DRM.
+7. **How is safety verified?** Open-source MIT code, pre-install package/signature/SHA-256 verification, unmodified original developer signatures, fixed release signing key, and public VirusTotal scan per release.
+8. **Why might Google Play Protect show a warning?** Android warns by default for apps installed outside Google Play. Users can verify the APK's SHA-256 certificate fingerprint and VirusTotal report before installing.
+9. **Where do APK files come from?** Directly from RuStore's own CDN, GitHub Releases of `wyrtensi/wystore-library` and upstream open-source repositories, or official F-Droid/custom repositories.
+10. **Does Wy Store collect telemetry?** No telemetry or ads inside the Android app; website page views use a self-hosted cookie-free GoatCounter instance visible at https://stats.wyrtensi.ru/.
+11. **What if RuStore changes its public endpoints?** Wy Store only reads public unauthenticated endpoints and never bypasses authentication; if public access ends, Wy Store will stop reading it while other sources continue working.
+12. **How do background updates and ZSTD deltas work?** Scheduled checks download only binary deltas where supported (RuStore, Wy Store Library, Wy Store self-updates) and verify SHA-256 + signature, falling back to full APK if needed.
+13. **Can updates install silently without root?** Yes, via Shizuku / Shizuku Next / Sui (or optional Root if enabled by the user).
+14. **Does it work in Shelter / Work Profile?** Yes, with automatic schedule recovery on profile unlock and catch-up checks.
+15. **Can I migrate existing RuStore apps without losing data?** Yes, the first-launch wizard or "Apps" tab adopts installed RuStore apps in place because signatures match.
+16. **Does it work on Android TV / Google TV and via adb?** Yes, the exact same APK includes a remote-friendly TV UI and supports adb installation flows.
+17. **How can I request a Google Play app?** Submit the app name or Google Play link anonymously at https://wystore.ru/feedback/?tab=app or open an issue on `wyrtensi/wystore-library`.
+18. **How can I add a custom GitHub or F-Droid repository?** Tap "+" in the GitHub tab (supports `owner/repo` or full URL) or add any `https://` / `fdroidrepos://` URL in F-Droid settings.
+19. **What happens to my apps if I uninstall Wy Store?** Installed apps stay on your device untouched because Android installs them directly as standard apps signed by their original publishers.
+
+## Rights Holders & Contact
+
+For copyright, trademark, or catalog takedown requests, use the bot-protected direct contact control at:
+- https://wystore.ru/faq/#rightsholders (RU)
+- https://wystore.ru/en/faq/#rightsholders (EN)
+
+General anonymous feedback and app requests: https://wystore.ru/feedback/

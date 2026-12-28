@@ -48,10 +48,7 @@ Wy Store проверяет доставку: имя пакета, версию,
 
 ## Претензии и обращения
 
-Если вы правообладатель и считаете, что проект нарушает ваши права, откройте issue в этом
-репозитории или свяжитесь с владельцем аккаунта [@wyrtensi](https://github.com/wyrtensi). Проект не
-размещает чужих бинарных файлов, поэтому в большинстве случаев речь будет идти о коде или тексте в
-этом репозитории — и то и другое может быть изменено или удалено.
+Если вы правообладатель и считаете, что проект нарушает ваши права, обратитесь через раздел для правообладателей на [wystore.ru/faq/#rightsholders](https://wystore.ru/faq/#rightsholders) — там контактный адрес электронной почты раскрывается по клику (для защиты от ботов и автоматических парсеров). Также можно воспользоваться формой обратной связи [wystore.ru/feedback/](https://wystore.ru/feedback/) (без входа в аккаунт) или открыть задачу в [GitHub Issues](https://github.com/wyrtensi/wystore/issues). Проект не размещает чужих бинарных файлов в этом репозитории, поэтому в большинстве случаев речь будет идти о коде или тексте — и то и другое может быть изменено или удалено.
 
 ---
 
@@ -103,7 +100,4 @@ The software is provided "as is", without warranty of any kind — see [LICENSE]
 
 ## Claims and contact
 
-If you are a rights holder and believe this project infringes your rights, open an issue in this
-repository or contact the account owner, [@wyrtensi](https://github.com/wyrtensi). The project hosts
-no third-party binaries, so in most cases the subject will be code or text in this repository, and
-either can be changed or removed.
+If you are a rights holder and believe this project infringes your rights, please visit the rights-holders section at [wystore.ru/en/faq/#rightsholders](https://wystore.ru/en/faq/#rightsholders), where the contact email address is revealed on click to protect against bots and automated crawlers. You can also use the no-login feedback form at [wystore.ru/feedback/](https://wystore.ru/feedback/) or open an issue in [GitHub Issues](https://github.com/wyrtensi/wystore/issues). This repository hosts no third-party binaries, so in most cases the subject will be code or text, and either can be changed or removed.

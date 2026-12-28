@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Wy Store — адзіны каталог праграм для Android</title>
-<meta name="description" content="Адзіная крама і каталог праграм для Android: расійскія праграмы з RuStore, папулярныя замежныя праз Wy Store Library, рэлізы GitHub і F-Droid. Без аўтарызацыі, без рэкламы, адкрыты код (MIT).">
-<meta name="keywords" content="Wy Store, каталог праграм Android, RuStore, Wy Store Library, GitHub Releases, F-Droid, APK, Android TV">
+<title>Wy Store — расійскія праграмы і нават больш | Крама для Android</title>
+<meta name="description" content="Расійскія праграмы з RuStore і папулярныя замежныя, якіх няма ў расійскім Google Play і RuStore, плюс GitHub і F-Droid. Без уваходу, без рэкламы, адкрыты код (MIT).">
+<meta name="keywords" content="Wy Store, расійскія праграмы Android, крама праграм Android, RuStore без рэкламы, Wy Store Library, GitHub Releases, F-Droid, APK, Android TV">
 <link rel="canonical" href="https://wystore.ru/be/">
 <link rel="alternate" hreflang="ru" href="https://wystore.ru/">
 <link rel="alternate" hreflang="en" href="https://wystore.ru/en/">
@@ -19,17 +19,32 @@
 <meta name="theme-color" content="#15161a">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="be_BY">
+<meta property="og:locale:alternate" content="ru_RU">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:locale:alternate" content="uk_UA">
+<meta property="og:locale:alternate" content="kk_KZ">
+<meta property="og:locale:alternate" content="uz_UZ">
+<meta property="og:locale:alternate" content="lv_LV">
+<meta property="og:locale:alternate" content="zh_CN">
 <meta property="og:site_name" content="Wy Store">
-<meta property="og:title" content="Wy Store — адзіны каталог праграм для Android">
-<meta property="og:description" content="Расійскія праграмы з RuStore, замежныя праз Wy Store Library, рэлізы GitHub і F-Droid. Без аўтарызацыі, без рэкламы, адкрыты код (MIT).">
+<meta property="og:title" content="Wy Store — расійскія праграмы і нават больш">
+<meta property="og:description" content="Расійскія праграмы з RuStore і замежныя, якіх няма ў расійскім Google Play і RuStore, плюс GitHub і F-Droid. Без уваходу, без рэкламы, адкрыты код (MIT).">
 <meta property="og:url" content="https://wystore.ru/be/">
 <meta property="og:image" content="https://wystore.ru/assets/img/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Wy Store — расійскія праграмы і нават больш, адкрытая крама для Android і Android TV">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Wy Store — расійскія праграмы і нават больш">
+<meta name="twitter:description" content="Расійскія праграмы з RuStore і замежныя праз Wy Store Library, плюс GitHub і F-Droid. Без уваходу і рэкламы.">
+<meta name="twitter:image" content="https://wystore.ru/assets/img/og.png">
+<meta name="twitter:image:alt" content="Wy Store — расійскія праграмы і нават больш, адкрытая крама для Android і Android TV">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
 <link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32">
 <link rel="icon" href="../assets/img/icon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="../assets/img/icon-180.png">
+<link rel="manifest" href="../site.webmanifest">
 <link rel="preload" href="../assets/fonts/manrope-500.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="../assets/fonts/manrope-400.woff" as="font" type="font/woff" crossorigin>
 <link rel="preload" href="../assets/img/shots/ru-home.webp" as="image">
@@ -42,30 +57,75 @@
   "@graph": [
     {
       "@type": "WebSite",
-      "@id": "https://wystore.ru/be/#website",
-      "url": "https://wystore.ru/be/",
+      "@id": "https://wystore.ru/#website",
+      "url": "https://wystore.ru/",
       "name": "Wy Store",
-      "alternateName": "Адзіны каталог праграм для Android",
-      "description": "Адзіная крама і каталог праграм для Android: расійскія праграмы з RuStore, замежныя праз Wy Store Library, рэлізы GitHub і F-Droid. Без аўтарызацыі, без рэкламы, адкрыты код (MIT).",
-      "inLanguage": "be"
+      "alternateName": "Расійскія праграмы — і нават больш",
+      "description": "Расійскія праграмы з RuStore і папулярныя замежныя, якіх няма ў расійскім Google Play і RuStore, плюс GitHub і F-Droid. Без уваходу, без рэкламы, адкрыты код (MIT).",
+      "inLanguage": ["ru", "en", "uk", "be", "kk", "uz", "lv", "zh"]
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://wystore.ru/be/",
+      "url": "https://wystore.ru/be/",
+      "name": "Wy Store — расійскія праграмы і нават больш | Крама для Android",
+      "description": "Расійскія праграмы з RuStore і папулярныя замежныя, якіх няма ў расійскім Google Play і RuStore, плюс GitHub і F-Droid. Без уваходу, без рэкламы, адкрыты код (MIT).",
+      "inLanguage": "be",
+      "isPartOf": { "@id": "https://wystore.ru/#website" },
+      "about": { "@id": "https://wystore.ru/#app" }
     },
     {
       "@type": "SoftwareApplication",
       "@id": "https://wystore.ru/#app",
       "name": "Wy Store",
-      "alternateName": "Адзіны каталог праграм для Android",
+      "alternateName": "Расійскія праграмы — і нават больш",
+      "description": "Адкрытая крама праграм для Android і Android TV: расійскія сэрвісы з RuStore без рэкламы, замежныя праграмы праз Wy Store Library без уваходу ў Google, 122+ праектаў з GitHub Releases і F-Droid.",
       "url": "https://wystore.ru/be/",
       "applicationCategory": "UtilitiesApplication",
-      "operatingSystem": "Android 9.0+",
-      "softwareVersion": "0.5.0",
+      "applicationSubCategory": "Android App Store",
+      "operatingSystem": "Android 9.0+, Android TV, Google TV",
+      "softwareVersion": "0.8.2",
+      "fileSize": "38MB",
       "downloadUrl": "https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk",
+      "releaseNotes": "https://github.com/wyrtensi/wystore/blob/main/CHANGELOG.md",
+      "softwareHelp": "https://wystore.ru/faq/",
       "license": "https://github.com/wyrtensi/wystore/blob/main/LICENSE",
       "isAccessibleForFree": true,
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" },
+      "featureList": [
+        "Расійскія праграмы з RuStore без рэкламы і аўтарызацыі",
+        "Замежныя праграмы праз Wy Store Library з арыгінальнымі подпісамі",
+        "122+ адабраных праектаў з GitHub Releases і даданне любога рэпазіторыя",
+        "Падтрымка F-Droid, IzzyOnDroid і карыстальніцкіх рэпазіторыяў",
+        "Праверка подпісу распрацоўшчыка і SHA-256 перад усталяваннем",
+        "Фонавыя ZSTD дэльта-абнаўленні, Shizuku, апцыянальны Root і Android TV"
+      ],
       "image": "https://wystore.ru/assets/img/icon-512.png",
-      "screenshot": "https://wystore.ru/assets/img/shots/ru-home.webp",
+      "screenshot": [
+        "https://wystore.ru/assets/img/shots/ru-home.webp",
+        "https://wystore.ru/assets/img/shots/ru-search.webp",
+        "https://wystore.ru/assets/img/shots/ru-github.webp",
+        "https://wystore.ru/assets/img/shots/ru-app.webp",
+        "https://wystore.ru/assets/img/shots/ru-updates.webp",
+        "https://wystore.ru/assets/img/shots/ru-library.webp"
+      ],
+      "inLanguage": ["ru", "en", "uk", "be", "kk", "uz", "lv", "zh", "sr"],
       "author": { "@type": "Person", "name": "wyrtensi", "url": "https://github.com/wyrtensi" },
-      "sameAs": "https://github.com/wyrtensi/wystore"
+      "sameAs": [
+        "https://github.com/wyrtensi/wystore",
+        "https://github.com/wyrtensi/wystore-library",
+        "https://t.me/+_YytpJdDHgQ4OTYy"
+      ]
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://wystore.ru/#code",
+      "name": "Wy Store",
+      "codeRepository": "https://github.com/wyrtensi/wystore",
+      "programmingLanguage": "Kotlin",
+      "runtimePlatform": "Android",
+      "license": "https://github.com/wyrtensi/wystore/blob/main/LICENSE",
+      "targetProduct": { "@id": "https://wystore.ru/#app" }
     }
   ]
 }
@@ -76,6 +136,10 @@
 <canvas id="warp" aria-hidden="true"></canvas>
 
 <header class="masthead">
+  <nav class="nav-pages" aria-label="Раздзелы сайта">
+    <a href="../catalog/">Каталог</a>
+    <a href="../faq/">Пытанні</a>
+  </nav>
   <nav class="nav" aria-label="Спасылкі">
     <a class="nav-pill nav-donate" href="../donate/" aria-label="На пончык" title="На пончык"><svg viewBox="0 0 32 32" width="16" height="16" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="13.8" stroke="currentColor" stroke-width="1.2" stroke-opacity="0.28"/><circle cx="16" cy="16" r="9.75" stroke="currentColor" stroke-width="5.2"/><path d="M7.7 11.2A9.75 9.75 0 0 1 18.4 6.6" stroke="#fff7f0" stroke-width="1.9" stroke-linecap="round"/><path d="M23.1 9.6l1.7 1.3M25.0 19.1l-.7 2.0M10.9 24.5l2.0.6" stroke="#fff7f0" stroke-width="1.75" stroke-linecap="round" opacity="0.88"/></svg><span class="nav-pill-text">На пончык</span></a>
     <a class="nav-pill nav-feedback" href="../feedback/" aria-label="Зваротная сувязь" title="Зваротная сувязь"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 4.2A2.2 2.2 0 0 1 4.4 2h7.2a2.2 2.2 0 0 1 2.2 2.2v5a2.2 2.2 0 0 1-2.2 2.2H6.8L3.6 14v-2.6a1.4 1.4 0 0 1-1.4-1.4V4.2Z"/><path d="M5.2 5.5h5.6M5.2 8.1h3.6"/></svg><span class="nav-pill-text">Зваротная сувязь</span></a>
@@ -101,11 +165,11 @@
 
     <section class="scene is-on" id="hero" tabindex="-1" data-screen="home" data-label="Галоўная">
       <p class="brandline" style="--i:0"><img src="../assets/img/icon-192.webp" width="192" height="192" alt="">Wy&nbsp;Store</p>
-      <h1 style="--i:1">Адзіны каталог праграм для Android — <em>без аўтарызацыі і рэкламы</em></h1>
+      <h1 style="--i:1">Расійскія праграмы — <em>і нават больш</em></h1>
       <p style="--i:2">
-        Расійскія праграмы з RuStore, папулярныя замежныя праграмы, недаступныя ў расійскім рэгіёне,
-        праз адкрыты каталог <a href="https://github.com/wyrtensi/wystore-library">Wy&nbsp;Store Library</a>,
-        а таксама адкрытыя рэлізы GitHub і F-Droid. Спампоўка і ўсталяванне напрамую праз сістэмны ўсталёўшчык Android.
+        Расійскія банкі, сэрвісы і маркетплэйсы з RuStore без рэкламы і ўваходу — плюс папулярныя
+        замежныя праграмы, недаступныя ў расійскім Google&nbsp;Play і RuStore (ChatGPT, Spotify,
+        Canva, DeepL і іншыя), а таксама адкрытыя праекты з GitHub і F-Droid.
       </p>
       <p class="cta" style="--i:3">
         <a class="btn" data-download href="https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk">
@@ -116,18 +180,18 @@
         <img class="badge" fetchpriority="low" decoding="async" alt="Колькасць спамповак з GitHub" width="120" height="20" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fstats.wyrtensi.ru%2Fdata%2Fwystore-downloads.json&amp;style=flat-square&amp;label=%D1%81%D0%BF%D0%B0%D0%BC%D0%BF%D0%BE%D0%B2%D0%B0%D0%BA&amp;labelColor=25262b&amp;color=a85a38">
         <a class="scan-badge" href="https://wystore.ru/virustotal/" target="_blank" rel="noopener" title="Справаздача VirusTotal для апошняга выпуску"><img class="badge" fetchpriority="low" decoding="async" alt="VirusTotal" width="230" height="20" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwyrtensi%2Fwystore%2Frelease-reports%2Fvirustotal-latest.json&amp;style=flat&amp;logo=virustotal&amp;logoColor=white&amp;labelColor=202938&amp;cacheSeconds=300"></a>
       </p>
-      <p class="small" style="--i:4">Android 9.0 і навейшы · тэлефоны і Android&nbsp;TV · каля 38 МБ · адкрыты код (MIT)</p>
+      <p class="small" style="--i:4">Android 9.0+ · тэлефоны і Android&nbsp;TV · ~38 МБ · без уваходу і рэкламы · MIT</p>
     </section>
 
     <section class="scene" id="search" tabindex="-1" data-screen="search" data-label="Пошук">
-      <h2 style="--i:0">Адзіны пошук і катэгорыі</h2>
+      <h2 style="--i:0">Адзін пошук замест чатырох крам</h2>
       <p style="--i:1">
-        Шукайце па назве, распрацоўшчыку або package name адразу па ўсіх крыніцах. У адным кампактным
-        радку — выпадальныя спісы крыніцы і катэгорыі, а кнопка пошуку ўбудаваная проста ў поле ўводу.
+        Шукайце патрэбныя расійскія, замежныя і адкрытыя праграмы па назве, распрацоўшчыку або
+        package ID адразу па ўсіх крыніцах — не пераключаючыся паміж рознымі крамамі.
       </p>
       <p style="--i:2">
-        Катэгорыі можна праглядаць непасрэдна на экране пошуку, без пераходу па асобных раздзелах.
-        У выніках адразу бачныя крыніца і статус: усталявана, ёсць абнаўленне ці даступна да ўсталявання.
+        Фільтры крыніцы і катэгорыі сабраныя ў адным радку, а ў выдачы адразу бачна, адкуль прыйдзе
+        файл і які статус у праграмы: усталявана, чакае абнаўлення ці гатова да ўсталявання.
       </p>
       <p class="nav-links" style="--i:3">
         <button class="link" type="button" data-go="prev">← Назад</button>
@@ -136,16 +200,16 @@
     </section>
 
     <section class="scene" id="github" tabindex="-1" data-screen="github" data-label="Крыніцы">
-      <h2 style="--i:0">Чатыры крыніцы праграм</h2>
+      <h2 style="--i:0">Чатыры крыніцы — усё на месцы</h2>
       <p style="--i:1">
-        <strong>RuStore</strong> — расійскія праграмы і сэрвісы напрамую з сервераў каталогу.
+        <strong>RuStore</strong> — расійскія банкі і сэрвісы без лішняй рэкламы.
         <strong><a href="https://github.com/wyrtensi/wystore-library">Wy&nbsp;Store Library</a></strong> —
-        адкрыты каталог папулярных замежных праграм, недаступных у расійскім рэгіёне.
+        папулярныя замежныя праграмы, якіх няма ў расійскім Google&nbsp;Play і RuStore, з арыгінальнымі подпісамі і без уваходу ў Google.
       </p>
       <p style="--i:2">
-        <strong>GitHub Releases</strong> — падборка 96+ адкрытых праграм і хуткая кнопка <code>+</code>
-        для дадавання любога рэпазіторыя па спасылцы або ў фармаце <code>owner/repo</code>.
-        <strong>F-Droid</strong> — афіцыйны рэпазіторый, плюс уключальны IzzyOnDroid і карыстальніцкія рэпазіторыі.
+        <strong>GitHub Releases</strong> — 122+ адабраных адкрытых праектаў і кнопка <code>+</code> для любога
+        рэпазіторыя <code>owner/repo</code>. <strong>F-Droid</strong> — афіцыйны каталог, IzzyOnDroid і свае рэпазіторыі.
+        Паглядзець <a href="../catalog/">вітрыну каталога на сайце</a> (частка праграм і катэгорый схавана з публічнага вэб-спісу з-за рэгіянальных абмежаванняў — поўны каталог даступны ў самой праграме і адкрытых рэпазіторыях).
       </p>
       <p class="nav-links" style="--i:3">
         <button class="link" type="button" data-go="prev">← Назад</button>
@@ -154,15 +218,14 @@
     </section>
 
     <section class="scene" id="app" tabindex="-1" data-screen="app" data-label="Картка">
-      <h2 style="--i:0">Абноўленая картка праграмы</h2>
+      <h2 style="--i:0">Сумленная картка праграмы</h2>
       <p style="--i:1">
-        Усё галоўнае перад вачыма: подпіс з колькасцю спамповак проста пад кнопкай «Усталяваць»,
-        збалансаваная сетка характарыстык 2×2 (версія, памер, Android і рэйтынг) і блок «Што новага» над скрыншотамі.
+        Адразу бачныя версія, памер, патрабаванні Android, рэйтынг і спіс змяненняў — яшчэ да
+        скрыншотаў і без рэкламных банераў на палову экрана.
       </p>
       <p style="--i:2">
-        Перад усталяваннем звяраюцца подпіс распрацоўшчыка і версія. У згортвальным блоку «Дадаткова»
-        даступныя package ID і кантрольная сума SHA-256, а падчас спампоўкі паказаныя плаўны індыкатар
-        прагрэсу і зразумелыя прычыны паўзы.
+        Перад запускам сістэмнага ўсталёўшчыка Wy&nbsp;Store звярае подпіс распрацоўшчыка і версію,
+        а ў раздзеле «Дадаткова» паказвае package ID і кантрольную суму SHA-256.
       </p>
       <p class="nav-links" style="--i:3">
         <button class="link" type="button" data-go="prev">← Назад</button>
@@ -171,20 +234,19 @@
     </section>
 
     <section class="scene" id="updates" tabindex="-1" data-screen="updates" data-label="Абнаўленні">
-      <h2 style="--i:0">Фонавыя абнаўленні і спосабы ўсталявання</h2>
+      <h2 style="--i:0">Абнаўленні без лішняй мітусні</h2>
       <p style="--i:1">
-        Wy&nbsp;Store правярае абнаўленні па раскладзе, спампоўвае іх у фоне і падтрымлівае ZSTD
-        дэльта-абнаўленні для RuStore, Wy&nbsp;Store Library і самаабнаўлення самога Wy&nbsp;Store
-        з аўтаматычным адкатам да поўнага APK. На ўкладцы «Абнаўленні» ёсць згортваемы спіс
-        «Абноўлена за апошнія 24 гадзіны», а апавяшчэнні па змаўчанні ціхія.
+        Праверка па раскладзе і ZSTD дэльта-патчы для RuStore, Wy&nbsp;Store Library і самога
+        Wy&nbsp;Store эканомяць трафік і аўтаматычна вяртаюцца да поўнага APK пры збоі.
+        Апавяшчэнні прыходзяць без гуку, а спіс за апошнія 24 гадзіны заўсёды пад рукой.
       </p>
       <table class="tbl" style="--i:2">
         <caption class="vh">Спосабы ўсталявання і абнаўленняў</caption>
         <tbody>
-          <tr><th scope="row">Сістэмны ўсталёўшчык</th><td>стандартны рэжым без спецправоў; на Android 12+ абнаўленні праграм, пастаўленых праз Wy&nbsp;Store, часта праходзяць без пацвярджэння</td></tr>
+          <tr><th scope="row">Сістэмны ўсталёўшчык</th><td>працуе адразу без спецправоў; на Android 12+ абнаўленні праграм з Wy&nbsp;Store часта ставяцца без лішніх вокнаў</td></tr>
           <tr><th scope="row">Shizuku</th><td>ціхае ўсталяванне і фонавыя абнаўленні без root-доступу</td></tr>
-          <tr><th scope="row">Root</th><td>па жаданні: усталяванне, абнаўленні і выдаленне без сістэмных вокнаў Android; уключаецца ў наладах</td></tr>
-          <tr><th scope="row">Android&nbsp;TV</th><td>той жа APK, інтэрфейс пад пульт і ТБ-каталог; гатовыя да ўсталявання абнаўленні паказаны на галоўнай</td></tr>
+          <tr><th scope="row">Root</th><td>па жаданні: усталяванне, абнаўленні і выдаленне без сістэмных дыялогаў; уключаецца ў наладах</td></tr>
+          <tr><th scope="row">Android&nbsp;TV</th><td>той жа APK з інтэрфейсам пад пульт, ТБ-каталогам і гатовымі абнаўленнямі на галоўнай</td></tr>
         </tbody>
       </table>
       <p class="nav-links" style="--i:3">
@@ -194,16 +256,15 @@
     </section>
 
     <section class="scene" id="library" tabindex="-1" data-screen="library" data-label="Праграмы">
-      <h2 style="--i:0">Праграмы</h2>
+      <h2 style="--i:0">Поўны парадак ва ўсталяваных праграмах</h2>
       <p style="--i:1">
-        Укладка аўтаматычна вызначае ўсталёўшчыкі і крамы на прыладзе: Wy&nbsp;Store, RuStore,
-        Google&nbsp;Play, AppGallery, Galaxy&nbsp;Store, GetApps, F-Droid і іншыя. Кампактныя выпадальныя
-        меню задаюць сартаванне (па назве або абнаўленні са зваротным парадкам), крыніцу і статус /
-        аўтаабнаўленне, а кнопка «Скінуць» вяртае спіс у адзін дотык.
+        Wy&nbsp;Store сам распазнае, адкуль пастаўлены вашы праграмы: Wy&nbsp;Store, RuStore,
+        Google&nbsp;Play, AppGallery, Galaxy&nbsp;Store, GetApps або F-Droid. Зручныя фільтры па
+        крыніцы, статусе і аўтаабнаўленні дазваляюць навесці парадак за пару дотыкаў.
       </p>
       <p style="--i:2">
-        Пры першым запуску 4-крокавы майстар налады дапамагае акуратна прыняць усталяваныя праграмы з
-        улікам подпісаў і іншых крам, а на апошнім кроку выбраць базавыя праграмы па катэгорыях.
+        Пры першым запуску 4-крокавы майстар акуратна падхопіць усталяваныя праграмы з RuStore без
+        страты даных і з праверкай подпісаў, а потым прапануе выбраць базавыя праграмы па катэгорыях.
       </p>
       <p class="nav-links" style="--i:3">
         <button class="link" type="button" data-go="prev">← Назад</button>
@@ -213,19 +274,20 @@
 
     <section class="scene" id="privacy" tabindex="-1" data-label="Прыватнасць">
       <ul class="nos">
-        <li><span>Без</span> аўтарызацыі.</li>
+        <li><span>Без</span> уваходу.</li>
         <li><span>Без</span> рэкламы.</li>
-        <li><span>Без</span> аналітыкі.</li>
+        <li><span>Без</span> сачэння.</li>
         <li><span>Адкрыты</span> код (MIT).</li>
       </ul>
       <p style="--i:5">
-        Wy&nbsp;Store не патрабуе ўліковага запісу, не паказвае рэкламу і не збірае аналітыку — праграма
-        звяртаецца толькі да абраных крыніц па каталог і файлы (<a href="https://github.com/wyrtensi/wystore/blob/main/PRIVACY.md">палітыка прыватнасці</a>).
-        На сайце працуе толькі лічыльнік праглядаў без cookie і захоўвання IP-адрасоў: <a href="https://stats.wyrtensi.ru/">stats.wyrtensi.ru</a>.
+        Праграма не просіць уліковы запіс, не паказвае рэкламу і не збірае аналітыку — запыты ідуць
+        толькі да выбраных вамі крыніц (<a href="https://github.com/wyrtensi/wystore/blob/main/PRIVACY.md">палітыка прыватнасці</a>).
+        На сайце працуе толькі публічны лічыльнік праглядаў без cookie і захоўвання IP: <a href="https://stats.wyrtensi.ru/">stats.wyrtensi.ru</a>.
       </p>
       <p style="--i:6">
-        <strong>Зваротная сувязь.</strong> Паведаміце пра памылку, падзяліцеся ідэяй або запытайце дадаванне
-        праграмы з Google&nbsp;Play праз <a href="../feedback/">форму зваротнай сувязі</a>.
+        <strong>Ёсць пытанні?</strong> Падрабязныя адказы пра бяспеку, абнаўленні і Android&nbsp;TV
+        сабраныя ў <a href="../faq/">раздзеле «Пытанні і адказы»</a>, а паведаміць пра памылку ці
+        запытаць праграму можна праз <a href="../feedback/">форму зваротнай сувязі</a>.
       </p>
       <p class="nav-links" style="--i:7">
         <button class="link" type="button" data-go="prev">← Назад</button>
@@ -234,7 +296,7 @@
     </section>
 
     <section class="scene" id="install" tabindex="-1" data-label="Усталяванне">
-      <h2 style="--i:0">Усталяваць</h2>
+      <h2 style="--i:0">Усталяваць Wy&nbsp;Store</h2>
       <p class="cta" style="--i:1">
         <a class="btn btn-xl" data-download href="https://github.com/wyrtensi/wystore/releases/latest/download/wystore.apk">
           <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.8v8.4M4.6 6.9 8 10.3l3.4-3.4M2.4 13.2h11.2"/></svg>
@@ -246,7 +308,7 @@
       <ol class="steps" style="--i:2">
         <li>Адкрыйце спампаваны <code>wystore.apk</code>.</li>
         <li>Android адзін раз спытае дазвол на ўсталяванне з гэтай крыніцы.</li>
-        <li>Далей Wy&nbsp;Store абнаўляе сябе сам — ён адсочвае новыя рэлізы ў рэпазіторыі і спампоўвае толькі ZSTD дэльта-патч.</li>
+        <li>Далей Wy&nbsp;Store абнаўляе сябе сам — правярае рэлізы на GitHub і спампоўвае кампактны ZSTD дэльта-патч.</li>
         <li>На тэлевізар — спампуйце APK файлавым мэнэджарам або пастаўце з камп’ютара: <code>adb install wystore.apk</code>.</li>
       </ol>
       <figure class="warn" style="--i:3">
@@ -258,12 +320,14 @@
         </figcaption>
       </figure>
       <p class="fine" style="--i:4">
-        Усе версіі Wy&nbsp;Store падпісаны адным ключом распрацоўшчыка, і Android не дасць падмяніць
+        Усе версіі Wy&nbsp;Store падпісаны адным ключом распрацоўшчыка — Android не дазволіць падмяніць
         праграму чужой зборкай пры абнаўленні. Як праверыць подпіс уручную — у
         <a href="https://github.com/wyrtensi/wystore/blob/main/SECURITY.md">апісанні бяспекі</a>;
-        справаздача праверкі апошняга выпуску даступная на <a href="https://wystore.ru/virustotal/" target="_blank" rel="noopener">VirusTotal</a>.
+        справаздача апошняга выпуску адкрыта на <a href="https://wystore.ru/virustotal/" target="_blank" rel="noopener">VirusTotal</a>.
       </p>
       <nav class="links" style="--i:5" aria-label="Спасылкі праекта">
+        <a href="../catalog/">Каталог</a>
+        <a href="../faq/">Пытанні і адказы</a>
         <a href="https://github.com/wyrtensi/wystore">Зыходны код</a>
         <a href="https://github.com/wyrtensi/wystore/releases">Рэлізы</a>
         <a href="https://github.com/wyrtensi/wystore/blob/main/CHANGELOG.md">Змены</a>
@@ -280,6 +344,7 @@
       <p class="fine" style="--i:7">
         Wy&nbsp;Store выкарыстоўвае каталог і серверы RuStore, але распрацоўваецца незалежна ад яго
         каманды і не з’яўляецца афіцыйным кліентам RuStore. Падтрымліваюцца бясплатныя праграмы.
+        <a href="../faq/#rightsholders">Праваўладальнікам</a>.
       </p>
     </section>
 
@@ -288,7 +353,7 @@
   <div class="stagepane" aria-hidden="true">
     <div class="phone">
       <div class="screen">
-        <img class="scr is-on" data-name="home" src="../assets/img/shots/ru-home.webp" width="560" height="1245" alt="">
+        <img class="scr is-on" fetchpriority="high" data-name="home" src="../assets/img/shots/ru-home.webp" width="560" height="1245" alt="">
         <img class="scr" decoding="async" data-name="search" data-src="../assets/img/shots/ru-search.webp" width="560" height="1245" alt="">
         <img class="scr" decoding="async" data-name="github" data-src="../assets/img/shots/ru-github.webp" width="560" height="1245" alt="">
         <img class="scr" decoding="async" data-name="app" data-src="../assets/img/shots/ru-app.webp" width="560" height="1245" alt="">
