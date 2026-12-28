@@ -98,7 +98,7 @@
         "122+ 精选 GitHub Releases 开源项目及任意公开仓库添加",
         "支持 F-Droid、IzzyOnDroid 与自定义软件源",
         "安装前校验开发者签名与 SHA-256 校验和",
-        "后台 ZSTD 增量更新、Shizuku、可选 Root 与 Android TV 支持"
+        "后台 ZSTD 增量更新（仅下载变更部分，无需重下整个应用）、Shizuku、可选 Root 与 Android TV 支持"
       ],
       "image": "https://wystore.ru/assets/img/icon-512.png",
       "screenshot": [
@@ -232,8 +232,9 @@
     <section class="scene" id="updates" tabindex="-1" data-screen="home" data-label="更新">
       <h2 style="--i:0">省心安静的后台更新</h2>
       <p style="--i:1">
-        定时检查配合 RuStore、Wy&nbsp;Store Library 及 Wy&nbsp;Store 自身的 ZSTD 增量补丁，
-        显著节省流量并在异常时自动回退到完整 APK。通知默认静音，24 小时更新记录随时可查。
+        定时检查配合 RuStore、Wy&nbsp;Store Library 及 Wy&nbsp;Store 自身的 ZSTD 增量补丁：
+        更新时只下载实际变更的部分，无需重新下载整个应用，显著节省流量与时间，并在异常时自动回退到完整 APK。
+        通知默认静音，24 小时更新记录随时可查。
       </p>
       <table class="tbl" style="--i:2">
         <caption class="vh">安装与更新方式</caption>
@@ -302,7 +303,7 @@
       <ol class="steps" style="--i:2">
         <li>打开下载好的 <code>wystore.apk</code>。</li>
         <li>Android 会就“允许从此来源安装”询问一次。</li>
-        <li>此后 Wy&nbsp;Store 会自动检测 GitHub 新版本，并通过精简的 ZSTD 增量补丁完成自更新。</li>
+        <li>此后 Wy&nbsp;Store 会自动检测 GitHub 新版本，通过精简的 ZSTD 增量补丁仅下载变更部分完成自更新，无需重新下载整个安装包。</li>
         <li>装到电视上 —— 用文件管理器下载 APK，或者从电脑安装：<code>adb install wystore.apk</code>。</li>
       </ol>
       <figure class="warn" style="--i:3">

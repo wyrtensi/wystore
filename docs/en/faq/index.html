@@ -165,7 +165,7 @@
           "name": "How do background updates and ZSTD delta patches work?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Wy Store runs scheduled background update checks with silent notifications by default. RuStore, Wy Store Library, and Wy Store self-updates support ZSTD binary delta patches that download only changed APK bytes, verify SHA-256 and signature after patching, and automatically fall back to a full APK download if anything fails."
+            "text": "Wy Store runs scheduled background update checks with silent notifications by default. For RuStore, Wy Store Library, and Wy Store self-updates, ZSTD delta patches download only the actual update changes instead of re-downloading the entire app every time, saving bandwidth and time. After patching, Wy Store verifies SHA-256 and the developer signature, and automatically falls back to a full APK download if anything fails."
           }
         },
         {
@@ -448,7 +448,7 @@
         <svg class="pg-faq-chevron" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5.5 7.5 4.5 5 4.5-5"/></svg>
       </summary>
       <div class="pg-faq-answer">
-        <p>Wy&nbsp;Store runs scheduled background update checks with silent notifications by default. RuStore, Wy&nbsp;Store Library, and Wy&nbsp;Store self-updates support ZSTD binary delta patches that download only changed APK bytes, verify SHA-256 and signature after patching, and automatically fall back to a full APK download if anything fails.</p>
+        <p>Wy&nbsp;Store runs scheduled background update checks with silent notifications by default. For RuStore, Wy&nbsp;Store Library, and Wy&nbsp;Store self-updates, ZSTD delta patches download only the actual update changes instead of re-downloading the entire app every time, saving bandwidth and time. After patching, Wy&nbsp;Store verifies SHA-256 and the developer signature, and automatically falls back to a full APK download if anything fails.</p>
       </div>
     </details>
 
@@ -580,7 +580,7 @@
             <td>None</td>
           </tr>
           <tr>
-            <th scope="row">Delta updates (ZSTD)</th>
+            <th scope="row">Delta updates (changes only, not full APK)</th>
             <td class="is-wy">Yes (RuStore, Library, self-updates)</td>
             <td>Partial</td>
             <td>Yes</td>

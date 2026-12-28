@@ -52,7 +52,7 @@ Wy Store — российские приложения и даже больше.
 
 ОСОБЕННОСТИ
 
-• Экономичные дельта-обновления ZSTD: скачивается только изменённая часть APK для RuStore, Wy Store Library и самообновления самого Wy Store (окно из 3 последних стабильных версий), с автоматическим откатом к полному APK.
+• Экономичные дельта-обновления ZSTD: скачиваются только сами изменения вместо перекачивания всего приложения целиком (работает для RuStore, Wy Store Library и самообновления самого Wy Store в окне из 3 последних стабильных версий), с автоматическим откатом к полному APK.
 • Три способа установки: системный установщик Android, Shizuku / Shizuku Next / Sui для тихой установки одиночных и split-APK без root, либо Root по желанию (Magisk, KernelSU и другие менеджеры).
 • Мастер первой установки: 4 шага настройки с принятием уже установленных приложений из RuStore на месте (без удаления и потери данных) и выбором стартовых приложений.
 • Умная вкладка «Приложения»: определяет магазины и установщики, показывает статус обновлений, фильтрацию и сортировку, блок «Обновлено за последние 24 часа» и массовые действия.
@@ -178,7 +178,7 @@ FOUR SOURCES IN ONE CATALOGUE
 
 HIGHLIGHTS
 
-• ZSTD delta updates: downloads only the changed portion of APKs for RuStore, Wy Store Library, and Wy Store self-updates (3-release window), with automatic fallback to full APKs.
+• ZSTD delta updates: downloads only the actual update changes instead of re-downloading the entire app for RuStore, Wy Store Library, and Wy Store self-updates (3-release window), with automatic fallback to full APKs.
 • Three install modes: standard Android system installer, Shizuku / Shizuku Next / Sui for silent single and split-APK installs without root, or optional Root (Magisk, KernelSU, and others).
 • 4-step first-install setup wizard: adopt existing RuStore apps in place without data loss and pick starter apps by category.
 • Smart Apps tab: detects installed stores and installers, offers compact sorting and filters, a collapsible "Updated in the last 24 hours" list, and bulk actions.

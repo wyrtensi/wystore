@@ -98,7 +98,7 @@
         "122+ curated GitHub Releases apps plus any public repository",
         "F-Droid, IzzyOnDroid, and custom repository support",
         "Developer signature and SHA-256 verification before install",
-        "Background ZSTD delta updates, Shizuku, optional Root, and Android TV"
+        "Background ZSTD delta updates (downloads only changes, not the full app), Shizuku, optional Root, and Android TV"
       ],
       "image": "https://wystore.ru/assets/img/icon-512.png",
       "screenshot": [
@@ -234,7 +234,8 @@
       <h2 style="--i:0">Updates without the fuss</h2>
       <p style="--i:1">
         Scheduled background checks and ZSTD delta patches for RuStore, Wy&nbsp;Store Library, and
-        Wy&nbsp;Store self-updates save bandwidth and fall back automatically to the full APK if needed.
+        Wy&nbsp;Store self-updates download only the actual update changes instead of re-downloading
+        the entire app — saving bandwidth and time, with automatic fallback to the full APK if needed.
         Notifications stay silent by default, with a 24-hour updated history ready to review.
       </p>
       <table class="tbl" style="--i:2">
@@ -305,7 +306,7 @@
       <ol class="steps" style="--i:2">
         <li>Open the downloaded <code>wystore.apk</code>.</li>
         <li>Android asks once for permission to install from this source.</li>
-        <li>From then on Wy&nbsp;Store checks its GitHub releases and updates itself via compact ZSTD delta patches.</li>
+        <li>From then on Wy&nbsp;Store checks its GitHub releases and updates itself via compact ZSTD delta patches — downloading only the changes instead of the entire app.</li>
         <li>For Android&nbsp;TV — download the APK with a file manager, or install from a computer: <code>adb install wystore.apk</code>.</li>
       </ol>
       <figure class="warn" style="--i:3">

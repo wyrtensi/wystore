@@ -20,7 +20,7 @@ Wy Store unifies four app sources in a single catalog and update queue:
   1. Standard Android system installer (default, zero special permissions beyond "Install unknown apps").
   2. Shizuku / Shizuku Next / Sui for silent dialog-free single and split-APK installs and updates without root, with automatic fallback to the system installer if the service is stopped.
   3. Optional Root mode (Magisk, KernelSU, etc., disabled by default) with session-based installation.
-- **ZSTD delta updates:** Supported for RuStore, Wy Store Library, and Wy Store self-updates (3-release window). Downloads only changed APK bytes, supports HTTP Range resume, verifies SHA-256 and certificate signature, and automatically falls back to a full APK download on any mismatch.
+- **ZSTD delta updates:** Supported for RuStore, Wy Store Library, and Wy Store self-updates (3-release window). Updates apps by downloading only the changed difference instead of re-downloading the entire app, saving traffic and time. Supports HTTP Range resume, verifies SHA-256 and certificate signature, and automatically falls back to a full APK download on any mismatch.
 - **First-launch setup wizard:** 4-step wizard that lets users choose sources, grant permissions, adopt existing RuStore apps in place without data loss, and pick starter apps by category.
 - **Work Profile / Shelter support:** Automatically reschedules background update checks on profile unlock and app update, runs catch-up checks if a schedule window was missed, and provides Work Profile battery optimization guidance.
 - **Android TV / Google TV:** Same APK includes a D-pad remote interface with top navigation tabs, voice/text search, and selectable TV / phone / combined catalogs.
@@ -137,7 +137,7 @@ Full localized 19-question FAQ pages:
 9. **Where do APK files come from?** Directly from RuStore's own CDN, GitHub Releases of `wyrtensi/wystore-library` and upstream open-source repositories, or official F-Droid/custom repositories.
 10. **Does Wy Store collect telemetry?** No telemetry or ads inside the Android app; website page views use a self-hosted cookie-free GoatCounter instance visible at https://stats.wyrtensi.ru/.
 11. **What if RuStore changes its public endpoints?** Wy Store only reads public unauthenticated endpoints and never bypasses authentication; if public access ends, Wy Store will stop reading it while other sources continue working.
-12. **How do background updates and ZSTD deltas work?** Scheduled checks download only binary deltas where supported (RuStore, Wy Store Library, Wy Store self-updates) and verify SHA-256 + signature, falling back to full APK if needed.
+12. **How do background updates and ZSTD deltas work?** Scheduled checks use ZSTD delta patches where supported (RuStore, Wy Store Library, Wy Store self-updates) to download only the update changes rather than re-downloading the entire app, verify SHA-256 + signature, and fall back to a full APK if needed.
 13. **Can updates install silently without root?** Yes, via Shizuku / Shizuku Next / Sui (or optional Root if enabled by the user).
 14. **Does it work in Shelter / Work Profile?** Yes, with automatic schedule recovery on profile unlock and catch-up checks.
 15. **Can I migrate existing RuStore apps without losing data?** Yes, the first-launch wizard or "Apps" tab adopts installed RuStore apps in place because signatures match.
