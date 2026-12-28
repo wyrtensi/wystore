@@ -25,7 +25,7 @@ Wy Store is a free, open-source (MIT) Android and Android TV app store with no a
 
 ## Key Verified Facts
 
-- Current version: 0.8.2
+- Current version: 0.8.3
 - Package ID: `app.wystore`
 - Supported OS: Android 9.0+ (API 28+), phones, tablets, Android TV, Google TV (single APK)
 - Approximate APK size: ~38 MB

@@ -5,7 +5,7 @@
 
 ## Overview
 
-Wy Store (`app.wystore`, current version 0.8.2) is an independent, free, open-source (MIT) Android and Android TV application store written in Kotlin and Jetpack Compose. It requires no user account, displays no advertisements, and embeds no third-party analytics SDKs.
+Wy Store (`app.wystore`, current version 0.8.3) is an independent, free, open-source (MIT) Android and Android TV application store written in Kotlin and Jetpack Compose. It requires no user account, displays no advertisements, and embeds no third-party analytics SDKs.
 
 Wy Store unifies four app sources in a single catalog and update queue:
 1. **RuStore** — public catalog and APK download infrastructure for Russian apps (banks, Gosuslugi, marketplaces, transport, delivery) without RuStore's ads, push bloat, or login requirement. Wy Store is independent and not an official RuStore client.
@@ -93,7 +93,7 @@ This public web catalogue is an abridged showcase rather than the full directory
 - **Spotify: Music and Podcasts** (Spotify: Music and Podcasts) — `com.spotify.music` | Category: Music (Музыка) | Developer: Spotify AB | Version: 9.2.10.3040 (22 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.spotify.music-library
 - **Starbucks** (Starbucks) — `com.starbucks.mobilecard` | Category: Food & drink (Еда и напитки) | Developer: Starbucks Coffee Company | Version: 6.138 (18 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.starbucks.mobilecard-library
 - **Strava: Run, Bike, Walk** (Strava: бег, велоезда, хайкинг) — `com.strava` | Category: Health & fitness (Здоровье и фитнес) | Developer: Strava Inc. | Version: 494.14 (12 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.strava-library
-- **Temu: Shop Like a Billionaire** (Temu: Покупай как миллиардер) — `com.einnovation.temu` | Category: Shopping (Покупки) | Developer: Temu | Version: 5.7.0 (20 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.einnovation.temu-library
+- **Temu: Shop Like a Billionaire** (Temu: Покупай как миллиардер) — `com.einnovation.temu` | Category: Shopping (Покупки) | Developer: Temu | Version: 5.8.0 (20 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.einnovation.temu-library
 - **TikTok - Videos, Shop & LIVE** (TikTok - Videos, Shop & LIVE) — `com.zhiliaoapp.musically` | Category: Social (Сообщества) | Developer: TikTok Pte. Ltd. | Version: 48.3.3 (20 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.zhiliaoapp.musically-library
 - **Tinder: Match & Meet Singles** (Tinder - знакомства и чат) — `com.tinder` | Category: Dating (Знакомства) | Developer: Tinder LLC | Version: 17.48.2 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.tinder-library
 - **Vivaldi Browser: Fast, Private** (Vivaldi - Мощный веб-браузер) — `com.vivaldi.browser` | Category: Browsers (Браузеры) | Developer: Vivaldi Technologies | Version: 8.3.4192.165 (14 builds) | Release: https://github.com/wyrtensi/wystore-library/releases/tag/com.vivaldi.browser-library
