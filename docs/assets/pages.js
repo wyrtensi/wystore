@@ -269,4 +269,89 @@
 
     syncFaqToggleLabel();
   }
+
+  /* -------------------------------------------------------------------------
+   * Mobile horizontal scroll edge fades & category strip expand toggle
+   * ---------------------------------------------------------------------- */
+  const scrollStrips = [...document.querySelectorAll('.pg-nav-links, .pg-sources-grid, .pg-pills, .pg-faq-jump')];
+
+  function updateScrollStripHints(el) {
+    if (!el) return;
+    if (el.classList.contains('is-expanded')) {
+      el.classList.remove('is-scroll-start', 'is-scroll-end');
+      return;
+    }
+    const overflow = el.scrollWidth - el.clientWidth;
+    const hasStart = overflow > 2 && el.scrollLeft > 4;
+    const hasEnd = overflow > 2 && el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    el.classList.toggle('is-scroll-start', hasStart);
+    el.classList.toggle('is-scroll-end', hasEnd);
+  }
+
+  function updateAllScrollStrips() {
+    for (const el of scrollStrips) {
+      updateScrollStripHints(el);
+    }
+  }
+
+  for (const el of scrollStrips) {
+    el.addEventListener('scroll', () => updateScrollStripHints(el), { passive: true });
+  }
+
+  function getOffsetInStrip(strip, child) {
+    return child.offsetParent === strip
+      ? child.offsetLeft
+      : child.offsetLeft - strip.offsetLeft;
+  }
+
+  const navLinks = document.querySelector('.pg-nav-links');
+  if (navLinks) {
+    const activeLink = navLinks.querySelector('[aria-current="page"]');
+    if (activeLink && navLinks.scrollWidth > navLinks.clientWidth) {
+      const linkLeft = getOffsetInStrip(navLinks, activeLink);
+      const linkRight = linkLeft + activeLink.offsetWidth;
+      if (linkRight > navLinks.clientWidth) {
+        navLinks.scrollLeft = Math.max(0, linkLeft - 12);
+      }
+    }
+  }
+
+  if (typeof ResizeObserver === 'function') {
+    const ro = new ResizeObserver(updateAllScrollStrips);
+    for (const el of scrollStrips) {
+      ro.observe(el);
+    }
+  }
+  window.addEventListener('resize', updateAllScrollStrips, { passive: true });
+  updateAllScrollStrips();
+
+  const pillsToggleBtn = document.querySelector('[data-pills-toggle]');
+  const pillsGroup = pillsToggleBtn ? document.getElementById(pillsToggleBtn.getAttribute('aria-controls') || '') : null;
+
+  if (pillsToggleBtn && pillsGroup) {
+    function syncPillsToggle() {
+      const expanded = pillsGroup.classList.contains('is-expanded');
+      pillsToggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      const expandText = pillsToggleBtn.dataset.labelExpand || (isRu ? 'Все категории' : 'All categories');
+      const collapseText = pillsToggleBtn.dataset.labelCollapse || (isRu ? 'В одну строку' : 'Single row');
+      pillsToggleBtn.textContent = expanded ? collapseText : expandText;
+      updateScrollStripHints(pillsGroup);
+    }
+
+    pillsToggleBtn.addEventListener('click', () => {
+      const expanding = !pillsGroup.classList.contains('is-expanded');
+      pillsGroup.classList.toggle('is-expanded', expanding);
+      syncPillsToggle();
+      if (!expanding) {
+        const activePill = pillsGroup.querySelector('[aria-pressed="true"]');
+        if (activePill) {
+          const pillLeft = getOffsetInStrip(pillsGroup, activePill);
+          pillsGroup.scrollLeft = Math.max(0, pillLeft - 12);
+          updateScrollStripHints(pillsGroup);
+        }
+      }
+    });
+
+    syncPillsToggle();
+  }
 })();

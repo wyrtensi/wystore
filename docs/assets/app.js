@@ -5,6 +5,8 @@
 
   var root = document.documentElement;
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var mobileMq = window.matchMedia("(max-width: 900px), (max-height: 520px) and (orientation: landscape)");
+  var isMobile = mobileMq.matches;
 
   /* ---------------------------------------------------------------- stars */
 
@@ -240,7 +242,10 @@
     window.addEventListener("resize", function () {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(function () {
-        sizeCanvas(window.innerWidth !== lastW || Math.abs(window.innerHeight - lastH) > 120);
+        var widthChanged = window.innerWidth !== lastW;
+        var bigHeightChanged = Math.abs(window.innerHeight - lastH) > 120;
+        if (isMobile && !widthChanged && !bigHeightChanged) return;
+        sizeCanvas(widthChanged || bigHeightChanged);
         if (reduced.matches || document.hidden) paint(performance.now());
       }, 180);
     });
@@ -481,17 +486,66 @@
     show(index - 1);
   }
 
+  function scrollToScene(el, instant) {
+    if (!el || !el.scrollIntoView) return;
+    el.scrollIntoView({
+      behavior: instant || reduced.matches ? "auto" : "smooth",
+      block: "start"
+    });
+  }
+
+  function syncMode(initial) {
+    isMobile = mobileMq.matches;
+    root.classList.toggle("is-mobile", isMobile);
+    if (isMobile) {
+      root.classList.add("has-navigated");
+      root.removeAttribute("data-scene");
+      deckNav.hidden = true;
+      deckNav.setAttribute("aria-hidden", "true");
+      for (var i = 0; i < scenes.length; i++) {
+        scenes[i].classList.add("is-on");
+        scenes[i].removeAttribute("aria-hidden");
+        scenes[i].inert = false;
+      }
+      for (var k = 0; k < screens.length; k++) {
+        fetchImage(screens[k]);
+      }
+      fetchNow(deck);
+      if (initial && fromHash > 0 && scenes[fromHash]) {
+        scrollToScene(scenes[fromHash], true);
+      }
+    } else {
+      deckNav.hidden = false;
+      deckNav.removeAttribute("aria-hidden");
+      show(index, "force");
+    }
+  }
+
   /* Controls */
 
   deck.addEventListener("click", function (e) {
     var go = e.target.closest("[data-go]");
-    if (go) {
-      var v = go.getAttribute("data-go");
-      if (v === "next") next();
-      else if (v === "prev") prev();
-      else show(scenes.findIndex(function (s) { return s.id === v; }));
+    if (!go) return;
+    var v = go.getAttribute("data-go");
+    if (isMobile) {
+      var targetIdx = -1;
+      var currentScene = go.closest(".scene");
+      var currentIdx = currentScene ? scenes.indexOf(currentScene) : 0;
+      if (v === "next") targetIdx = Math.min(scenes.length - 1, currentIdx + 1);
+      else if (v === "prev") targetIdx = Math.max(0, currentIdx - 1);
+      else targetIdx = scenes.findIndex(function (s) { return s.id === v; });
+      if (targetIdx > -1) {
+        index = targetIdx;
+        scrollToScene(scenes[targetIdx], false);
+        if (history.replaceState) history.replaceState(null, "", "#" + scenes[targetIdx].id);
+      }
       if (go.tagName !== "A") e.preventDefault();
+      return;
     }
+    if (v === "next") next();
+    else if (v === "prev") prev();
+    else show(scenes.findIndex(function (s) { return s.id === v; }));
+    if (go.tagName !== "A") e.preventDefault();
   });
 
   document.addEventListener("click", function (e) {
@@ -499,10 +553,20 @@
     if (!dl) return;
     if (!reduced.matches && ctx) ripple(dl.getBoundingClientRect());
     var to = scenes.findIndex(function (s) { return s.id === "install"; });
-    if (to > -1) setTimeout(function () { show(to); }, 480);
+    if (to < 0) return;
+    if (isMobile) {
+      index = to;
+      var inInstall = dl.closest && dl.closest("#install");
+      if (!inInstall && scenes[to]) {
+        setTimeout(function () { scrollToScene(scenes[to], false); }, 480);
+      }
+      return;
+    }
+    setTimeout(function () { show(to); }, 480);
   });
 
   document.addEventListener("keydown", function (e) {
+    if (isMobile) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.target && e.target.closest && (e.target.closest(".deck-nav") || e.target.closest(".lang"))) return;
     var tag = (e.target.tagName || "").toLowerCase();
@@ -527,7 +591,7 @@
   window.addEventListener(
     "wheel",
     function (e) {
-      if (e.ctrlKey) return;
+      if (isMobile || e.ctrlKey) return;
       var dy = e.deltaY;
       if (e.deltaMode === 1) dy *= 24;
       else if (e.deltaMode === 2) dy *= 240;
@@ -588,6 +652,7 @@
   window.addEventListener(
     "touchstart",
     function (e) {
+      if (isMobile) return;
       tx = e.changedTouches[0].clientX;
       ty = e.changedTouches[0].clientY;
     },
@@ -597,6 +662,7 @@
   window.addEventListener(
     "touchend",
     function (e) {
+      if (isMobile) return;
       var dx = e.changedTouches[0].clientX - tx;
       var dy = e.changedTouches[0].clientY - ty;
       if (Math.abs(dy) > 56 && Math.abs(dy) > Math.abs(dx)) {
@@ -614,12 +680,23 @@
   /* Start */
 
   var fromHash = scenes.findIndex(function (s) { return "#" + s.id === location.hash; });
-  show(fromHash > -1 ? fromHash : 0, "force");
+  if (fromHash > -1) index = fromHash;
+  syncMode(true);
+
+  var onMobileChange = function () {
+    var wasMobile = isMobile;
+    syncMode(false);
+    if (wasMobile && !isMobile) window.scrollTo(0, 0);
+  };
+  if (mobileMq.addEventListener) mobileMq.addEventListener("change", onMobileChange);
+  else if (mobileMq.addListener) mobileMq.addListener(onMobileChange);
 
   /* Clear the arrival keyframes once finished so later scene changes fade smoothly. */
-  setTimeout(function () {
-    root.classList.add("has-navigated");
-  }, 1400);
+  if (!isMobile) {
+    setTimeout(function () {
+      root.classList.add("has-navigated");
+    }, 1400);
+  }
 
   var pumping = false;
 
@@ -649,6 +726,12 @@
 
   window.addEventListener("hashchange", function () {
     var n = scenes.findIndex(function (s) { return "#" + s.id === location.hash; });
-    if (n > -1) show(n, true);
+    if (n < 0) return;
+    if (isMobile) {
+      index = n;
+      scrollToScene(scenes[n], false);
+    } else {
+      show(n, true);
+    }
   });
 })();

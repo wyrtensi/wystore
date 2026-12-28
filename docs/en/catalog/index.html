@@ -962,9 +962,20 @@
             autocomplete="off"
           >
         </div>
-        <p id="catalog-count" class="pg-result-meta" aria-live="polite" data-template="Showing {visible} of {total}">Showing 61 of 61</p>
+        <div class="pg-search-meta">
+          <p id="catalog-count" class="pg-result-meta" aria-live="polite" data-template="Showing {visible} of {total}">Showing 61 of 61</p>
+          <button
+            type="button"
+            class="pg-pills-toggle"
+            data-pills-toggle
+            aria-controls="catalog-pills"
+            aria-expanded="false"
+            data-label-expand="All categories"
+            data-label-collapse="Single row"
+          >All categories</button>
+        </div>
       </div>
-      <div class="pg-pills" role="group" aria-label="App categories">
+      <div id="catalog-pills" class="pg-pills" role="group" aria-label="App categories">
         <button type="button" class="pg-pill" data-cat-filter="all" aria-pressed="true">All <span class="pg-pill-count">61</span></button>
         <button type="button" class="pg-pill" data-cat-filter="AI assistants" aria-pressed="false">AI assistants <span class="pg-pill-count">8</span></button>
         <button type="button" class="pg-pill" data-cat-filter="Auto &amp; vehicles" aria-pressed="false">Auto &amp; vehicles <span class="pg-pill-count">1</span></button>

@@ -675,11 +675,22 @@ ${sourcesHtml}
             autocomplete="off"
           >
         </div>
-        <p id="catalog-count" class="pg-result-meta" aria-live="polite" data-template="${countTemplate}">${
-          isRu ? `Показано ${model.apps.length} из ${model.apps.length}` : `Showing ${model.apps.length} of ${model.apps.length}`
-        }</p>
+        <div class="pg-search-meta">
+          <p id="catalog-count" class="pg-result-meta" aria-live="polite" data-template="${countTemplate}">${
+            isRu ? `Показано ${model.apps.length} из ${model.apps.length}` : `Showing ${model.apps.length} of ${model.apps.length}`
+          }</p>
+          <button
+            type="button"
+            class="pg-pills-toggle"
+            data-pills-toggle
+            aria-controls="catalog-pills"
+            aria-expanded="false"
+            data-label-expand="${isRu ? 'Все категории' : 'All categories'}"
+            data-label-collapse="${isRu ? 'В одну строку' : 'Single row'}"
+          >${isRu ? 'Все категории' : 'All categories'}</button>
+        </div>
       </div>
-      <div class="pg-pills" role="group" aria-label="${isRu ? 'Категории приложений' : 'App categories'}">
+      <div id="catalog-pills" class="pg-pills" role="group" aria-label="${isRu ? 'Категории приложений' : 'App categories'}">
         ${categoryPillsHtml}
       </div>
     </search>

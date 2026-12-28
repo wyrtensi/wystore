@@ -962,9 +962,20 @@
             autocomplete="off"
           >
         </div>
-        <p id="catalog-count" class="pg-result-meta" aria-live="polite" data-template="Показано {visible} из {total}">Показано 61 из 61</p>
+        <div class="pg-search-meta">
+          <p id="catalog-count" class="pg-result-meta" aria-live="polite" data-template="Показано {visible} из {total}">Показано 61 из 61</p>
+          <button
+            type="button"
+            class="pg-pills-toggle"
+            data-pills-toggle
+            aria-controls="catalog-pills"
+            aria-expanded="false"
+            data-label-expand="Все категории"
+            data-label-collapse="В одну строку"
+          >Все категории</button>
+        </div>
       </div>
-      <div class="pg-pills" role="group" aria-label="Категории приложений">
+      <div id="catalog-pills" class="pg-pills" role="group" aria-label="Категории приложений">
         <button type="button" class="pg-pill" data-cat-filter="all" aria-pressed="true">Все <span class="pg-pill-count">61</span></button>
         <button type="button" class="pg-pill" data-cat-filter="Auto &amp; vehicles" aria-pressed="false">Авто <span class="pg-pill-count">1</span></button>
         <button type="button" class="pg-pill" data-cat-filter="Security" aria-pressed="false">Безопасность <span class="pg-pill-count">3</span></button>

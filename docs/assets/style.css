@@ -262,6 +262,9 @@ p {
 code {
   font-family: var(--mono);
   font-size: 0.86em;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 /* The app's icon and name open the page, the way a store listing does. The
@@ -468,6 +471,10 @@ code {
 .lang > summary:hover,
 .lang[open] > summary {
   color: var(--paper);
+}
+
+.lang-code {
+  display: none;
 }
 
 .lang ul {
@@ -1230,51 +1237,173 @@ html[data-scene="privacy"] .stagepane {
   }
 }
 
-/* Phones: the text leads, the handset rises from the bottom edge and is cut by
-   it, large, the way it arrives. A large phone on its side is wider than 900px
-   but only about 400px tall, and the side-by-side layout put the download
-   button below the fold there, so short landscape screens count as phones. */
+@media (max-height: 620px) and (min-width: 901px) {
+  .scene {
+    padding-block: 8px;
+  }
+}
+
+/* Mobile & short landscape: native vertical scrolling landing page with a
+   frosted glass masthead, full-bleed horizontal screenshot carousel right
+   after the hero, stacked tables, and comfortable touch targets. Desktop
+   (>= 901px, height > 520px) remains the guided slide deck above. */
 
 @media (max-width: 900px), (max-height: 520px) and (orientation: landscape) {
   :root {
-    --head: 54px;
-    /* How much of the handset is promised to show under the text. The text is
-       capped by what is left rather than by a share of the screen: a fixed
-       64svh pushed the download button below the fold on short phones while
-       tall ones kept a strip of empty handset. */
-    --peek: 140px;
-    --text-max: calc(100svh - var(--head) - 28px - var(--peek));
+    --head: 56px;
+    --gutter: clamp(16px, 5vw, 32px);
+  }
+
+  html {
+    scroll-padding-top: calc(var(--head) + 18px + env(safe-area-inset-top, 0px));
+  }
+
+  html.js,
+  html.js body {
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
+    overflow-x: clip;
+  }
+
+  body {
+    overscroll-behavior-y: auto;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  .btn,
+  .link,
+  .masthead a,
+  .lang > summary {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .masthead {
+    height: auto;
+    min-height: calc(var(--head) + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+    padding-bottom: 0;
+    padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
+    background: rgba(21, 22, 26, 0.86);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--rule);
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .nav-pages {
+    gap: 2px;
+    font-size: 14px;
+  }
+
+  .nav-pages a {
+    height: auto;
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding-inline: 10px;
+  }
+
+  .nav {
+    gap: 8px;
+  }
+
+  .nav .nav-pill,
+  .nav .gh {
+    position: relative;
+    height: 40px;
+  }
+
+  .nav .nav-pill::after,
+  .nav .gh::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+  }
+
+  .nav .lang {
+    margin-left: 4px;
+  }
+
+  .lang > summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 8px;
+    border-radius: 10px;
+  }
+
+  .lang > summary::after {
+    margin-left: 6px;
+  }
+
+  .lang ul {
+    top: calc(100% + 6px);
+    max-width: calc(100vw - 24px);
+  }
+
+  .lang ul a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 14px;
   }
 
   .stage {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 22px;
+    position: relative;
+    inset: auto;
+    display: flex;
+    flex-direction: column;
     align-items: stretch;
-    padding: 6px var(--gutter) 0;
+    justify-content: flex-start;
+    gap: 0;
+    width: 100%;
+    max-width: 720px;
+    margin-inline: auto;
+    padding-top: calc(var(--head) + 18px + env(safe-area-inset-top, 0px));
+    padding-right: max(var(--gutter), env(safe-area-inset-right, 0px));
+    padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+    padding-left: max(var(--gutter), env(safe-area-inset-left, 0px));
   }
 
+  /* Unwrap .pane into .stage so #hero stays first, .stagepane screenshot
+     gallery sits immediately beneath it, and the remaining scenes follow in
+     natural vertical document order without moving DOM nodes. */
   .pane {
-    grid-row: 1;
-    flex: none;
-    height: auto;
-    max-height: var(--text-max);
-    min-height: 0;
+    display: contents;
+    animation: none;
+  }
+
+  html.js:not(.has-navigated) .stagepane,
+  html.js:not(.has-navigated) .stage .pane,
+  .scene.is-on > *,
+  .scene.is-on .nos li,
+  .scene.is-on .tbl tr {
+    animation: none;
   }
 
   .scene {
-    position: relative;
+    position: static;
     inset: auto;
-    max-width: none;
-    max-height: var(--text-max);
-    gap: 14px;
-    padding-block: 0 4px;
-    display: none;
-  }
-
-  .scene.is-on {
+    order: 3;
     display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-height: none;
+    overflow: visible;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    padding-block: 30px;
+    border-top: 1px solid var(--rule);
+    overflow-wrap: break-word;
+    transition: none;
   }
 
   .scene::before,
@@ -1282,30 +1411,16 @@ html[data-scene="privacy"] .stagepane {
     display: none;
   }
 
-  .stagepane {
-    grid-row: 2;
-    height: auto;
-    min-height: 0;
-    align-items: flex-start;
-    justify-content: center;
-    overflow: hidden;
-  }
-
-  .phone {
-    height: auto;
-    width: min(76vw, 330px);
-    aspect-ratio: 560 / 1245;
-    padding: 8px;
-    border-radius: 32px;
-  }
-
-  .screen {
-    border-radius: 25px;
+  #hero {
+    order: 1;
+    border-top: 0;
+    padding-top: 8px;
+    padding-bottom: 24px;
   }
 
   html.js #privacy,
   html.js #install {
-    position: relative;
+    position: static;
     top: auto;
     bottom: auto;
     left: auto;
@@ -1314,80 +1429,124 @@ html[data-scene="privacy"] .stagepane {
     width: auto;
   }
 
-  html[data-scene="install"] .stage,
-  html[data-scene="privacy"] .stage {
-    grid-template-rows: minmax(0, 1fr) 0;
-    gap: 0;
-  }
-
-  html[data-scene="install"] .pane,
-  html[data-scene="privacy"] .pane {
-    height: 100%;
-    max-height: none;
-  }
-
-  html[data-scene="install"] .scene.is-on,
-  html[data-scene="privacy"] .scene.is-on {
-    max-height: none;
-    height: 100%;
-    overflow-y: auto;
-    padding-block: 8px calc(62px + env(safe-area-inset-bottom, 0px));
-  }
-
+  .nav-links,
   .deck-nav {
-    left: 50%;
-    right: auto;
-    top: auto;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    transform: translateX(-50%);
+    display: none;
+  }
+
+  .stagepane,
+  html[data-scene="install"] .stagepane,
+  html[data-scene="privacy"] .stagepane {
+    order: 2;
+    display: block;
+    height: auto;
+    width: calc(100% + 2 * var(--gutter));
+    margin-inline: calc(-1 * var(--gutter));
+    padding-block: 4px 28px;
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+    overflow: visible;
+    transition: none;
+    animation: none;
+  }
+
+  .phone {
+    width: 100%;
+    height: auto;
+    aspect-ratio: auto;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .phone::before,
+  .phone::after {
+    display: none;
+  }
+
+  .screen {
+    display: flex;
     flex-direction: row;
-    gap: 2px;
-    padding: 3px 6px;
+    align-items: flex-start;
+    gap: 14px;
+    width: 100%;
+    height: auto;
+    padding: 8px var(--gutter) 18px;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
   }
 
-  .deck-dot {
-    min-width: 28px;
-    min-height: 28px;
+  .screen::-webkit-scrollbar {
+    display: none;
   }
 
-  .deck-dot[aria-current="step"] .deck-dot-pip {
-    width: 20px;
-    height: 6px;
+  .screen::after {
+    display: none;
+  }
+
+  .scr {
+    position: relative;
+    inset: auto;
+    flex: 0 0 min(64vw, 232px);
+    width: min(64vw, 232px);
+    height: auto;
+    aspect-ratio: 560 / 1245;
+    object-fit: cover;
+    object-position: top center;
+    opacity: 1;
+    scroll-snap-align: start;
+    border-radius: 22px;
+    border: 1px solid var(--rule-hi);
+    background: var(--ink-2);
+    box-shadow:
+      0 16px 34px -18px rgba(0, 0, 0, 0.85),
+      0 12px 42px -24px rgba(168, 90, 56, 0.32);
+    transition: none;
   }
 
   h1 {
-    font-size: clamp(1.8rem, 7.6vw, 2.6rem);
+    font-size: clamp(1.85rem, 7.6vw, 2.6rem);
+    line-height: 1.08;
   }
 
   h2 {
-    font-size: clamp(1.5rem, 6.2vw, 2.1rem);
+    font-size: clamp(1.45rem, 6vw, 2.05rem);
   }
 
   .scene p:not(.brandline) {
+    max-width: none;
     font-size: 15.5px;
-    line-height: 1.5;
+    line-height: 1.55;
   }
 
   .brandline {
-    gap: 14px;
-    font-size: 21px;
+    gap: 12px;
+    font-size: 22px;
   }
 
   .brandline img {
-    width: 64px;
-    height: 64px;
-  }
-
-  .masthead {
-    justify-content: space-between;
+    width: 58px;
+    height: 58px;
   }
 
   .cta {
-    gap: 12px 20px;
+    gap: 12px 14px;
+    margin-top: 4px;
   }
 
   .btn {
     flex: 1 1 100%;
+    min-height: 48px;
     padding: 13px 20px;
   }
 
@@ -1396,148 +1555,323 @@ html[data-scene="privacy"] .stagepane {
     font-size: 16px;
   }
 
+  .cta .link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 18px;
+  }
+
+  .badge {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .scan-badge {
+    min-height: 36px;
+  }
+
   .nos {
-    font-size: clamp(1.55rem, 6.6vw, 2.2rem);
+    font-size: clamp(1.7rem, 7.2vw, 2.4rem);
+    line-height: 1.15;
   }
 
   .tbl {
-    font-size: 13.5px;
-    line-height: 1.4;
-  }
-
-  .tbl th,
-  .tbl td {
-    padding-block: 8px;
-    padding-right: 14px;
+    font-size: 14.5px;
+    line-height: 1.45;
   }
 
   .tbl th {
-    width: 38%;
-    padding-left: 14px;
     white-space: normal;
   }
 
-  .tbl tr:first-child > * {
-    padding-top: 11px;
+  .steps {
+    max-width: none;
+    font-size: 15.5px;
+    line-height: 1.55;
   }
 
-  .tbl tr:last-child > * {
-    padding-bottom: 11px;
+  .steps li {
+    margin-bottom: 8px;
   }
 
   .fine {
-    font-size: 12.5px;
-  }
-
-  .warn {
-    grid-template-columns: 96px minmax(0, 1fr);
-    gap: 14px;
-  }
-
-  .warn figcaption {
+    max-width: none;
     font-size: 13.5px;
   }
 
-  .nav-links .link {
-    padding: 8px 14px;
+  .warn {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 14px;
+    max-width: none;
+    padding: 14px;
+  }
+
+  .warn figcaption {
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: break-word;
+  }
+
+  .links {
+    gap: 8px;
+  }
+
+  .links a {
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+
+  #install {
+    gap: 16px;
   }
 }
 
-/* Short phones: the first screen has to show the download button without a
-   scroll, so the icon, the headline and the gaps give up some height. */
-
-@media (max-width: 900px) and (max-height: 700px), (max-height: 520px) and (orientation: landscape) {
-  :root {
-    --peek: 84px;
+/* Tablets upright: keep primary buttons sized naturally instead of full-width banners. */
+@media (min-width: 600px) and (max-width: 900px) and (orientation: portrait) {
+  .btn,
+  .cta .link {
+    flex: none;
   }
+}
 
-  .scene {
-    gap: 12px;
-  }
-
-  .brandline {
-    gap: 12px;
-    font-size: 19px;
-  }
-
+/* Short landscape phones: compact hero and keep screenshot cards comfortably
+   within the landscape viewport height. */
+@media (max-height: 520px) and (orientation: landscape) {
   .brandline img {
     width: 48px;
     height: 48px;
   }
 
   h1 {
-    font-size: clamp(1.5rem, 6.6vw, 2.2rem);
-  }
-
-  h2 {
-    font-size: clamp(1.35rem, 5.6vw, 1.9rem);
-  }
-
-  .scene p:not(.brandline) {
-    font-size: 15px;
-    line-height: 1.45;
-  }
-
-  .btn {
-    padding-block: 11px;
-  }
-}
-
-/* A phone on its side: under the text there would be a sliver of handset a
-   few dozen pixels tall, so it goes, as it does on the last two scenes, and
-   the text takes the whole screen. */
-
-@media (max-height: 520px) and (orientation: landscape) {
-  .stage {
-    grid-template-rows: minmax(0, 1fr) 0;
-    gap: 0;
-  }
-
-  .stagepane {
-    display: none;
-  }
-
-  .pane {
-    height: 100%;
-    max-height: none;
-  }
-
-  .scene.is-on {
-    max-height: none;
-    height: 100%;
-    overflow-y: auto;
-    padding-block: 8px calc(62px + env(safe-area-inset-bottom, 0px));
-  }
-
-  h1 {
-    font-size: clamp(1.5rem, 4.2vw, 2.1rem);
+    font-size: clamp(1.6rem, 4.2vw, 2.15rem);
   }
 
   h2 {
     font-size: clamp(1.35rem, 3.6vw, 1.8rem);
   }
 
-  .btn {
-    flex: none;
-  }
-}
-
-/* Tablets upright: the phone layout, but a button the width of a tablet reads
-   as a banner, and the handset can be shown larger. */
-
-@media (min-width: 600px) and (max-width: 900px) and (orientation: portrait) {
-  .btn {
+  .btn,
+  .cta .link {
     flex: none;
   }
 
-  .phone {
-    width: min(50vw, 400px);
+  .scr {
+    flex: 0 0 156px;
+    width: 156px;
+    border-radius: 16px;
   }
 }
 
-@media (max-height: 620px) and (min-width: 901px) {
-  .scene {
-    padding-block: 8px;
+/* Progressive masthead & card compaction for narrow viewports */
+
+@media (max-width: 820px) {
+  .nav .nav-pill {
+    width: 40px;
+    height: 40px;
+    padding-inline: 0;
+    justify-content: center;
+  }
+
+  .nav .nav-pill-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .nav .gh {
+    width: 40px;
+    height: 40px;
+    padding-inline: 0;
+    justify-content: center;
+  }
+
+  .nav .gh-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 600px) {
+  .tbl,
+  .tbl tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .tbl tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 13px 16px;
+  }
+
+  .tbl tr + tr {
+    border-top: 1px solid var(--rule);
+  }
+
+  .tbl tr + tr th,
+  .tbl tr + tr td {
+    border-top: 0;
+  }
+
+  .tbl tr:first-child > *,
+  .tbl tr:last-child > * {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .tbl th,
+  .tbl td {
+    display: block;
+    width: auto;
+    padding: 0;
+    white-space: normal;
+  }
+
+  .tbl th {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--paper);
+  }
+
+  .tbl td {
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: var(--dim);
+  }
+}
+
+@media (max-width: 520px) {
+  .lang-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .lang-code {
+    display: inline;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+}
+
+@media (max-width: 440px) {
+  .masthead {
+    gap: 6px;
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+  }
+
+  .nav-pages {
+    gap: 2px;
+    font-size: 13px;
+  }
+
+  .nav-pages a {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 7px;
+  }
+
+  .nav {
+    gap: 5px;
+    font-size: 13.5px;
+  }
+
+  .nav .nav-pill,
+  .nav .gh {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+  }
+
+  .nav .lang {
+    margin-left: 2px;
+  }
+
+  .lang > summary {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 6px;
+  }
+}
+
+@media (max-width: 420px) {
+  .warn {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+    align-items: start;
+  }
+
+  .warn figcaption {
+    font-size: 13.5px;
+  }
+}
+
+@media (max-width: 359px) {
+  .masthead {
+    gap: 4px;
+    padding-right: max(8px, env(safe-area-inset-right, 0px));
+    padding-left: max(8px, env(safe-area-inset-left, 0px));
+  }
+
+  .nav-pages {
+    font-size: 12.5px;
+  }
+
+  .nav-pages a {
+    min-width: 40px;
+    padding-inline: 5px;
+  }
+
+  .nav {
+    gap: 4px;
+  }
+
+  .nav .nav-pill,
+  .nav .gh {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .nav .nav-pill::after,
+  .nav .gh::after {
+    inset: -4px;
+  }
+
+  .lang > summary {
+    min-width: 40px;
+    padding-inline: 4px;
+  }
+
+  .warn {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .warn img {
+    width: 104px;
   }
 }
 
@@ -1589,6 +1923,7 @@ html:not(.js) .stage {
 }
 
 html:not(.js) .pane {
+  display: block;
   height: auto;
 }
 
@@ -1608,99 +1943,4 @@ html:not(.js) .scene:first-child {
 
 html:not(.js) .masthead {
   position: static;
-}
-
-@media (max-width: 720px) {
-  .masthead {
-    gap: 8px;
-  }
-
-  .nav-pages {
-    gap: 2px;
-    font-size: 13px;
-  }
-
-  .nav-pages a {
-    height: 32px;
-    padding-inline: 7px;
-  }
-
-  .nav {
-    gap: 8px;
-  }
-
-  .nav .lang {
-    margin-left: 4px;
-  }
-
-  .nav .nav-pill {
-    width: 37px;
-    padding-inline: 0;
-    justify-content: center;
-  }
-
-  .nav .nav-pill-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-@media (max-width: 560px) {
-  .nav .gh {
-    width: 37px;
-    padding-inline: 0;
-    justify-content: center;
-  }
-
-  .nav .gh-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-@media (max-width: 440px) {
-  .masthead {
-    gap: 6px;
-    padding-inline: 14px;
-  }
-
-  .nav-pages {
-    font-size: 12.5px;
-  }
-
-  .nav-pages a {
-    padding-inline: 5px;
-  }
-
-  .nav {
-    gap: 5px;
-    font-size: 13px;
-  }
-
-  .nav .nav-pill,
-  .nav .gh {
-    width: 32px;
-    height: 32px;
-    border-radius: 9px;
-  }
-
-  .nav .nav-pill svg,
-  .nav .gh svg {
-    width: 15px;
-    height: 15px;
-  }
-
-  .nav .lang {
-    margin-left: 2px;
-  }
 }

@@ -282,6 +282,7 @@
 html {
   height: auto;
   overflow: visible;
+  scroll-padding-top: calc(74px + env(safe-area-inset-top, 0px));
   accent-color: var(--dn-accent);
   scrollbar-color: var(--dn-scroll-thumb) var(--dn-scroll-track);
 }
@@ -327,6 +328,7 @@ body.dn-page {
   position: sticky;
   top: 0;
   z-index: 20;
+  padding-top: env(safe-area-inset-top, 0px);
   border-bottom: 1px solid var(--dn-rule);
   background: color-mix(in oklab, var(--dn-bg) 82%, transparent);
   backdrop-filter: blur(16px);
@@ -341,7 +343,7 @@ body.dn-page {
   max-width: 820px;
   min-height: 62px;
   margin-inline: auto;
-  padding: 10px clamp(16px, 4vw, 28px);
+  padding: 10px max(clamp(16px, 4vw, 28px), env(safe-area-inset-right, 0px)) 10px max(clamp(16px, 4vw, 28px), env(safe-area-inset-left, 0px));
 }
 
 .dn-brand {
@@ -516,7 +518,7 @@ body.dn-page {
   z-index: 2;
   max-width: 760px;
   margin-inline: auto;
-  padding: clamp(28px, 5.5vw, 52px) clamp(16px, 4vw, 28px) 68px;
+  padding: clamp(28px, 5.5vw, 52px) max(clamp(16px, 4vw, 28px), env(safe-area-inset-right, 0px)) calc(68px + env(safe-area-inset-bottom, 0px)) max(clamp(16px, 4vw, 28px), env(safe-area-inset-left, 0px));
 }
 
 /* Hero */
@@ -1227,6 +1229,44 @@ body.dn-page {
   }
 }
 
+@media (pointer: coarse), (max-width: 660px) {
+  .dn-brand {
+    min-block-size: 44px;
+  }
+
+  .dn-gh {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+
+  .dn-theme-btn {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+
+  .dn-lang-toggle {
+    height: auto;
+    min-block-size: 44px;
+    padding: 2px;
+  }
+
+  .dn-lang-btn {
+    min-inline-size: 38px;
+    min-block-size: 38px;
+  }
+
+  .dn-footer-links {
+    gap: 2px 10px;
+  }
+
+  .dn-footer-links a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    padding-inline: 2px;
+  }
+}
+
 /* Viewport responsive polish (390px mobile and narrow screens) */
 @media (max-width: 660px) {
   .dn-card-split {
@@ -1240,7 +1280,8 @@ body.dn-page {
   }
 
   .dn-gh {
-    min-inline-size: 38px;
+    min-inline-size: 44px;
+    min-block-size: 44px;
     padding-inline: 0;
   }
 
@@ -1270,6 +1311,53 @@ body.dn-page {
 
   .dn-wallet-code {
     font-size: 13px;
+  }
+}
+
+@media (max-width: 640px) {
+  .dn-header-inner {
+    gap: 8px;
+  }
+
+  .dn-brand {
+    white-space: nowrap;
+  }
+
+  .dn-nav {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .dn-btn-primary {
+    font-size: 14.5px;
+    padding-inline: 16px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 360px) {
+  .dn-header-inner {
+    gap: 6px;
+    padding-inline: max(10px, env(safe-area-inset-left, 0px)) max(10px, env(safe-area-inset-right, 0px));
+  }
+
+  .dn-brand {
+    gap: 8px;
+    font-size: 15.5px;
+    padding-inline: 2px 4px;
+  }
+
+  .dn-brand img {
+    width: 28px;
+    height: 28px;
+  }
+
+  .dn-nav {
+    gap: 4px;
+  }
+
+  .dn-lang-btn {
+    padding-inline: 6px;
   }
 }
 
