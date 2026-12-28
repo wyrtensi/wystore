@@ -1,5 +1,7 @@
 package dev.wystore.ui.settings
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,11 +12,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.KeyboardArrowUp
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -23,6 +28,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -31,18 +37,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.wystore.R
+import dev.wystore.data.GitHubApiCache
 import dev.wystore.data.GitHubRepository
+import dev.wystore.data.GitHubTokenStore
 import dev.wystore.data.StoreSettings
 import dev.wystore.data.fdroid.FDroidRepositories
 import dev.wystore.ui.components.HubPageHeader
@@ -59,6 +71,8 @@ import dev.wystore.ui.components.fadingTopEdge
 import dev.wystore.ui.components.sourceTint
 import dev.wystore.ui.components.switchRow
 import dev.wystore.ui.library.LibraryDateFormatting
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,12 +96,42 @@ fun SourceSettingsScreen(
     onRemoveFDroidRepository: ((String) -> Unit)? = null,
     onToggleFDroidRepository: ((String, Boolean) -> Unit)? = null
 ) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    val githubTokenStore = remember(context) { GitHubTokenStore(context) }
+    var githubTokenSaved by remember(githubTokenStore) { mutableStateOf(githubTokenStore.hasToken()) }
+    var githubTokenExpanded by rememberSaveable { mutableStateOf(false) }
+    // Deliberately not rememberSaveable so the raw PAT is never written into saved instance state.
+    var githubTokenInput by remember { mutableStateOf("") }
+    var githubTokenError by remember { mutableStateOf(false) }
+
     var githubInput by rememberSaveable { mutableStateOf("") }
     var githubInputError by rememberSaveable { mutableStateOf(false) }
 
     var fdroidUrlInput by rememberSaveable { mutableStateOf("") }
     var fdroidNameInput by rememberSaveable { mutableStateOf("") }
     var fdroidUrlError by rememberSaveable { mutableStateOf(false) }
+
+    val submitGitHubToken = {
+        if (GitHubTokenStore.isValid(githubTokenInput)) {
+            githubTokenStore.save(githubTokenInput)
+            coroutineScope.launch(Dispatchers.IO) {
+                GitHubApiCache.shared(context).clearNegativeEntries()
+            }
+            githubTokenSaved = githubTokenStore.hasToken()
+            githubTokenInput = ""
+            githubTokenError = false
+        } else {
+            githubTokenError = true
+        }
+    }
+
+    val clearGitHubToken = {
+        githubTokenStore.clear()
+        githubTokenSaved = false
+        githubTokenInput = ""
+        githubTokenError = false
+    }
 
     val submitGitHub = {
         val trimmed = githubInput.trim()
@@ -358,6 +402,108 @@ fun SourceSettingsScreen(
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
+                                    }
+                                }
+                            }
+                        }
+
+                        WyDivider()
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { githubTokenExpanded = !githubTokenExpanded }
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_v2_github_token_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            HubTag(
+                                text = stringResource(
+                                    if (githubTokenSaved) R.string.settings_v2_github_token_status_saved
+                                    else R.string.settings_v2_github_token_status_not_set
+                                ),
+                                tint = if (githubTokenSaved) MaterialTheme.colorScheme.primary else null
+                            )
+                            Icon(
+                                imageVector = if (githubTokenExpanded) {
+                                    Icons.Outlined.KeyboardArrowUp
+                                } else {
+                                    Icons.Outlined.KeyboardArrowDown
+                                },
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        AnimatedVisibility(visible = githubTokenExpanded) {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(
+                                    text = stringResource(R.string.settings_v2_github_token_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                OutlinedTextField(
+                                    value = githubTokenInput,
+                                    onValueChange = {
+                                        githubTokenInput = it
+                                        if (githubTokenError) githubTokenError = false
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true,
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    placeholder = {
+                                        Text(
+                                            text = stringResource(
+                                                if (githubTokenSaved) {
+                                                    R.string.settings_v2_github_token_replace_placeholder
+                                                } else {
+                                                    R.string.settings_v2_github_token_placeholder
+                                                }
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
+                                    isError = githubTokenError,
+                                    supportingText = if (githubTokenError) {
+                                        { Text(stringResource(R.string.settings_v2_github_token_invalid)) }
+                                    } else null,
+                                    keyboardOptions = KeyboardOptions(
+                                        keyboardType = KeyboardType.Password,
+                                        autoCorrectEnabled = false,
+                                        imeAction = ImeAction.Done
+                                    ),
+                                    keyboardActions = KeyboardActions(onDone = { submitGitHubToken() })
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                                ) {
+                                    if (githubTokenSaved) {
+                                        OutlinedButton(onClick = clearGitHubToken) {
+                                            Text(
+                                                stringResource(R.string.settings_v2_github_token_clear),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                    Button(
+                                        onClick = submitGitHubToken,
+                                        enabled = githubTokenInput.isNotBlank()
+                                    ) {
+                                        Text(
+                                            stringResource(R.string.settings_v2_github_token_save),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
                             }

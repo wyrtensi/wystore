@@ -1150,4 +1150,13 @@
     <string name="sources_library_refreshed">Wy Store 目录已刷新 · 应用数：%1$d</string>
     <string name="sources_library_refresh_failed">无法刷新 Wy Store 目录</string>
     <string name="updates_recent_24h_title">最近 24 小时已更新</string>
+    <string name="settings_v2_github_token_title">GitHub 令牌（可选）</string>
+    <string name="settings_v2_github_token_desc">将 GitHub API 速率限制从每小时 60 次提升至 5000 次。仅保存在本机，绝不会包含在备份或诊断报告中。</string>
+    <string name="settings_v2_github_token_status_saved">已保存</string>
+    <string name="settings_v2_github_token_status_not_set">未设置</string>
+    <string name="settings_v2_github_token_placeholder">ghp_... 或 github_pat_...</string>
+    <string name="settings_v2_github_token_replace_placeholder">输入新令牌以替换</string>
+    <string name="settings_v2_github_token_invalid">令牌不能包含空格或无效字符</string>
+    <string name="settings_v2_github_token_save">保存</string>
+    <string name="settings_v2_github_token_clear">清除</string>
 </resources>

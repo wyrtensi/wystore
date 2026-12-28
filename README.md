@@ -256,13 +256,16 @@ root считается выданным, только если `id` сообщ�
 
 ### Установка через adb (без root)
 
-Компьютер с adb может передать Wy Store список приложений: магазин скачает их из RuStore и проверит
+Компьютер с adb может передать Wy Store список приложений: магазин скачает их из любого включённого
+источника (RuStore, Wy Store Library, F-Droid, GitHub или с автоматическим выбором `auto`) и проверит
 так же, как свои, а поставит их сам компьютер — без окон на телефоне и без root. Установщиком
 приложений записывается Wy Store, они попадают во вкладку «Приложения» и дальше обновляются из
 магазина. Это удобно для агентов и скриптов, которые настраивают телефон.
 
 ```bash
 python tools/wystore_adb_install.py ru.ozon.app.android ru.nspk.mirpay
+python tools/wystore_adb_install.py --source wystore org.telegram.messenger
+python tools/wystore_adb_install.py rustore:ru.ozon.app.android fdroid:org.fdroid.fdroid github:amnezia-vpn/amnezia-client
 ```
 
 [ADB diagnostics](docs/adb-diagnostics.md)

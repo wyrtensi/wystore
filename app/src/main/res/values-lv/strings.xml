@@ -1150,4 +1150,13 @@
     <string name="sources_library_refreshed">Wy Store katalogs atjaunināts · lietotnes: %1$d</string>
     <string name="sources_library_refresh_failed">Neizdevās atjaunināt Wy Store katalogu</string>
     <string name="updates_recent_24h_title">Atjaunināts pēdējo 24 stundu laikā</string>
+    <string name="settings_v2_github_token_title">GitHub marķieris (neobligāti)</string>
+    <string name="settings_v2_github_token_desc">Palielina GitHub API limitu no 60 līdz 5000 pieprasījumiem stundā. Tiek glabāts tikai šajā ierīcē un nekad netiek iekļauts dublējumos vai diagnostikā.</string>
+    <string name="settings_v2_github_token_status_saved">Saglabāts</string>
+    <string name="settings_v2_github_token_status_not_set">Nav iestatīts</string>
+    <string name="settings_v2_github_token_placeholder">ghp_... vai github_pat_...</string>
+    <string name="settings_v2_github_token_replace_placeholder">Ievadiet jaunu marķieri, lai aizstātu</string>
+    <string name="settings_v2_github_token_invalid">Marķieris nedrīkst saturēt atstarpes vai nederīgas rakstzīmes</string>
+    <string name="settings_v2_github_token_save">Saglabāt</string>
+    <string name="settings_v2_github_token_clear">Notīrīt</string>
 </resources>

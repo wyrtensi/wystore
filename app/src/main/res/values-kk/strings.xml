@@ -1150,4 +1150,13 @@
     <string name="sources_library_refreshed">Wy Store каталогы жаңартылды · қолданбалар: %1$d</string>
     <string name="sources_library_refresh_failed">Wy Store каталогын жаңарту мүмкін болмады</string>
     <string name="updates_recent_24h_title">Соңғы 24 сағатта жаңартылған</string>
+    <string name="settings_v2_github_token_title">GitHub токені (міндетті емес)</string>
+    <string name="settings_v2_github_token_desc">GitHub API шегін сағатына 60-тан 5000 сұрауға дейін арттырады. Тек осы құрылғыда сақталады және сақтық көшірмелер мен диагностикаға ешқашан қосылмайды.</string>
+    <string name="settings_v2_github_token_status_saved">Сақталды</string>
+    <string name="settings_v2_github_token_status_not_set">Орнатылмаған</string>
+    <string name="settings_v2_github_token_placeholder">ghp_... немесе github_pat_...</string>
+    <string name="settings_v2_github_token_replace_placeholder">Ауыстыру үшін жаңа токен енгізіңіз</string>
+    <string name="settings_v2_github_token_invalid">Токенде бос орындар мен жарамсыз таңбалар болмауы тиіс</string>
+    <string name="settings_v2_github_token_save">Сақтау</string>
+    <string name="settings_v2_github_token_clear">Тазалау</string>
 </resources>

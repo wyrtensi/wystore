@@ -1150,4 +1150,13 @@
     <string name="sources_library_refreshed">Wy Store katalogi yangilandi · ilovalar: %1$d</string>
     <string name="sources_library_refresh_failed">Wy Store katalogini yangilab boʻlmadi</string>
     <string name="updates_recent_24h_title">Soʻnggi 24 soatda yangilangan</string>
+    <string name="settings_v2_github_token_title">GitHub tokeni (ixtiyoriy)</string>
+    <string name="settings_v2_github_token_desc">GitHub API cheklovini soatiga 60 tadan 5000 ta soʻrovgacha oshiradi. Faqat ushbu qurilmada saqlanadi va hech qachon zaxira nusxalar yoki diagnostikaga kiritilmaydi.</string>
+    <string name="settings_v2_github_token_status_saved">Saqlangan</string>
+    <string name="settings_v2_github_token_status_not_set">Kiritilmagan</string>
+    <string name="settings_v2_github_token_placeholder">ghp_... yoki github_pat_...</string>
+    <string name="settings_v2_github_token_replace_placeholder">Almashtirish uchun yangi token kiriting</string>
+    <string name="settings_v2_github_token_invalid">Tokenda boʻshliqlar va yaroqsiz belgilar boʻlmasligi kerak</string>
+    <string name="settings_v2_github_token_save">Saqlash</string>
+    <string name="settings_v2_github_token_clear">Tozalash</string>
 </resources>

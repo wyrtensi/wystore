@@ -356,6 +356,93 @@ class FDroidSource(
             .toList()
     }
 
+    /**
+     * Searches already-cached F-Droid / IzzyOnDroid / custom repository indexes (in memory or on
+     * disk) without performing any network request. Intended for low-latency live suggestions.
+     */
+    suspend fun searchCached(
+        query: String,
+        repositories: List<FDroidRepositoryConfig>,
+        locale: String = "en-US",
+        limit: Int = 8,
+        device: FDroidDeviceProfile? = null
+    ): List<FDroidPackage> = withContext(Dispatchers.IO) {
+        val needle = query.trim().lowercase()
+        if (needle.isEmpty()) return@withContext emptyList()
+        val active = repositories.filter { it.enabled }
+        if (active.isEmpty()) return@withContext emptyList()
+
+        val grouped = LinkedHashMap<String, MutableList<FDroidPackage>>()
+        for (config in active) {
+            currentCoroutineContext().ensureActive()
+            val normalizedBase = config.baseUrl.trimEnd('/')
+            val index = memory[config.id]?.takeIf { it.baseUrl == normalizedBase }?.index
+                ?: run {
+                    // Never block live typing on an active network sync or double-parse a large
+                    // index file concurrently; only warm from disk when the repo mutex is idle.
+                    val repoMutex = mutexFor(config.id)
+                    if (!repoMutex.tryLock()) {
+                        null
+                    } else {
+                        try {
+                            memory[config.id]?.takeIf { it.baseUrl == normalizedBase }?.index
+                                ?: run {
+                                    val diskMeta = readMeta(config.id)?.takeIf { it.baseUrl == normalizedBase }
+                                    val diskFile = indexFile(config.id)
+                                    if (diskMeta != null && diskFile.isFile) {
+                                        runCatching { parseFile(diskFile, config) }.getOrNull()?.also { parsed ->
+                                            memory[config.id] = CachedIndex(
+                                                parsed,
+                                                normalizedBase,
+                                                diskMeta.etag,
+                                                diskMeta.lastModified,
+                                                diskMeta.checkedAt
+                                            )
+                                        }
+                                    } else null
+                                }
+                        } finally {
+                            repoMutex.unlock()
+                        }
+                    }
+                }
+            if (index != null) {
+                for ((pkgName, candidate) in index.packages) {
+                    grouped.getOrPut(pkgName) { mutableListOf() }.add(candidate)
+                }
+            }
+        }
+        if (grouped.isEmpty()) return@withContext emptyList()
+
+        val merged = LinkedHashMap<String, FDroidPackage>(grouped.size)
+        for ((pkgName, candidates) in grouped) {
+            val chosen = if (device != null) {
+                FDroidVersionPolicy.selectBestPackageAndVersion(candidates, device)?.first ?: continue
+            } else if (candidates.size == 1) {
+                candidates.first()
+            } else {
+                candidates.reduce { best, next -> if (shouldPrefer(next, best)) next else best }
+            }
+            merged[pkgName] = chosen
+        }
+
+        merged.values
+            .asSequence()
+            .mapNotNull { pkg ->
+                val rank = matchRank(pkg, needle, locale)
+                // Keep suggestions focused on name, package, summary, and author matches.
+                if (rank > 5) null else pkg to rank
+            }
+            .sortedWith(
+                compareBy<Pair<FDroidPackage, Int>> { it.second }
+                    .thenByDescending { it.first.lastUpdatedMillis }
+                    .thenBy { it.first.localizedName(locale).lowercase() }
+            )
+            .take(limit.coerceAtLeast(1))
+            .map { it.first }
+            .toList()
+    }
+
     fun categoriesFrom(packages: Map<String, FDroidPackage>): List<FDroidCategorySummary> {
         val counts = LinkedHashMap<String, Int>()
         for (pkg in packages.values) {

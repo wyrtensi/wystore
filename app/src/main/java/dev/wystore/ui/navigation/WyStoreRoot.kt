@@ -414,9 +414,20 @@ fun WyStoreRoot(
             }
         }
     }
-    val sourceSelector: @Composable (String, dev.wystore.data.ManagedSource) -> Unit = { packageName, preview ->
-        dev.wystore.ui.components.AppSourceSelector(viewModel.sourceChoices(packageName), preview,
-            state.managed.firstOrNull { it.packageName == packageName }?.source, viewModel::selectAppSource)
+    val sourceSelectorFor: (String, dev.wystore.data.ManagedSource) -> (@Composable () -> Unit)? = { packageName, preview ->
+        val choices = viewModel.sourceChoices(packageName)
+        if (choices.size < 2) {
+            null
+        } else {
+            {
+                dev.wystore.ui.components.AppSourceSelector(
+                    choices,
+                    preview,
+                    state.managed.firstOrNull { it.packageName == packageName }?.source,
+                    viewModel::selectAppSource
+                )
+            }
+        }
     }
 
     // The one failure the user cannot retry their way out of, because it is not theirs.
@@ -536,7 +547,9 @@ fun WyStoreRoot(
                     }
                     GitHubAppScreen(
                         state = githubApp,
-                        sourceSelector = { (githubApp.entry?.packageName ?: githubInstalled?.packageName)?.let { sourceSelector(it, dev.wystore.data.ManagedSource.GITHUB) } },
+                        sourceSelector = (githubApp.entry?.packageName ?: githubInstalled?.packageName)?.let {
+                            sourceSelectorFor(it, dev.wystore.data.ManagedSource.GITHUB)
+                        },
                         installedApp = githubInstalled,
                         managedApp = state.managed.firstOrNull { it.packageName == githubInstalled?.packageName },
                         continueChecksAfterGooglePlayUpdate = state.settings.continueChecksAfterGooglePlayUpdate,
@@ -575,7 +588,7 @@ fun WyStoreRoot(
                     val selectedManaged = state.managed.firstOrNull { it.packageName == selected.packageName }
                     AppDetailsScreen(
                         app = selected,
-                        sourceSelector = { sourceSelector(selected.packageName, selected.source) },
+                        sourceSelector = sourceSelectorFor(selected.packageName, selected.source),
                         onVerifySource = { viewModel.beginSourceVerification(selected) },
                         installed = selectedInstalled,
                         managedApp = selectedManaged,
@@ -738,7 +751,9 @@ fun WyStoreRoot(
                             libraryEnabled = state.settings.libraryEnabled,
                             fdroidEnabled = state.settings.fdroidEnabled,
                             onSourcesChange = { chosen ->
-                                if (!chosen.includesRuStore) viewModel.clearSearchSuggestions()
+                                if (chosen != state.settings.searchSources) {
+                                    viewModel.clearSearchSuggestions()
+                                }
                                 viewModel.saveSettings(state.settings.copy(searchSources = chosen))
                             },
                             onSearchLocal = viewModel::searchLocal,
@@ -783,9 +798,23 @@ fun WyStoreRoot(
                             suggestions = state.searchSuggestions,
                             onSuggestSearch = viewModel::suggestSearch,
                             onClearSuggestions = viewModel::clearSearchSuggestions,
-                            onOpenSuggestionPackage = { pkg ->
+                            onOpenSuggestion = { suggestion ->
                                 viewModel.clearSearchSuggestions()
-                                viewModel.openDetailsFromSource(pkg, ManagedSource.RUSTORE)
+                                val gh = suggestion.githubEntry
+                                val pkg = suggestion.packageName?.trim()?.takeIf { it.isNotEmpty() }
+                                when {
+                                    gh != null -> viewModel.openGitHubApp(gh)
+                                    pkg != null -> {
+                                        val targetSource = suggestion.source ?: ManagedSource.RUSTORE
+                                        viewModel.openDetailsFromSource(
+                                            packageName = pkg,
+                                            preferred = targetSource,
+                                            label = suggestion.text,
+                                            iconUrl = suggestion.iconUrl,
+                                            allowSourceFallback = targetSource == ManagedSource.RUSTORE
+                                        )
+                                    }
+                                }
                             }
                         )
                     }

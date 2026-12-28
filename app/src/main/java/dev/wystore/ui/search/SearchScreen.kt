@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -103,7 +104,6 @@ import dev.wystore.data.SearchSectionOrder
 import dev.wystore.data.SearchSources
 import dev.wystore.data.StoreApp
 import dev.wystore.data.StoreCategory
-import dev.wystore.data.delta.RuStoreSuggestion
 import dev.wystore.data.fdroid.FDroidCategorySummary
 import dev.wystore.isInFlight
 import dev.wystore.localization.StatusTextResolver
@@ -219,10 +219,10 @@ fun SearchScreen(
     onCancelInstall: ((String) -> Unit)? = null,
     listState: LazyListState = rememberLazyListState(),
     precomputedVisibleApps: List<StoreApp>? = null,
-    suggestions: List<RuStoreSuggestion> = emptyList(),
+    suggestions: List<SearchSuggestion> = emptyList(),
     onSuggestSearch: (String) -> Unit = {},
     onClearSuggestions: () -> Unit = {},
-    onOpenSuggestionPackage: (String) -> Unit = {},
+    onOpenSuggestion: (SearchSuggestion) -> Unit = {},
     onQuickInstallApp: ((StoreApp) -> Unit)? = null,
     ruStoreUnavailablePackages: Set<String> = emptySet()
 ) {
@@ -256,7 +256,6 @@ fun SearchScreen(
     var lastLocalSources by remember { mutableStateOf(sources) }
     LaunchedEffect(text, sources) {
         if (!sources.includesRuStore) {
-            showSuggestions = false
             val sourcesChanged = lastLocalSources != sources
             lastLocalSources = sources
             if (sourcesChanged || text.trim() != query.trim()) {
@@ -334,8 +333,17 @@ fun SearchScreen(
         }.toMap()
     }
 
-    val visibleSuggestions = remember(showSuggestions, suggestions, sources, text) {
-        if (showSuggestions && SearchSuggestionPolicy.shouldFetch(text, sources.includesRuStore)) {
+    val hasActiveSuggestionSources = remember(sources, githubEnabled, libraryEnabled, fdroidEnabled) {
+        SearchSuggestionPolicy.hasActiveSource(
+            sources = sources,
+            libraryEnabled = libraryEnabled,
+            githubEnabled = githubEnabled,
+            fdroidEnabled = fdroidEnabled
+        )
+    }
+
+    val visibleSuggestions = remember(showSuggestions, suggestions, hasActiveSuggestionSources, text) {
+        if (showSuggestions && SearchSuggestionPolicy.shouldFetch(text, hasActiveSuggestionSources)) {
             suggestions
         } else {
             emptyList()
@@ -465,7 +473,7 @@ fun SearchScreen(
                                 if (textChanged) {
                                     showSuggestions = SearchSuggestionPolicy.shouldFetch(
                                         updated.text,
-                                        sources.includesRuStore
+                                        hasActiveSuggestionSources
                                     )
                                     onSuggestSearch(updated.text)
                                 }
@@ -572,9 +580,8 @@ fun SearchScreen(
                                 showSuggestions = false
                                 onClearSuggestions()
                                 keyboardController?.hide()
-                                val pkg = suggestion.packageName?.trim()?.takeIf { it.isNotEmpty() }
-                                if (pkg != null) {
-                                    onOpenSuggestionPackage(pkg)
+                                if (suggestion.opensDirectDetails) {
+                                    onOpenSuggestion(suggestion)
                                 } else {
                                     fieldValue = TextFieldValue(
                                         text = suggestion.text,
@@ -2000,47 +2007,10 @@ private fun Framed(position: GroupPosition?, onClick: () -> Unit, content: @Comp
     else WyCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) { content() }
 }
 
-/**
- * Pure gating and deduplication rules for RuStore live search suggestions.
- */
-internal object SearchSuggestionPolicy {
-    const val MIN_QUERY_LENGTH = 2
-    const val DEBOUNCE_MS = 220L
-    const val MAX_SUGGESTIONS = 6
-
-    fun shouldFetch(query: String, includesRuStore: Boolean): Boolean =
-        includesRuStore && query.trim().length >= MIN_QUERY_LENGTH
-
-    fun normalizeSuggestions(
-        raw: List<RuStoreSuggestion>,
-        maxCount: Int = MAX_SUGGESTIONS
-    ): List<RuStoreSuggestion> {
-        if (raw.isEmpty() || maxCount <= 0) return emptyList()
-        val seenPackages = HashSet<String>()
-        val seenTexts = HashSet<String>()
-        val result = ArrayList<RuStoreSuggestion>(minOf(raw.size, maxCount))
-        for (item in raw) {
-            val cleanText = item.text.trim()
-            if (cleanText.isEmpty()) continue
-            val cleanPkg = item.packageName?.trim()?.takeIf { it.isNotEmpty() }
-            val textKey = cleanText.lowercase()
-            if (cleanPkg != null) {
-                if (!seenPackages.add(cleanPkg.lowercase())) continue
-                seenTexts.add(textKey)
-            } else {
-                if (!seenTexts.add(textKey)) continue
-            }
-            result.add(item.copy(text = cleanText, packageName = cleanPkg))
-            if (result.size >= maxCount) break
-        }
-        return result
-    }
-}
-
 @Composable
 private fun SearchSuggestionsCard(
-    suggestions: List<RuStoreSuggestion>,
-    onSelect: (RuStoreSuggestion) -> Unit,
+    suggestions: List<SearchSuggestion>,
+    onSelect: (SearchSuggestion) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -2094,7 +2064,13 @@ private fun SearchSuggestionsCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
-                    if (!suggestion.packageName.isNullOrBlank()) {
+                    if (suggestion.opensDirectDetails) {
+                        val explicitLabel = suggestion.sourceLabel
+                        if (!explicitLabel.isNullOrBlank()) {
+                            SourceLabel(explicitLabel, modifier = Modifier.widthIn(max = 112.dp))
+                        } else if (suggestion.source != null) {
+                            SourceLabel(suggestion.source, modifier = Modifier.widthIn(max = 112.dp))
+                        }
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                             contentDescription = null,

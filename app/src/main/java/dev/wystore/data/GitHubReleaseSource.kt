@@ -16,6 +16,8 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -68,30 +70,67 @@ internal suspend fun <T> withCancellableCall(
     }
 }
 
-class GitHubReleaseSource(context: Context? = null) {
-    // Shared when a context is available: release metadata, repository metadata and the asset
-    // download all go to github.com and its CDN, and used to open a fresh connection each time.
-    private val client = context?.let { HttpClients.gitHub(it) }
-        ?: OkHttpClient.Builder()
-            .connectTimeout(20, TimeUnit.SECONDS)
-            .readTimeout(45, TimeUnit.SECONDS)
-            .build()
+class GitHubReleaseSource internal constructor(
+    client: OkHttpClient,
+    apiBaseUrl: String = DEFAULT_API_BASE_URL,
+    private val cache: GitHubApiCache = GitHubApiCache(),
+    private val tokenProvider: () -> String? = { null },
+    private val clock: () -> Long = { System.currentTimeMillis() },
+    private val releasesFreshTtlMillis: Long = DEFAULT_RELEASES_FRESH_TTL_MILLIS,
+    private val repoInfoFreshTtlMillis: Long = DEFAULT_REPO_INFO_FRESH_TTL_MILLIS,
+    private val screenshotsFreshTtlMillis: Long = DEFAULT_SCREENSHOTS_FRESH_TTL_MILLIS
+) {
+    constructor(context: Context? = null) : this(
+        client = context?.let { HttpClients.gitHub(it) }
+            ?: OkHttpClient.Builder()
+                .connectTimeout(20, TimeUnit.SECONDS)
+                .readTimeout(45, TimeUnit.SECONDS)
+                .build(),
+        apiBaseUrl = DEFAULT_API_BASE_URL,
+        cache = context?.let { GitHubApiCache.shared(it) } ?: GitHubApiCache(),
+        tokenProvider = context?.let { GitHubTokenStore(it)::token } ?: { null }
+    )
 
-    suspend fun releases(repository: GitHubRepository): List<GitHubRelease> = withContext(Dispatchers.IO) {
-        val request = Request.Builder()
-            .url("https://api.github.com/repos/${repository.owner}/${repository.name}/releases?per_page=30")
-            .header("Accept", "application/vnd.github+json")
-            .header("X-GitHub-Api-Version", "2022-11-28")
-            .header("User-Agent", "WyStore/${BuildConfig.VERSION_NAME}")
-            .build()
-        val root = withCancellableCall(client.newCall(request)) { response ->
-            when (response.code) {
-                404 -> throw SourceFormatException(SourceError.GITHUB_REPOSITORY_NOT_FOUND, "GitHub 404")
-                403, 429 -> throw SourceFormatException(SourceError.GITHUB_RATE_LIMITED, "GitHub ${response.code}")
+    private val normalizedApiBaseUrl = apiBaseUrl.trimEnd('/')
+    private val authorizedBaseUrl = normalizedApiBaseUrl.toHttpUrl()
+    private val isDefaultApiBase = normalizedApiBaseUrl.equals(DEFAULT_API_BASE_URL, ignoreCase = true)
+
+    // Derived from the shared client so it reuses the connection pool and dispatcher, while
+    // bypassing OkHttp's response cache (so GitHubApiCache owns ETag/TTL semantics) and ensuring
+    // Authorization headers are stripped on any redirect off the GitHub API host.
+    private val apiClient: OkHttpClient = client.newBuilder()
+        .cache(null)
+        .addNetworkInterceptor { chain ->
+            val request = chain.request()
+            val safeRequest = if (request.header("Authorization") != null && !isAuthorizedApiUrl(request.url)) {
+                request.newBuilder().removeHeader("Authorization").build()
+            } else {
+                request
             }
-            if (!response.isSuccessful) throw SourceFormatException(SourceError.GITHUB_UNAVAILABLE, "GitHub HTTP ${response.code}")
-            JsonParser.parseString(response.body?.string() ?: "[]").asJsonArray
+            chain.proceed(safeRequest)
         }
+        .build()
+
+    suspend fun releases(
+        repository: GitHubRepository,
+        forceRefresh: Boolean = false
+    ): List<GitHubRelease> = withContext(Dispatchers.IO) {
+        val url = "$normalizedApiBaseUrl/repos/${repository.owner}/${repository.name}/releases?per_page=30"
+        val body = when (
+            val result = fetchConditional(
+                url = url,
+                freshTtlMillis = releasesFreshTtlMillis,
+                cacheNotFound = false,
+                forceRefresh = forceRefresh,
+                expectedJsonType = ExpectedJsonType.ARRAY
+            )
+        ) {
+            is ApiFetchResult.Body -> result.json
+            ApiFetchResult.NotFound -> throw SourceFormatException(SourceError.GITHUB_REPOSITORY_NOT_FOUND, "GitHub 404")
+            is ApiFetchResult.RateLimited -> throw SourceFormatException(SourceError.GITHUB_RATE_LIMITED, "GitHub ${result.code}")
+            is ApiFetchResult.Unavailable -> throw SourceFormatException(SourceError.GITHUB_UNAVAILABLE, "GitHub HTTP ${result.code}")
+        }
+        val root = JsonParser.parseString(body).asJsonArray
         root.mapNotNull { element -> element.asJsonObject.toRelease() }
     }
 
@@ -100,21 +139,26 @@ class GitHubReleaseSource(context: Context? = null) {
      * avatar used as the app icon. Curated entries ship with a title and summary, but the live
      * description and release data come from here so a shipped entry cannot go stale.
      */
-    suspend fun repositoryInfo(repository: GitHubRepository): GitHubRepositoryInfo = withContext(Dispatchers.IO) {
-        val request = Request.Builder()
-            .url("https://api.github.com/repos/${repository.owner}/${repository.name}")
-            .header("Accept", "application/vnd.github+json")
-            .header("X-GitHub-Api-Version", "2022-11-28")
-            .header("User-Agent", "WyStore/${BuildConfig.VERSION_NAME}")
-            .build()
-        val root = withCancellableCall(client.newCall(request)) { response ->
-            when (response.code) {
-                404 -> throw SourceFormatException(SourceError.GITHUB_REPOSITORY_NOT_FOUND, "GitHub 404")
-                403, 429 -> throw SourceFormatException(SourceError.GITHUB_RATE_LIMITED, "GitHub ${response.code}")
-            }
-            if (!response.isSuccessful) throw SourceFormatException(SourceError.GITHUB_UNAVAILABLE, "GitHub HTTP ${response.code}")
-            JsonParser.parseString(response.body?.string() ?: "{}").asJsonObject
+    suspend fun repositoryInfo(
+        repository: GitHubRepository,
+        forceRefresh: Boolean = false
+    ): GitHubRepositoryInfo = withContext(Dispatchers.IO) {
+        val url = "$normalizedApiBaseUrl/repos/${repository.owner}/${repository.name}"
+        val body = when (
+            val result = fetchConditional(
+                url = url,
+                freshTtlMillis = repoInfoFreshTtlMillis,
+                cacheNotFound = false,
+                forceRefresh = forceRefresh,
+                expectedJsonType = ExpectedJsonType.OBJECT
+            )
+        ) {
+            is ApiFetchResult.Body -> result.json
+            ApiFetchResult.NotFound -> throw SourceFormatException(SourceError.GITHUB_REPOSITORY_NOT_FOUND, "GitHub 404")
+            is ApiFetchResult.RateLimited -> throw SourceFormatException(SourceError.GITHUB_RATE_LIMITED, "GitHub ${result.code}")
+            is ApiFetchResult.Unavailable -> throw SourceFormatException(SourceError.GITHUB_UNAVAILABLE, "GitHub HTTP ${result.code}")
         }
+        val root = JsonParser.parseString(body).asJsonObject
         GitHubRepositoryInfo(
             repository = repository,
             description = root.get("description")?.takeUnless { it.isJsonNull }?.asString,
@@ -134,43 +178,223 @@ class GitHubReleaseSource(context: Context? = null) {
      * Android projects already publish for store listings. Repositories without them simply have
      * no screenshots; that is not an error.
      */
-    suspend fun screenshots(repository: GitHubRepository): List<String> = withContext(Dispatchers.IO) {
+    suspend fun screenshots(
+        repository: GitHubRepository,
+        forceRefresh: Boolean = false
+    ): List<String> = withContext(Dispatchers.IO) {
         for (path in SCREENSHOT_PATHS) {
-            val found = try {
-                listImages(repository, path)
+            val outcome = try {
+                listImages(repository, path, forceRefresh)
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: Throwable) {
-                emptyList()
+                ScreenshotLookup.Empty
             }
-            if (found.isNotEmpty()) return@withContext found.take(MAX_SCREENSHOTS)
+            when (outcome) {
+                is ScreenshotLookup.Found -> if (outcome.urls.isNotEmpty()) {
+                    return@withContext outcome.urls.take(MAX_SCREENSHOTS)
+                }
+                ScreenshotLookup.RateLimited -> return@withContext emptyList()
+                ScreenshotLookup.Empty -> Unit
+            }
         }
         emptyList()
     }
 
-    private suspend fun listImages(repository: GitHubRepository, path: String): List<String> {
-        val request = Request.Builder()
-            .url("https://api.github.com/repos/${repository.owner}/${repository.name}/contents/$path")
+    private suspend fun listImages(
+        repository: GitHubRepository,
+        path: String,
+        forceRefresh: Boolean
+    ): ScreenshotLookup {
+        val url = "$normalizedApiBaseUrl/repos/${repository.owner}/${repository.name}/contents/$path"
+        return when (
+            val result = fetchConditional(
+                url = url,
+                freshTtlMillis = screenshotsFreshTtlMillis,
+                cacheNotFound = true,
+                forceRefresh = forceRefresh,
+                expectedJsonType = ExpectedJsonType.ARRAY
+            )
+        ) {
+            is ApiFetchResult.Body -> {
+                val root = runCatching { JsonParser.parseString(result.json) }.getOrNull()
+                    ?: return ScreenshotLookup.Empty
+                if (!root.isJsonArray) return ScreenshotLookup.Empty
+                val urls = root.asJsonArray.mapNotNull { element ->
+                    val entry = element.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
+                    val name = entry.stringOrNull("name").orEmpty()
+                    if (!name.matches(IMAGE_NAME)) return@mapNotNull null
+                    entry.stringOrNull("download_url")?.takeIf { GitHubUrlPolicy.isTrustedImage(it) }
+                }.sorted()
+                ScreenshotLookup.Found(urls)
+            }
+            is ApiFetchResult.RateLimited -> ScreenshotLookup.RateLimited
+            ApiFetchResult.NotFound, is ApiFetchResult.Unavailable -> ScreenshotLookup.Empty
+        }
+    }
+
+    private suspend fun fetchConditional(
+        url: String,
+        freshTtlMillis: Long,
+        cacheNotFound: Boolean,
+        forceRefresh: Boolean,
+        expectedJsonType: ExpectedJsonType
+    ): ApiFetchResult {
+        val now = clock()
+        val rawCached = cache.get(url)
+        val cached = if (rawCached != null && rawCached.statusCode == 200 && !isValidJsonBody(rawCached.body, expectedJsonType)) {
+            cache.remove(url)
+            null
+        } else {
+            rawCached
+        }
+        if (!forceRefresh && cached != null && cache.isFresh(cached, freshTtlMillis, now)) {
+            if (cached.statusCode == 404 && cacheNotFound) {
+                return ApiFetchResult.NotFound
+            }
+            if (cached.statusCode == 200) {
+                return ApiFetchResult.Body(cached.body)
+            }
+        }
+
+        val etag = cached?.takeIf { it.statusCode == 200 }?.etag
+        val response = executeGetWithAuthFallback(url, etag)
+        if (response.code == 304) {
+            if (cached != null && cached.statusCode == 200) {
+                cache.touch(url, now = clock(), etag = response.etag)
+                return ApiFetchResult.Body(cached.body)
+            }
+            val uncached = executeGetWithAuthFallback(url, etag = null)
+            return handleResponse(url, uncached, cacheNotFound, expectedJsonType)
+        }
+        return handleResponse(url, response, cacheNotFound, expectedJsonType)
+    }
+
+    private fun handleResponse(
+        url: String,
+        response: RawHttpResponse,
+        cacheNotFound: Boolean,
+        expectedJsonType: ExpectedJsonType
+    ): ApiFetchResult = when (response.code) {
+        in 200..299 -> {
+            if (!isValidJsonBody(response.body, expectedJsonType)) {
+                ApiFetchResult.Unavailable(response.code)
+            } else {
+                cache.put(
+                    url,
+                    GitHubCacheEntry(
+                        etag = response.etag,
+                        body = response.body,
+                        cachedAtMillis = clock(),
+                        statusCode = 200
+                    )
+                )
+                ApiFetchResult.Body(response.body)
+            }
+        }
+        404 -> {
+            if (cacheNotFound) {
+                cache.put(
+                    url,
+                    GitHubCacheEntry(
+                        etag = response.etag,
+                        body = "",
+                        cachedAtMillis = clock(),
+                        statusCode = 404
+                    )
+                )
+            } else {
+                cache.remove(url)
+            }
+            ApiFetchResult.NotFound
+        }
+        403, 429 -> ApiFetchResult.RateLimited(response.code)
+        else -> ApiFetchResult.Unavailable(response.code)
+    }
+
+    private fun isValidJsonBody(body: String, expected: ExpectedJsonType): Boolean {
+        if (body.isBlank()) return false
+        val parsed = runCatching { JsonParser.parseString(body) }.getOrNull() ?: return false
+        return when (expected) {
+            ExpectedJsonType.ARRAY -> parsed.isJsonArray
+            ExpectedJsonType.OBJECT -> parsed.isJsonObject
+        }
+    }
+
+    private suspend fun executeGetWithAuthFallback(url: String, etag: String?): RawHttpResponse {
+        val token = tokenProvider()?.let(GitHubTokenStore::normalize)?.takeIf(GitHubTokenStore::isValid)
+        val first = executeGet(url, etag = etag, token = token)
+        if (first.code == 401 && token != null) {
+            return executeGet(url, etag = etag, token = null)
+        }
+        return first
+    }
+
+    private suspend fun executeGet(url: String, etag: String?, token: String?): RawHttpResponse {
+        val parsedUrl = url.toHttpUrl()
+        val builder = Request.Builder()
+            .url(parsedUrl)
             .header("Accept", "application/vnd.github+json")
             .header("X-GitHub-Api-Version", "2022-11-28")
             .header("User-Agent", "WyStore/${BuildConfig.VERSION_NAME}")
-            .build()
-        return withCancellableCall(client.newCall(request)) { response ->
-            if (!response.isSuccessful) return@withCancellableCall emptyList()
-            val body = response.body?.string().orEmpty()
-            val root = runCatching { JsonParser.parseString(body) }.getOrNull() ?: return@withCancellableCall emptyList()
-            if (!root.isJsonArray) return@withCancellableCall emptyList()
-            root.asJsonArray.mapNotNull { element ->
-                val entry = element.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
-                val name = entry.stringOrNull("name").orEmpty()
-                if (!name.matches(IMAGE_NAME)) return@mapNotNull null
-                entry.stringOrNull("download_url")?.takeIf { GitHubUrlPolicy.isTrustedImage(it) }
-            }.sorted()
+        if (!etag.isNullOrBlank()) {
+            builder.header("If-None-Match", etag)
         }
+        if (token != null && isAuthorizedApiUrl(parsedUrl)) {
+            builder.header("Authorization", "Bearer $token")
+        }
+        return withCancellableCall(apiClient.newCall(builder.build())) { response ->
+            RawHttpResponse(
+                code = response.code,
+                etag = response.header("ETag")?.trim()?.takeIf { it.isNotEmpty() },
+                body = if (response.isSuccessful) response.body?.string().orEmpty() else ""
+            )
+        }
+    }
+
+    private fun isAuthorizedApiUrl(url: HttpUrl): Boolean = if (isDefaultApiBase) {
+        url.scheme == "https" &&
+            url.host.equals("api.github.com", ignoreCase = true) &&
+            url.port == 443
+    } else {
+        url.scheme == authorizedBaseUrl.scheme &&
+            url.host.equals(authorizedBaseUrl.host, ignoreCase = true) &&
+            url.port == authorizedBaseUrl.port
     }
 
     fun parseRepository(input: String): GitHubRepository =
         GitHubRepositoryParser.parse(input)
+
+    private enum class ExpectedJsonType {
+        ARRAY,
+        OBJECT
+    }
+
+    private data class RawHttpResponse(
+        val code: Int,
+        val etag: String?,
+        val body: String
+    )
+
+    private sealed interface ApiFetchResult {
+        data class Body(val json: String) : ApiFetchResult
+        data object NotFound : ApiFetchResult
+        data class RateLimited(val code: Int) : ApiFetchResult
+        data class Unavailable(val code: Int) : ApiFetchResult
+    }
+
+    private sealed interface ScreenshotLookup {
+        data class Found(val urls: List<String>) : ScreenshotLookup
+        data object Empty : ScreenshotLookup
+        data object RateLimited : ScreenshotLookup
+    }
+
+    companion object {
+        const val DEFAULT_API_BASE_URL = "https://api.github.com"
+        const val DEFAULT_RELEASES_FRESH_TTL_MILLIS = 60_000L
+        const val DEFAULT_REPO_INFO_FRESH_TTL_MILLIS = 10L * 60L * 1000L
+        const val DEFAULT_SCREENSHOTS_FRESH_TTL_MILLIS = 24L * 60L * 60L * 1000L
+    }
 }
 
 /**

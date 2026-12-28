@@ -189,7 +189,7 @@ fun TvGitHubAppScreen(
     continueChecksAfterGooglePlayUpdate: Boolean = false,
     onOpenUpdateSettings: () -> Unit = {},
     onAdoptInstalled: () -> Unit = {},
-    sourceSelector: @Composable () -> Unit = {},
+    sourceSelector: (@Composable () -> Unit)? = null,
     install: InstallQueueItem? = null,
     onPauseDownload: (String) -> Unit = {},
     onResumeDownload: (String) -> Unit = {},
@@ -463,7 +463,9 @@ fun TvGitHubAppScreen(
                 }
             }
 
-            item(key = "sources") { sourceSelector() }
+            sourceSelector?.let { selector ->
+                item(key = "sources") { selector() }
+            }
 
             // Release notes sit ABOVE screenshots and start collapsed with version tag + date
             // always visible, matching the Wy Hub app details hierarchy.

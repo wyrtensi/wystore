@@ -55,6 +55,7 @@ class HubHeaderLayoutPolicyTest {
             HubHeaderLayoutPolicy.DEFAULT_TOP_FADE_DP <= HubHeaderLayoutPolicy.CONTENT_TOP_SPACING_DP
         )
         assertEquals(0f, HubHeaderLayoutPolicy.BOTTOM_PADDING_DP, 0.001f)
+        assertEquals(0f, HubHeaderLayoutPolicy.PAGE_HEADER_BOTTOM_PADDING_DP, 0.001f)
         assertTrue(HubHeaderLayoutPolicy.CONTENT_TOP_SPACING_DP in 6f..12f)
     }
 

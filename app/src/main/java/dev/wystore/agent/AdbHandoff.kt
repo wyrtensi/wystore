@@ -1,6 +1,7 @@
 package dev.wystore.agent
 
 import android.content.Context
+import dev.wystore.data.ManagedSource
 import dev.wystore.data.StoreRepository
 import dev.wystore.data.invalidateInstalledApps
 import dev.wystore.data.local.WyStoreDatabase
@@ -69,14 +70,27 @@ class AdbHandoff(context: Context) {
             return@withContext Confirmation.Refused("row is ${entity.state}, not READY_TO_INSTALL")
         }
         invalidateInstalledApps()
-        val installed = StoreRepository(appContext).installedApp(entity.packageName)
+        val storeRepository = StoreRepository(appContext)
+        val installed = storeRepository.installedApp(entity.packageName)
         val verified = entity.signingDigests.split(",").filter { it.isNotBlank() }.toSet()
         if (!AgentPolicy.confirmsInstall(entity.versionCode, verified, installed?.versionCode, installed?.signingDigests.orEmpty())) {
             return@withContext Confirmation.Refused(
                 "installed ${installed?.versionCode ?: "nothing"}, expected ${entity.versionCode} with the verified signature"
             )
         }
-        runCatching { InstalledAppRegistrar.register(appContext, entity) }
+        val registered = runCatching { InstalledAppRegistrar.register(appContext, entity) }.getOrDefault(false)
+        if (!registered && entity.source == ManagedSource.GITHUB.name) {
+            // A GitHub row starts with a placeholder package name (sourceRevision = 0) and adopts
+            // the real package name at verification. Reconcile against the real package's revision
+            // so a previously managed or uninstalled package is still registered under GitHub.
+            val realRevision = storeRepository.sourceRevision(entity.packageName)
+            runCatching {
+                InstalledAppRegistrar.register(
+                    appContext,
+                    entity.copy(sourceRevision = realRevision, sourceReplacement = true)
+                )
+            }
+        }
         QueueRepository.getInstance(appContext).reconcileInstallResult(queueId, success = true)
         unmark(queueId)
         Confirmation.Confirmed

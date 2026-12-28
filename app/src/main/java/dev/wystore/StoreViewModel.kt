@@ -12,7 +12,6 @@ import androidx.work.WorkManager
 import dev.wystore.data.AppChangelog
 import dev.wystore.data.AppPage
 import dev.wystore.data.AppPages
-import dev.wystore.data.delta.RuStoreSuggestion
 import dev.wystore.data.SentenceJoin
 import dev.wystore.data.DownloadProgress
 import dev.wystore.data.GitHubAsset
@@ -68,8 +67,12 @@ import dev.wystore.updates.model.QueueItemSnapshot
 import dev.wystore.updates.model.QueueState
 import dev.wystore.settings.toStoreSettings
 import dev.wystore.settings.toAppSettings
+import dev.wystore.ui.search.SearchSuggestion
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -334,7 +337,7 @@ data class StoreUiState(
     val reservedSourcePrompt: dev.wystore.data.ReservedSourcePrompt? = null,
     val query: String = "",
     val search: SearchPage? = null,
-    val searchSuggestions: List<RuStoreSuggestion> = emptyList(),
+    val searchSuggestions: List<SearchSuggestion> = emptyList(),
     val selected: StoreApp? = null,
     /** Immediate loading card preview shown the moment an app icon or row is tapped. */
     val detailsPreview: dev.wystore.ui.details.DetailsLoadingPreview? = null,
@@ -896,35 +899,147 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
-     * Fetches debounced live search suggestions from RuStore while the user is typing.
-     * Failures are ignored silently because suggestions are optional assistance.
+     * Fetches debounced live search suggestions across RuStore, Wy Store Library, GitHub, and
+     * cached F-Droid / IzzyOnDroid catalogues while the user is typing.
+     * Failures in any single source are ignored silently because suggestions are optional assistance.
      */
     fun suggestSearch(query: String) {
         suggestJob?.cancel()
         suggestJob = null
-        val activeSettings = _state.value.settings
+        val snapshot = _state.value
+        val activeSettings = snapshot.settings
         val effectiveSources = activeSettings.searchSources.within(
             githubEnabled = activeSettings.githubEnabled,
             libraryEnabled = activeSettings.libraryEnabled,
             fdroidEnabled = activeSettings.fdroidEnabled
         )
         val trimmed = query.trim()
-        if (!dev.wystore.ui.search.SearchSuggestionPolicy.shouldFetch(trimmed, effectiveSources.includesRuStore)) {
+        val hasActiveSources = dev.wystore.ui.search.SearchSuggestionPolicy.hasActiveSource(
+            sources = effectiveSources,
+            libraryEnabled = activeSettings.libraryEnabled,
+            githubEnabled = activeSettings.githubEnabled,
+            fdroidEnabled = activeSettings.fdroidEnabled
+        )
+        if (!dev.wystore.ui.search.SearchSuggestionPolicy.shouldFetch(trimmed, hasActiveSources)) {
             clearSearchSuggestions()
             return
         }
+        val locale = currentLocaleTag()
+        val libraryCards = if (effectiveSources.includesLibrary && activeSettings.libraryEnabled) {
+            snapshot.libraryCards
+        } else {
+            emptyList()
+        }
+        val githubEnabled = effectiveSources.includesGitHub && activeSettings.githubEnabled
+        val githubRepos = if (githubEnabled) snapshot.githubRepositories else emptyList()
+        val fdroidRepos = if (effectiveSources.includesFDroid && activeSettings.fdroidEnabled) {
+            repository.activeFDroidRepositories(activeSettings)
+        } else {
+            emptyList()
+        }
         suggestJob = viewModelScope.launch {
             delay(dev.wystore.ui.search.SearchSuggestionPolicy.DEBOUNCE_MS)
-            val fetched = runCatching {
-                withContext(Dispatchers.IO) {
-                    source.searchSuggest(trimmed)
+            val libraryMatches = if (libraryCards.isEmpty()) {
+                emptyList()
+            } else {
+                dev.wystore.data.library.LibraryCatalogPolicy
+                    .search(dev.wystore.data.library.LibraryCatalog(cards = libraryCards), trimmed)
+            }
+            val githubMatches = if (!githubEnabled) {
+                emptyList()
+            } else {
+                GitHubCatalog.search(trimmed, githubRepos)
+            }
+            coroutineScope {
+                val ruStoreDeferred: kotlinx.coroutines.Deferred<List<dev.wystore.data.delta.RuStoreSuggestion>>? =
+                    if (effectiveSources.includesRuStore) {
+                        async(Dispatchers.IO) {
+                            runCatching { source.searchSuggest(trimmed) }
+                                .onFailure { if (it is CancellationException) throw it }
+                                .getOrDefault(emptyList())
+                        }
+                    } else {
+                        null
+                    }
+                val fdroidRaw = if (fdroidRepos.isEmpty()) {
+                    emptyList()
+                } else {
+                    runCatching {
+                        fdroidSource.searchCached(
+                            query = trimmed,
+                            repositories = fdroidRepos,
+                            locale = locale,
+                            limit = dev.wystore.ui.search.SearchSuggestionPolicy.MAX_SUGGESTIONS,
+                            device = dev.wystore.data.fdroid.FDroidDeviceProfile.current()
+                        )
+                    }
+                        .onFailure { if (it is CancellationException) throw it }
+                        .getOrDefault(emptyList())
+                }
+                if (ruStoreDeferred == null) {
+                    ensureActive()
+                    val localMerged = dev.wystore.ui.search.SearchSuggestionPolicy.mergeSuggestions(
+                        query = trimmed,
+                        ruStore = emptyList(),
+                        library = libraryMatches,
+                        github = githubMatches,
+                        fdroid = fdroidRaw,
+                        locale = locale
+                    )
+                    _state.update { it.copy(searchSuggestions = localMerged) }
+                } else {
+                    // Wait briefly for RuStore so fast responses appear in one stable render without
+                    // flicker; if RuStore is slow or unreachable, show local/cached suggestions right
+                    // away and merge RuStore in if it answers within the bounded window.
+                    val quickRuStore = withTimeoutOrNull(
+                        dev.wystore.ui.search.SearchSuggestionPolicy.RUSTORE_INITIAL_WAIT_MS
+                    ) { ruStoreDeferred.await() }
+                    ensureActive()
+                    if (quickRuStore != null) {
+                        val merged = dev.wystore.ui.search.SearchSuggestionPolicy.mergeSuggestions(
+                            query = trimmed,
+                            ruStore = quickRuStore,
+                            library = libraryMatches,
+                            github = githubMatches,
+                            fdroid = fdroidRaw,
+                            locale = locale
+                        )
+                        _state.update { it.copy(searchSuggestions = merged) }
+                    } else {
+                        val localOnly = dev.wystore.ui.search.SearchSuggestionPolicy.mergeSuggestions(
+                            query = trimmed,
+                            ruStore = emptyList(),
+                            library = libraryMatches,
+                            github = githubMatches,
+                            fdroid = fdroidRaw,
+                            locale = locale
+                        )
+                        if (localOnly.isNotEmpty()) {
+                            _state.update { it.copy(searchSuggestions = localOnly) }
+                        }
+                        val remainingMs = (
+                            dev.wystore.ui.search.SearchSuggestionPolicy.RUSTORE_MAX_WAIT_MS -
+                                dev.wystore.ui.search.SearchSuggestionPolicy.RUSTORE_INITIAL_WAIT_MS
+                            ).coerceAtLeast(1L)
+                        val lateRuStore = withTimeoutOrNull(remainingMs) { ruStoreDeferred.await() }
+                        ruStoreDeferred.cancel()
+                        ensureActive()
+                        val finalMerged = if (!lateRuStore.isNullOrEmpty()) {
+                            dev.wystore.ui.search.SearchSuggestionPolicy.mergeSuggestions(
+                                query = trimmed,
+                                ruStore = lateRuStore,
+                                library = libraryMatches,
+                                github = githubMatches,
+                                fdroid = fdroidRaw,
+                                locale = locale
+                            )
+                        } else {
+                            localOnly
+                        }
+                        _state.update { it.copy(searchSuggestions = finalMerged) }
+                    }
                 }
             }
-            ensureActive()
-            val normalized = fetched.getOrNull()
-                ?.let { dev.wystore.ui.search.SearchSuggestionPolicy.normalizeSuggestions(it) }
-                ?: emptyList()
-            _state.update { it.copy(searchSuggestions = normalized) }
         }
     }
 
@@ -1048,8 +1163,10 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun searchLocal(query: String) {
         val trimmed = query.trim()
-        suggestJob?.cancel()
-        suggestJob = null
+        if (trimmed.isEmpty()) {
+            suggestJob?.cancel()
+            suggestJob = null
+        }
         searchJob?.cancel()
         val activeSettings = repository.settings()
         val effectiveSources = activeSettings.searchSources.within(
@@ -1068,7 +1185,7 @@ class StoreViewModel(application: Application) : AndroidViewModel(application) {
         _state.update {
             it.copy(
                 query = trimmed,
-                searchSuggestions = emptyList(),
+                searchSuggestions = if (trimmed.isEmpty()) emptyList() else it.searchSuggestions,
                 searching = false,
                 searchError = null,
                 operation = null,

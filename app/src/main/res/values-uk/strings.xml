@@ -1150,4 +1150,13 @@
     <string name="sources_library_refreshed">Каталог Wy Store оновлено · застосунків: %1$d</string>
     <string name="sources_library_refresh_failed">Не вдалося оновити каталог Wy Store</string>
     <string name="updates_recent_24h_title">Оновлено за останні 24 години</string>
+    <string name="settings_v2_github_token_title">Токен GitHub (необов\'язково)</string>
+    <string name="settings_v2_github_token_desc">Збільшує ліміт GitHub API з 60 до 5000 запитів на годину. Зберігається лише на пристрої та ніколи не потрапляє до резервних копій і діагностики.</string>
+    <string name="settings_v2_github_token_status_saved">Збережено</string>
+    <string name="settings_v2_github_token_status_not_set">Не задано</string>
+    <string name="settings_v2_github_token_placeholder">ghp_... або github_pat_...</string>
+    <string name="settings_v2_github_token_replace_placeholder">Введіть новий токен для заміни</string>
+    <string name="settings_v2_github_token_invalid">Токен не повинен містити пробіли та неприпустимі символи</string>
+    <string name="settings_v2_github_token_save">Зберегти</string>
+    <string name="settings_v2_github_token_clear">Очистити</string>
 </resources>

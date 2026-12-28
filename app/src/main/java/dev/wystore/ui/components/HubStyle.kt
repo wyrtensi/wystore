@@ -965,7 +965,7 @@ fun sourceTint(name: String): Color? {
     return when (name.trim().lowercase()) {
         "rustore" -> if (dark) Color(0xFF6CA8F5) else Color(0xFF1F5FB8)
         "github" -> if (dark) Color(0xFFC59BF2) else Color(0xFF7440B8)
-        "f-droid" -> if (dark) Color(0xFF72C4FF) else Color(0xFF1967D2)
+        "f-droid", "izzyondroid" -> if (dark) Color(0xFF72C4FF) else Color(0xFF1967D2)
         "wy store" -> MaterialTheme.colorScheme.primary
         "google play", "play" -> if (dark) Color(0xFF6FCF97) else Color(0xFF1E7F48)
         else -> null

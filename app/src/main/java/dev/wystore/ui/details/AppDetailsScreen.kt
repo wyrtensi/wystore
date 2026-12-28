@@ -163,7 +163,7 @@ fun AppDetailsScreen(
     managedApp: dev.wystore.data.ManagedApp? = null,
     continueChecksAfterGooglePlayUpdate: Boolean = false,
     onOpenUpdateSettings: () -> Unit = {},
-    sourceSelector: @Composable () -> Unit = {},
+    sourceSelector: (@Composable () -> Unit)? = null,
     onVerifySource: () -> Unit = {},
     versionHistory: List<AppChangelog> = emptyList(),
     versionHistoryLoading: Boolean = false,
@@ -224,7 +224,7 @@ fun AppDetailsScreen(
                         shareLink(
                             context = context,
                             subject = shareSubject,
-                            url = dev.wystore.data.AppSourceLinks.page(app.source, app.packageName),
+                            url = dev.wystore.data.AppSourceLinks.shareUrl(app),
                             chooserTitle = chooserTitle
                         )
                     }
@@ -242,7 +242,9 @@ fun AppDetailsScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            item { sourceSelector() }
+            sourceSelector?.let { selector ->
+                item(key = "details_source_selector") { selector() }
+            }
             if (busy) {
                 item(key = "details_source_switching") {
                     HubPanel(tint = MaterialTheme.colorScheme.primary) {

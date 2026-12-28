@@ -1,8 +1,13 @@
 package dev.wystore.ui.tv
 
+import dev.wystore.InstallQueueItem
 import dev.wystore.data.DownloadProgress
+import dev.wystore.data.InstalledApp
 import dev.wystore.data.ManagedSource
+import dev.wystore.ui.components.GroupPosition
+import dev.wystore.ui.components.SourceLabel
 import dev.wystore.ui.components.color
+import dev.wystore.ui.components.rememberChevronRotation
 import dev.wystore.ui.components.sourceDisplayName
 import dev.wystore.ui.components.sourceTint
 import dev.wystore.ui.components.StatusTone
@@ -11,11 +16,14 @@ import dev.wystore.ui.components.HubTag
 import dev.wystore.ui.components.HubGroupRow
 import dev.wystore.ui.components.installerShortLabel
 import dev.wystore.ui.components.shortVersionName
+import dev.wystore.ui.library.InstalledAppIcon
 import dev.wystore.ui.library.LibraryDateFormatting
 import dev.wystore.ui.library.LibraryGrouping
 import dev.wystore.ui.library.LibraryInstallerFilter
 import dev.wystore.ui.library.LibrarySortDirection
 import dev.wystore.ui.library.LibrarySortField
+import dev.wystore.ui.updates.RecentUpdateEntry
+import dev.wystore.ui.updates.RecentUpdatesPolicy
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -28,21 +36,27 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -53,6 +67,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -61,6 +76,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import java.util.TimeZone
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
@@ -105,9 +124,36 @@ fun TvMyAppsScreen(
      */
     onWhatsNew: (String, String, GitHubRepository?) -> Unit = { _, _, _ -> },
     continueChecksAfterGooglePlayUpdate: Boolean = false,
-    onOpenUpdateSettings: () -> Unit = {}
+    onOpenUpdateSettings: () -> Unit = {},
+    selfInstalledApp: InstalledApp? = null,
+    onOpenRecentUpdate: (RecentUpdateEntry) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val ownPackageName = context.packageName
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                nowMillis = System.currentTimeMillis()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(packages.installed, selfInstalledApp) {
+        val latest = System.currentTimeMillis()
+        if (latest > nowMillis) nowMillis = latest
+    }
+    var recentExpanded by rememberSaveable { mutableStateOf(false) }
+    val recentUpdates = remember(packages, selfInstalledApp, ownPackageName, nowMillis) {
+        TvRecentUpdatesPolicy.select(
+            packages = packages,
+            selfInstalledApp = selfInstalledApp,
+            nowMillis = nowMillis,
+            ownPackageName = ownPackageName
+        )
+    }
     val installedByPackage = remember(packages.installed) {
         packages.installed.associateBy { it.packageName }
     }
@@ -410,6 +456,31 @@ fun TvMyAppsScreen(
             }
         }
 
+        if (recentUpdates.isNotEmpty()) {
+            item(key = "recent-24h-spacer") { Spacer(Modifier.height(20.dp)) }
+            item(key = "recent-24h-header") {
+                TvRecentUpdatesHeaderRow(
+                    count = recentUpdates.size,
+                    expanded = recentExpanded,
+                    onToggle = { recentExpanded = !recentExpanded }
+                )
+            }
+            if (recentExpanded) {
+                itemsIndexed(
+                    items = recentUpdates,
+                    key = { _, entry -> "recent-24h:${entry.packageName}" }
+                ) { index, entry ->
+                    TvRecentUpdateRow(
+                        entry = entry,
+                        position = TvRecentUpdatesPolicy.itemPosition(index, recentUpdates.size),
+                        nowMillis = nowMillis,
+                        canOpen = TvRecentUpdatesPolicy.canOpenDetails(entry, ownPackageName),
+                        onOpen = { onOpenRecentUpdate(entry) }
+                    )
+                }
+            }
+        }
+
         item(key = "managed-title") {
             TvSectionTitle(
                 stringResource(R.string.tv_my_apps_managed),
@@ -670,6 +741,165 @@ private fun TvPackageRow(
                     modifier = Modifier.focusRequester(focusRequester)
                 )
             }
+        }
+    }
+}
+
+/**
+ * Pure TV helper bridging [TvPackageContext] and [RecentUpdatesPolicy] so TV and Phone share
+ * identical 24-hour recent-updates filtering, sorting, and self-update click handling.
+ */
+internal object TvRecentUpdatesPolicy {
+
+    fun completedMeta(
+        queue: List<InstallQueueItem>
+    ): Map<String, Pair<ManagedSource?, GitHubRepository?>> =
+        queue
+            .filter { it.status == InstallQueueStatus.COMPLETE }
+            .sortedBy { it.updatedAt }
+            .associate {
+                it.packageName to Pair<ManagedSource?, GitHubRepository?>(it.source, it.githubRepository)
+            }
+
+    fun select(
+        packages: TvPackageContext,
+        selfInstalledApp: InstalledApp?,
+        nowMillis: Long,
+        ownPackageName: String?
+    ): List<RecentUpdateEntry> = RecentUpdatesPolicy.select(
+        managed = packages.managed,
+        installed = packages.installed,
+        completedMeta = completedMeta(packages.queue),
+        selfInstalledApp = selfInstalledApp,
+        nowMillis = nowMillis,
+        ownPackageName = ownPackageName
+    )
+
+    fun canOpenDetails(entry: RecentUpdateEntry, ownPackageName: String?): Boolean =
+        ownPackageName == null || entry.packageName != ownPackageName
+
+    fun headerPosition(expanded: Boolean): GroupPosition =
+        if (expanded) GroupPosition.FIRST else GroupPosition.SINGLE
+
+    fun itemPosition(index: Int, totalCount: Int): GroupPosition =
+        if (index == totalCount - 1) GroupPosition.LAST else GroupPosition.MIDDLE
+
+    fun openingPreview(
+        entry: RecentUpdateEntry,
+        iconUrl: String?
+    ): TvCardOpeningPreview? = if (entry.githubRepository != null) {
+        null
+    } else {
+        TvCardOpeningPreview(
+            packageName = entry.packageName,
+            name = entry.label.ifBlank { entry.packageName },
+            iconUrl = iconUrl,
+            source = entry.source
+        )
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun TvRecentUpdatesHeaderRow(
+    count: Int,
+    expanded: Boolean,
+    onToggle: () -> Unit
+) {
+    val chevronRotation = rememberChevronRotation(expanded)
+    TvGroupRow(
+        position = TvRecentUpdatesPolicy.headerPosition(expanded),
+        onClick = onToggle
+    ) {
+        Text(
+            text = stringResource(R.string.updates_recent_24h_title),
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(Modifier.width(12.dp))
+        HubTag(
+            text = count.toString(),
+            tint = StatusTone.READY.color()
+        )
+        Spacer(Modifier.width(10.dp))
+        Icon(
+            imageVector = Icons.Outlined.KeyboardArrowDown,
+            contentDescription = stringResource(
+                if (expanded) R.string.library_collapse else R.string.library_expand
+            ),
+            modifier = Modifier
+                .size(22.dp)
+                .rotate(chevronRotation),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun TvRecentUpdateRow(
+    entry: RecentUpdateEntry,
+    position: GroupPosition,
+    nowMillis: Long,
+    canOpen: Boolean,
+    onOpen: () -> Unit
+) {
+    val locale = dev.wystore.ui.components.activeLocale()
+    val timeZone = TimeZone.getDefault()
+    val updatedLabel = remember(entry.updatedAtMillis, nowMillis, locale, timeZone.id) {
+        RecentUpdatesPolicy.formatUpdatedTime(
+            timeMillis = entry.updatedAtMillis,
+            nowMillis = nowMillis,
+            locale = locale,
+            timeZone = timeZone
+        )
+    }
+    TvGroupRow(
+        position = position,
+        onClick = { if (canOpen) onOpen() }
+    ) {
+        InstalledAppIcon(
+            app = entry.installedApp,
+            size = 48.dp
+        )
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = entry.label,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                val version = shortVersionName(entry.versionName) ?: entry.versionName
+                if (version.isNotBlank()) {
+                    HubTag(text = version, tint = StatusTone.READY.color())
+                }
+                entry.source?.let { source ->
+                    SourceLabel(source)
+                }
+                updatedLabel?.let { time ->
+                    HubTag(text = time)
+                }
+            }
+        }
+        if (canOpen) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

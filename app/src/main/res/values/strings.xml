@@ -1150,4 +1150,13 @@
     <string name="sources_library_refreshed">Wy Store catalogue refreshed · apps: %1$d</string>
     <string name="sources_library_refresh_failed">Could not refresh the Wy Store catalogue</string>
     <string name="updates_recent_24h_title">Updated in the last 24 hours</string>
+    <string name="settings_v2_github_token_title">GitHub token (optional)</string>
+    <string name="settings_v2_github_token_desc">Raises the GitHub API limit from 60 to 5000 requests/hour. Stored locally on this device only and never included in backups or diagnostics.</string>
+    <string name="settings_v2_github_token_status_saved">Saved</string>
+    <string name="settings_v2_github_token_status_not_set">Not set</string>
+    <string name="settings_v2_github_token_placeholder">ghp_... or github_pat_...</string>
+    <string name="settings_v2_github_token_replace_placeholder">Enter a new token to replace</string>
+    <string name="settings_v2_github_token_invalid">Token must not contain spaces or invalid characters</string>
+    <string name="settings_v2_github_token_save">Save</string>
+    <string name="settings_v2_github_token_clear">Clear</string>
 </resources>

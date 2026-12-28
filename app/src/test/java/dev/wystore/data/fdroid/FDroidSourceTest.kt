@@ -494,4 +494,55 @@ class FDroidSourceTest {
             }
         }
     }
+
+    @Test
+    fun searchCachedReadsMemoryAndDiskAcrossFDroidAndIzzyOnDroidWithoutNetwork() = runTest {
+        MockWebServer().use { server ->
+            server.start()
+            val cacheDir = Files.createTempDirectory("fdroid-search-cached").toFile()
+            try {
+                val sha = "e".repeat(64)
+                val fdroidBody = indexJson("org.fdroid.term", "Termux Official", "Термукс", "Tools", 10, "t_10.apk", sha, 100)
+                val izzyBody = indexJson("de.izzy.term", "Termux Izzy", "Термукс Иззи", "Tools", 11, "i_11.apk", sha, 100)
+                val fdroidRepo = FDroidRepositoryConfig(
+                    id = FDroidRepositories.OFFICIAL_ID,
+                    name = "F-Droid",
+                    baseUrl = server.url("/fdroid").toString().trimEnd('/')
+                )
+                val izzyRepo = FDroidRepositoryConfig(
+                    id = FDroidRepositories.IZZYONDROID_ID,
+                    name = "IzzyOnDroid",
+                    baseUrl = server.url("/izzy").toString().trimEnd('/')
+                )
+                val repos = listOf(fdroidRepo, izzyRepo)
+                val source = FDroidSource(OkHttpClient(), cacheDir, freshnessMillis = 60_000L)
+
+                // Cold cache: searchCached returns empty without touching the network.
+                assertTrue(source.searchCached("term", repos).isEmpty())
+                assertEquals(0, server.requestCount)
+
+                // Warm cache via syncRepository.
+                server.enqueue(MockResponse().setBody(fdroidBody).setHeader("ETag", "\"f1\""))
+                server.enqueue(MockResponse().setBody(izzyBody).setHeader("ETag", "\"i1\""))
+                source.syncRepository(fdroidRepo)
+                source.syncRepository(izzyRepo)
+                assertEquals(2, server.requestCount)
+
+                // Fresh instance with empty memory reads from disk cache with zero network requests.
+                val coldMemorySource = FDroidSource(OkHttpClient(), cacheDir, freshnessMillis = 60_000L)
+                val hits = coldMemorySource.searchCached("term", repos, locale = "en-US", limit = 6)
+                assertEquals(2, hits.size)
+                assertEquals(setOf("F-Droid", "IzzyOnDroid"), hits.map { it.repoName }.toSet())
+                assertEquals(2, server.requestCount)
+
+                // Device compatibility filter excludes single-repo packages whose minSdk exceeds device SDK.
+                val lowSdkDevice = FDroidDeviceProfile(sdkInt = 19, supportedAbis = listOf("arm64-v8a"))
+                assertTrue(coldMemorySource.searchCached("term", repos, locale = "en-US", limit = 6, device = lowSdkDevice).isEmpty())
+                val compatibleDevice = FDroidDeviceProfile(sdkInt = 34, supportedAbis = listOf("arm64-v8a"))
+                assertEquals(2, coldMemorySource.searchCached("term", repos, locale = "en-US", limit = 6, device = compatibleDevice).size)
+            } finally {
+                cacheDir.deleteRecursively()
+            }
+        }
+    }
 }

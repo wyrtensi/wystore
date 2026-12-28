@@ -1150,4 +1150,13 @@
     <string name="sources_library_refreshed">Каталог Wy Store је освежен · апликација: %1$d</string>
     <string name="sources_library_refresh_failed">Није могуће освежити каталог Wy Store</string>
     <string name="updates_recent_24h_title">Ажурирано у последња 24 сата</string>
+    <string name="settings_v2_github_token_title">GitHub токен (опционо)</string>
+    <string name="settings_v2_github_token_desc">Повећава ограничење GitHub API-ја са 60 на 5000 захтева на сат. Чува се само локално на уређају и никада се не укључује у резервне копије нити дијагностику.</string>
+    <string name="settings_v2_github_token_status_saved">Сачуван</string>
+    <string name="settings_v2_github_token_status_not_set">Није постављен</string>
+    <string name="settings_v2_github_token_placeholder">ghp_... или github_pat_...</string>
+    <string name="settings_v2_github_token_replace_placeholder">Унесите нови токен за замену</string>
+    <string name="settings_v2_github_token_invalid">Токен не сме да садржи размаке нити неисправне знакове</string>
+    <string name="settings_v2_github_token_save">Сачувај</string>
+    <string name="settings_v2_github_token_clear">Очисти</string>
 </resources>

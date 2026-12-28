@@ -321,7 +321,7 @@ fun TvDetailsScreen(
     managedApp: dev.wystore.data.ManagedApp? = null,
     continueChecksAfterGooglePlayUpdate: Boolean = false,
     onOpenUpdateSettings: () -> Unit = {},
-    sourceSelector: @Composable () -> Unit = {},
+    sourceSelector: (@Composable () -> Unit)? = null,
     onVerifySource: () -> Unit = {},
     queueItem: InstallQueueItem? = null,
     onCancelInstall: (String) -> Unit = {},
@@ -553,7 +553,9 @@ fun TvDetailsScreen(
                 }
             }
 
-            item(key = "sources") { sourceSelector() }
+            sourceSelector?.let { selector ->
+                item(key = "sources") { selector() }
+            }
             if (!app.installationAvailable) item(key = "incompatible") {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),

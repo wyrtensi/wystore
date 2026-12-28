@@ -137,7 +137,7 @@ fun GitHubAppScreen(
     continueChecksAfterGooglePlayUpdate: Boolean = false,
     onOpenUpdateSettings: () -> Unit = {},
     deviceSdk: Int = android.os.Build.VERSION.SDK_INT,
-    sourceSelector: @Composable () -> Unit = {}
+    sourceSelector: (@Composable () -> Unit)? = null
 ) {
     val entry = state.entry
     var showAllAssets by rememberSaveable(entry?.slug) { mutableStateOf(false) }
@@ -191,9 +191,11 @@ fun GitHubAppScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            sourceSelector?.let { selector ->
+                item(key = "github_source_selector") { selector() }
+            }
             if (entry == null) {
-                item { sourceSelector() }
-            item {
+                item {
                     EmptyState(
                         icon = Icons.Outlined.Warning,
                         title = stringResource(R.string.github_app_missing)

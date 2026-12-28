@@ -12,8 +12,8 @@ object HubHeaderLayoutPolicy {
     /** Bottom padding inside [HubHeader]; content containers own the exact post-header gap. */
     const val BOTTOM_PADDING_DP = 0f
 
-    /** Bottom padding inside [HubPageHeader] (compact bar with 48dp round back button). */
-    const val PAGE_HEADER_BOTTOM_PADDING_DP = 2f
+    /** Bottom padding inside [HubPageHeader]; content containers own the exact post-header gap. */
+    const val PAGE_HEADER_BOTTOM_PADDING_DP = 0f
 
     /**
      * Gap between the header container bottom and the first content block across all menus and

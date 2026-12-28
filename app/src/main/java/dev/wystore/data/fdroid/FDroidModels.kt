@@ -1,6 +1,7 @@
 package dev.wystore.data.fdroid
 
 import dev.wystore.data.AppChangelog
+import dev.wystore.data.AppSourceLinks
 import dev.wystore.data.ManagedSource
 import dev.wystore.data.StoreApp
 import java.time.Instant
@@ -145,7 +146,14 @@ data class FDroidPackage(
             source = source,
             availableSources = setOf(source),
             installationAvailable = selectedVersion != null,
-            upstreamUrl = sourceCode ?: webSite
+            upstreamUrl = sourceCode ?: webSite,
+            sourcePageUrl = AppSourceLinks.fdroidPage(
+                packageName = packageName,
+                repoId = repoId,
+                repoBaseUrl = repoBaseUrl,
+                webSite = webSite,
+                sourceCode = sourceCode
+            )
         )
     }
 

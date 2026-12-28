@@ -42,7 +42,8 @@ data class StoreApp(
     val availableSources: Set<ManagedSource> = setOf(source),
     val installationAvailable: Boolean = true,
     val installationUnavailableReason: String? = null,
-    val upstreamUrl: String? = null
+    val upstreamUrl: String? = null,
+    val sourcePageUrl: String? = null
 )
 
 /**

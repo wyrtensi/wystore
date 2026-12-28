@@ -299,9 +299,20 @@ fun TvApp(
             emptyList()
         }
     }
-    val sourceSelector: @Composable (String, dev.wystore.data.ManagedSource) -> Unit = { pkg, preview ->
-        TvSourceSelector(viewModel.sourceChoices(pkg), preview, state.managed.firstOrNull { it.packageName == pkg }?.source,
-            viewModel::selectAppSource)
+    val sourceSelectorFor: (String, dev.wystore.data.ManagedSource) -> (@Composable () -> Unit)? = { pkg, preview ->
+        val choices = viewModel.sourceChoices(pkg)
+        if (choices.size < 2) {
+            null
+        } else {
+            {
+                TvSourceSelector(
+                    choices,
+                    preview,
+                    state.managed.firstOrNull { it.packageName == pkg }?.source,
+                    viewModel::selectAppSource
+                )
+            }
+        }
     }
     val catalogMode = state.settings.tvCatalog
     // The GitHub catalogue on a TV as on a phone, and gone from both when switched off in the
@@ -714,9 +725,9 @@ fun TvApp(
                         if (githubPage != null) {
                             TvGitHubAppScreen(
                                 state = state.githubApp,
-                                sourceSelector = { (githubPage.packageName ?: githubInstalledApp?.packageName)?.let {
-                                    sourceSelector(it, dev.wystore.data.ManagedSource.GITHUB)
-                                } },
+                                sourceSelector = (githubPage.packageName ?: githubInstalledApp?.packageName)?.let {
+                                    sourceSelectorFor(it, dev.wystore.data.ManagedSource.GITHUB)
+                                },
                                 // Recognised as the phone page recognises it: through the record of what Wy Store
                                 // installed, or by the package a curated entry states.
                                 installedApp = githubInstalledApp,
@@ -749,7 +760,7 @@ fun TvApp(
                             val selectedQueueItem = state.installQueue.rowFor(selected.packageName)
                             TvDetailsScreen(
                                 app = selected,
-                                sourceSelector = { sourceSelector(selected.packageName, selected.source) },
+                                sourceSelector = sourceSelectorFor(selected.packageName, selected.source),
                                 onVerifySource = { viewModel.beginSourceVerification(selected) },
                                 state = PackageUiStateReducer.reduce(
                                     app = selected,
@@ -858,6 +869,7 @@ fun TvApp(
                             )
                             TvDestination.MY_APPS -> TvMyAppsScreen(
                                 packages = packages,
+                                selfInstalledApp = state.selfInstalledApp,
                                 continueChecksAfterGooglePlayUpdate = state.settings.continueChecksAfterGooglePlayUpdate,
                                 onOpenUpdateSettings = viewModel::openGooglePlayUpdateSettings,
                                 packageIcons = state.packageIcons,
@@ -877,6 +889,14 @@ fun TvApp(
                                     )
                                     // The GitHub page, as from Home, or the catalogue page.
                                     viewModel.openAppPage(app.packageName, app.label)
+                                },
+                                onOpenRecentUpdate = { entry ->
+                                    lastOpened = entry.packageName
+                                    openingPreview = TvRecentUpdatesPolicy.openingPreview(
+                                        entry = entry,
+                                        iconUrl = state.packageIcons[entry.packageName]
+                                    )
+                                    viewModel.openAppPage(entry.packageName, entry.label, entry.githubRepository)
                                 },
                                 onWhatsNew = viewModel::showWhatsNew
                             )
